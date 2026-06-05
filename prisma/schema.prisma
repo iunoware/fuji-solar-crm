@@ -1,0 +1,22 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model demo_table {
+  id   String @id @db.Uuid
+  name String @db.Char
+  age  Int
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+
+  createdAt    DateTime @default(now())
+}
