@@ -33,10 +33,8 @@ export default function RootLayout({
         <div className="flex h-screen w-screen overflow-hidden">
           <Sidebar />
           <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-            <Topbar />
-            <main className="flex-1 overflow-auto">
-              {children}
-            </main>
+            {/* <Topbar /> */}
+            <main className="flex-1 overflow-auto">{children}</main>
           </div>
         </div>
       </body>
