@@ -72,7 +72,7 @@ export default function Sidebar() {
           icon: <Users size={18} className="shrink-0" />,
         },
         {
-          link: "/conversation",
+          link: "/conversations",
           title: "Conversations",
           icon: <MessageSquare size={18} className="shrink-0" />,
         },
