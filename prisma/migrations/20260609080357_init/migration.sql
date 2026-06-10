@@ -1,10 +1,3 @@
-/*
-  Warnings:
-
-  - You are about to drop the `User` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `demo_table` table. If the table is not empty, all the data it contains will be lost.
-
-*/
 -- CreateEnum
 CREATE TYPE "UserRole" AS ENUM ('SUPER_ADMIN', 'CITY_ADMIN', 'SITE_ENGINEER');
 
@@ -41,11 +34,8 @@ CREATE TYPE "DocumentInputType" AS ENUM ('TEXT', 'NUMBER', 'DATE', 'BOOLEAN');
 -- CreateEnum
 CREATE TYPE "ActivityAction" AS ENUM ('CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'EXPORT');
 
--- DropTable
-DROP TABLE "User";
-
--- DropTable
-DROP TABLE "demo_table";
+-- CreateEnum
+CREATE TYPE "InventoryTransactionType" AS ENUM ('STOCK_IN', 'ISSUE', 'RETURN', 'ADJUSTMENT');
 
 -- CreateTable
 CREATE TABLE "cities" (
@@ -366,6 +356,71 @@ CREATE TABLE "activity_logs" (
     CONSTRAINT "activity_logs_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "inventory" (
+    "id" UUID NOT NULL,
+    "cityId" UUID NOT NULL,
+    "minimumStock" DECIMAL(12,2),
+    "materialId" UUID NOT NULL,
+    "brand" VARCHAR(150) NOT NULL,
+    "specification" VARCHAR(255),
+    "purchaseCost" DECIMAL(12,2),
+    "quantity" DECIMAL(12,2) NOT NULL DEFAULT 0,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "inventory_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "inventory_transactions" (
+    "id" UUID NOT NULL,
+    "inventoryId" UUID NOT NULL,
+    "type" "InventoryTransactionType" NOT NULL,
+    "quantity" DECIMAL(12,2) NOT NULL,
+    "remarks" TEXT,
+    "createdById" UUID NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "inventory_transactions_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "material_issues" (
+    "id" UUID NOT NULL,
+    "projectId" UUID NOT NULL,
+    "issuedById" UUID NOT NULL,
+    "issuedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "remarks" TEXT,
+
+    CONSTRAINT "material_issues_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "material_issue_items" (
+    "id" UUID NOT NULL,
+    "issueId" UUID NOT NULL,
+    "inventoryId" UUID NOT NULL,
+    "issuedQty" DECIMAL(12,2) NOT NULL,
+    "usedQty" DECIMAL(12,2) NOT NULL DEFAULT 0,
+    "returnedQty" DECIMAL(12,2) NOT NULL DEFAULT 0,
+
+    CONSTRAINT "material_issue_items_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "materials" (
+    "id" UUID NOT NULL,
+    "name" VARCHAR(255) NOT NULL,
+    "unit" VARCHAR(50) NOT NULL,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "materials_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "cities_name_key" ON "cities"("name");
 
@@ -486,6 +541,33 @@ CREATE INDEX "activity_logs_entityType_idx" ON "activity_logs"("entityType");
 -- CreateIndex
 CREATE INDEX "activity_logs_entityId_idx" ON "activity_logs"("entityId");
 
+-- CreateIndex
+CREATE INDEX "inventory_cityId_idx" ON "inventory"("cityId");
+
+-- CreateIndex
+CREATE INDEX "inventory_materialId_idx" ON "inventory"("materialId");
+
+-- CreateIndex
+CREATE INDEX "inventory_quantity_idx" ON "inventory"("quantity");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "inventory_cityId_materialId_brand_specification_key" ON "inventory"("cityId", "materialId", "brand", "specification");
+
+-- CreateIndex
+CREATE INDEX "inventory_transactions_inventoryId_idx" ON "inventory_transactions"("inventoryId");
+
+-- CreateIndex
+CREATE INDEX "inventory_transactions_createdById_idx" ON "inventory_transactions"("createdById");
+
+-- CreateIndex
+CREATE INDEX "material_issues_projectId_idx" ON "material_issues"("projectId");
+
+-- CreateIndex
+CREATE INDEX "material_issue_items_issueId_idx" ON "material_issue_items"("issueId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "materials_name_key" ON "materials"("name");
+
 -- AddForeignKey
 ALTER TABLE "users" ADD CONSTRAINT "users_cityId_fkey" FOREIGN KEY ("cityId") REFERENCES "cities"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
@@ -575,3 +657,27 @@ ALTER TABLE "payments" ADD CONSTRAINT "payments_invoiceId_fkey" FOREIGN KEY ("in
 
 -- AddForeignKey
 ALTER TABLE "activity_logs" ADD CONSTRAINT "activity_logs_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "inventory" ADD CONSTRAINT "inventory_cityId_fkey" FOREIGN KEY ("cityId") REFERENCES "cities"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "inventory" ADD CONSTRAINT "inventory_materialId_fkey" FOREIGN KEY ("materialId") REFERENCES "materials"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "inventory_transactions" ADD CONSTRAINT "inventory_transactions_inventoryId_fkey" FOREIGN KEY ("inventoryId") REFERENCES "inventory"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "inventory_transactions" ADD CONSTRAINT "inventory_transactions_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "material_issues" ADD CONSTRAINT "material_issues_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "projects"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "material_issues" ADD CONSTRAINT "material_issues_issuedById_fkey" FOREIGN KEY ("issuedById") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "material_issue_items" ADD CONSTRAINT "material_issue_items_issueId_fkey" FOREIGN KEY ("issueId") REFERENCES "material_issues"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "material_issue_items" ADD CONSTRAINT "material_issue_items_inventoryId_fkey" FOREIGN KEY ("inventoryId") REFERENCES "inventory"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
