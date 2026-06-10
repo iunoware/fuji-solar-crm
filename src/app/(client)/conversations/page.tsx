@@ -1,0 +1,1526 @@
+"use client";
+
+import { useState, useMemo, useEffect, useRef } from "react";
+import {
+  Search,
+  Plus,
+  Phone,
+  MessageCircle,
+  MoreHorizontal,
+  X,
+  Calendar,
+  MapPin,
+  User,
+  Clock,
+  Trash2,
+  Paperclip,
+  Smile,
+  Bold,
+  Italic,
+  Send,
+  Pin,
+  Mail,
+  Zap,
+  Check,
+  CheckCheck,
+  Smartphone,
+  PhoneCall,
+  PhoneMissed,
+} from "lucide-react";
+
+const FacebookIcon = ({ size = 16 }: { size?: number }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+  </svg>
+);
+
+const InstagramIcon = ({ size = 16 }: { size?: number }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+  </svg>
+);
+
+interface ConversationItem {
+  id: number;
+  leadId: number;
+  leadName: string;
+  leadStatus: "new" | "contacted" | "sitevisit" | "quoted" | "negotiation" | "won" | "lost";
+  location: string;
+  avatarBg: string;
+  avatarColor: string;
+  channel: "whatsapp" | "instagram" | "facebook" | "email" | "sms";
+  lastMessage: string;
+  lastMessageTime: string;
+  unreadCount: number;
+  isResolved: boolean;
+  assignedTo: string;
+  systemSize: string;
+  source: "Facebook" | "Google" | "Referral" | "Website" | "Walk-in";
+  followUpDate: string | "Done" | null;
+  phone: string;
+}
+
+interface MessageObject {
+  id: number;
+  conversationId: number;
+  type: "inbound" | "outbound" | "note" | "call" | "system";
+  channel: "whatsapp" | "instagram" | "facebook" | "email" | "sms";
+  content: string;
+  timestamp: string;
+  sender: string;
+  callDuration?: number; // in seconds
+  callStatus?: "answered" | "missed";
+  isRead: boolean;
+}
+
+const INITIAL_CONVERSATIONS: ConversationItem[] = [
+  {
+    id: 1,
+    leadId: 1,
+    leadName: "Umar Farooq",
+    leadStatus: "new",
+    location: "Chennai",
+    avatarBg: "#FEE2E2",
+    avatarColor: "#991B1B",
+    channel: "whatsapp",
+    lastMessage: "Can we schedule the site visit for tomorrow at 10 AM?",
+    lastMessageTime: "2h ago",
+    unreadCount: 2,
+    isResolved: false,
+    assignedTo: "Agent Raj",
+    systemSize: "5 kW",
+    source: "Facebook",
+    followUpDate: "2026-06-08",
+    phone: "+91 98765 43210",
+  },
+  {
+    id: 2,
+    leadId: 2,
+    leadName: "Ananya Sharma",
+    leadStatus: "sitevisit",
+    location: "Mumbai",
+    avatarBg: "#E0F2FE",
+    avatarColor: "#0369A1",
+    channel: "instagram",
+    lastMessage: "Sounds good. Please send the quotation over email.",
+    lastMessageTime: "Yesterday",
+    unreadCount: 0,
+    isResolved: false,
+    assignedTo: "Agent Priya",
+    systemSize: "10 kW",
+    source: "Google",
+    followUpDate: "2026-06-09",
+    phone: "+91 91234 56789",
+  },
+  {
+    id: 3,
+    leadId: 3,
+    leadName: "Amit Patel",
+    leadStatus: "quoted",
+    location: "Ahmedabad",
+    avatarBg: "#FEF3C7",
+    avatarColor: "#92400E",
+    channel: "email",
+    lastMessage: "I have attached the revised layout proposal.",
+    lastMessageTime: "10 Jun",
+    unreadCount: 0,
+    isResolved: false,
+    assignedTo: "Agent Raj",
+    systemSize: "3 kW",
+    source: "Referral",
+    followUpDate: "2026-06-07",
+    phone: "+91 99887 76655",
+  },
+  {
+    id: 4,
+    leadId: 6,
+    leadName: "Sunita Rao",
+    leadStatus: "contacted",
+    location: "Hyderabad",
+    avatarBg: "#E0F2FE",
+    avatarColor: "#0369A1",
+    channel: "sms",
+    lastMessage: "Please call me at 5 PM today.",
+    lastMessageTime: "3h ago",
+    unreadCount: 1,
+    isResolved: false,
+    assignedTo: "Agent Priya",
+    systemSize: "6 kW",
+    source: "Google",
+    followUpDate: "2026-06-08",
+    phone: "+91 92222 33333",
+  },
+  {
+    id: 5,
+    leadId: 4,
+    leadName: "Deepa Krishnan",
+    leadStatus: "won",
+    location: "Bangalore",
+    avatarBg: "#D1FAE5",
+    avatarColor: "#065F46",
+    channel: "facebook",
+    lastMessage: "Payment received. Project scheduled.",
+    lastMessageTime: "2d ago",
+    unreadCount: 0,
+    isResolved: true,
+    assignedTo: "Agent Priya",
+    systemSize: "8 kW",
+    source: "Website",
+    followUpDate: "Done",
+    phone: "+91 94440 12345",
+  },
+];
+
+const INITIAL_MESSAGES: MessageObject[] = [
+  // Umar Farooq (conv 1)
+  {
+    id: 101,
+    conversationId: 1,
+    type: "system",
+    channel: "whatsapp",
+    content: "Lead created and assigned to Agent Raj",
+    timestamp: "10 Jun, 09:00 AM",
+    sender: "System",
+    isRead: true,
+  },
+  {
+    id: 102,
+    conversationId: 1,
+    type: "inbound",
+    channel: "whatsapp",
+    content: "Hello, I am interested in a 5 kW solar system for my residence in Chennai.",
+    timestamp: "10 Jun, 09:15 AM",
+    sender: "Umar Farooq",
+    isRead: true,
+  },
+  {
+    id: 103,
+    conversationId: 1,
+    type: "outbound",
+    channel: "whatsapp",
+    content: "Hi Umar! Thanks for reaching out. We can definitely help you with a 5 kW installation. Do you have a copy of your recent electricity bill?",
+    timestamp: "10 Jun, 09:20 AM",
+    sender: "Agent Raj",
+    isRead: true,
+  },
+  {
+    id: 104,
+    conversationId: 1,
+    type: "inbound",
+    channel: "whatsapp",
+    content: "Yes, I have it. I'll share it shortly.",
+    timestamp: "10 Jun, 09:35 AM",
+    sender: "Umar Farooq",
+    isRead: true,
+  },
+  {
+    id: 105,
+    conversationId: 1,
+    type: "note",
+    channel: "whatsapp",
+    content: "Customer seems eager. Needs a site inspection to confirm shading from nearby trees.",
+    timestamp: "10 Jun, 10:00 AM",
+    sender: "Agent Raj",
+    isRead: true,
+  },
+  {
+    id: 106,
+    conversationId: 1,
+    type: "call",
+    channel: "whatsapp",
+    content: "Call with Umar Farooq · 5 min · Answered",
+    timestamp: "10 Jun, 11:30 AM",
+    sender: "Agent Raj",
+    callDuration: 300,
+    callStatus: "answered",
+    isRead: true,
+  },
+  {
+    id: 107,
+    conversationId: 1,
+    type: "inbound",
+    channel: "whatsapp",
+    content: "Here is the bill photo.",
+    timestamp: "10 Jun, 04:00 PM",
+    sender: "Umar Farooq",
+    isRead: false,
+  },
+  {
+    id: 108,
+    conversationId: 1,
+    type: "inbound",
+    channel: "whatsapp",
+    content: "Can we schedule the site visit for tomorrow at 10 AM?",
+    timestamp: "10 Jun, 04:15 PM",
+    sender: "Umar Farooq",
+    isRead: false,
+  },
+
+  // Ananya Sharma (conv 2)
+  {
+    id: 201,
+    conversationId: 2,
+    type: "inbound",
+    channel: "instagram",
+    content: "Hey, saw your solar installations on Instagram! How much does a 10 kW system cost?",
+    timestamp: "Yesterday, 10:00 AM",
+    sender: "Ananya Sharma",
+    isRead: true,
+  },
+  {
+    id: 202,
+    conversationId: 2,
+    type: "outbound",
+    channel: "instagram",
+    content: "Hello Ananya! A 10 kW system starts at approx. ₹6 Lakhs depending on panel selection. We would love to do a site visit to give a precise quote!",
+    timestamp: "Yesterday, 10:15 AM",
+    sender: "Agent Priya",
+    isRead: true,
+  },
+  {
+    id: 203,
+    conversationId: 2,
+    type: "inbound",
+    channel: "instagram",
+    content: "Sounds good. Please send the quotation over email.",
+    timestamp: "Yesterday, 11:00 AM",
+    sender: "Ananya Sharma",
+    isRead: true,
+  },
+
+  // Amit Patel (conv 3)
+  {
+    id: 301,
+    conversationId: 3,
+    type: "inbound",
+    channel: "email",
+    content: "Dear Fuji Solar team, please provide a quotation for a 3 kW grid-connected system.",
+    timestamp: "09 Jun, 02:00 PM",
+    sender: "Amit Patel",
+    isRead: true,
+  },
+  {
+    id: 302,
+    conversationId: 3,
+    type: "outbound",
+    channel: "email",
+    content: "Dear Amit, thank you for writing. We have compiled a quote of ₹1.8 Lakhs. Attached is the details sheet.",
+    timestamp: "09 Jun, 04:00 PM",
+    sender: "Agent Raj",
+    isRead: true,
+  },
+  {
+    id: 303,
+    conversationId: 3,
+    type: "outbound",
+    channel: "email",
+    content: "I have attached the revised layout proposal.",
+    timestamp: "10 Jun, 10:30 AM",
+    sender: "Agent Raj",
+    isRead: true,
+  },
+
+  // Sunita Rao (conv 4)
+  {
+    id: 401,
+    conversationId: 4,
+    type: "outbound",
+    channel: "sms",
+    content: "Hi Sunita, this is Agent Priya from Fuji Solar. We tried calling you earlier. When would be a good time to talk?",
+    timestamp: "Today, 09:00 AM",
+    sender: "Agent Priya",
+    isRead: true,
+  },
+  {
+    id: 402,
+    conversationId: 4,
+    type: "inbound",
+    channel: "sms",
+    content: "Please call me at 5 PM today.",
+    timestamp: "Today, 03:00 PM",
+    sender: "Sunita Rao",
+    isRead: false,
+  },
+
+  // Deepa Krishnan (conv 5)
+  {
+    id: 501,
+    conversationId: 5,
+    type: "inbound",
+    channel: "facebook",
+    content: "Interested in solar for commercial shed.",
+    timestamp: "05 Jun, 11:00 AM",
+    sender: "Deepa Krishnan",
+    isRead: true,
+  },
+  {
+    id: 502,
+    conversationId: 5,
+    type: "outbound",
+    channel: "facebook",
+    content: "Excellent, our commercial engineer will connect with you.",
+    timestamp: "05 Jun, 11:30 AM",
+    sender: "Agent Priya",
+    isRead: true,
+  },
+  {
+    id: 503,
+    conversationId: 5,
+    type: "system",
+    channel: "facebook",
+    content: "Lead status changed to Won by Agent Priya",
+    timestamp: "06 Jun, 04:00 PM",
+    sender: "System",
+    isRead: true,
+  },
+];
+
+const STATUS_BADGES = {
+  new: { label: "New", bg: "#E6F1FB", text: "#0C447C", dot: "#1D6FA4" },
+  contacted: { label: "Contacted", bg: "#FAEEDA", text: "#633806", dot: "#D97706" },
+  sitevisit: { label: "Site Visit", bg: "#EAF3DE", text: "#27500A", dot: "#65A30D" },
+  quoted: { label: "Quoted", bg: "#EEEDFE", text: "#3C3489", dot: "#4F46E5" },
+  negotiation: { label: "Negotiation", bg: "#FBEAF0", text: "#72243E", dot: "#DB2777" },
+  won: { label: "Won", bg: "#EAF3DE", text: "#173404", dot: "#16A34A" },
+  lost: { label: "Lost", bg: "#FCEBEB", text: "#501313", dot: "#DC2626" },
+};
+
+const SOURCE_COLORS = {
+  Facebook: "#185FA5",
+  Google: "#A32D2D",
+  Referral: "#3B6D11",
+  Website: "#854F0B",
+  "Walk-in": "#633806",
+};
+
+export default function Conversations() {
+  const [conversations, setConversations] = useState<ConversationItem[]>(INITIAL_CONVERSATIONS);
+  const [messages, setMessages] = useState<MessageObject[]>(INITIAL_MESSAGES);
+  const [activeConvId, setActiveConvId] = useState<number | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeChannelFilter, setActiveChannelFilter] = useState<string>("all");
+
+  // Input states
+  const [isNoteMode, setIsNoteMode] = useState(false);
+  const [inputValue, setInputValue] = useState("");
+  const [assignedAgent, setAssignedAgent] = useState("Agent Priya");
+
+  // Conversation sub-tabs
+  const [activeSubTab, setActiveSubTab] = useState<string>("all-threads");
+
+  // Modals / Overlays
+  const [isLogCallOpen, setIsLogCallOpen] = useState(false);
+  const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false);
+
+  // Call form states
+  const [callDuration, setCallDuration] = useState("5");
+  const [callStatus, setCallStatus] = useState<"answered" | "missed">("answered");
+  const [callSummary, setCallSummary] = useState("");
+
+  // More menu dropdown
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+
+  // Auto-scroll ref
+  const threadEndRef = useRef<HTMLDivElement>(null);
+
+  // Get active conversation details
+  const activeConv = useMemo(() => {
+    return conversations.find((c) => c.id === activeConvId) || null;
+  }, [conversations, activeConvId]);
+
+
+
+  // Scroll to bottom on messages load / update
+  useEffect(() => {
+    threadEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, activeConvId, activeSubTab]);
+
+  // Filters left panel leads list live
+  const filteredConversations = useMemo(() => {
+    return conversations
+      .filter((c) => {
+        const matchesSearch =
+          c.leadName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          c.lastMessage.toLowerCase().includes(searchQuery.toLowerCase());
+
+        const matchesChannel =
+          activeChannelFilter === "all" || c.channel === activeChannelFilter;
+
+        return matchesSearch && matchesChannel;
+      })
+      .sort((a, b) => b.id - a.id); // Show most recent first
+  }, [conversations, searchQuery, activeChannelFilter]);
+
+  // Filter messages for active conversation based on sub tab selection
+  const filteredMessages = useMemo(() => {
+    if (!activeConvId) return [];
+    return messages.filter((m) => {
+      if (m.conversationId !== activeConvId) return false;
+      if (activeSubTab === "notes") return m.type === "note";
+      if (activeSubTab === "calls") return m.type === "call";
+      return true; // "all-threads"
+    });
+  }, [messages, activeConvId, activeSubTab]);
+
+  // Send message or internal note handler
+  const handleSendMessage = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!inputValue.trim() || !activeConvId) return;
+
+    const timestampStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const dateStr = new Date().toLocaleDateString([], { day: 'numeric', month: 'short' });
+
+    const newMsg: MessageObject = {
+      id: Date.now(),
+      conversationId: activeConvId,
+      type: isNoteMode ? "note" : "outbound",
+      channel: activeConv?.channel || "whatsapp",
+      content: inputValue,
+      timestamp: `${dateStr}, ${timestampStr}`,
+      sender: activeConv?.assignedTo || "Agent Priya",
+      isRead: true,
+    };
+
+    setMessages((prev) => [...prev, newMsg]);
+
+    // Update last message preview in conversations list
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === activeConvId
+          ? {
+              ...c,
+              lastMessage: isNoteMode ? `[Note] ${inputValue}` : inputValue,
+              lastMessageTime: "Just now",
+            }
+          : c
+      )
+    );
+
+    setInputValue("");
+  };
+
+  // Keyboard shortcut command+enter or ctrl+enter to submit
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
+    }
+  };
+
+  // Log a Call submit handler
+  const handleLogCallSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeConvId) return;
+
+    const durationNum = parseInt(callDuration) || 0;
+    const timestampStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const dateStr = new Date().toLocaleDateString([], { day: 'numeric', month: 'short' });
+
+    // Call message
+    const callMsg: MessageObject = {
+      id: Date.now(),
+      conversationId: activeConvId,
+      type: "call",
+      channel: activeConv?.channel || "whatsapp",
+      content: `Call with ${activeConv?.leadName} · ${durationNum} min · ${callStatus === "answered" ? "Answered" : "Missed"}`,
+      timestamp: `${dateStr}, ${timestampStr}`,
+      sender: activeConv?.assignedTo || "Agent Priya",
+      callDuration: durationNum * 60,
+      callStatus: callStatus,
+      isRead: true,
+    };
+
+    // If summary notes are added, create a separate Note message as well
+    const notesMsgs: MessageObject[] = [];
+    if (callSummary.trim()) {
+      notesMsgs.push({
+        id: Date.now() + 1,
+        conversationId: activeConvId,
+        type: "note",
+        channel: activeConv?.channel || "whatsapp",
+        content: `[Call Log Note]: ${callSummary}`,
+        timestamp: `${dateStr}, ${timestampStr}`,
+        sender: activeConv?.assignedTo || "Agent Priya",
+        isRead: true,
+      });
+    }
+
+    setMessages((prev) => [...prev, callMsg, ...notesMsgs]);
+
+    // Update conversation details
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === activeConvId
+          ? {
+              ...c,
+              lastMessage: `📞 Call Log (${callStatus === "answered" ? "Answered" : "Missed"})`,
+              lastMessageTime: "Just now",
+            }
+          : c
+      )
+    );
+
+    // Reset call modal
+    setCallDuration("5");
+    setCallStatus("answered");
+    setCallSummary("");
+    setIsLogCallOpen(false);
+  };
+
+  // Update lead attribute inside profile drawer
+  const handleUpdateLeadDetail = <K extends keyof ConversationItem>(
+    key: K,
+    value: ConversationItem[K]
+  ) => {
+    if (!activeConvId) return;
+    setConversations((prev) =>
+      prev.map((c) => (c.id === activeConvId ? { ...c, [key]: value } : c))
+    );
+  };
+
+  // Channel helper styling mapping
+  const getChannelColor = (chan: string) => {
+    switch (chan) {
+      case "whatsapp":
+        return "#25D366";
+      case "instagram":
+        return "#E1306C";
+      case "facebook":
+        return "#1877F2";
+      case "email":
+        return "#6B7280";
+      case "sms":
+        return "#7C3AED";
+      default:
+        return "#9CA3AF";
+    }
+  };
+
+  const getChannelIcon = (chan: string, size = 12) => {
+    switch (chan) {
+      case "whatsapp":
+        return <MessageCircle size={size} />;
+      case "instagram":
+        return <InstagramIcon size={size} />;
+      case "facebook":
+        return <FacebookIcon size={size} />;
+      case "email":
+        return <Mail size={size} />;
+      case "sms":
+        return <Smartphone size={size} />;
+      default:
+        return <MessageCircle size={size} />;
+    }
+  };
+
+  const getInitials = (name: string) => {
+    if (!name) return "U";
+    const parts = name.split(" ").filter(Boolean);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return parts[0].substring(0, 2).toUpperCase();
+  };
+
+  return (
+    <div className="flex h-full w-full bg-white relative overflow-hidden select-none">
+      
+      {/* LEFT PANEL: 320px wide */}
+      <div className="w-[320px] shrink-0 border-r border-gray-150 flex flex-col h-full bg-white z-10">
+        
+        {/* Left header */}
+        <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+          <h2 className="text-base font-semibold text-gray-800 m-0">Conversations</h2>
+          <button className="w-8.5 h-8.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-500 hover:text-gray-700 transition-colors cursor-pointer">
+            <Plus size={16} />
+          </button>
+        </div>
+
+        {/* Search Input */}
+        <div className="px-4 py-2 relative">
+          <Search size={14} className="absolute left-7.5 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search leads or messages…"
+            className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-9 pr-8 py-2 text-xs outline-none text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] focus:bg-white transition-all"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery("")}
+              className="absolute right-7 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-0.5"
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
+
+        {/* Compact Channels Filters (under search) */}
+        <div className="px-4 border-b border-gray-100 flex gap-4 overflow-x-auto scrollbar-none py-1">
+          {[
+            { id: "all", label: "All" },
+            { id: "whatsapp", label: "WhatsApp" },
+            { id: "instagram", label: "Instagram" },
+            { id: "facebook", label: "Facebook" },
+            { id: "email", label: "Email" },
+            { id: "sms", label: "SMS" },
+          ].map((tab) => {
+            const isActive = activeChannelFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveChannelFilter(tab.id)}
+                className={`py-2 text-[12px] font-medium border-none bg-transparent cursor-pointer whitespace-nowrap relative shrink-0 transition-colors ${
+                  isActive ? "text-[#1d6fa4] font-semibold" : "text-gray-400 hover:text-gray-600"
+                }`}
+              >
+                {tab.label}
+                {isActive && (
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#1d6fa4] rounded-full animate-in fade-in zoom-in-95 duration-150" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Scrollable leads conversation list */}
+        <div className="flex-1 overflow-y-auto divide-y divide-gray-50 scrollbar-none">
+          {filteredConversations.length === 0 ? (
+            <div className="p-8 text-center text-xs text-gray-400 font-medium">
+              {searchQuery ? "No conversations found" : `No ${activeChannelFilter} messages yet`}
+            </div>
+          ) : (
+            filteredConversations.map((conv) => {
+              const isActive = activeConvId === conv.id;
+              const statusDot = STATUS_BADGES[conv.leadStatus]?.dot || "#9CA3AF";
+              const initials = getInitials(conv.leadName);
+
+              return (
+                <div
+                  key={conv.id}
+                  onClick={() => {
+                    setActiveConvId(conv.id);
+                    setActiveSubTab("all-threads");
+                    setConversations((prev) =>
+                      prev.map((c) => (c.id === conv.id ? { ...c, unreadCount: 0 } : c))
+                    );
+                    setMessages((prev) =>
+                      prev.map((m) => (m.conversationId === conv.id ? { ...m, isRead: true } : m))
+                    );
+                  }}
+                  className={`flex items-start gap-3 p-3.5 cursor-pointer transition-all duration-150 relative border-l-3 ${
+                    isActive
+                      ? "bg-[#E6F1FB] border-[#1d6fa4]"
+                      : "bg-white hover:bg-gray-50 border-transparent"
+                  }`}
+                >
+                  {/* Avatar + Channel Superimposed Icon */}
+                  <div className="relative shrink-0 select-none">
+                    <div
+                      style={{ backgroundColor: conv.avatarBg, color: conv.avatarColor }}
+                      className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shadow-sm"
+                    >
+                      {initials}
+                    </div>
+                    <div
+                      style={{
+                        background:
+                          conv.channel === "instagram"
+                            ? "linear-gradient(45deg, #f58529, #dd2a7b, #8134af)"
+                            : getChannelColor(conv.channel),
+                      }}
+                      className="absolute -bottom-1.5 -right-1 w-5 h-5 rounded-full border border-white flex items-center justify-center text-white"
+                    >
+                      {getChannelIcon(conv.channel, 9)}
+                    </div>
+                  </div>
+
+                  {/* Center Text Information */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-xs font-semibold text-gray-900 truncate">
+                          {conv.leadName}
+                        </span>
+                        <span
+                          style={{ backgroundColor: statusDot }}
+                          className="w-1.5 h-1.5 rounded-full shrink-0"
+                          title={`Status: ${STATUS_BADGES[conv.leadStatus]?.label}`}
+                        ></span>
+                      </div>
+                      <span className="text-[10px] text-gray-400 font-medium shrink-0">
+                        {conv.lastMessageTime}
+                      </span>
+                    </div>
+
+                    <p
+                      className={`text-[12px] truncate m-0 mt-0.5 ${
+                        conv.unreadCount > 0
+                          ? "text-gray-900 font-semibold"
+                          : "text-gray-400 font-medium"
+                      }`}
+                    >
+                      {conv.lastMessage}
+                    </p>
+                  </div>
+
+                  {/* Unread Badge Count */}
+                  {conv.unreadCount > 0 && (
+                    <div className="shrink-0 flex items-center justify-center bg-[#1d6fa4] text-white text-[10px] font-bold h-4.5 min-w-4.5 px-1 rounded-full shadow-sm mt-2 animate-[zoomIn_0.2s_ease-out]">
+                      {conv.unreadCount}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+
+      </div>
+
+      {/* RIGHT PANEL: flex-1 */}
+      <div className="flex-1 flex flex-col h-full bg-white overflow-hidden relative">
+        {activeConvId === null || !activeConv ? (
+          /* Empty Default State */
+          <div className="flex-1 flex flex-col items-center justify-center p-8 bg-gray-50/50">
+            <div className="w-20 h-20 rounded-full bg-blue-50 flex items-center justify-center text-[#1d6fa4] mb-4 shadow-inner">
+              <MessageCircle size={38} />
+            </div>
+            <h3 className="text-sm font-semibold text-gray-800 m-0">
+              Select a conversation to start messaging
+            </h3>
+            <p className="text-xs text-gray-400 font-medium max-w-sm text-center mt-2 leading-relaxed">
+              All your WhatsApp, Instagram, email, and other channel messages from your leads appear here in real-time.
+            </p>
+          </div>
+        ) : (
+          /* Active Chat Thread */
+          <>
+            {/* 1. Header */}
+            <div className="h-14 border-b border-gray-100 px-5 flex items-center justify-between bg-white shrink-0">
+              
+              {/* Left detail info */}
+              <div className="flex items-center gap-3">
+                <div
+                  style={{ backgroundColor: activeConv.avatarBg, color: activeConv.avatarColor }}
+                  className="w-[38px] h-[38px] rounded-full flex items-center justify-center font-bold text-xs shrink-0"
+                >
+                  {getInitials(activeConv.leadName)}
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-gray-900 truncate">
+                      {activeConv.leadName}
+                    </span>
+                    <span
+                      style={{
+                        backgroundColor: STATUS_BADGES[activeConv.leadStatus]?.bg,
+                        color: STATUS_BADGES[activeConv.leadStatus]?.text,
+                      }}
+                      className="px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide leading-none"
+                    >
+                      {STATUS_BADGES[activeConv.leadStatus]?.label}
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-gray-400 font-medium">
+                    {activeConv.location}
+                  </span>
+                </div>
+              </div>
+
+              {/* Center Channel pill switch (Clickable) */}
+              <div
+                onClick={() => {
+                  const channels: Array<typeof activeConv.channel> = [
+                    "whatsapp",
+                    "instagram",
+                    "facebook",
+                    "email",
+                    "sms",
+                  ];
+                  const nextIdx = (channels.indexOf(activeConv.channel) + 1) % channels.length;
+                  handleUpdateLeadDetail("channel", channels[nextIdx]);
+                }}
+                className="bg-gray-50 hover:bg-gray-100 rounded-full px-3 py-1.5 flex items-center gap-2 cursor-pointer transition-colors border border-gray-200 select-none scale-95"
+                title="Click to toggle channels simulation"
+              >
+                <div
+                  style={{
+                    background:
+                      activeConv.channel === "instagram"
+                        ? "linear-gradient(45deg, #f58529, #dd2a7b, #8134af)"
+                        : getChannelColor(activeConv.channel),
+                  }}
+                  className="w-2.5 h-2.5 rounded-full"
+                ></div>
+                <span className="text-[11px] font-semibold text-gray-700 capitalize flex items-center gap-1">
+                  {activeConv.channel}
+                </span>
+              </div>
+
+              {/* Right Action buttons */}
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => setIsLogCallOpen(true)}
+                  title="Log a call"
+                  className="p-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 hover:text-gray-700 transition-colors flex items-center justify-center cursor-pointer bg-white"
+                >
+                  <Phone size={14} />
+                </button>
+                <button
+                  title="Search inside messages"
+                  className="p-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 hover:text-gray-700 transition-colors flex items-center justify-center cursor-pointer bg-white"
+                >
+                  <Search size={14} />
+                </button>
+                <button
+                  onClick={() => setIsProfileDrawerOpen(true)}
+                  title="Lead Profile Details"
+                  className="p-2 border border-[#1d6fa4]/20 hover:bg-blue-50/50 rounded-lg text-[#1d6fa4] transition-colors flex items-center justify-center cursor-pointer bg-white"
+                >
+                  <User size={14} />
+                </button>
+                
+                {/* More dots drop list */}
+                <div className="relative">
+                  <button
+                    onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
+                    className="p-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 hover:text-gray-700 transition-colors flex items-center justify-center cursor-pointer bg-white"
+                  >
+                    <MoreHorizontal size={14} />
+                  </button>
+
+                  {isMoreMenuOpen && (
+                    <div className="absolute right-0 mt-1.5 w-44 bg-white rounded-lg shadow-lg border border-gray-150 py-1.5 z-50 animate-[zoomIn_0.15s_ease-out]">
+                      <button
+                        onClick={() => {
+                          alert("Lead added to pipeline!");
+                          setIsMoreMenuOpen(false);
+                        }}
+                        className="w-full text-left px-3.5 py-2 hover:bg-gray-50 text-xs font-semibold text-gray-700 bg-white border-none cursor-pointer flex items-center gap-2"
+                      >
+                        <Zap size={13} className="text-amber-500" />
+                        Add to Pipeline
+                      </button>
+                      <button
+                        onClick={() => {
+                          handleUpdateLeadDetail("isResolved", !activeConv.isResolved);
+                          alert(activeConv.isResolved ? "Marked as Unresolved" : "Marked as Resolved");
+                          setIsMoreMenuOpen(false);
+                        }}
+                        className="w-full text-left px-3.5 py-2 hover:bg-gray-50 text-xs font-semibold text-gray-700 bg-white border-none cursor-pointer flex items-center gap-2"
+                      >
+                        <Check size={13} className="text-emerald-500" />
+                        {activeConv.isResolved ? "Unresolve" : "Mark as Resolved"}
+                      </button>
+                      <button
+                        onClick={() => {
+                          alert(`Blocked ${activeConv.leadName}`);
+                          setIsMoreMenuOpen(false);
+                        }}
+                        className="w-full text-left px-3.5 py-2 hover:bg-gray-50 text-xs font-semibold text-red-500 bg-white border-none cursor-pointer flex items-center gap-2"
+                      >
+                        <Trash2 size={13} />
+                        Block Conversation
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+            </div>
+
+            {/* 2. Conversation Sub Channel Tab Row */}
+            <div className="px-5 border-b border-gray-100 bg-white flex gap-6 shrink-0">
+              {[
+                { id: "all-threads", label: "All Threads" },
+                { id: "notes", label: "Notes" },
+                { id: "calls", label: "Call Logs" },
+              ].map((tab) => {
+                const isActive = activeSubTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveSubTab(tab.id)}
+                    className={`py-2.5 text-[12.5px] font-semibold border-none bg-transparent cursor-pointer whitespace-nowrap relative transition-colors ${
+                      isActive ? "text-[#1d6fa4]" : "text-gray-400 hover:text-gray-600"
+                    }`}
+                  >
+                    {tab.label}
+                    {isActive && (
+                      <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#1d6fa4] rounded-full" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* 3. Messages viewport thread */}
+            <div className="flex-1 overflow-y-auto bg-gray-50/75 p-5 flex flex-col gap-4 scrollbar-none">
+              
+              {filteredMessages.length === 0 ? (
+                <div className="p-10 text-center text-xs text-gray-400 font-medium">
+                  No messages in this filter tab yet.
+                </div>
+              ) : (
+                filteredMessages.map((msg, index) => {
+                  
+                  // Render System message
+                  if (msg.type === "system") {
+                    return (
+                      <div key={msg.id} className="text-center my-1.5 animate-[fadeIn_0.2s_ease-out]">
+                        <span className="text-[10px] text-gray-400 bg-gray-100 rounded-full px-3 py-1 font-semibold italic">
+                          {msg.content}
+                        </span>
+                      </div>
+                    );
+                  }
+
+                  // Render Date Separator simulation (e.g. if first message or arbitrary)
+                  const showDate = index === 0;
+
+                  // Render Call Log
+                  if (msg.type === "call") {
+                    return (
+                      <div key={msg.id} className="flex flex-col items-center my-2 animate-[fadeIn_0.2s_ease-out]">
+                        {showDate && (
+                          <div className="bg-gray-200/60 text-gray-500 text-[10px] font-bold rounded-full px-3 py-0.5 mb-3 select-none">
+                            Today
+                          </div>
+                        )}
+                        <div className="w-full max-w-md bg-white border border-gray-150 rounded-lg p-3 flex flex-col gap-2.5 shadow-xs relative">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                              msg.callStatus === "answered" ? "bg-emerald-50 text-emerald-500" : "bg-red-50 text-red-500"
+                            }`}>
+                              {msg.callStatus === "answered" ? <PhoneCall size={14} /> : <PhoneMissed size={14} />}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-semibold text-gray-900 m-0">
+                                {msg.content}
+                              </p>
+                              <span className="text-[10px] text-gray-400 font-semibold">
+                                {msg.timestamp}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between border-t border-gray-50 pt-2 text-[10.5px]">
+                            <span className="text-gray-400 font-medium">Logged by {msg.sender}</span>
+                            <button
+                              onClick={() => {
+                                setIsNoteMode(true);
+                                setInputValue(`[Call Note Summary]: `);
+                              }}
+                              className="text-[#1d6fa4] hover:underline font-semibold bg-transparent border-none cursor-pointer"
+                            >
+                              Add Note to Call
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  // Render Internal Note
+                  if (msg.type === "note") {
+                    return (
+                      <div key={msg.id} className="flex justify-center my-2 w-full animate-[fadeIn_0.2s_ease-out]">
+                        <div className="w-full max-w-lg bg-[#FFFBEA] border border-dashed border-[#C9A227] rounded-lg p-3 flex flex-col gap-1.5 shadow-sm">
+                          <div className="flex items-center gap-1 text-[10px] font-bold text-[#856404] tracking-wider uppercase">
+                            <Pin size={11} className="text-[#C9A227]" />
+                            Internal Note
+                          </div>
+                          <p className="text-xs text-[#5C4A00] font-medium m-0 leading-relaxed">
+                            {msg.content}
+                          </p>
+                          <span className="text-[9.5px] text-[#C9A227] font-semibold text-right">
+                            Added by {msg.sender} · {msg.timestamp}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  // Render Inbound / Outbound Chat Bubble
+                  const isInbound = msg.type === "inbound";
+                  return (
+                    <div
+                      key={msg.id}
+                      className={`flex flex-col w-full ${isInbound ? "items-start" : "items-end"} animate-[fadeIn_0.2s_ease-out]`}
+                    >
+                      {/* Bubble box */}
+                      <div
+                        style={{ maxWidth: "65%" }}
+                        className={`p-3 rounded-lg text-xs leading-relaxed font-medium shadow-sm border ${
+                          isInbound
+                            ? "bg-white text-gray-800 border-gray-200/80 rounded-tl-none rounded-tr-xl rounded-b-xl"
+                            : "bg-[#1d6fa4] text-white border-[#1d6fa4] rounded-tr-none rounded-tl-xl rounded-b-xl"
+                        }`}
+                      >
+                        <p className="m-0 whitespace-pre-wrap">{msg.content}</p>
+                      </div>
+
+                      {/* Timestamp & read receipts */}
+                      <div className="flex items-center gap-1 mt-1 px-1">
+                        <span className="text-[10px] text-gray-400 font-semibold select-none">
+                          {msg.timestamp}
+                        </span>
+                        {!isInbound && (
+                          <CheckCheck size={12} className="text-blue-500 shrink-0 select-none" />
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+              <div ref={threadEndRef} />
+            </div>
+
+            {/* 4. Bottom Input Box container */}
+            <div className={`border-t border-gray-150 p-4 shrink-0 transition-colors ${
+              isNoteMode ? "bg-[#FFFBEA]" : "bg-white"
+            }`}>
+              
+              {/* Row 1: Editor actions & note toggler */}
+              <div className="flex items-center justify-between gap-4 mb-3">
+                <div className="flex items-center gap-3 text-gray-400">
+                  <button className="p-1 hover:text-gray-600 bg-transparent border-none cursor-pointer">
+                    <Bold size={14} />
+                  </button>
+                  <button className="p-1 hover:text-gray-600 bg-transparent border-none cursor-pointer">
+                    <Italic size={14} />
+                  </button>
+                  <button className="p-1 hover:text-gray-600 bg-transparent border-none cursor-pointer">
+                    <Smile size={14} />
+                  </button>
+                  <button className="p-1 hover:text-gray-600 bg-transparent border-none cursor-pointer">
+                    <Paperclip size={14} />
+                  </button>
+                </div>
+
+                {/* Switcher Toggles (Message / Note) */}
+                <div className="flex items-center bg-gray-100 rounded-lg p-0.5 text-[11px] font-bold border border-gray-200 select-none scale-95">
+                  <button
+                    onClick={() => setIsNoteMode(false)}
+                    className={`px-3 py-1.5 rounded-md border-none cursor-pointer transition-all ${
+                      !isNoteMode
+                        ? "bg-[#1d6fa4] text-white shadow-xs"
+                        : "text-gray-500 hover:text-gray-700 bg-transparent"
+                    }`}
+                  >
+                    Message
+                  </button>
+                  <button
+                    onClick={() => setIsNoteMode(true)}
+                    className={`px-3 py-1.5 rounded-md border-none cursor-pointer transition-all ${
+                      isNoteMode
+                        ? "bg-amber-600 text-white shadow-xs"
+                        : "text-gray-500 hover:text-gray-700 bg-transparent"
+                    }`}
+                  >
+                    Internal Note
+                  </button>
+                </div>
+              </div>
+
+              {/* Row 2: Textarea editor */}
+              <div className="relative">
+                <textarea
+                  rows={2}
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder={isNoteMode ? "Write an internal note…" : "Type a message…"}
+                  className={`w-full border rounded-lg px-3 py-2 text-xs outline-none text-gray-800 placeholder-gray-400 resize-none leading-relaxed transition-all ${
+                    isNoteMode
+                      ? "bg-amber-50/50 border-amber-300 focus:border-amber-500 focus:bg-white"
+                      : "bg-gray-50 border-gray-200 focus:border-[#1d6fa4] focus:bg-white"
+                  }`}
+                />
+              </div>
+
+              {/* Row 3: Actions footer */}
+              <div className="flex items-center justify-between gap-4 mt-3">
+                {/* Left quick shortcut CTAs */}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsLogCallOpen(true)}
+                    className="px-2.5 py-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-600 font-semibold text-[11px] flex items-center gap-1 cursor-pointer bg-white transition-colors"
+                  >
+                    <Phone size={12} className="text-gray-400" />
+                    Log Call
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInputValue("Hi, thank you for contacting Fuji Solar. We would love to address your solar inquiry...");
+                    }}
+                    className="px-2.5 py-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-600 font-semibold text-[11px] flex items-center gap-1 cursor-pointer bg-white transition-colors"
+                  >
+                    <Zap size={12} className="text-amber-500" />
+                    Templates
+                  </button>
+                </div>
+
+                {/* Right assignee select and Submit button */}
+                <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-1 text-[11px]">
+                    <span className="text-gray-400 font-medium">Assign:</span>
+                    <select
+                      value={assignedAgent}
+                      onChange={(e) => {
+                        setAssignedAgent(e.target.value);
+                        handleUpdateLeadDetail("assignedTo", e.target.value);
+                      }}
+                      className="px-2 py-1 rounded border border-gray-200 bg-white outline-none text-[11px] font-semibold text-gray-700 cursor-pointer hover:border-gray-300"
+                    >
+                      <option value="Agent Priya">Agent Priya</option>
+                      <option value="Agent Raj">Agent Raj</option>
+                    </select>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleSendMessage}
+                    className={`h-7 px-4 rounded-lg text-xs font-semibold border-none cursor-pointer text-white flex items-center gap-1 transition-colors ${
+                      isNoteMode ? "bg-amber-600 hover:bg-amber-700" : "bg-[#1d6fa4] hover:bg-[#15537c]"
+                    }`}
+                  >
+                    <Send size={12} />
+                    {isNoteMode ? "Save Note" : "Send"}
+                  </button>
+                </div>
+
+              </div>
+
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* DIALOG MODAL: LOG A CALL */}
+      {isLogCallOpen && activeConv && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center z-9999 animate-[fadeIn_0.2s_ease-out]">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden border border-gray-200 animate-[zoomIn_0.25s_ease-out]">
+            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+              <h3 className="text-sm font-semibold text-gray-900 m-0">Log a Call</h3>
+              <button
+                onClick={() => setIsLogCallOpen(false)}
+                className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-1"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleLogCallSubmit} className="p-5 flex flex-col gap-4">
+              
+              {/* Lead Name field (readonly) */}
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                  Lead Client
+                </label>
+                <input
+                  type="text"
+                  readOnly
+                  value={activeConv.leadName}
+                  className="px-3.5 py-2.5 rounded-lg border border-gray-100 bg-gray-50 outline-none text-xs text-gray-500 font-bold select-none"
+                />
+              </div>
+
+              {/* Call parameters */}
+              <div className="grid grid-cols-2 gap-4">
+                {/* Duration */}
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                    Duration (Minutes)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={callDuration}
+                    onChange={(e) => setCallDuration(e.target.value)}
+                    className="px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs text-gray-800"
+                  />
+                </div>
+                {/* Status */}
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                    Call Status
+                  </label>
+                  <select
+                    value={callStatus}
+                    onChange={(e) => setCallStatus(e.target.value as "answered" | "missed")}
+                    className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 font-semibold cursor-pointer"
+                  >
+                    <option value="answered">Answered</option>
+                    <option value="missed">Missed</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Summary note text area */}
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                  Call Summary Notes
+                </label>
+                <textarea
+                  rows={3}
+                  value={callSummary}
+                  onChange={(e) => setCallSummary(e.target.value)}
+                  placeholder="Summarize the conversation layout or follow-up details..."
+                  className="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-xs outline-none text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] focus:bg-white resize-none leading-relaxed"
+                />
+              </div>
+
+              {/* Actions footer */}
+              <div className="flex items-center justify-end gap-3 mt-4">
+                <button
+                  type="button"
+                  onClick={() => setIsLogCallOpen(false)}
+                  className="px-4 py-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 font-semibold text-xs cursor-pointer bg-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold text-xs border-none cursor-pointer"
+                >
+                  Save Call Log
+                </button>
+              </div>
+
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* DRAWER — LEAD PROFILE SIDE DRAWER */}
+      {isProfileDrawerOpen && activeConv && (
+        <div className="fixed inset-0 z-9990 flex justify-end">
+          {/* Drawer backdrop overlay */}
+          <div
+            className="absolute inset-0 bg-black/20 backdrop-blur-[1px] animate-[fadeIn_0.2s_ease-out]"
+            onClick={() => setIsProfileDrawerOpen(false)}
+          ></div>
+
+          {/* Drawer Panel */}
+          <div className="relative w-full max-w-sm h-full bg-white border-l border-gray-200 shadow-2xl flex flex-col z-9995 animate-[slideLeft_0.25s_ease-out]">
+            
+            {/* Drawer Header */}
+            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50 shrink-0">
+              <span className="text-[10px] font-bold tracking-wider uppercase text-gray-400">
+                Lead Detail Panel
+              </span>
+              <button
+                onClick={() => setIsProfileDrawerOpen(false)}
+                className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-1 flex items-center justify-center rounded-lg hover:bg-gray-150"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Drawer Content Area */}
+            <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6 scrollbar-none">
+              
+              {/* Profile Card Summary */}
+              <div className="flex items-center gap-3.5 pb-5 border-b border-gray-100">
+                <div
+                  style={{ backgroundColor: activeConv.avatarBg, color: activeConv.avatarColor }}
+                  className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm shrink-0 shadow-sm"
+                >
+                  {getInitials(activeConv.leadName)}
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <h3 className="text-sm font-semibold text-gray-900 m-0 truncate">
+                    {activeConv.leadName}
+                  </h3>
+                  <span className="text-xs text-gray-400 mt-0.5 font-medium">
+                    {activeConv.phone}
+                  </span>
+                </div>
+              </div>
+
+              {/* Status Update Select */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                  Update Lead Status
+                </label>
+                <select
+                  value={activeConv.leadStatus}
+                  onChange={(e) => handleUpdateLeadDetail("leadStatus", e.target.value as ConversationItem["leadStatus"])}
+                  className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 font-semibold cursor-pointer focus:border-[#1d6fa4] transition-colors"
+                >
+                  {Object.entries(STATUS_BADGES).map(([key, details]) => (
+                    <option key={key} value={key}>
+                      {details.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Quick Details Fields list */}
+              <div className="flex flex-col gap-4">
+                <h4 className="text-[10px] font-bold tracking-wider text-gray-400 uppercase m-0">
+                  Lead Information
+                </h4>
+                
+                {/* Field Location */}
+                <div className="flex items-start gap-3 text-xs">
+                  <MapPin size={15} className="text-gray-400 shrink-0 mt-0.5" />
+                  <div className="flex flex-col">
+                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">Location</span>
+                    <input
+                      type="text"
+                      value={activeConv.location}
+                      onChange={(e) => handleUpdateLeadDetail("location", e.target.value)}
+                      className="px-2 py-1 rounded border border-gray-200 outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5"
+                    />
+                  </div>
+                </div>
+
+                {/* Field System Size */}
+                <div className="flex items-start gap-3 text-xs">
+                  <div className="text-gray-400 shrink-0 font-bold w-3.5 text-center mt-0.5 select-none">kW</div>
+                  <div className="flex flex-col">
+                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">System Size</span>
+                    <select
+                      value={activeConv.systemSize}
+                      onChange={(e) => handleUpdateLeadDetail("systemSize", e.target.value)}
+                      className="px-2 py-1 rounded border border-gray-200 bg-white outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5 cursor-pointer"
+                    >
+                      {["3 kW", "5 kW", "8 kW", "10 kW", "12 kW", "15 kW"].map((size) => (
+                        <option key={size} value={size}>
+                          {size}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Field Source */}
+                <div className="flex items-start gap-3 text-xs">
+                  <div
+                    style={{ backgroundColor: SOURCE_COLORS[activeConv.source] || "#000" }}
+                    className="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5"
+                  ></div>
+                  <div className="flex flex-col">
+                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">Lead Source</span>
+                    <span className="text-gray-700 font-semibold">{activeConv.source}</span>
+                  </div>
+                </div>
+
+                {/* Field Assigned Agent */}
+                <div className="flex items-start gap-3 text-xs">
+                  <User size={15} className="text-gray-400 shrink-0 mt-0.5" />
+                  <div className="flex flex-col">
+                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">Assigned Agent</span>
+                    <select
+                      value={activeConv.assignedTo}
+                      onChange={(e) => handleUpdateLeadDetail("assignedTo", e.target.value)}
+                      className="px-2 py-1 rounded border border-gray-200 bg-white outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5 cursor-pointer"
+                    >
+                      <option value="Agent Priya">Agent Priya</option>
+                      <option value="Agent Raj">Agent Raj</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Field Follow-up Date */}
+                <div className="flex items-start gap-3 text-xs">
+                  <Calendar size={15} className="text-gray-400 shrink-0 mt-0.5" />
+                  <div className="flex flex-col">
+                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">Follow-Up Date</span>
+                    <input
+                      type="date"
+                      value={
+                        activeConv.followUpDate === "Done"
+                          ? "2026-06-08"
+                          : activeConv.followUpDate || ""
+                      }
+                      onChange={(e) => handleUpdateLeadDetail("followUpDate", e.target.value || null)}
+                      className="px-2 py-1 rounded border border-gray-200 outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Timeline activity log */}
+              <div className="flex flex-col gap-4 pt-4 border-t border-gray-100">
+                <h4 className="text-[10px] font-bold tracking-wider text-gray-400 uppercase m-0 flex items-center gap-1.5">
+                  <Clock size={12} />
+                  Activity Timeline
+                </h4>
+                <div className="flex flex-col gap-3 text-xs">
+                  <div className="flex gap-2">
+                    <span className="text-emerald-500 font-bold shrink-0">●</span>
+                    <div className="flex flex-col">
+                      <span className="text-gray-700 font-medium">Lead status set to {activeConv.leadStatus}</span>
+                      <span className="text-[10px] text-gray-400 font-semibold mt-0.5">Today</span>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <span className="text-gray-300 font-bold shrink-0">●</span>
+                    <div className="flex flex-col">
+                      <span className="text-gray-600">Lead assigned to {activeConv.assignedTo}</span>
+                      <span className="text-[10px] text-gray-400 font-semibold mt-0.5">3d ago</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            {/* Drawer Actions Footer */}
+            <div className="px-5 py-4 border-t border-gray-100 flex items-center justify-end gap-2.5 bg-gray-50 shrink-0">
+              <button
+                onClick={() => {
+                  if (confirm(`Are you sure you want to delete the lead ${activeConv.leadName}?`)) {
+                    setConversations((prev) => prev.filter((c) => c.id !== activeConv.id));
+                    setMessages((prev) => prev.filter((m) => m.conversationId !== activeConv.id));
+                    setActiveConvId(null);
+                    setIsProfileDrawerOpen(false);
+                  }
+                }}
+                className="px-3.5 py-2 border border-red-200 hover:bg-red-50 text-red-500 rounded-lg font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer bg-white"
+              >
+                <Trash2 size={13} />
+                Delete Lead
+              </button>
+              <button
+                onClick={() => setIsProfileDrawerOpen(false)}
+                className="px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white rounded-lg font-semibold text-xs border-none cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
