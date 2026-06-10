@@ -1,5 +1,5 @@
 // lib/saveLead.ts
-import prisma from '@/lib/prisma'
+import prisma from "@/db/prisma";
 // import { parseLeadMessage } from "@/lib/parseLeadMessage";
 import { LeadSource, PipelineStage } from "@prisma/client";
 

@@ -3,7 +3,7 @@
 import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, ArrowLeft, CheckCircle, AlertTriangle } from "lucide-react";
-import { getCurrentUser } from "@/src/lib/current-user";
+import { getCurrentUser } from "@/lib/current-user";
 
 interface EditInventoryPageProps {
   params: Promise<{ id: string }>;
