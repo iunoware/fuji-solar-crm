@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, ArrowLeft, Search, X } from "lucide-react";
-import { getCurrentUser } from "@/src/lib/current-user";
+import { getCurrentUser } from "@/lib/current-user";
 import { toast } from "sonner";
 
 interface City {

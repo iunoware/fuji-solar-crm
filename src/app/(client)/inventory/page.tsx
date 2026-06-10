@@ -23,7 +23,7 @@ import {
   Map,
   CheckCircle,
 } from "lucide-react";
-import { getCurrentUser } from "@/src/lib/current-user";
+import { getCurrentUser } from "@/lib/current-user";
 
 interface City {
   id: string;

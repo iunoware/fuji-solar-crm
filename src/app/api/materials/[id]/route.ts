@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/src/lib/db/prisma";
-import { requireRole } from "@/src/lib/auth-guard";
+import { prisma } from "@/db/prisma";
+import { requireRole } from "@/lib/auth-guard";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
