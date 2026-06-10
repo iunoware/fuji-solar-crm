@@ -1963,7 +1963,7 @@ export default function Pipeline() {
             <div className="px-5 py-4 border-t border-gray-100 flex items-center justify-end gap-2.5 bg-gray-50 shrink-0">
               <button
                 onClick={() => {
-                  if (confirm(`Are you sure you want to delete ${activeDetailLead.name}?`)) {
+                  if (confirm(`Are you sure you want to delete ${activeDetailLead.leadName}?`)) {
                     setDeals((prev) => prev.filter((d) => d.id !== activeDetailLead.id));
                     triggerToast("Deal deleted", "error");
                     setActiveDetailLead(null);
