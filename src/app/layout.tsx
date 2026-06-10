@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Sidebar from "../components/Sidebar";
+import { Toaster } from "sonner";
 // import Topbar from "../components/Topbar";
 
 const geistSans = Geist({
@@ -35,7 +36,29 @@ export default function RootLayout({
           <Sidebar />
           <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
             {/* <Topbar /> */}
-            <main className="flex-1 overflow-auto">{children}</main>
+            <main className="flex-1 overflow-auto">
+              {children}
+              {/* default toast */}
+              {/* <Toaster position="top-right" richColors /> */}
+
+              {/* toast with custom colors */}
+              <Toaster
+                position="top-right"
+                toastOptions={{
+                  unstyled: true,
+                  classNames: {
+                    toast:
+                      "min-w-xs w-fit flex p-3 gap-3 justify-start items-center rounded-lg shadow-lg",
+
+                    success: "bg-green-600 text-white",
+                    error: "bg-red-600 text-white",
+                    warning: "bg-yellow-500 text-black",
+                    info: "bg-blue-600 text-white",
+                    loading: "bg-purple-600 text-white", // for toast loading, and promise
+                  },
+                }}
+              />
+            </main>
           </div>
         </div>
       </body>
