@@ -3,15 +3,7 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { parseLeadMessage } from "@/lib/parseLeadMessage";
 import { saveLeadToCRM } from "@/lib/saveLead";
-
-// export async function POST(request: Request) {
-//   console.log("========== WEBHOOK HIT ==========");
-
-//   const rawBody = await request.text();
-
-//   console.log("RAW BODY:");
-//   console.log(rawBody);
-// }
+import { saveMessage } from "@/lib/saveMessage";
 
 // ── GET: one-time webhook verification by Meta
 export async function GET(request: Request) {
@@ -36,10 +28,8 @@ export async function POST(request: Request) {
   console.log("RAW BODY:");
   console.log(rawBody);
 
-  // const rawBody = await request.text();
-
   // Log incoming raw request body for debugging
-  console.log("📥 Incoming Meta webhook POST request body:", rawBody);
+  console.log("Incoming Meta webhook POST request body:", rawBody);
 
   // 1. Verify the request is genuinely from a registered Meta App
   const signature = request.headers.get("x-hub-signature-256");
@@ -96,6 +86,16 @@ export async function POST(request: Request) {
       if (!messageText || !psid) continue;
 
       console.log(`📩 Message from ${psid}: ${messageText}`);
+
+      // new code to save all the messages
+      const conversation = await getOrCreateConversation(source, psid);
+
+      await saveMessage({
+        conversationId: conversation.id,
+        senderId: psid,
+        text: messageText,
+        metaMessageId: event.message?.mid,
+      });
 
       // 4. Try to parse Name / Mobile / City from the reply
       const parsed = parseLeadMessage(messageText);
