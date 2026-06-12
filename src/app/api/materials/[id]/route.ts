@@ -4,12 +4,37 @@ import { requireRole } from "@/lib/auth-guard";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    requireRole("SUPER_ADMIN");
+    const { id } = await params;
+
+    const material = await prisma.material.findUnique({
+      where: { id },
+    });
+
+    if (!material) {
+      return NextResponse.json({ error: "Material not found" }, { status: 404 });
+    }
+
+    return NextResponse.json(serialize(material));
+  } catch (error: any) {
+    if (error.message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
+  }
+}
+
 export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    requireRole("SUPER_ADMIN");
 
     const { id } = await params;
     const body = await request.json();

@@ -39,7 +39,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    requireRole("SUPER_ADMIN");
 
     const body = await request.json();
     const { name, unit, isActive } = body;

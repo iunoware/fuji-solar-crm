@@ -26,10 +26,16 @@ import {
   X,
 } from "lucide-react";
 
+type SubItem = {
+  link: string;
+  title: string;
+};
+
 type NavItem = {
   link: string;
   title: string;
   icon: ReactNode;
+  subItems?: SubItem[];
 };
 
 type NavSection = {
@@ -37,14 +43,18 @@ type NavSection = {
   items: NavItem[];
 };
 
+import { getCurrentUser } from "@/lib/current-user";
+
 export default function Sidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const pathname = usePathname();
+  const dbUser = getCurrentUser();
 
   const currentUser = {
-    name: "Umar",
-    designation: "Software Developer",
+    name: dbUser.name,
+    designation: dbUser.role === "SUPER_ADMIN" ? "Super Admin" : dbUser.role === "CITY_ADMIN" ? "City Admin" : "Site Engineer",
+    role: dbUser.role,
   };
 
   const sections: NavSection[] = [
@@ -116,12 +126,15 @@ export default function Sidebar() {
     {
       title: "ERP & INVENTORY",
       items: [
-        {
-          link: "/materials",
-          title: "Materials",
-          icon: <Package size={18} className="shrink-0" />,
-        },
-
+        ...(currentUser.role === "SUPER_ADMIN"
+          ? [
+              {
+                link: "/masters/materials",
+                title: "Materials",
+                icon: <Package size={18} className="shrink-0" />,
+              },
+            ]
+          : []),
         {
           link: "/inventory",
           title: "Inventory",
@@ -148,15 +161,16 @@ export default function Sidebar() {
       title: "SYSTEM",
       items: [
         {
-          link: "/users",
-          title: "Users",
-          icon: <UserCog size={18} className="shrink-0" />,
-        },
-        // { link: "/roles-permissions", title: "Roles & Permissions", icon: <ShieldCheck size={18} className="shrink-0" /> },
-        {
           link: "/settings",
           title: "Settings",
           icon: <Settings size={18} className="shrink-0" />,
+          // subItems: [
+          //   { link: "/users", title: "Users" },
+          //   ...(currentUser.role === "SUPER_ADMIN"
+          //     ? [{ link: "/settings/cities", title: "Cities" }]
+          //     : []),
+          //   { link: "/settings/roles", title: "Roles" },
+          // ],
         },
       ],
     },
@@ -276,28 +290,55 @@ export default function Sidebar() {
                         ? pathname === "/"
                         : pathname.startsWith(item.link);
 
+                    const hasSubItems = item.subItems && item.subItems.length > 0;
+
                     return (
-                      <Link
-                        key={itemIndex}
-                        href={item.link}
-                        onClick={handleLinkClick}
-                        className={`flex items-center gap-3 px-4 py-3.5  rounded-xl no-underline transition-all text-sm border-l-4 ${
-                          isActive
-                            ? "bg-[#3d3d3d] text-white border-[#e2231a] rounded-l-none rounded-r-xl"
-                            : "text-[#a8b1c2] border-transparent hover:bg-[#3d3d3d] hover:text-white"
-                        } ${isCollapsed ? "justify-center py-3.5 px-0" : ""}`}
-                      >
-                        {item.icon}
-                        <span
-                          className={`${
-                            isCollapsed
-                              ? "hidden max-[768px]:inline justify-center py-3.5 px-0"
-                              : "inline"
-                          }`}
+                      <div key={itemIndex} className="flex flex-col gap-1">
+                        <Link
+                          href={item.link}
+                          onClick={handleLinkClick}
+                          className={`flex items-center gap-3 px-4 py-3.5 rounded-xl no-underline transition-all text-sm border-l-4 ${
+                            isActive && !hasSubItems
+                              ? "bg-[#3d3d3d] text-white border-[#e2231a] rounded-l-none rounded-r-xl"
+                              : "text-[#a8b1c2] border-transparent hover:bg-[#3d3d3d] hover:text-white"
+                          } ${isCollapsed ? "justify-center py-3.5 px-0" : ""}`}
                         >
-                          {item.title}
-                        </span>
-                      </Link>
+                          {item.icon}
+                          <span
+                            className={`${
+                              isCollapsed
+                                ? "hidden max-[768px]:inline justify-center py-3.5 px-0"
+                                : "inline"
+                            }`}
+                          >
+                            {item.title}
+                          </span>
+                        </Link>
+
+                        {/* Sub-items rendering */}
+                        {hasSubItems && !isCollapsed && (
+                          <div className="flex flex-col gap-1 pl-9 mt-1 border-l border-white/5 ml-6">
+                            {item.subItems!.map((subItem, subIndex) => {
+                              const isSubActive = pathname === subItem.link || pathname.startsWith(subItem.link + "/");
+                              return (
+                                <Link
+                                  key={subIndex}
+                                  href={subItem.link}
+                                  onClick={handleLinkClick}
+                                  className={`py-1.5 px-2 text-xs no-underline transition-all rounded-lg flex items-center gap-2 ${
+                                    isSubActive
+                                      ? "text-white bg-white/10 font-semibold"
+                                      : "text-[#a8b1c2] hover:text-white hover:bg-white/5"
+                                  }`}
+                                >
+                                  <span className="text-[10px] text-white/30">├─</span>
+                                  <span>{subItem.title}</span>
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
                     );
                   })}
                 </div>

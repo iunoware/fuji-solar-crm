@@ -222,7 +222,7 @@ export default function AddInventoryPage() {
       <div className="bg-white rounded-xl border border-gray-150 overflow-hidden shadow-sm">
         <div className="px-5 py-4 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
           <h2 className="text-sm font-bold text-gray-900 m-0">Add New Inventory Item</h2>
-          <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
+          <span className="text-[10px] text-gray-600 font-bold uppercase tracking-wider">
             Inventory Master
           </span>
         </div>
@@ -231,7 +231,7 @@ export default function AddInventoryPage() {
           <div className="grid grid-cols-2 gap-4">
             {/* City Selection (Locked if CITY_ADMIN) */}
             <div className="flex flex-col gap-1">
-              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+              <label className="text-[10px] font-bold text-gray-600 uppercase tracking-wider">
                 City *
               </label>
               <select
@@ -247,7 +247,7 @@ export default function AddInventoryPage() {
                 ))}
               </select>
               {currentUser.role === "CITY_ADMIN" && (
-                <span className="text-[10px] text-gray-400 mt-1">
+                <span className="text-[10px] text-gray-600 mt-1">
                   Locked to your assigned city scope.
                 </span>
               )}
@@ -255,13 +255,13 @@ export default function AddInventoryPage() {
 
             {/* Material Searchable Dropdown */}
             <div className="flex flex-col gap-1 relative" ref={dropdownRef}>
-              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+              <label className="text-[10px] font-bold text-gray-600 uppercase tracking-wider">
                 Material Name *
               </label>
               <div className="relative">
                 <Search
                   size={12}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-600"
                 />
                 <input
                   type="text"
@@ -284,7 +284,7 @@ export default function AddInventoryPage() {
                       setSelectedMaterial(null);
                       setMaterialSearch("");
                     }}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-650 bg-transparent border-none cursor-pointer"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-600 hover:text-gray-650 bg-transparent border-none cursor-pointer"
                   >
                     <X size={12} />
                   </button>
@@ -295,7 +295,7 @@ export default function AddInventoryPage() {
               {isSearchingMaterial && (
                 <div className="absolute top-[102%] left-0 right-0 max-h-48 overflow-y-auto bg-white border border-gray-150 rounded-lg shadow-lg z-50 divide-y divide-gray-50 animate-[zoomIn_0.1s_ease-out]">
                   {filteredMaterials.length === 0 ? (
-                    <div className="px-3.5 py-2.5 text-gray-400 italic">
+                    <div className="px-3.5 py-2.5 text-gray-600 italic">
                       No active materials found
                     </div>
                   ) : (
@@ -320,7 +320,7 @@ export default function AddInventoryPage() {
           <div className="grid grid-cols-3 gap-4">
             {/* Brand */}
             <div className="flex flex-col gap-1 col-span-2">
-              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+              <label className="text-[10px] font-bold text-gray-600 uppercase tracking-wider">
                 Brand *
               </label>
               <input
@@ -335,7 +335,7 @@ export default function AddInventoryPage() {
 
             {/* Unit display (Read only) */}
             <div className="flex flex-col gap-1">
-              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+              <label className="text-[10px] font-bold text-gray-600 uppercase tracking-wider">
                 Unit (Auto-filled)
               </label>
               <input
@@ -350,7 +350,7 @@ export default function AddInventoryPage() {
 
           {/* Specification / Variant */}
           <div className="flex flex-col gap-1">
-            <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+            <label className="text-[10px] font-bold text-gray-600 uppercase tracking-wider">
               Specification / Variant
             </label>
             <input
@@ -365,7 +365,7 @@ export default function AddInventoryPage() {
           <div className="grid grid-cols-3 gap-4">
             {/* Purchase Cost */}
             <div className="flex flex-col gap-1">
-              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+              <label className="text-[10px] font-bold text-gray-600 uppercase tracking-wider">
                 Purchase Cost (₹)
               </label>
               <input
@@ -381,7 +381,7 @@ export default function AddInventoryPage() {
 
             {/* Minimum Stock */}
             <div className="flex flex-col gap-1">
-              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+              <label className="text-[10px] font-bold text-gray-600 uppercase tracking-wider">
                 Minimum Stock
               </label>
               <input
@@ -397,7 +397,7 @@ export default function AddInventoryPage() {
 
             {/* Opening Quantity */}
             <div className="flex flex-col gap-1">
-              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+              <label className="text-[10px] font-bold text-gray-600 uppercase tracking-wider">
                 Opening Quantity
               </label>
               <input
