@@ -256,3 +256,7 @@
 //     </div>
 //   );
 // }
+
+export default function CitiesPage() {
+  return null;
+}

@@ -60,11 +60,40 @@ const InstagramIcon = ({ size = 16 }: { size?: number }) => (
   </svg>
 );
 
+interface ApiConversation {
+  id: string;
+  platform: "INSTAGRAM" | "FACEBOOK" | "WHATSAPP";
+  platformUserId: string;
+  status: string;
+  customerName: string;
+  customerPhone: string | null;
+  lastMessage: string;
+  lastMessageDirection: string | null;
+  lastMessageAt: string | null;
+  username?: string | null;
+  displayName?: string | null;
+}
+
+interface ApiMessage {
+  id: string;
+  senderId: string;
+  text: string;
+  direction: "INBOUND" | "OUTBOUND";
+  createdAt: string;
+}
+
 interface ConversationItem {
   id: number;
   leadId: number;
   leadName: string;
-  leadStatus: "new" | "contacted" | "sitevisit" | "quoted" | "negotiation" | "won" | "lost";
+  leadStatus:
+    | "new"
+    | "contacted"
+    | "sitevisit"
+    | "quoted"
+    | "negotiation"
+    | "won"
+    | "lost";
   location: string;
   avatarBg: string;
   avatarColor: string;
@@ -75,9 +104,11 @@ interface ConversationItem {
   isResolved: boolean;
   assignedTo: string;
   systemSize: string;
-  source: "Facebook" | "Google" | "Referral" | "Website" | "Walk-in";
+  source: string;
   followUpDate: string | "Done" | null;
   phone: string;
+  dbId?: string;
+  username?: string | null;
 }
 
 interface MessageObject {
@@ -93,329 +124,350 @@ interface MessageObject {
   isRead: boolean;
 }
 
-const INITIAL_CONVERSATIONS: ConversationItem[] = [
-  {
-    id: 1,
-    leadId: 1,
-    leadName: "Umar Farooq",
-    leadStatus: "new",
-    location: "Chennai",
-    avatarBg: "#FEE2E2",
-    avatarColor: "#991B1B",
-    channel: "whatsapp",
-    lastMessage: "Can we schedule the site visit for tomorrow at 10 AM?",
-    lastMessageTime: "2h ago",
-    unreadCount: 2,
-    isResolved: false,
-    assignedTo: "Agent Raj",
-    systemSize: "5 kW",
-    source: "Facebook",
-    followUpDate: "2026-06-08",
-    phone: "+91 98765 43210",
-  },
-  {
-    id: 2,
-    leadId: 2,
-    leadName: "Ananya Sharma",
-    leadStatus: "sitevisit",
-    location: "Mumbai",
-    avatarBg: "#E0F2FE",
-    avatarColor: "#0369A1",
-    channel: "instagram",
-    lastMessage: "Sounds good. Please send the quotation over email.",
-    lastMessageTime: "Yesterday",
-    unreadCount: 0,
-    isResolved: false,
-    assignedTo: "Agent Priya",
-    systemSize: "10 kW",
-    source: "Google",
-    followUpDate: "2026-06-09",
-    phone: "+91 91234 56789",
-  },
-  {
-    id: 3,
-    leadId: 3,
-    leadName: "Amit Patel",
-    leadStatus: "quoted",
-    location: "Ahmedabad",
-    avatarBg: "#FEF3C7",
-    avatarColor: "#92400E",
-    channel: "email",
-    lastMessage: "I have attached the revised layout proposal.",
-    lastMessageTime: "10 Jun",
-    unreadCount: 0,
-    isResolved: false,
-    assignedTo: "Agent Raj",
-    systemSize: "3 kW",
-    source: "Referral",
-    followUpDate: "2026-06-07",
-    phone: "+91 99887 76655",
-  },
-  {
-    id: 4,
-    leadId: 6,
-    leadName: "Sunita Rao",
-    leadStatus: "contacted",
-    location: "Hyderabad",
-    avatarBg: "#E0F2FE",
-    avatarColor: "#0369A1",
-    channel: "sms",
-    lastMessage: "Please call me at 5 PM today.",
-    lastMessageTime: "3h ago",
-    unreadCount: 1,
-    isResolved: false,
-    assignedTo: "Agent Priya",
-    systemSize: "6 kW",
-    source: "Google",
-    followUpDate: "2026-06-08",
-    phone: "+91 92222 33333",
-  },
-  {
-    id: 5,
-    leadId: 4,
-    leadName: "Deepa Krishnan",
-    leadStatus: "won",
-    location: "Bangalore",
-    avatarBg: "#D1FAE5",
-    avatarColor: "#065F46",
-    channel: "facebook",
-    lastMessage: "Payment received. Project scheduled.",
-    lastMessageTime: "2d ago",
-    unreadCount: 0,
-    isResolved: true,
-    assignedTo: "Agent Priya",
-    systemSize: "8 kW",
-    source: "Website",
-    followUpDate: "Done",
-    phone: "+91 94440 12345",
-  },
-];
+// const INITIAL_CONVERSATIONS: ConversationItem[] = [
+//   {
+//     id: 1,
+//     leadId: 1,
+//     leadName: "Umar Farooq",
+//     leadStatus: "new",
+//     location: "Chennai",
+//     avatarBg: "#FEE2E2",
+//     avatarColor: "#991B1B",
+//     channel: "whatsapp",
+//     lastMessage: "Can we schedule the site visit for tomorrow at 10 AM?",
+//     lastMessageTime: "2h ago",
+//     unreadCount: 2,
+//     isResolved: false,
+//     assignedTo: "Agent Raj",
+//     systemSize: "5 kW",
+//     source: "Facebook",
+//     followUpDate: "2026-06-08",
+//     phone: "+91 98765 43210",
+//   },
+//   {
+//     id: 2,
+//     leadId: 2,
+//     leadName: "Ananya Sharma",
+//     leadStatus: "sitevisit",
+//     location: "Mumbai",
+//     avatarBg: "#E0F2FE",
+//     avatarColor: "#0369A1",
+//     channel: "instagram",
+//     lastMessage: "Sounds good. Please send the quotation over email.",
+//     lastMessageTime: "Yesterday",
+//     unreadCount: 0,
+//     isResolved: false,
+//     assignedTo: "Agent Priya",
+//     systemSize: "10 kW",
+//     source: "Google",
+//     followUpDate: "2026-06-09",
+//     phone: "+91 91234 56789",
+//   },
+//   {
+//     id: 3,
+//     leadId: 3,
+//     leadName: "Amit Patel",
+//     leadStatus: "quoted",
+//     location: "Ahmedabad",
+//     avatarBg: "#FEF3C7",
+//     avatarColor: "#92400E",
+//     channel: "email",
+//     lastMessage: "I have attached the revised layout proposal.",
+//     lastMessageTime: "10 Jun",
+//     unreadCount: 0,
+//     isResolved: false,
+//     assignedTo: "Agent Raj",
+//     systemSize: "3 kW",
+//     source: "Referral",
+//     followUpDate: "2026-06-07",
+//     phone: "+91 99887 76655",
+//   },
+//   {
+//     id: 4,
+//     leadId: 6,
+//     leadName: "Sunita Rao",
+//     leadStatus: "contacted",
+//     location: "Hyderabad",
+//     avatarBg: "#E0F2FE",
+//     avatarColor: "#0369A1",
+//     channel: "sms",
+//     lastMessage: "Please call me at 5 PM today.",
+//     lastMessageTime: "3h ago",
+//     unreadCount: 1,
+//     isResolved: false,
+//     assignedTo: "Agent Priya",
+//     systemSize: "6 kW",
+//     source: "Google",
+//     followUpDate: "2026-06-08",
+//     phone: "+91 92222 33333",
+//   },
+//   {
+//     id: 5,
+//     leadId: 4,
+//     leadName: "Deepa Krishnan",
+//     leadStatus: "won",
+//     location: "Bangalore",
+//     avatarBg: "#D1FAE5",
+//     avatarColor: "#065F46",
+//     channel: "facebook",
+//     lastMessage: "Payment received. Project scheduled.",
+//     lastMessageTime: "2d ago",
+//     unreadCount: 0,
+//     isResolved: true,
+//     assignedTo: "Agent Priya",
+//     systemSize: "8 kW",
+//     source: "Website",
+//     followUpDate: "Done",
+//     phone: "+91 94440 12345",
+//   },
+// ];
 
-const INITIAL_MESSAGES: MessageObject[] = [
-  // Umar Farooq (conv 1)
-  {
-    id: 101,
-    conversationId: 1,
-    type: "system",
-    channel: "whatsapp",
-    content: "Lead created and assigned to Agent Raj",
-    timestamp: "10 Jun, 09:00 AM",
-    sender: "System",
-    isRead: true,
-  },
-  {
-    id: 102,
-    conversationId: 1,
-    type: "inbound",
-    channel: "whatsapp",
-    content: "Hello, I am interested in a 5 kW solar system for my residence in Chennai.",
-    timestamp: "10 Jun, 09:15 AM",
-    sender: "Umar Farooq",
-    isRead: true,
-  },
-  {
-    id: 103,
-    conversationId: 1,
-    type: "outbound",
-    channel: "whatsapp",
-    content: "Hi Umar! Thanks for reaching out. We can definitely help you with a 5 kW installation. Do you have a copy of your recent electricity bill?",
-    timestamp: "10 Jun, 09:20 AM",
-    sender: "Agent Raj",
-    isRead: true,
-  },
-  {
-    id: 104,
-    conversationId: 1,
-    type: "inbound",
-    channel: "whatsapp",
-    content: "Yes, I have it. I'll share it shortly.",
-    timestamp: "10 Jun, 09:35 AM",
-    sender: "Umar Farooq",
-    isRead: true,
-  },
-  {
-    id: 105,
-    conversationId: 1,
-    type: "note",
-    channel: "whatsapp",
-    content: "Customer seems eager. Needs a site inspection to confirm shading from nearby trees.",
-    timestamp: "10 Jun, 10:00 AM",
-    sender: "Agent Raj",
-    isRead: true,
-  },
-  {
-    id: 106,
-    conversationId: 1,
-    type: "call",
-    channel: "whatsapp",
-    content: "Call with Umar Farooq · 5 min · Answered",
-    timestamp: "10 Jun, 11:30 AM",
-    sender: "Agent Raj",
-    callDuration: 300,
-    callStatus: "answered",
-    isRead: true,
-  },
-  {
-    id: 107,
-    conversationId: 1,
-    type: "inbound",
-    channel: "whatsapp",
-    content: "Here is the bill photo.",
-    timestamp: "10 Jun, 04:00 PM",
-    sender: "Umar Farooq",
-    isRead: false,
-  },
-  {
-    id: 108,
-    conversationId: 1,
-    type: "inbound",
-    channel: "whatsapp",
-    content: "Can we schedule the site visit for tomorrow at 10 AM?",
-    timestamp: "10 Jun, 04:15 PM",
-    sender: "Umar Farooq",
-    isRead: false,
-  },
+// const INITIAL_MESSAGES: MessageObject[] = [
+//   // Umar Farooq (conv 1)
+//   {
+//     id: 101,
+//     conversationId: 1,
+//     type: "system",
+//     channel: "whatsapp",
+//     content: "Lead created and assigned to Agent Raj",
+//     timestamp: "10 Jun, 09:00 AM",
+//     sender: "System",
+//     isRead: true,
+//   },
+//   {
+//     id: 102,
+//     conversationId: 1,
+//     type: "inbound",
+//     channel: "whatsapp",
+//     content: "Hello, I am interested in a 5 kW solar system for my residence in Chennai.",
+//     timestamp: "10 Jun, 09:15 AM",
+//     sender: "Umar Farooq",
+//     isRead: true,
+//   },
+//   {
+//     id: 103,
+//     conversationId: 1,
+//     type: "outbound",
+//     channel: "whatsapp",
+//     content: "Hi Umar! Thanks for reaching out. We can definitely help you with a 5 kW installation. Do you have a copy of your recent electricity bill?",
+//     timestamp: "10 Jun, 09:20 AM",
+//     sender: "Agent Raj",
+//     isRead: true,
+//   },
+//   {
+//     id: 104,
+//     conversationId: 1,
+//     type: "inbound",
+//     channel: "whatsapp",
+//     content: "Yes, I have it. I'll share it shortly.",
+//     timestamp: "10 Jun, 09:35 AM",
+//     sender: "Umar Farooq",
+//     isRead: true,
+//   },
+//   {
+//     id: 105,
+//     conversationId: 1,
+//     type: "note",
+//     channel: "whatsapp",
+//     content: "Customer seems eager. Needs a site inspection to confirm shading from nearby trees.",
+//     timestamp: "10 Jun, 10:00 AM",
+//     sender: "Agent Raj",
+//     isRead: true,
+//   },
+//   {
+//     id: 106,
+//     conversationId: 1,
+//     type: "call",
+//     channel: "whatsapp",
+//     content: "Call with Umar Farooq · 5 min · Answered",
+//     timestamp: "10 Jun, 11:30 AM",
+//     sender: "Agent Raj",
+//     callDuration: 300,
+//     callStatus: "answered",
+//     isRead: true,
+//   },
+//   {
+//     id: 107,
+//     conversationId: 1,
+//     type: "inbound",
+//     channel: "whatsapp",
+//     content: "Here is the bill photo.",
+//     timestamp: "10 Jun, 04:00 PM",
+//     sender: "Umar Farooq",
+//     isRead: false,
+//   },
+//   {
+//     id: 108,
+//     conversationId: 1,
+//     type: "inbound",
+//     channel: "whatsapp",
+//     content: "Can we schedule the site visit for tomorrow at 10 AM?",
+//     timestamp: "10 Jun, 04:15 PM",
+//     sender: "Umar Farooq",
+//     isRead: false,
+//   },
 
-  // Ananya Sharma (conv 2)
-  {
-    id: 201,
-    conversationId: 2,
-    type: "inbound",
-    channel: "instagram",
-    content: "Hey, saw your solar installations on Instagram! How much does a 10 kW system cost?",
-    timestamp: "Yesterday, 10:00 AM",
-    sender: "Ananya Sharma",
-    isRead: true,
-  },
-  {
-    id: 202,
-    conversationId: 2,
-    type: "outbound",
-    channel: "instagram",
-    content: "Hello Ananya! A 10 kW system starts at approx. ₹6 Lakhs depending on panel selection. We would love to do a site visit to give a precise quote!",
-    timestamp: "Yesterday, 10:15 AM",
-    sender: "Agent Priya",
-    isRead: true,
-  },
-  {
-    id: 203,
-    conversationId: 2,
-    type: "inbound",
-    channel: "instagram",
-    content: "Sounds good. Please send the quotation over email.",
-    timestamp: "Yesterday, 11:00 AM",
-    sender: "Ananya Sharma",
-    isRead: true,
-  },
+//   // Ananya Sharma (conv 2)
+//   {
+//     id: 201,
+//     conversationId: 2,
+//     type: "inbound",
+//     channel: "instagram",
+//     content: "Hey, saw your solar installations on Instagram! How much does a 10 kW system cost?",
+//     timestamp: "Yesterday, 10:00 AM",
+//     sender: "Ananya Sharma",
+//     isRead: true,
+//   },
+//   {
+//     id: 202,
+//     conversationId: 2,
+//     type: "outbound",
+//     channel: "instagram",
+//     content: "Hello Ananya! A 10 kW system starts at approx. ₹6 Lakhs depending on panel selection. We would love to do a site visit to give a precise quote!",
+//     timestamp: "Yesterday, 10:15 AM",
+//     sender: "Agent Priya",
+//     isRead: true,
+//   },
+//   {
+//     id: 203,
+//     conversationId: 2,
+//     type: "inbound",
+//     channel: "instagram",
+//     content: "Sounds good. Please send the quotation over email.",
+//     timestamp: "Yesterday, 11:00 AM",
+//     sender: "Ananya Sharma",
+//     isRead: true,
+//   },
 
-  // Amit Patel (conv 3)
-  {
-    id: 301,
-    conversationId: 3,
-    type: "inbound",
-    channel: "email",
-    content: "Dear Fuji Solar team, please provide a quotation for a 3 kW grid-connected system.",
-    timestamp: "09 Jun, 02:00 PM",
-    sender: "Amit Patel",
-    isRead: true,
-  },
-  {
-    id: 302,
-    conversationId: 3,
-    type: "outbound",
-    channel: "email",
-    content: "Dear Amit, thank you for writing. We have compiled a quote of ₹1.8 Lakhs. Attached is the details sheet.",
-    timestamp: "09 Jun, 04:00 PM",
-    sender: "Agent Raj",
-    isRead: true,
-  },
-  {
-    id: 303,
-    conversationId: 3,
-    type: "outbound",
-    channel: "email",
-    content: "I have attached the revised layout proposal.",
-    timestamp: "10 Jun, 10:30 AM",
-    sender: "Agent Raj",
-    isRead: true,
-  },
+//   // Amit Patel (conv 3)
+//   {
+//     id: 301,
+//     conversationId: 3,
+//     type: "inbound",
+//     channel: "email",
+//     content: "Dear Fuji Solar team, please provide a quotation for a 3 kW grid-connected system.",
+//     timestamp: "09 Jun, 02:00 PM",
+//     sender: "Amit Patel",
+//     isRead: true,
+//   },
+//   {
+//     id: 302,
+//     conversationId: 3,
+//     type: "outbound",
+//     channel: "email",
+//     content: "Dear Amit, thank you for writing. We have compiled a quote of ₹1.8 Lakhs. Attached is the details sheet.",
+//     timestamp: "09 Jun, 04:00 PM",
+//     sender: "Agent Raj",
+//     isRead: true,
+//   },
+//   {
+//     id: 303,
+//     conversationId: 3,
+//     type: "outbound",
+//     channel: "email",
+//     content: "I have attached the revised layout proposal.",
+//     timestamp: "10 Jun, 10:30 AM",
+//     sender: "Agent Raj",
+//     isRead: true,
+//   },
 
-  // Sunita Rao (conv 4)
-  {
-    id: 401,
-    conversationId: 4,
-    type: "outbound",
-    channel: "sms",
-    content: "Hi Sunita, this is Agent Priya from Fuji Solar. We tried calling you earlier. When would be a good time to talk?",
-    timestamp: "Today, 09:00 AM",
-    sender: "Agent Priya",
-    isRead: true,
-  },
-  {
-    id: 402,
-    conversationId: 4,
-    type: "inbound",
-    channel: "sms",
-    content: "Please call me at 5 PM today.",
-    timestamp: "Today, 03:00 PM",
-    sender: "Sunita Rao",
-    isRead: false,
-  },
+//   // Sunita Rao (conv 4)
+//   {
+//     id: 401,
+//     conversationId: 4,
+//     type: "outbound",
+//     channel: "sms",
+//     content: "Hi Sunita, this is Agent Priya from Fuji Solar. We tried calling you earlier. When would be a good time to talk?",
+//     timestamp: "Today, 09:00 AM",
+//     sender: "Agent Priya",
+//     isRead: true,
+//   },
+//   {
+//     id: 402,
+//     conversationId: 4,
+//     type: "inbound",
+//     channel: "sms",
+//     content: "Please call me at 5 PM today.",
+//     timestamp: "Today, 03:00 PM",
+//     sender: "Sunita Rao",
+//     isRead: false,
+//   },
 
-  // Deepa Krishnan (conv 5)
-  {
-    id: 501,
-    conversationId: 5,
-    type: "inbound",
-    channel: "facebook",
-    content: "Interested in solar for commercial shed.",
-    timestamp: "05 Jun, 11:00 AM",
-    sender: "Deepa Krishnan",
-    isRead: true,
-  },
-  {
-    id: 502,
-    conversationId: 5,
-    type: "outbound",
-    channel: "facebook",
-    content: "Excellent, our commercial engineer will connect with you.",
-    timestamp: "05 Jun, 11:30 AM",
-    sender: "Agent Priya",
-    isRead: true,
-  },
-  {
-    id: 503,
-    conversationId: 5,
-    type: "system",
-    channel: "facebook",
-    content: "Lead status changed to Won by Agent Priya",
-    timestamp: "06 Jun, 04:00 PM",
-    sender: "System",
-    isRead: true,
-  },
-];
+//   // Deepa Krishnan (conv 5)
+//   {
+//     id: 501,
+//     conversationId: 5,
+//     type: "inbound",
+//     channel: "facebook",
+//     content: "Interested in solar for commercial shed.",
+//     timestamp: "05 Jun, 11:00 AM",
+//     sender: "Deepa Krishnan",
+//     isRead: true,
+//   },
+//   {
+//     id: 502,
+//     conversationId: 5,
+//     type: "outbound",
+//     channel: "facebook",
+//     content: "Excellent, our commercial engineer will connect with you.",
+//     timestamp: "05 Jun, 11:30 AM",
+//     sender: "Agent Priya",
+//     isRead: true,
+//   },
+//   {
+//     id: 503,
+//     conversationId: 5,
+//     type: "system",
+//     channel: "facebook",
+//     content: "Lead status changed to Won by Agent Priya",
+//     timestamp: "06 Jun, 04:00 PM",
+//     sender: "System",
+//     isRead: true,
+//   },
+// ];
 
 const STATUS_BADGES = {
   new: { label: "New", bg: "#E6F1FB", text: "#0C447C", dot: "#1D6FA4" },
-  contacted: { label: "Contacted", bg: "#FAEEDA", text: "#633806", dot: "#D97706" },
-  sitevisit: { label: "Site Visit", bg: "#EAF3DE", text: "#27500A", dot: "#65A30D" },
+  contacted: {
+    label: "Contacted",
+    bg: "#FAEEDA",
+    text: "#633806",
+    dot: "#D97706",
+  },
+  sitevisit: {
+    label: "Site Visit",
+    bg: "#EAF3DE",
+    text: "#27500A",
+    dot: "#65A30D",
+  },
   quoted: { label: "Quoted", bg: "#EEEDFE", text: "#3C3489", dot: "#4F46E5" },
-  negotiation: { label: "Negotiation", bg: "#FBEAF0", text: "#72243E", dot: "#DB2777" },
+  negotiation: {
+    label: "Negotiation",
+    bg: "#FBEAF0",
+    text: "#72243E",
+    dot: "#DB2777",
+  },
   won: { label: "Won", bg: "#EAF3DE", text: "#173404", dot: "#16A34A" },
   lost: { label: "Lost", bg: "#FCEBEB", text: "#501313", dot: "#DC2626" },
 };
 
-const SOURCE_COLORS = {
+const SOURCE_COLORS: Record<string, string> = {
   Facebook: "#185FA5",
   Google: "#A32D2D",
   Referral: "#3B6D11",
   Website: "#854F0B",
   "Walk-in": "#633806",
+  FACEBOOK: "#1877F2",
+  INSTAGRAM: "#E1306C",
+  WHATSAPP: "#25D366",
+  facebook: "#1877F2",
+  instagram: "#E1306C",
+  whatsapp: "#25D366",
 };
 
 export default function Conversations() {
-  const [conversations, setConversations] = useState<ConversationItem[]>(INITIAL_CONVERSATIONS);
-  const [messages, setMessages] = useState<MessageObject[]>(INITIAL_MESSAGES);
+  const [conversations, setConversations] = useState<ConversationItem[]>([]);
+  const [messages, setMessages] = useState<MessageObject[]>([]);
   const [activeConvId, setActiveConvId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeChannelFilter, setActiveChannelFilter] = useState<string>("all");
@@ -434,7 +486,9 @@ export default function Conversations() {
 
   // Call form states
   const [callDuration, setCallDuration] = useState("5");
-  const [callStatus, setCallStatus] = useState<"answered" | "missed">("answered");
+  const [callStatus, setCallStatus] = useState<"answered" | "missed">(
+    "answered",
+  );
   const [callSummary, setCallSummary] = useState("");
 
   // More menu dropdown
@@ -447,8 +501,6 @@ export default function Conversations() {
   const activeConv = useMemo(() => {
     return conversations.find((c) => c.id === activeConvId) || null;
   }, [conversations, activeConvId]);
-
-
 
   // Scroll to bottom on messages load / update
   useEffect(() => {
@@ -483,21 +535,31 @@ export default function Conversations() {
   }, [messages, activeConvId, activeSubTab]);
 
   // Send message or internal note handler
-  const handleSendMessage = (e?: React.FormEvent) => {
+  const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!inputValue.trim() || !activeConvId) return;
+    if (!inputValue.trim() || !activeConvId || !activeConv?.dbId) return;
 
-    const timestampStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const dateStr = new Date().toLocaleDateString([], { day: 'numeric', month: 'short' });
+    const textToSend = isNoteMode ? `[Note] ${inputValue}` : inputValue;
+    const sender = activeConv?.assignedTo || "Agent Priya";
+    setInputValue(""); // Optimistically clear input field
+
+    const timestampStr = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    const dateStr = new Date().toLocaleDateString([], {
+      day: "numeric",
+      month: "short",
+    });
 
     const newMsg: MessageObject = {
       id: Date.now(),
       conversationId: activeConvId,
       type: isNoteMode ? "note" : "outbound",
       channel: activeConv?.channel || "whatsapp",
-      content: inputValue,
+      content: textToSend,
       timestamp: `${dateStr}, ${timestampStr}`,
-      sender: activeConv?.assignedTo || "Agent Priya",
+      sender: sender,
       isRead: true,
     };
 
@@ -509,14 +571,33 @@ export default function Conversations() {
         c.id === activeConvId
           ? {
               ...c,
-              lastMessage: isNoteMode ? `[Note] ${inputValue}` : inputValue,
+              lastMessage: textToSend,
               lastMessageTime: "Just now",
             }
-          : c
-      )
+          : c,
+      ),
     );
 
-    setInputValue("");
+    try {
+      const response = await fetch("/api/messages/send", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          conversationId: activeConv.dbId,
+          text: textToSend,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to send message");
+      }
+    } catch (error) {
+      console.error("Failed to persist outbound message", error);
+    }
   };
 
   // Keyboard shortcut command+enter or ctrl+enter to submit
@@ -528,13 +609,25 @@ export default function Conversations() {
   };
 
   // Log a Call submit handler
-  const handleLogCallSubmit = (e: React.FormEvent) => {
+  const handleLogCallSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeConvId) return;
+    if (!activeConvId || !activeConv?.dbId) return;
 
     const durationNum = parseInt(callDuration) || 0;
-    const timestampStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const dateStr = new Date().toLocaleDateString([], { day: 'numeric', month: 'short' });
+    const timestampStr = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    const dateStr = new Date().toLocaleDateString([], {
+      day: "numeric",
+      month: "short",
+    });
+
+    const callText = `Call with ${activeConv?.leadName} · ${durationNum} min · ${callStatus === "answered" ? "Answered" : "Missed"}`;
+    const callSummaryText = callSummary.trim()
+      ? `[Call Log Note]: ${callSummary}`
+      : "";
+    const sender = activeConv?.assignedTo || "Agent Priya";
 
     // Call message
     const callMsg: MessageObject = {
@@ -542,9 +635,9 @@ export default function Conversations() {
       conversationId: activeConvId,
       type: "call",
       channel: activeConv?.channel || "whatsapp",
-      content: `Call with ${activeConv?.leadName} · ${durationNum} min · ${callStatus === "answered" ? "Answered" : "Missed"}`,
+      content: callText,
       timestamp: `${dateStr}, ${timestampStr}`,
-      sender: activeConv?.assignedTo || "Agent Priya",
+      sender: sender,
       callDuration: durationNum * 60,
       callStatus: callStatus,
       isRead: true,
@@ -552,15 +645,15 @@ export default function Conversations() {
 
     // If summary notes are added, create a separate Note message as well
     const notesMsgs: MessageObject[] = [];
-    if (callSummary.trim()) {
+    if (callSummaryText) {
       notesMsgs.push({
         id: Date.now() + 1,
         conversationId: activeConvId,
         type: "note",
         channel: activeConv?.channel || "whatsapp",
-        content: `[Call Log Note]: ${callSummary}`,
+        content: callSummaryText,
         timestamp: `${dateStr}, ${timestampStr}`,
-        sender: activeConv?.assignedTo || "Agent Priya",
+        sender: sender,
         isRead: true,
       });
     }
@@ -576,8 +669,8 @@ export default function Conversations() {
               lastMessage: `📞 Call Log (${callStatus === "answered" ? "Answered" : "Missed"})`,
               lastMessageTime: "Just now",
             }
-          : c
-      )
+          : c,
+      ),
     );
 
     // Reset call modal
@@ -585,17 +678,65 @@ export default function Conversations() {
     setCallStatus("answered");
     setCallSummary("");
     setIsLogCallOpen(false);
+
+    try {
+      // Save Call message to DB
+      await fetch(`/api/conversations/${activeConv.dbId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: callText,
+          senderId: sender,
+          direction: "OUTBOUND",
+        }),
+      });
+
+      // Save summary note to DB if present
+      if (callSummaryText) {
+        await fetch(`/api/conversations/${activeConv.dbId}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: callSummaryText,
+            senderId: sender,
+            direction: "OUTBOUND",
+          }),
+        });
+      }
+    } catch (error) {
+      console.error("Failed to save call log to database", error);
+    }
   };
 
-  // Update lead attribute inside profile drawer
-  const handleUpdateLeadDetail = <K extends keyof ConversationItem>(
+  // Update lead attribute inside profile drawer and persist to DB
+  const handleUpdateLeadDetail = async <K extends keyof ConversationItem>(
     key: K,
-    value: ConversationItem[K]
+    value: ConversationItem[K],
   ) => {
-    if (!activeConvId) return;
+    if (!activeConvId || !activeConv?.dbId) return;
+
+    // Optimistically update frontend state
     setConversations((prev) =>
-      prev.map((c) => (c.id === activeConvId ? { ...c, [key]: value } : c))
+      prev.map((c) => (c.id === activeConvId ? { ...c, [key]: value } : c)),
     );
+
+    // Build values to update on the backend
+    const updateBody: Record<string, any> = {};
+    if (key === "leadStatus") updateBody.leadStatus = value;
+    if (key === "location") updateBody.location = value;
+    if (key === "assignedTo") updateBody.assignedTo = value;
+
+    if (Object.keys(updateBody).length > 0) {
+      try {
+        await fetch(`/api/conversations/${activeConv.dbId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updateBody),
+        });
+      } catch (error) {
+        console.error("Failed to update lead details in database", error);
+      }
+    }
   };
 
   // Channel helper styling mapping
@@ -642,15 +783,274 @@ export default function Conversations() {
     return parts[0].substring(0, 2).toUpperCase();
   };
 
+  const loadConversations = async () => {
+    try {
+      console.log(
+        "[DEBUG] loadConversations: Initiating conversations list fetch...",
+      );
+      const response = await fetch("/api/conversations");
+      const data: ApiConversation[] = await response.json();
+      console.log(
+        "[DEBUG] loadConversations: Successfully fetched conversations list, count =",
+        data.length,
+      );
+
+      const mappedConversations: ConversationItem[] = data.map(
+        (conversation, index) => ({
+          id: index + 1,
+          leadId: index + 1,
+          leadName: conversation.customerName || conversation.platformUserId,
+          leadStatus: "new",
+          location: "Unknown",
+          avatarBg: "#E0F2FE",
+          avatarColor: "#0369A1",
+          channel:
+            conversation.platform === "INSTAGRAM"
+              ? "instagram"
+              : conversation.platform === "FACEBOOK"
+                ? "facebook"
+                : "whatsapp",
+          lastMessage: conversation.lastMessage || "",
+          lastMessageTime: conversation.lastMessageAt
+            ? new Date(conversation.lastMessageAt).toLocaleString()
+            : "",
+          unreadCount: 0,
+          isResolved: false,
+          assignedTo: "Unassigned",
+          systemSize: "-",
+          source: conversation.platform,
+          followUpDate: "",
+          phone: conversation.customerPhone || "",
+          dbId: conversation.id,
+          username: conversation.username || null,
+        }),
+      );
+
+      console.log(
+        "[DEBUG] loadConversations: Setting conversations list state with mapped data:",
+        mappedConversations,
+      );
+      setConversations(mappedConversations);
+
+      if (mappedConversations.length > 0) {
+        console.log(
+          "[DEBUG] loadConversations: Defaulting activeConvId to first item id =",
+          mappedConversations[0].id,
+        );
+        setActiveConvId(mappedConversations[0].id);
+      } else {
+        console.log(
+          "[DEBUG] loadConversations: No conversations found in data",
+        );
+      }
+    } catch (error) {
+      console.error(
+        "[DEBUG] loadConversations: Failed loading conversations:",
+        error,
+      );
+    }
+  };
+
+  // Keep a reference to the latest activeConv to avoid stale closures in the polling interval
+  const activeConvRef = useRef<ConversationItem | null>(null);
+  useEffect(() => {
+    console.log(
+      "[DEBUG] activeConvRef update: activeConv changed to:",
+      activeConv,
+    );
+    activeConvRef.current = activeConv;
+  }, [activeConv]);
+
+  const loadMessages = async (
+    conversation: ConversationItem,
+    signal?: AbortSignal,
+  ) => {
+    try {
+      if (!conversation.dbId) {
+        console.log(
+          "[DEBUG] loadMessages: Aborted. Conversation has no dbId:",
+          conversation,
+        );
+        return;
+      }
+
+      console.log(
+        `[DEBUG] loadMessages: Initiating API fetch for messages of conversation dbId=${conversation.dbId}`,
+      );
+      const response = await fetch(`/api/conversations/${conversation.dbId}`, {
+        signal,
+      });
+      console.log(
+        `[DEBUG] loadMessages: API response status for dbId=${conversation.dbId} is ${response.status}`,
+      );
+
+      const data = await response.json();
+      console.log(
+        `[DEBUG] loadMessages: API response data for dbId=${conversation.dbId}:`,
+        data,
+      );
+
+      // Race condition check: Ensure this response matches the currently active conversation.
+      // If the user has switched conversations while this fetch was in flight, ignore the response.
+      if (activeConvRef.current?.dbId !== conversation.dbId) {
+        console.log(
+          `[DEBUG] loadMessages: Stale response ignored. activeConvRef.current.dbId (${activeConvRef.current?.dbId}) !== conversation.dbId (${conversation.dbId})`,
+        );
+        return;
+      }
+
+      const mappedMessages: MessageObject[] = data.messages.map(
+        (message: ApiMessage, index: number) => {
+          let msgType: "inbound" | "outbound" | "note" | "call" | "system" =
+            message.direction === "INBOUND" ? "inbound" : "outbound";
+
+          if (
+            message.text.startsWith("[Note] ") ||
+            message.text.startsWith("[Call Log Note]: ")
+          ) {
+            msgType = "note";
+          } else if (
+            message.text.startsWith("Call with ") ||
+            message.text.startsWith("Call Log")
+          ) {
+            msgType = "call";
+          }
+
+          return {
+            id: index + 1,
+            conversationId: conversation.id,
+            type: msgType,
+            channel: conversation.channel,
+            content: message.text,
+            timestamp: new Date(message.createdAt).toLocaleString(),
+            sender:
+              message.direction === "INBOUND"
+                ? conversation.leadName
+                : message.senderId || "Agent",
+            isRead: true,
+          };
+        },
+      );
+
+      console.log(
+        `[DEBUG] Request completed: Successfully updated messages for dbId=${conversation.dbId}`,
+      );
+      setMessages(mappedMessages);
+    } catch (error: any) {
+      if (error.name === "AbortError") {
+        console.log(
+          `[DEBUG] Request aborted: Fetch cancelled for dbId=${conversation.dbId}`,
+        );
+      } else {
+        console.error(
+          `[DEBUG] loadMessages: Failed loading messages for dbId=${conversation.dbId}:`,
+          error,
+        );
+      }
+    }
+  };
+
+  useEffect(() => {
+    console.log("[DEBUG] Conversations Component Mounted");
+    loadConversations();
+    return () => {
+      console.log("[DEBUG] Conversations Component Unmounted");
+    };
+  }, []);
+
+  // Poll for new messages every 5 seconds when a conversation is open
+  useEffect(() => {
+    if (!activeConv || !activeConv.dbId) {
+      console.log("[DEBUG] Polling stopped: No active conversation selected.");
+      return;
+    }
+
+    let intervalId: any = null;
+    let abortController = new AbortController();
+
+    const startPolling = () => {
+      console.log(
+        `[DEBUG] Polling started for conversation dbId=${activeConv.dbId}`,
+      );
+
+      // Load messages immediately
+      console.log(`[DEBUG] Request started for dbId=${activeConv.dbId}`);
+      loadMessages(activeConv, abortController.signal);
+
+      console.log(
+        `[DEBUG] Interval created: 5000ms delay for dbId=${activeConv.dbId}`,
+      );
+      intervalId = setInterval(() => {
+        console.log(
+          `[DEBUG] Polling interval execution for dbId=${activeConvRef.current?.dbId}`,
+        );
+        if (activeConvRef.current) {
+          console.log(
+            `[DEBUG] Request started for dbId=${activeConvRef.current.dbId}`,
+          );
+          loadMessages(activeConvRef.current, abortController.signal);
+        }
+      }, 5000);
+    };
+
+    const stopPolling = () => {
+      if (intervalId) {
+        console.log(`[DEBUG] Interval destroyed for dbId=${activeConv.dbId}`);
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+      console.log(
+        `[DEBUG] Request aborted: Cancelling in-flight requests for dbId=${activeConv.dbId}`,
+      );
+      abortController.abort();
+      // Re-create controller so we can start again if visible
+      abortController = new AbortController();
+      console.log(
+        `[DEBUG] Polling stopped for conversation dbId=${activeConv.dbId}`,
+      );
+    };
+
+    // Initial check and setup
+    if (document.visibilityState === "visible") {
+      startPolling();
+    } else {
+      console.log(
+        `[DEBUG] Polling skipped on start: Browser tab is inactive/hidden.`,
+      );
+    }
+
+    // Visibility change handler
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        console.log("[DEBUG] Browser tab active: Resuming polling.");
+        startPolling();
+      } else {
+        console.log("[DEBUG] Browser tab inactive: Pausing polling.");
+        stopPolling();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    // Clean up interval and listener on unmount or switch
+    return () => {
+      console.log(
+        `[DEBUG] Polling cleanup executed for dbId=${activeConv.dbId}`,
+      );
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      stopPolling();
+    };
+  }, [activeConv?.dbId]);
+
   return (
     <div className="flex h-full w-full bg-white relative overflow-hidden select-none">
-      
       {/* LEFT PANEL: 320px wide */}
       <div className="w-[320px] shrink-0 border-r border-gray-150 flex flex-col h-full bg-white z-10">
-        
         {/* Left header */}
         <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-gray-800 m-0">Conversations</h2>
+          <h2 className="text-base font-semibold text-gray-800 m-0">
+            Conversations
+          </h2>
           <button className="w-8.5 h-8.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-500 hover:text-gray-700 transition-colors cursor-pointer">
             <Plus size={16} />
           </button>
@@ -658,7 +1058,10 @@ export default function Conversations() {
 
         {/* Search Input */}
         <div className="px-4 py-2 relative">
-          <Search size={14} className="absolute left-7.5 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search
+            size={14}
+            className="absolute left-7.5 top-1/2 -translate-y-1/2 text-gray-400"
+          />
           <input
             type="text"
             value={searchQuery}
@@ -692,7 +1095,9 @@ export default function Conversations() {
                 key={tab.id}
                 onClick={() => setActiveChannelFilter(tab.id)}
                 className={`py-2 text-[12px] font-medium border-none bg-transparent cursor-pointer whitespace-nowrap relative shrink-0 transition-colors ${
-                  isActive ? "text-[#1d6fa4] font-semibold" : "text-gray-400 hover:text-gray-600"
+                  isActive
+                    ? "text-[#1d6fa4] font-semibold"
+                    : "text-gray-400 hover:text-gray-600"
                 }`}
               >
                 {tab.label}
@@ -708,25 +1113,37 @@ export default function Conversations() {
         <div className="flex-1 overflow-y-auto divide-y divide-gray-50 scrollbar-none">
           {filteredConversations.length === 0 ? (
             <div className="p-8 text-center text-xs text-gray-400 font-medium">
-              {searchQuery ? "No conversations found" : `No ${activeChannelFilter} messages yet`}
+              {searchQuery
+                ? "No conversations found"
+                : `No ${activeChannelFilter} messages yet`}
             </div>
           ) : (
             filteredConversations.map((conv) => {
               const isActive = activeConvId === conv.id;
-              const statusDot = STATUS_BADGES[conv.leadStatus]?.dot || "#9CA3AF";
+              const statusDot =
+                STATUS_BADGES[conv.leadStatus]?.dot || "#9CA3AF";
               const initials = getInitials(conv.leadName);
 
               return (
                 <div
                   key={conv.id}
                   onClick={() => {
+                    console.log(
+                      `[DEBUG] Conversation list item clicked: id=${conv.id}, dbId=${conv.dbId}, leadName=${conv.leadName}`,
+                    );
                     setActiveConvId(conv.id);
                     setActiveSubTab("all-threads");
                     setConversations((prev) =>
-                      prev.map((c) => (c.id === conv.id ? { ...c, unreadCount: 0 } : c))
+                      prev.map((c) =>
+                        c.id === conv.id ? { ...c, unreadCount: 0 } : c,
+                      ),
                     );
                     setMessages((prev) =>
-                      prev.map((m) => (m.conversationId === conv.id ? { ...m, isRead: true } : m))
+                      prev.map((m) =>
+                        m.conversationId === conv.id
+                          ? { ...m, isRead: true }
+                          : m,
+                      ),
                     );
                   }}
                   className={`flex items-start gap-3 p-3.5 cursor-pointer transition-all duration-150 relative border-l-3 ${
@@ -738,7 +1155,10 @@ export default function Conversations() {
                   {/* Avatar + Channel Superimposed Icon */}
                   <div className="relative shrink-0 select-none">
                     <div
-                      style={{ backgroundColor: conv.avatarBg, color: conv.avatarColor }}
+                      style={{
+                        backgroundColor: conv.avatarBg,
+                        color: conv.avatarColor,
+                      }}
                       className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shadow-sm"
                     >
                       {initials}
@@ -796,7 +1216,6 @@ export default function Conversations() {
             })
           )}
         </div>
-
       </div>
 
       {/* RIGHT PANEL: flex-1 */}
@@ -811,7 +1230,8 @@ export default function Conversations() {
               Select a conversation to start messaging
             </h3>
             <p className="text-xs text-gray-400 font-medium max-w-sm text-center mt-2 leading-relaxed">
-              All your WhatsApp, Instagram, email, and other channel messages from your leads appear here in real-time.
+              All your WhatsApp, Instagram, email, and other channel messages
+              from your leads appear here in real-time.
             </p>
           </div>
         ) : (
@@ -819,11 +1239,13 @@ export default function Conversations() {
           <>
             {/* 1. Header */}
             <div className="h-14 border-b border-gray-100 px-5 flex items-center justify-between bg-white shrink-0">
-              
               {/* Left detail info */}
               <div className="flex items-center gap-3">
                 <div
-                  style={{ backgroundColor: activeConv.avatarBg, color: activeConv.avatarColor }}
+                  style={{
+                    backgroundColor: activeConv.avatarBg,
+                    color: activeConv.avatarColor,
+                  }}
                   className="w-[38px] h-[38px] rounded-full flex items-center justify-center font-bold text-xs shrink-0"
                 >
                   {getInitials(activeConv.leadName)}
@@ -835,7 +1257,8 @@ export default function Conversations() {
                     </span>
                     <span
                       style={{
-                        backgroundColor: STATUS_BADGES[activeConv.leadStatus]?.bg,
+                        backgroundColor:
+                          STATUS_BADGES[activeConv.leadStatus]?.bg,
                         color: STATUS_BADGES[activeConv.leadStatus]?.text,
                       }}
                       className="px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide leading-none"
@@ -844,7 +1267,9 @@ export default function Conversations() {
                     </span>
                   </div>
                   <span className="text-[11px] text-gray-400 font-medium">
-                    {activeConv.location}
+                    {activeConv.channel === "instagram" && activeConv.username
+                      ? `@${activeConv.username}`
+                      : activeConv.location}
                   </span>
                 </div>
               </div>
@@ -859,7 +1284,9 @@ export default function Conversations() {
                     "email",
                     "sms",
                   ];
-                  const nextIdx = (channels.indexOf(activeConv.channel) + 1) % channels.length;
+                  const nextIdx =
+                    (channels.indexOf(activeConv.channel) + 1) %
+                    channels.length;
                   handleUpdateLeadDetail("channel", channels[nextIdx]);
                 }}
                 className="bg-gray-50 hover:bg-gray-100 rounded-full px-3 py-1.5 flex items-center gap-2 cursor-pointer transition-colors border border-gray-200 select-none scale-95"
@@ -901,7 +1328,7 @@ export default function Conversations() {
                 >
                   <User size={14} />
                 </button>
-                
+
                 {/* More dots drop list */}
                 <div className="relative">
                   <button
@@ -925,14 +1352,23 @@ export default function Conversations() {
                       </button>
                       <button
                         onClick={() => {
-                          handleUpdateLeadDetail("isResolved", !activeConv.isResolved);
-                          alert(activeConv.isResolved ? "Marked as Unresolved" : "Marked as Resolved");
+                          handleUpdateLeadDetail(
+                            "isResolved",
+                            !activeConv.isResolved,
+                          );
+                          alert(
+                            activeConv.isResolved
+                              ? "Marked as Unresolved"
+                              : "Marked as Resolved",
+                          );
                           setIsMoreMenuOpen(false);
                         }}
                         className="w-full text-left px-3.5 py-2 hover:bg-gray-50 text-xs font-semibold text-gray-700 bg-white border-none cursor-pointer flex items-center gap-2"
                       >
                         <Check size={13} className="text-emerald-500" />
-                        {activeConv.isResolved ? "Unresolve" : "Mark as Resolved"}
+                        {activeConv.isResolved
+                          ? "Unresolve"
+                          : "Mark as Resolved"}
                       </button>
                       <button
                         onClick={() => {
@@ -948,7 +1384,6 @@ export default function Conversations() {
                   )}
                 </div>
               </div>
-
             </div>
 
             {/* 2. Conversation Sub Channel Tab Row */}
@@ -964,7 +1399,9 @@ export default function Conversations() {
                     key={tab.id}
                     onClick={() => setActiveSubTab(tab.id)}
                     className={`py-2.5 text-[12.5px] font-semibold border-none bg-transparent cursor-pointer whitespace-nowrap relative transition-colors ${
-                      isActive ? "text-[#1d6fa4]" : "text-gray-400 hover:text-gray-600"
+                      isActive
+                        ? "text-[#1d6fa4]"
+                        : "text-gray-400 hover:text-gray-600"
                     }`}
                   >
                     {tab.label}
@@ -978,18 +1415,19 @@ export default function Conversations() {
 
             {/* 3. Messages viewport thread */}
             <div className="flex-1 overflow-y-auto bg-gray-50/75 p-5 flex flex-col gap-4 scrollbar-none">
-              
               {filteredMessages.length === 0 ? (
                 <div className="p-10 text-center text-xs text-gray-400 font-medium">
                   No messages in this filter tab yet.
                 </div>
               ) : (
                 filteredMessages.map((msg, index) => {
-                  
                   // Render System message
                   if (msg.type === "system") {
                     return (
-                      <div key={msg.id} className="text-center my-1.5 animate-[fadeIn_0.2s_ease-out]">
+                      <div
+                        key={msg.id}
+                        className="text-center my-1.5 animate-[fadeIn_0.2s_ease-out]"
+                      >
                         <span className="text-[10px] text-gray-400 bg-gray-100 rounded-full px-3 py-1 font-semibold italic">
                           {msg.content}
                         </span>
@@ -1003,7 +1441,10 @@ export default function Conversations() {
                   // Render Call Log
                   if (msg.type === "call") {
                     return (
-                      <div key={msg.id} className="flex flex-col items-center my-2 animate-[fadeIn_0.2s_ease-out]">
+                      <div
+                        key={msg.id}
+                        className="flex flex-col items-center my-2 animate-[fadeIn_0.2s_ease-out]"
+                      >
                         {showDate && (
                           <div className="bg-gray-200/60 text-gray-500 text-[10px] font-bold rounded-full px-3 py-0.5 mb-3 select-none">
                             Today
@@ -1011,10 +1452,18 @@ export default function Conversations() {
                         )}
                         <div className="w-full max-w-md bg-white border border-gray-150 rounded-lg p-3 flex flex-col gap-2.5 shadow-xs relative">
                           <div className="flex items-center gap-3">
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
-                              msg.callStatus === "answered" ? "bg-emerald-50 text-emerald-500" : "bg-red-50 text-red-500"
-                            }`}>
-                              {msg.callStatus === "answered" ? <PhoneCall size={14} /> : <PhoneMissed size={14} />}
+                            <div
+                              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                                msg.callStatus === "answered"
+                                  ? "bg-emerald-50 text-emerald-500"
+                                  : "bg-red-50 text-red-500"
+                              }`}
+                            >
+                              {msg.callStatus === "answered" ? (
+                                <PhoneCall size={14} />
+                              ) : (
+                                <PhoneMissed size={14} />
+                              )}
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="text-xs font-semibold text-gray-900 m-0">
@@ -1026,7 +1475,9 @@ export default function Conversations() {
                             </div>
                           </div>
                           <div className="flex items-center justify-between border-t border-gray-50 pt-2 text-[10.5px]">
-                            <span className="text-gray-400 font-medium">Logged by {msg.sender}</span>
+                            <span className="text-gray-400 font-medium">
+                              Logged by {msg.sender}
+                            </span>
                             <button
                               onClick={() => {
                                 setIsNoteMode(true);
@@ -1045,7 +1496,10 @@ export default function Conversations() {
                   // Render Internal Note
                   if (msg.type === "note") {
                     return (
-                      <div key={msg.id} className="flex justify-center my-2 w-full animate-[fadeIn_0.2s_ease-out]">
+                      <div
+                        key={msg.id}
+                        className="flex justify-center my-2 w-full animate-[fadeIn_0.2s_ease-out]"
+                      >
                         <div className="w-full max-w-lg bg-[#FFFBEA] border border-dashed border-[#C9A227] rounded-lg p-3 flex flex-col gap-1.5 shadow-sm">
                           <div className="flex items-center gap-1 text-[10px] font-bold text-[#856404] tracking-wider uppercase">
                             <Pin size={11} className="text-[#C9A227]" />
@@ -1087,7 +1541,10 @@ export default function Conversations() {
                           {msg.timestamp}
                         </span>
                         {!isInbound && (
-                          <CheckCheck size={12} className="text-blue-500 shrink-0 select-none" />
+                          <CheckCheck
+                            size={12}
+                            className="text-blue-500 shrink-0 select-none"
+                          />
                         )}
                       </div>
                     </div>
@@ -1098,10 +1555,11 @@ export default function Conversations() {
             </div>
 
             {/* 4. Bottom Input Box container */}
-            <div className={`border-t border-gray-150 p-4 shrink-0 transition-colors ${
-              isNoteMode ? "bg-[#FFFBEA]" : "bg-white"
-            }`}>
-              
+            <div
+              className={`border-t border-gray-150 p-4 shrink-0 transition-colors ${
+                isNoteMode ? "bg-[#FFFBEA]" : "bg-white"
+              }`}
+            >
               {/* Row 1: Editor actions & note toggler */}
               <div className="flex items-center justify-between gap-4 mb-3">
                 <div className="flex items-center gap-3 text-gray-400">
@@ -1151,7 +1609,9 @@ export default function Conversations() {
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder={isNoteMode ? "Write an internal note…" : "Type a message…"}
+                  placeholder={
+                    isNoteMode ? "Write an internal note…" : "Type a message…"
+                  }
                   className={`w-full border rounded-lg px-3 py-2 text-xs outline-none text-gray-800 placeholder-gray-400 resize-none leading-relaxed transition-all ${
                     isNoteMode
                       ? "bg-amber-50/50 border-amber-300 focus:border-amber-500 focus:bg-white"
@@ -1175,7 +1635,9 @@ export default function Conversations() {
                   <button
                     type="button"
                     onClick={() => {
-                      setInputValue("Hi, thank you for contacting Fuji Solar. We would love to address your solar inquiry...");
+                      setInputValue(
+                        "Hi, thank you for contacting Fuji Solar. We would love to address your solar inquiry...",
+                      );
                     }}
                     className="px-2.5 py-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-600 font-semibold text-[11px] flex items-center gap-1 cursor-pointer bg-white transition-colors"
                   >
@@ -1205,16 +1667,16 @@ export default function Conversations() {
                     type="button"
                     onClick={handleSendMessage}
                     className={`h-7 px-4 rounded-lg text-xs font-semibold border-none cursor-pointer text-white flex items-center gap-1 transition-colors ${
-                      isNoteMode ? "bg-amber-600 hover:bg-amber-700" : "bg-[#1d6fa4] hover:bg-[#15537c]"
+                      isNoteMode
+                        ? "bg-amber-600 hover:bg-amber-700"
+                        : "bg-[#1d6fa4] hover:bg-[#15537c]"
                     }`}
                   >
                     <Send size={12} />
                     {isNoteMode ? "Save Note" : "Send"}
                   </button>
                 </div>
-
               </div>
-
             </div>
           </>
         )}
@@ -1225,7 +1687,9 @@ export default function Conversations() {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center z-9999 animate-[fadeIn_0.2s_ease-out]">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden border border-gray-200 animate-[zoomIn_0.25s_ease-out]">
             <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
-              <h3 className="text-sm font-semibold text-gray-900 m-0">Log a Call</h3>
+              <h3 className="text-sm font-semibold text-gray-900 m-0">
+                Log a Call
+              </h3>
               <button
                 onClick={() => setIsLogCallOpen(false)}
                 className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-1"
@@ -1234,8 +1698,10 @@ export default function Conversations() {
               </button>
             </div>
 
-            <form onSubmit={handleLogCallSubmit} className="p-5 flex flex-col gap-4">
-              
+            <form
+              onSubmit={handleLogCallSubmit}
+              className="p-5 flex flex-col gap-4"
+            >
               {/* Lead Name field (readonly) */}
               <div className="flex flex-col gap-1">
                 <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
@@ -1272,7 +1738,9 @@ export default function Conversations() {
                   </label>
                   <select
                     value={callStatus}
-                    onChange={(e) => setCallStatus(e.target.value as "answered" | "missed")}
+                    onChange={(e) =>
+                      setCallStatus(e.target.value as "answered" | "missed")
+                    }
                     className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 font-semibold cursor-pointer"
                   >
                     <option value="answered">Answered</option>
@@ -1311,7 +1779,6 @@ export default function Conversations() {
                   Save Call Log
                 </button>
               </div>
-
             </form>
           </div>
         </div>
@@ -1328,7 +1795,6 @@ export default function Conversations() {
 
           {/* Drawer Panel */}
           <div className="relative w-full max-w-sm h-full bg-white border-l border-gray-200 shadow-2xl flex flex-col z-9995 animate-[slideLeft_0.25s_ease-out]">
-            
             {/* Drawer Header */}
             <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50 shrink-0">
               <span className="text-[10px] font-bold tracking-wider uppercase text-gray-400">
@@ -1344,11 +1810,13 @@ export default function Conversations() {
 
             {/* Drawer Content Area */}
             <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6 scrollbar-none">
-              
               {/* Profile Card Summary */}
               <div className="flex items-center gap-3.5 pb-5 border-b border-gray-100">
                 <div
-                  style={{ backgroundColor: activeConv.avatarBg, color: activeConv.avatarColor }}
+                  style={{
+                    backgroundColor: activeConv.avatarBg,
+                    color: activeConv.avatarColor,
+                  }}
                   className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm shrink-0 shadow-sm"
                 >
                   {getInitials(activeConv.leadName)}
@@ -1358,7 +1826,9 @@ export default function Conversations() {
                     {activeConv.leadName}
                   </h3>
                   <span className="text-xs text-gray-400 mt-0.5 font-medium">
-                    {activeConv.phone}
+                    {activeConv.channel === "instagram" && activeConv.username
+                      ? `@${activeConv.username}`
+                      : activeConv.phone}
                   </span>
                 </div>
               </div>
@@ -1370,7 +1840,12 @@ export default function Conversations() {
                 </label>
                 <select
                   value={activeConv.leadStatus}
-                  onChange={(e) => handleUpdateLeadDetail("leadStatus", e.target.value as ConversationItem["leadStatus"])}
+                  onChange={(e) =>
+                    handleUpdateLeadDetail(
+                      "leadStatus",
+                      e.target.value as ConversationItem["leadStatus"],
+                    )
+                  }
                   className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 font-semibold cursor-pointer focus:border-[#1d6fa4] transition-colors"
                 >
                   {Object.entries(STATUS_BADGES).map(([key, details]) => (
@@ -1386,16 +1861,20 @@ export default function Conversations() {
                 <h4 className="text-[10px] font-bold tracking-wider text-gray-400 uppercase m-0">
                   Lead Information
                 </h4>
-                
+
                 {/* Field Location */}
                 <div className="flex items-start gap-3 text-xs">
                   <MapPin size={15} className="text-gray-400 shrink-0 mt-0.5" />
                   <div className="flex flex-col">
-                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">Location</span>
+                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                      Location
+                    </span>
                     <input
                       type="text"
                       value={activeConv.location}
-                      onChange={(e) => handleUpdateLeadDetail("location", e.target.value)}
+                      onChange={(e) =>
+                        handleUpdateLeadDetail("location", e.target.value)
+                      }
                       className="px-2 py-1 rounded border border-gray-200 outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5"
                     />
                   </div>
@@ -1403,19 +1882,27 @@ export default function Conversations() {
 
                 {/* Field System Size */}
                 <div className="flex items-start gap-3 text-xs">
-                  <div className="text-gray-400 shrink-0 font-bold w-3.5 text-center mt-0.5 select-none">kW</div>
+                  <div className="text-gray-400 shrink-0 font-bold w-3.5 text-center mt-0.5 select-none">
+                    kW
+                  </div>
                   <div className="flex flex-col">
-                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">System Size</span>
+                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                      System Size
+                    </span>
                     <select
                       value={activeConv.systemSize}
-                      onChange={(e) => handleUpdateLeadDetail("systemSize", e.target.value)}
+                      onChange={(e) =>
+                        handleUpdateLeadDetail("systemSize", e.target.value)
+                      }
                       className="px-2 py-1 rounded border border-gray-200 bg-white outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5 cursor-pointer"
                     >
-                      {["3 kW", "5 kW", "8 kW", "10 kW", "12 kW", "15 kW"].map((size) => (
-                        <option key={size} value={size}>
-                          {size}
-                        </option>
-                      ))}
+                      {["3 kW", "5 kW", "8 kW", "10 kW", "12 kW", "15 kW"].map(
+                        (size) => (
+                          <option key={size} value={size}>
+                            {size}
+                          </option>
+                        ),
+                      )}
                     </select>
                   </div>
                 </div>
@@ -1423,12 +1910,19 @@ export default function Conversations() {
                 {/* Field Source */}
                 <div className="flex items-start gap-3 text-xs">
                   <div
-                    style={{ backgroundColor: SOURCE_COLORS[activeConv.source] || "#000" }}
+                    style={{
+                      backgroundColor:
+                        SOURCE_COLORS[activeConv.source] || "#000",
+                    }}
                     className="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5"
                   ></div>
                   <div className="flex flex-col">
-                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">Lead Source</span>
-                    <span className="text-gray-700 font-semibold">{activeConv.source}</span>
+                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                      Lead Source
+                    </span>
+                    <span className="text-gray-700 font-semibold">
+                      {activeConv.source}
+                    </span>
                   </div>
                 </div>
 
@@ -1436,10 +1930,14 @@ export default function Conversations() {
                 <div className="flex items-start gap-3 text-xs">
                   <User size={15} className="text-gray-400 shrink-0 mt-0.5" />
                   <div className="flex flex-col">
-                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">Assigned Agent</span>
+                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                      Assigned Agent
+                    </span>
                     <select
                       value={activeConv.assignedTo}
-                      onChange={(e) => handleUpdateLeadDetail("assignedTo", e.target.value)}
+                      onChange={(e) =>
+                        handleUpdateLeadDetail("assignedTo", e.target.value)
+                      }
                       className="px-2 py-1 rounded border border-gray-200 bg-white outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5 cursor-pointer"
                     >
                       <option value="Agent Priya">Agent Priya</option>
@@ -1450,9 +1948,14 @@ export default function Conversations() {
 
                 {/* Field Follow-up Date */}
                 <div className="flex items-start gap-3 text-xs">
-                  <Calendar size={15} className="text-gray-400 shrink-0 mt-0.5" />
+                  <Calendar
+                    size={15}
+                    className="text-gray-400 shrink-0 mt-0.5"
+                  />
                   <div className="flex flex-col">
-                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">Follow-Up Date</span>
+                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                      Follow-Up Date
+                    </span>
                     <input
                       type="date"
                       value={
@@ -1460,7 +1963,12 @@ export default function Conversations() {
                           ? "2026-06-08"
                           : activeConv.followUpDate || ""
                       }
-                      onChange={(e) => handleUpdateLeadDetail("followUpDate", e.target.value || null)}
+                      onChange={(e) =>
+                        handleUpdateLeadDetail(
+                          "followUpDate",
+                          e.target.value || null,
+                        )
+                      }
                       className="px-2 py-1 rounded border border-gray-200 outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5"
                     />
                   </div>
@@ -1475,31 +1983,48 @@ export default function Conversations() {
                 </h4>
                 <div className="flex flex-col gap-3 text-xs">
                   <div className="flex gap-2">
-                    <span className="text-emerald-500 font-bold shrink-0">●</span>
+                    <span className="text-emerald-500 font-bold shrink-0">
+                      ●
+                    </span>
                     <div className="flex flex-col">
-                      <span className="text-gray-700 font-medium">Lead status set to {activeConv.leadStatus}</span>
-                      <span className="text-[10px] text-gray-400 font-semibold mt-0.5">Today</span>
+                      <span className="text-gray-700 font-medium">
+                        Lead status set to {activeConv.leadStatus}
+                      </span>
+                      <span className="text-[10px] text-gray-400 font-semibold mt-0.5">
+                        Today
+                      </span>
                     </div>
                   </div>
                   <div className="flex gap-2">
                     <span className="text-gray-300 font-bold shrink-0">●</span>
                     <div className="flex flex-col">
-                      <span className="text-gray-600">Lead assigned to {activeConv.assignedTo}</span>
-                      <span className="text-[10px] text-gray-400 font-semibold mt-0.5">3d ago</span>
+                      <span className="text-gray-600">
+                        Lead assigned to {activeConv.assignedTo}
+                      </span>
+                      <span className="text-[10px] text-gray-400 font-semibold mt-0.5">
+                        3d ago
+                      </span>
                     </div>
                   </div>
                 </div>
               </div>
-
             </div>
 
             {/* Drawer Actions Footer */}
             <div className="px-5 py-4 border-t border-gray-100 flex items-center justify-end gap-2.5 bg-gray-50 shrink-0">
               <button
                 onClick={() => {
-                  if (confirm(`Are you sure you want to delete the lead ${activeConv.leadName}?`)) {
-                    setConversations((prev) => prev.filter((c) => c.id !== activeConv.id));
-                    setMessages((prev) => prev.filter((m) => m.conversationId !== activeConv.id));
+                  if (
+                    confirm(
+                      `Are you sure you want to delete the lead ${activeConv.leadName}?`,
+                    )
+                  ) {
+                    setConversations((prev) =>
+                      prev.filter((c) => c.id !== activeConv.id),
+                    );
+                    setMessages((prev) =>
+                      prev.filter((m) => m.conversationId !== activeConv.id),
+                    );
                     setActiveConvId(null);
                     setIsProfileDrawerOpen(false);
                   }
@@ -1516,11 +2041,9 @@ export default function Conversations() {
                 Done
               </button>
             </div>
-
           </div>
         </div>
       )}
-
     </div>
   );
 }
