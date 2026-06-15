@@ -85,7 +85,8 @@ async function main() {
 
   console.log("✅ Document checklist created");
 
-  // 5. Create material master (predefined per kW)
+  // 5. Create material master (predefined per kW) - Commented out as MaterialMaster is deprecated in schema
+  /*
   const materials = [
     // 2kW system
     {
@@ -160,6 +161,7 @@ async function main() {
   await prisma.materialMaster.createMany({ data: materials as any });
 
   console.log("✅ Material master created");
+  */
   console.log("");
   console.log("🎉 Seed complete! Login credentials:");
   console.log("   Admin:         admin@fujisolar.in     / admin123");

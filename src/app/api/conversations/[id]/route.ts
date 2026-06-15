@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import prisma from "@/db/prisma";
-import { MessageDirection, ConversationStatus, PipelineStage } from "@prisma/client";
+import {
+  MessageDirection,
+  ConversationStatus,
+  PipelineStage,
+} from "@prisma/client";
 
 interface RouteParams {
   params: Promise<{
@@ -9,7 +13,9 @@ interface RouteParams {
 }
 
 // Map frontend status to ConversationStatus enum
-function mapFrontendStatusToConversationStatus(status: string): ConversationStatus {
+function mapFrontendStatusToConversationStatus(
+  status: string,
+): ConversationStatus {
   switch (status) {
     case "new":
       return ConversationStatus.NEW;
@@ -29,7 +35,9 @@ function mapFrontendStatusToConversationStatus(status: string): ConversationStat
 }
 
 // Map frontend status to Customer PipelineStage enum
-function mapFrontendStatusToPipelineStage(status: string): PipelineStage | null {
+function mapFrontendStatusToPipelineStage(
+  status: string,
+): PipelineStage | null {
   switch (status) {
     case "new":
       return PipelineStage.LEAD;
@@ -73,7 +81,6 @@ export async function GET(request: Request, { params }: RouteParams) {
         { status: 404 },
       );
     }
-
     return NextResponse.json(conversation);
   } catch (error) {
     console.error("❌ Error fetching conversation:", error);
@@ -104,7 +111,10 @@ export async function POST(request: Request, { params }: RouteParams) {
         conversationId: id,
         senderId: senderId || "Agent",
         text,
-        direction: direction === "INBOUND" ? MessageDirection.INBOUND : MessageDirection.OUTBOUND,
+        direction:
+          direction === "INBOUND"
+            ? MessageDirection.INBOUND
+            : MessageDirection.OUTBOUND,
       },
     });
 
@@ -144,7 +154,9 @@ export async function PUT(request: Request, { params }: RouteParams) {
     }
 
     // 2. Perform updates
-    const dbStatus = leadStatus ? mapFrontendStatusToConversationStatus(leadStatus) : undefined;
+    const dbStatus = leadStatus
+      ? mapFrontendStatusToConversationStatus(leadStatus)
+      : undefined;
 
     const updatedConversation = await prisma.conversation.update({
       where: { id },
@@ -155,7 +167,9 @@ export async function PUT(request: Request, { params }: RouteParams) {
 
     // 3. Update customer if associated
     if (conversation.customerId) {
-      const dbStage = leadStatus ? mapFrontendStatusToPipelineStage(leadStatus) : null;
+      const dbStage = leadStatus
+        ? mapFrontendStatusToPipelineStage(leadStatus)
+        : null;
 
       await prisma.customer.update({
         where: { id: conversation.customerId },
@@ -166,7 +180,10 @@ export async function PUT(request: Request, { params }: RouteParams) {
       });
     }
 
-    return NextResponse.json({ success: true, conversation: updatedConversation });
+    return NextResponse.json({
+      success: true,
+      conversation: updatedConversation,
+    });
   } catch (error) {
     console.error("❌ Error updating conversation/lead:", error);
     return NextResponse.json(
