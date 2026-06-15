@@ -23,8 +23,14 @@ export async function GET() {
       platform: conversation.platform,
       platformUserId: conversation.platformUserId,
       status: conversation.status,
+      username: conversation.username,
+      displayName: conversation.displayName,
 
-      customerName: conversation.customer?.name || conversation.platformUserId,
+      customerName:
+        conversation.displayName ||
+        conversation.username ||
+        conversation.customer?.name ||
+        conversation.platformUserId,
 
       customerPhone: conversation.customer?.phone || null,
 

@@ -2,6 +2,7 @@
 
 import prisma from "@/db/prisma";
 import { ConversationPlatform, MessageDirection } from "@prisma/client";
+import { getInstagramProfile } from "./metaProfile";
 
 /**
  * Maps the source string to ConversationPlatform enum
@@ -22,17 +23,39 @@ export async function getOrCreateConversation(
 ) {
   const platform = mapSourceToPlatform(source);
 
-  const conversation = await prisma.conversation.upsert({
+  // Check if conversation already exists.
+  const existing = await prisma.conversation.findUnique({
     where: {
       platform_platformUserId: {
         platform,
         platformUserId,
       },
     },
-    update: {},
-    create: {
+  });
+
+  // If it exists, return it immediately.
+  if (existing) {
+    return existing;
+  }
+
+  // If it does not exist:
+  let username: string | null = null;
+  let displayName: string | null = null;
+
+  // Only fetch profile information for Instagram conversations.
+  if (platform === ConversationPlatform.INSTAGRAM) {
+    const profile = await getInstagramProfile(platformUserId);
+    username = profile.username;
+    displayName = profile.displayName;
+  }
+
+  // Create the conversation
+  const conversation = await prisma.conversation.create({
+    data: {
       platform,
       platformUserId,
+      username,
+      displayName,
       status: "NEW",
     },
   });

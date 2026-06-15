@@ -48,8 +48,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Name and Unit are required" }, { status: 400 });
     }
 
-    const existing = await prisma.material.findUnique({
-      where: { name },
+    // Ensure we have a default category as categoryId is required in the updated schema
+    let defaultCategory = await prisma.materialCategory.findFirst();
+    if (!defaultCategory) {
+      defaultCategory = await prisma.materialCategory.create({
+        data: { name: "General" },
+      });
+    }
+
+    const existing = await prisma.material.findFirst({
+      where: { 
+        name,
+        categoryId: defaultCategory.id,
+      },
     });
     if (existing) {
       return NextResponse.json({ error: "Material with this name already exists" }, { status: 400 });
@@ -59,6 +70,7 @@ export async function POST(request: Request) {
       data: {
         name,
         unit,
+        categoryId: defaultCategory.id,
         isActive: isActive !== undefined ? isActive : true,
       },
     });
