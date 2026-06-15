@@ -20,16 +20,11 @@ export default function City() {
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-
   const [cityToDelete, setCityToDelete] = useState<City | null>(null);
-
   const [selectedCity, setSelectedCity] = useState<City | null>(null);
-
   const [name, setName] = useState("");
   const [isActive, setIsActive] = useState(true);
-
   const [isSubmitting, setIsSubmitting] = useState(false);
-
   const router = useRouter();
   const currentUser = getCurrentUser();
 
@@ -89,7 +84,7 @@ export default function City() {
       });
 
       if (res.ok) {
-        toast.success(`${cityToDelete.name} deleted successfully`);
+        toast.warning(`${cityToDelete.name} deleted successfully`);
         setDeleteModalOpen(false);
         setCityToDelete(null);
         fetchCities();
@@ -114,7 +109,7 @@ export default function City() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
 
-  const fetchCities = async () => {
+  async function fetchCities() {
     try {
       setIsLoading(true);
       const res = await fetch(
@@ -132,7 +127,7 @@ export default function City() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }
 
   useEffect(() => {
     if (currentUser.role === "SUPER_ADMIN") {
@@ -140,7 +135,7 @@ export default function City() {
     }
   }, [statusFilter, searchQuery, currentUser.role]);
 
-  const handleToggleStatus = async (city: City) => {
+  async function handleToggleStatus(city: City) {
     const newStatus = !city.isActive;
     try {
       const res = await fetch(`/api/cities/${city.id}`, {
@@ -163,17 +158,19 @@ export default function City() {
       console.error(err);
       toast.error("Network error updating city status");
     }
-  };
+  }
 
   if (currentUser.role !== "SUPER_ADMIN") {
     return null;
   }
 
   return (
-    <div className="flex flex-col h-full bg-white relative overflow-hidden select-none md:pt-0 pt-15">
+    // <div className="flex flex-col h-fit bg-white relative overflow-hidden md:pt-0 pt-15">
+    <div className="flex flex-col gap-6 p-4 bg-gray-50 min-h-full md:pt-4 pt-15 pb-10">
       {/* HEADER SECTION */}
-      <div className="p-4 border-b border-gray-100 flex flex-col gap-4 shrink-0 bg-white">
-        <div className="flex items-center justify-between gap-4">
+      {/* <div className="p-4 border-b border-gray-100 flex flex-col gap-4 shrink-0 bg-white"> */}
+      <div className="flex flex-col p-4 bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="flex md:flex-row flex-col md:items-center items-start justify-between gap-4">
           <div className="flex flex-col">
             <h2 className="text-[17px] font-bold text-gray-900 m-0 leading-tight">
               Cities
@@ -250,85 +247,88 @@ export default function City() {
             {cities.length} cities
           </span>
         </div>
-      </div>
 
-      {/* TABLE SECTION */}
-      <div className="flex-1 min-h-0 overflow-auto bg-gray-50/50">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-20 text-gray-400 font-semibold">
-            <Loader2 className="animate-spin mr-2" size={18} /> Loading cities...
-          </div>
-        ) : cities.length === 0 ? (
-          <div className="py-20 text-center bg-white flex flex-col items-center justify-center border-b border-gray-200">
-            <span className="text-xs text-gray-400 font-medium mb-1">
-              No cities found
-            </span>
-            <span className="text-[11px] text-gray-400">
-              Add your first city to get started
-            </span>
-          </div>
-        ) : (
-          <table className="w-full text-left border-collapse table-fixed select-none">
-            <thead className="sticky top-0 bg-white border-b border-gray-200 z-10">
-              <tr className="bg-gray-50/75 backdrop-blur-[2px]">
-                <th className="w-2/5 py-3 px-4 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
-                  City Name
-                </th>
-                <th className="w-1/5 py-3 px-4 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
-                  Status
-                </th>
-                <th className="w-1/5 py-3 px-4 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
-                  Created At
-                </th>
-                <th className="w-1/5 py-3 px-4 text-[11px] uppercase tracking-wider font-semibold text-gray-400 text-center">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 bg-white">
-              {cities.map((city) => (
-                <tr
-                  key={city.id}
-                  className="hover:bg-gray-50/80 transition-colors duration-150"
-                >
-                  <td className="py-3 px-4 text-sm font-semibold text-gray-900 ">
-                    {city.name}
-                  </td>
-                  <td className="py-3 px-4">
-                    <span
-                      className={`inline-block px-3 py-1 rounded-full text-[10px] font-bold tracking-wide leading-none ${
-                        city.isActive
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : "bg-red-50 text-red-700 border border-red-200"
-                      }`}
-                    >
-                      {city.isActive ? "Active" : "Inactive"}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-[11px] text-gray-400 font-semibold">
-                    {new Date(city.createdAt).toLocaleDateString("en-IN", {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </td>
-                  <td className="py-3 px-4 text-center">
-                    <div className="flex items-center justify-center gap-2">
-                      {/* edit */}
-                      <button
-                        onClick={() => {
-                          setSelectedCity(city);
-                          setName(city.name);
-                          setIsActive(city.isActive);
-                          setEditModalOpen(true);
-                        }}
-                        className="p-1.5 shrink-0 text-gray-400 hover:text-gray-700 rounded-lg transition-colors cursor-pointer bg-white flex items-center justify-center"
-                        title="Edit City"
+        {/* TABLE SECTION */}
+        <div className="flex-1 min-h-0 overflow-auto bg-gray-50/50">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-20 text-gray-400 font-semibold">
+              <Loader2 className="animate-spin mr-2" size={18} /> Loading cities...
+            </div>
+          ) : cities.length === 0 ? (
+            <div className="py-20 text-center bg-white flex flex-col items-center justify-center border-b border-gray-200">
+              <span className="text-xs text-gray-400 font-medium mb-1">
+                No cities found
+              </span>
+              <span className="text-[11px] text-gray-400">
+                Add your first city to get started
+              </span>
+            </div>
+          ) : (
+            <table className="w-full text-left border-collapse">
+              <thead className="sticky top-0 bg-white border-b border-gray-200 z-10">
+                <tr className="bg-gray-50/75 backdrop-blur-[2px]">
+                  <th className="min-w-30 py-3 px-4 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+                    City Name
+                  </th>
+                  <th className="min-w-30 py-3 px-4 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+                    Status
+                  </th>
+                  <th className="min-w-30 py-3 px-4 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+                    Created At
+                  </th>
+                  <th className="min-w-30 py-3 px-4 text-[11px] uppercase tracking-wider font-semibold text-gray-400 text-center">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-gray-100 bg-white">
+                {cities.map((city) => (
+                  <tr
+                    key={city.id}
+                    className="hover:bg-gray-50/80 transition-colors duration-150"
+                  >
+                    <td className="py-3 px-4 text-sm font-semibold text-gray-900 ">
+                      {city.name}
+                    </td>
+
+                    <td className="py-3 px-4 ">
+                      <span
+                        className={`inline-block px-3 py-1 rounded-full text-[10px] font-bold tracking-wide leading-none ${
+                          city.isActive
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : "bg-red-50 text-red-700 border border-red-200"
+                        }`}
                       >
-                        <Edit size={20} />
-                      </button>
+                        {city.isActive ? "Active" : "Inactive"}
+                      </span>
+                    </td>
 
-                      {/* <button
+                    <td className="py-3 w-fit px-4 text-[11px] text-gray-400 font-semibold">
+                      {new Date(city.createdAt).toLocaleDateString("en-IN", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </td>
+
+                    <td className="py-3 px-4 text-center">
+                      <div className="flex items-center justify-center gap-2">
+                        {/* edit */}
+                        <button
+                          onClick={() => {
+                            setSelectedCity(city);
+                            setName(city.name);
+                            setIsActive(city.isActive);
+                            setEditModalOpen(true);
+                          }}
+                          className="p-1.5 shrink-0 text-gray-400 hover:text-gray-700 rounded-lg transition-colors cursor-pointer bg-white flex items-center justify-center"
+                          title="Edit City"
+                        >
+                          <Edit size={20} />
+                        </button>
+
+                        {/* <button
                         onClick={() => handleToggleStatus(city)}
                         className={`p-2 rounded-lg transition-colors cursor-pointer bg-white flex items-center justify-center 
                           ${city.isActive ? "text-emerald-500 " : "text-red-500"}
@@ -342,38 +342,39 @@ export default function City() {
                         )}
                       </button> */}
 
-                      {/* toggle (active / in-active) */}
-                      <button
-                        onClick={() => handleToggleStatus(city)}
-                        className={`relative shrink-0 w-9 h-5 rounded-full transition-colors cursor-pointer ${
-                          city.isActive ? "bg-emerald-500" : "bg-red-500"
-                        }`}
-                      >
-                        <span
-                          className={`absolute top-0.5 w-4 h-4 mb-5 bg-white rounded-full transition-transform ${
-                            city.isActive ? "translate-x-0" : "-translate-x-4"
+                        {/* toggle (active / in-active) */}
+                        <button
+                          onClick={() => handleToggleStatus(city)}
+                          className={`relative shrink-0 w-9 h-5 rounded-full transition-colors cursor-pointer ${
+                            city.isActive ? "bg-emerald-500" : "bg-red-500"
                           }`}
-                        />
-                      </button>
+                        >
+                          <span
+                            className={`absolute top-0.5 w-4 h-4 mb-5 bg-white rounded-full transition-transform ${
+                              city.isActive ? "translate-x-0" : "-translate-x-4"
+                            }`}
+                          />
+                        </button>
 
-                      {/* delete */}
-                      <button
-                        onClick={() => {
-                          setCityToDelete(city);
-                          setDeleteModalOpen(true);
-                        }}
-                        className="p-1.5 shrink-0 text-red-500 hover:text-red-700 rounded-lg transition-colors cursor-pointer"
-                        title="Delete City"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+                        {/* delete */}
+                        <button
+                          onClick={() => {
+                            setCityToDelete(city);
+                            setDeleteModalOpen(true);
+                          }}
+                          className="p-1.5 shrink-0 text-red-500 hover:text-red-700 rounded-lg transition-colors cursor-pointer"
+                          title="Delete City"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       </div>
 
       {createModalOpen && (
