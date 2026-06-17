@@ -346,7 +346,7 @@ export default function City() {
                         <button
                           onClick={() => handleToggleStatus(city)}
                           className={`relative shrink-0 w-9 h-5 rounded-full transition-colors cursor-pointer ${
-                            city.isActive ? "bg-emerald-500" : "bg-red-500"
+                            city.isActive ? "bg-green-500" : "bg-red-500"
                           }`}
                         >
                           <span

@@ -775,7 +775,7 @@ export default function Brands() {
                           type="button"
                           onClick={() => handleToggleStatus(brand)}
                           className={`relative h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors ${
-                            brand.isActive ? "bg-emerald-500" : "bg-red-500"
+                            brand.isActive ? "bg-green-500" : "bg-red-500"
                           }`}
                           title={brand.isActive ? "Deactivate Brand" : "Activate Brand"}
                         >

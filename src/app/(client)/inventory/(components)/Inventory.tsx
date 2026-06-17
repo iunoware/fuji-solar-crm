@@ -1109,7 +1109,7 @@ export default function InventoryPage() {
                                 type="button"
                                 onClick={() => handleToggleStatus(item)}
                                 className={`relative h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors ${
-                                  item.isActive ? "bg-emerald-500" : "bg-red-500"
+                                  item.isActive ? "bg-green-500" : "bg-red-500"
                                 }`}
                                 title={
                                   item.isActive

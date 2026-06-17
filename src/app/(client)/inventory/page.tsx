@@ -6,6 +6,7 @@ import { Badge, Package, Tags, Boxes } from "lucide-react";
 import MaterialCategories from "./(components)/MaterialCategories";
 import Brands from "./(components)/Brands";
 import Inventory from "./(components)/Inventory";
+import Materials from "./(components)/Materials";
 
 type TabKey = "categories" | "brands" | "materials" | "inventory";
 
@@ -55,7 +56,9 @@ export default function InventoryPage() {
 
       {activeTab === "brands" && <Brands />}
 
-      {activeTab === "materials" && (
+      {activeTab === "materials" && <Materials />}
+
+      {/* {activeTab === "materials" && (
         <div className="flex min-h-72 flex-col items-center justify-center rounded-xl border border-gray-200 bg-white p-6 text-center">
           <Package size={32} className="mb-3 text-gray-300" />
           <h2 className="text-sm font-semibold text-gray-800">
@@ -65,7 +68,7 @@ export default function InventoryPage() {
             This section can be connected to its separate component later.
           </p>
         </div>
-      )}
+      )} */}
 
       {activeTab === "inventory" && <Inventory />}
     </div>

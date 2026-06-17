@@ -349,7 +349,7 @@ export default function MaterialCategories() {
                         <button
                           onClick={() => handleToggleStatus(category)}
                           className={`relative shrink-0 w-9 h-5 rounded-full transition-colors cursor-pointer ${
-                            category.isActive ? "bg-emerald-500" : "bg-red-500"
+                            category.isActive ? "bg-green-500" : "bg-red-500"
                           }`}
                         >
                           <span
