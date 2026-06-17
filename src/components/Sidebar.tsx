@@ -53,7 +53,12 @@ export default function Sidebar() {
 
   const currentUser = {
     name: dbUser.name,
-    designation: dbUser.role === "SUPER_ADMIN" ? "Super Admin" : dbUser.role === "CITY_ADMIN" ? "City Admin" : "Site Engineer",
+    designation:
+      dbUser.role === "SUPER_ADMIN"
+        ? "Super Admin"
+        : dbUser.role === "CITY_ADMIN"
+          ? "City Admin"
+          : "Site Engineer",
     role: dbUser.role,
   };
 
@@ -129,7 +134,7 @@ export default function Sidebar() {
         ...(currentUser.role === "SUPER_ADMIN"
           ? [
               {
-                link: "/masters/materials",
+                link: "/materials",
                 title: "Materials",
                 icon: <Package size={18} className="shrink-0" />,
               },
@@ -319,7 +324,9 @@ export default function Sidebar() {
                         {hasSubItems && !isCollapsed && (
                           <div className="flex flex-col gap-1 pl-9 mt-1 border-l border-white/5 ml-6">
                             {item.subItems!.map((subItem, subIndex) => {
-                              const isSubActive = pathname === subItem.link || pathname.startsWith(subItem.link + "/");
+                              const isSubActive =
+                                pathname === subItem.link ||
+                                pathname.startsWith(subItem.link + "/");
                               return (
                                 <Link
                                   key={subIndex}
