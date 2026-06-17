@@ -81,13 +81,16 @@ export default function MaterialCategories() {
   }, [statusFilter, searchQuery]);
 
   // Redirect if not SUPER_ADMIN
+  const hasAccess =
+    currentUser.role === "SUPER_ADMIN" || currentUser.role === "CITY_ADMIN";
+
   useEffect(() => {
-    if (currentUser.role !== "SUPER_ADMIN") {
+    if (!hasAccess) {
       router.replace("/");
     }
-  }, [currentUser.role, router]);
+  }, [hasAccess, router]);
 
-  if (currentUser.role !== "SUPER_ADMIN") return null;
+  if (!hasAccess) return null;
 
   // POST
   async function handleCreateCategory() {
@@ -471,7 +474,7 @@ export default function MaterialCategories() {
               <span className="font-semibold">{categoryToDelete?.name}</span>?
             </p>
             <p className="text-sm text-gray-600 mb-6">
-              This action <span className="font-semibold">cannot be undone</span>
+              This action <span className="font-semibold">cannot be reversed</span>
             </p>
             <div className="flex justify-end gap-2">
               <button

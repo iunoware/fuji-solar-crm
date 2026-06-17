@@ -690,7 +690,7 @@ model ActivityLog {
 //   @@map("inventory")
 // }
 
-// new inventory (after adding brand table)
+// new inventory model (after including brand)
 model Inventory {
   id         String @id @default(uuid()) @db.Uuid
   cityId     String @db.Uuid
@@ -800,22 +800,47 @@ model MaterialIssueItem {
 // }
 
 // master list of materials
+// model Material {
+//   id                      String                   @id @default(uuid()) @db.Uuid
+//   categoryId              String                   @db.Uuid
+//   category                MaterialCategory         @relation(fields: [categoryId], references: [id])
+//   name                    String                   @db.VarChar(255)
+//   unit                    String                   @db.VarChar(50)
+//   isActive                Boolean                  @default(true)
+//   createdAt               DateTime                 @default(now())
+//   updatedAt               DateTime                 @updatedAt
+//   inventory               Inventory[]
+//   materialReconciliations MaterialReconciliation[]
+//   brand                   Brand?                   @relation(fields: [brandId], references: [id])
+//   brandId                 String?                  @db.Uuid
+// 
+//   @@unique([categoryId, name])
+//   @@index([categoryId])
+//   @@map("materials")
+// }
+
+// new material model (after including brand)
 model Material {
-  id                      String                   @id @default(uuid()) @db.Uuid
-  categoryId              String                   @db.Uuid
-  category                MaterialCategory         @relation(fields: [categoryId], references: [id])
-  name                    String                   @db.VarChar(255)
-  unit                    String                   @db.VarChar(50)
-  isActive                Boolean                  @default(true)
-  createdAt               DateTime                 @default(now())
-  updatedAt               DateTime                 @updatedAt
+  id         String @id @default(uuid()) @db.Uuid
+  categoryId String @db.Uuid
+  brandId    String @db.Uuid
+
+  category MaterialCategory @relation(fields: [categoryId], references: [id])
+  brand    Brand            @relation(fields: [brandId], references: [id])
+
+  name     String  @db.VarChar(255)
+  unit     String  @db.VarChar(50)
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   inventory               Inventory[]
   materialReconciliations MaterialReconciliation[]
-  brand                   Brand?                   @relation(fields: [brandId], references: [id])
-  brandId                 String?                  @db.Uuid
 
-  @@unique([categoryId, name])
+  @@unique([categoryId, brandId, name])
   @@index([categoryId])
+  @@index([brandId])
   @@map("materials")
 }
 
@@ -872,7 +897,6 @@ model Message {
   id             String           @id @default(uuid()) @db.Uuid
   conversationId String           @db.Uuid
   conversation   Conversation     @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  senderId       String
   metaMessageId  String?          @unique
   direction      MessageDirection
   text           String
@@ -880,7 +904,5 @@ model Message {
 
   @@index([conversationId])
   @@index([createdAt])
-  @@index([senderId])
   @@map("messages")
 }
-
