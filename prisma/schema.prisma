@@ -828,7 +828,6 @@ model Conversation {
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
   messages       Message[]
-
   @@unique([platform, platformUserId])
   @@index([customerId])
   @@map("conversations")

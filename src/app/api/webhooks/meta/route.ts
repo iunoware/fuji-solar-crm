@@ -4,6 +4,8 @@ import crypto from "crypto";
 import { getOrCreateConversation, saveMessage } from "@/lib/saveMessage";
 import { MessageDirection } from "@prisma/client";
 
+// console.log("EVENT KEYS:", Object.keys(event));
+
 // ── GET: one-time webhook verification by Meta
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -49,6 +51,8 @@ export async function POST(request: Request) {
 
   // 2. Parse payload and process message events
   const body = JSON.parse(rawBody);
+  console.log("OBJECT TYPE:", body.object);
+  console.log(JSON.stringify(body, null, 2));
 
   // Determine dynamic source based on the webhook object type (page vs instagram)
   const source = body.object === "instagram" ? "Instagram DM" : "Facebook DM";
@@ -59,9 +63,15 @@ export async function POST(request: Request) {
   // 3. Loop through every message event
   for (const entry of body.entry || []) {
     for (const event of entry.messaging || []) {
+      // console.log("EVENT KEYS:", Object.keys(event));
+      // console.log("FULL EVENT:");
+      // console.log(JSON.stringify(event, null, 2));
+
       const text = event.message?.text; // their message text
       const isEcho = !!event.message?.is_echo; // true = YOUR OWN sent messages
-      const customerPlatformId = isEcho ? event.recipient?.id : event.sender?.id;
+      const customerPlatformId = isEcho
+        ? event.recipient?.id
+        : event.sender?.id;
       const senderId = event.sender?.id;
       const metaMessageId = event.message?.mid || null;
 
@@ -84,7 +94,10 @@ export async function POST(request: Request) {
 
       try {
         // Find or create conversation using the customer's platform ID
-        const conversation = await getOrCreateConversation(source, customerPlatformId);
+        const conversation = await getOrCreateConversation(
+          source,
+          customerPlatformId,
+        );
 
         console.log(`Conversation ID: ${conversation.id}`);
 
@@ -94,7 +107,9 @@ export async function POST(request: Request) {
           senderId: senderId,
           text: messageText,
           metaMessageId: metaMessageId,
-          direction: isEcho ? MessageDirection.OUTBOUND : MessageDirection.INBOUND,
+          direction: isEcho
+            ? MessageDirection.OUTBOUND
+            : MessageDirection.INBOUND,
         });
 
         console.log(`✅ Message stored in conversation ${conversation.id}`);

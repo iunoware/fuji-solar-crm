@@ -63,8 +63,9 @@ export async function GET(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
 
-    const conversation = await prisma.conversation.findUnique({
+    const conversation = await prisma.conversation.update({
       where: { id },
+      data: { unreadCount: 0 },
       include: {
         customer: true,
         messages: {
@@ -73,7 +74,7 @@ export async function GET(request: Request, { params }: RouteParams) {
           },
         },
       },
-    });
+    }).catch(() => null);
 
     if (!conversation) {
       return NextResponse.json(
@@ -118,10 +119,13 @@ export async function POST(request: Request, { params }: RouteParams) {
       },
     });
 
-    // Update conversation lastMessageAt field
+    // Update conversation lastMessageAt and unreadCount fields
     await prisma.conversation.update({
       where: { id },
-      data: { lastMessageAt: new Date() },
+      data: {
+        lastMessageAt: new Date(),
+        ...(direction === "INBOUND" ? { unreadCount: { increment: 1 } } : {}),
+      },
     });
 
     return NextResponse.json(message);
