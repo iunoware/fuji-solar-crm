@@ -71,8 +71,10 @@ export async function GET() {
       quantity: Number(transaction.quantity),
     }));
 
-    return NextResponse.json(serialize(result));
+    return NextResponse.json({ transactions: serialize(result) });
   } catch (error: unknown) {
+    console.error("GET /api/inventory/transactions error:", error);
+
     const message = error instanceof Error ? error.message : "Internal Server Error";
 
     return NextResponse.json({ error: message }, { status: 500 });

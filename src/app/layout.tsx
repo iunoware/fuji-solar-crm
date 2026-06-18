@@ -50,6 +50,8 @@ export default function RootLayout({
                     toast:
                       "min-w-xs w-fit select-none flex p-3 gap-3 justify-start items-center rounded-lg shadow-lg",
 
+                    title: "line-clamp-3",
+
                     success: "bg-green-600 text-white",
                     error: "bg-red-600 text-white",
                     warning: "bg-yellow-500 text-white",

@@ -93,7 +93,7 @@ const API = {
   inventoryById: (id: string) => `/api/inventory/${id}`,
   transaction: (id: string) => `/api/inventory/${id}/transaction`,
   itemTransactions: (id: string) => `/api/inventory/${id}/transactions`,
-  allTransactions: "/api/inventory/transactions",
+  allTransactions: "/api/inventory/transaction",
 };
 
 const INPUT_CLASS =
@@ -393,7 +393,7 @@ function Modal({
   return (
     <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs">
       <div
-        className={`max-h-[92vh] w-full overflow-y-auto rounded-xl bg-white p-5 shadow-xl sm:p-6 ${maxWidthClass}`}
+        className={`max-h-[92vh] scrollbar-none w-full overflow-y-auto rounded-xl bg-white p-5 shadow-xl sm:p-6 ${maxWidthClass}`}
       >
         <div className="mb-5 flex items-center justify-between gap-4">
           <h2 className="text-base font-semibold text-gray-900">{title}</h2>
@@ -1120,8 +1120,18 @@ export default function InventoryPage() {
     }
   }
 
+  function getTodayDate() {
+    const today = new Date();
+
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  }
+
   return (
-    <div className="flex min-h-full flex-col gap-6 bg-gray-50 p-4 pb-10 pt-15 md:pt-4">
+    <div className="flex min-h-full flex-col gap-6 bg-gray-50 p-1 pb-10 pt-15 md:pt-4">
       <section className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <SummaryCard
@@ -1353,14 +1363,20 @@ export default function InventoryPage() {
                         <td className="px-4 py-3 text-nowrap text-sm font-semibold text-gray-900">
                           {item.material.name}
                         </td>
-                        <td className="px-4 py-3 text-xs font-medium text-gray-600">
-                          {item.material.category.name}
+                        <td className="px-4 py-3 ">
+                          <span className="inline-block text-nowrap px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-100 text-[11px] font-semibold">
+                            {item.material.category.name}
+                          </span>
                         </td>
                         <td className="px-4 py-3 text-xs font-medium text-gray-600">
-                          {item.material.brand.name}
+                          <span className="inline-block text-nowrap px-2.5 py-1 rounded-md bg-violet-50 text-violet-700 border border-violet-100 text-[11px] font-semibold">
+                            {item.material.brand.name}
+                          </span>
                         </td>
                         <td className="px-4 py-3 text-xs font-semibold text-gray-500">
-                          {item.material.unit}
+                          <span className="inline-block text-nowrap px-2.5 py-1 rounded-md bg-pink-50 text-pink-700 border border-pink-100 text-[11px] font-semibold">
+                            {item.material.unit}
+                          </span>
                         </td>
                         <td className="px-4 py-3 text-xs font-semibold text-gray-700">
                           {item.city.name}
@@ -1390,11 +1406,11 @@ export default function InventoryPage() {
                           <div className="flex items-center justify-center gap-1.5">
                             <button
                               type="button"
+                              title="Manage Stock"
                               onClick={() => openManageModal(item)}
-                              className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#1d6fa4] px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#15537c]"
+                              className="flex cursor-pointer items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold "
                             >
-                              <SlidersHorizontal size={13} />
-                              Manage Stock
+                              <SlidersHorizontal size={15} color="blue" />
                             </button>
 
                             <button
@@ -1819,13 +1835,23 @@ export default function InventoryPage() {
             </button>
           </div>
 
+          {/* date */}
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div>
               <Label>Date From</Label>
               <input
                 type="date"
                 value={historyDateFrom}
-                onChange={(event) => setHistoryDateFrom(event.target.value)}
+                max={getTodayDate()}
+                onChange={(event) => {
+                  const fromDate = event.target.value;
+
+                  setHistoryDateFrom(fromDate);
+
+                  if (historyDateTo && fromDate && historyDateTo < fromDate) {
+                    setHistoryDateTo("");
+                  }
+                }}
                 className={INPUT_CLASS}
               />
             </div>
@@ -1834,6 +1860,8 @@ export default function InventoryPage() {
               <input
                 type="date"
                 value={historyDateTo}
+                min={historyDateFrom || undefined}
+                max={getTodayDate()}
                 onChange={(event) => setHistoryDateTo(event.target.value)}
                 className={INPUT_CLASS}
               />
