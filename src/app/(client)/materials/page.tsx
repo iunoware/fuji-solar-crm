@@ -384,7 +384,7 @@
 //                         <button
 //                           onClick={() => handleToggleStatus(material)}
 //                           className={`relative shrink-0 w-9 h-5 rounded-full transition-colors cursor-pointer ${
-//                             material.isActive ? "bg-emerald-500" : "bg-red-500"
+//                             material.isActive ? "bg-green-500" : "bg-red-500"
 //                           }`}
 //                         >
 //                           <span

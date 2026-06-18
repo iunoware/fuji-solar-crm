@@ -171,6 +171,7 @@ model User {
 
   inventoryTransactions InventoryTransaction[]
   materialIssues        MaterialIssue[]
+  deletedInventories    Inventory[]            @relation("InventoryDeletedBy")
 
   @@index([cityId])
   @@index([role])
@@ -708,6 +709,12 @@ model Inventory {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  deletedAt    DateTime?
+  deletedById  String?   @db.Uuid
+  deleteReason String?
+
+  deletedBy User? @relation("InventoryDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+
   transactions InventoryTransaction[]
   issueItems   MaterialIssueItem[]
 
@@ -715,6 +722,8 @@ model Inventory {
   @@index([cityId])
   @@index([materialId])
   @@index([quantity])
+  @@index([deletedAt])
+  @@index([deletedById])
   @@map("inventory")
 }
 
