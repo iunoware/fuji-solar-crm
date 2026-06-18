@@ -19,3 +19,27 @@ export async function getInstagramProfile(platformUserId: string) {
     };
   }
 }
+
+export async function getFacebookProfile(platformUserId: string) {
+  try {
+    const response = await fetch(
+      `https://graph.facebook.com/v23.0/${platformUserId}?fields=first_name,last_name,profile_pic&access_token=${process.env.FACEBOOK_ACCESS_TOKEN}`,
+    );
+
+    const data = await response.json();
+
+    return {
+      username: null,
+      displayName:
+        `${data.first_name || ""} ${data.last_name || ""}`.trim() || null,
+    };
+  } catch (error) {
+    console.error("Failed to fetch Facebook profile:", error);
+
+    return {
+      username: null,
+      displayName: null,
+      profilePicture: null,
+    };
+  }
+}

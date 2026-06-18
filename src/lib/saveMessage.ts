@@ -2,7 +2,7 @@
 
 import prisma from "@/db/prisma";
 import { ConversationPlatform, MessageDirection } from "@prisma/client";
-import { getInstagramProfile } from "./metaProfile";
+import { getInstagramProfile, getFacebookProfile } from "./metaProfile";
 
 /**
  * Maps the source string to ConversationPlatform enum
@@ -42,9 +42,15 @@ export async function getOrCreateConversation(
   let username: string | null = null;
   let displayName: string | null = null;
 
-  // Only fetch profile information for Instagram conversations.
+  // fetch profile information for Instagram.
   if (platform === ConversationPlatform.INSTAGRAM) {
     const profile = await getInstagramProfile(platformUserId);
+    username = profile.username;
+    displayName = profile.displayName;
+  }
+  // fetch profile information for Facebook.
+  if (platform === ConversationPlatform.FACEBOOK) {
+    const profile = await getFacebookProfile(platformUserId);
     username = profile.username;
     displayName = profile.displayName;
   }
@@ -99,10 +105,15 @@ export async function saveMessage(input: SaveMessageInput) {
       },
     });
 
-    // Update conversation lastMessageAt field
+    // Update conversation lastMessageAt and unreadCount fields
     await prisma.conversation.update({
       where: { id: input.conversationId },
-      data: { lastMessageAt: new Date() },
+      data: {
+        lastMessageAt: new Date(),
+        ...(input.direction === MessageDirection.INBOUND
+          ? { unreadCount: { increment: 1 } }
+          : {}),
+      },
     });
 
     return message;

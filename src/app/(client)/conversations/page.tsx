@@ -27,6 +27,7 @@ import {
   PhoneCall,
   PhoneMissed,
 } from "lucide-react";
+import { toast } from "sonner";
 
 const FacebookIcon = ({ size = 16 }: { size?: number }) => (
   <svg
@@ -70,6 +71,7 @@ interface ApiConversation {
   lastMessage: string;
   lastMessageDirection: string | null;
   lastMessageAt: string | null;
+  unreadCount: number;
   username?: string | null;
   displayName?: string | null;
 }
@@ -100,6 +102,7 @@ interface ConversationItem {
   channel: "whatsapp" | "instagram" | "facebook" | "email" | "sms";
   lastMessage: string;
   lastMessageTime: string;
+  lastMessageAt: string | null;
   unreadCount: number;
   isResolved: boolean;
   assignedTo: string;
@@ -113,7 +116,7 @@ interface ConversationItem {
 
 interface MessageObject {
   id: number;
-  conversationId: number;
+  conversationId: string;
   type: "inbound" | "outbound" | "note" | "call" | "system";
   channel: "whatsapp" | "instagram" | "facebook" | "email" | "sms";
   content: string;
@@ -465,10 +468,42 @@ const SOURCE_COLORS: Record<string, string> = {
   whatsapp: "#25D366",
 };
 
+function getRelativeTime(dateInput: Date | string | null): string {
+  if (!dateInput) return "";
+  const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+
+  if (diffMs < 0 || diffMins < 1) {
+    return "Just now";
+  }
+  if (diffMins < 60) {
+    return `${diffMins}m ago`;
+  }
+  if (diffHours < 24) {
+    const isToday = now.toDateString() === date.toDateString();
+    if (isToday) {
+      return `${diffHours}h ago`;
+    }
+  }
+
+  // Check if yesterday
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (date.toDateString() === yesterday.toDateString()) {
+    return "Yesterday";
+  }
+
+  // Otherwise return short date e.g. "10 Jun"
+  return date.toLocaleDateString([], { day: "numeric", month: "short" });
+}
+
 export default function Conversations() {
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [messages, setMessages] = useState<MessageObject[]>([]);
-  const [activeConvId, setActiveConvId] = useState<number | null>(null);
+  const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeChannelFilter, setActiveChannelFilter] = useState<string>("all");
 
@@ -494,18 +529,30 @@ export default function Conversations() {
   // More menu dropdown
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
 
+  // Sending and polling progress states
+  const [isSending, setIsSending] = useState(false);
+  const isFetchingRef = useRef(false);
+  const isFetchingConvsRef = useRef(false);
+
   // Auto-scroll ref
   const threadEndRef = useRef<HTMLDivElement>(null);
 
   // Get active conversation details
   const activeConv = useMemo(() => {
-    return conversations.find((c) => c.id === activeConvId) || null;
+    return conversations.find((c) => c.dbId === activeConvId) || null;
   }, [conversations, activeConvId]);
+
+  // Scroll to bottom helper
+  const scrollToBottom = (behavior: ScrollBehavior = "smooth") => {
+    setTimeout(() => {
+      threadEndRef.current?.scrollIntoView({ behavior, block: "end" });
+    }, 50);
+  };
 
   // Scroll to bottom on messages load / update
   useEffect(() => {
-    threadEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, activeConvId, activeSubTab]);
+    scrollToBottom("smooth");
+  }, [messages.length, activeConvId, activeSubTab]);
 
   // Filters left panel leads list live
   const filteredConversations = useMemo(() => {
@@ -520,7 +567,11 @@ export default function Conversations() {
 
         return matchesSearch && matchesChannel;
       })
-      .sort((a, b) => b.id - a.id); // Show most recent first
+      .sort((a, b) => {
+        const dateA = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
+        const dateB = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
+        return dateB - dateA;
+      });
   }, [conversations, searchQuery, activeChannelFilter]);
 
   // Filter messages for active conversation based on sub tab selection
@@ -537,11 +588,13 @@ export default function Conversations() {
   // Send message or internal note handler
   const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!inputValue.trim() || !activeConvId || !activeConv?.dbId) return;
+    if (!inputValue.trim() || !activeConvId || !activeConv?.dbId || isSending)
+      return;
 
     const textToSend = isNoteMode ? `[Note] ${inputValue}` : inputValue;
     const sender = activeConv?.assignedTo || "Agent Priya";
     setInputValue(""); // Optimistically clear input field
+    setIsSending(true);
 
     const timestampStr = new Date().toLocaleTimeString([], {
       hour: "2-digit",
@@ -552,8 +605,10 @@ export default function Conversations() {
       month: "short",
     });
 
+    // eslint-disable-next-line react-hooks/purity
+    const tempId = Date.now();
     const newMsg: MessageObject = {
-      id: Date.now(),
+      id: tempId,
       conversationId: activeConvId,
       type: isNoteMode ? "note" : "outbound",
       channel: activeConv?.channel || "whatsapp",
@@ -563,23 +618,28 @@ export default function Conversations() {
       isRead: true,
     };
 
+    // Optimistically add message to state
     setMessages((prev) => [...prev, newMsg]);
 
-    // Update last message preview in conversations list
+    // Update last message preview in conversations list and set lastMessageAt to float it to top
     setConversations((prev) =>
       prev.map((c) =>
-        c.id === activeConvId
+        c.dbId === activeConvId
           ? {
               ...c,
               lastMessage: textToSend,
               lastMessageTime: "Just now",
+              lastMessageAt: new Date().toISOString(),
             }
           : c,
       ),
     );
 
+    // Trigger auto-scroll on send
+    scrollToBottom("smooth");
+
     try {
-      const response = await fetch("/api/messages/send", {
+      const response = await fetch("/api/conversations/send", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -595,8 +655,17 @@ export default function Conversations() {
       if (!response.ok) {
         throw new Error(result.error || "Failed to send message");
       }
-    } catch (error) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (error: any) {
       console.error("Failed to persist outbound message", error);
+      toast.error(error.message || "Failed to send message");
+
+      // Rollback optimistic message
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      // Re-fetch conversations list to restore correct metadata
+      loadConversations();
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -663,7 +732,7 @@ export default function Conversations() {
     // Update conversation details
     setConversations((prev) =>
       prev.map((c) =>
-        c.id === activeConvId
+        c.dbId === activeConvId
           ? {
               ...c,
               lastMessage: `📞 Call Log (${callStatus === "answered" ? "Answered" : "Missed"})`,
@@ -717,7 +786,7 @@ export default function Conversations() {
 
     // Optimistically update frontend state
     setConversations((prev) =>
-      prev.map((c) => (c.id === activeConvId ? { ...c, [key]: value } : c)),
+      prev.map((c) => (c.dbId === activeConvId ? { ...c, [key]: value } : c)),
     );
 
     // Build values to update on the backend
@@ -748,10 +817,10 @@ export default function Conversations() {
         return "#E1306C";
       case "facebook":
         return "#1877F2";
-      case "email":
-        return "#6B7280";
-      case "sms":
-        return "#7C3AED";
+      // case "email":
+      //   return "#6B7280";
+      // case "sms":
+      //   return "#7C3AED";
       default:
         return "#9CA3AF";
     }
@@ -784,6 +853,13 @@ export default function Conversations() {
   };
 
   const loadConversations = async () => {
+    if (isFetchingConvsRef.current) {
+      console.log(
+        "[DEBUG] loadConversations: Skipped, list fetch already in progress",
+      );
+      return;
+    }
+    isFetchingConvsRef.current = true;
     try {
       console.log(
         "[DEBUG] loadConversations: Initiating conversations list fetch...",
@@ -796,35 +872,56 @@ export default function Conversations() {
       );
 
       const mappedConversations: ConversationItem[] = data.map(
-        (conversation, index) => ({
-          id: index + 1,
-          leadId: index + 1,
-          leadName: conversation.customerName || conversation.platformUserId,
-          leadStatus: "new",
-          location: "Unknown",
-          avatarBg: "#E0F2FE",
-          avatarColor: "#0369A1",
-          channel:
-            conversation.platform === "INSTAGRAM"
-              ? "instagram"
-              : conversation.platform === "FACEBOOK"
-                ? "facebook"
-                : "whatsapp",
-          lastMessage: conversation.lastMessage || "",
-          lastMessageTime: conversation.lastMessageAt
-            ? new Date(conversation.lastMessageAt).toLocaleString()
-            : "",
-          unreadCount: 0,
-          isResolved: false,
-          assignedTo: "Unassigned",
-          systemSize: "-",
-          source: conversation.platform,
-          followUpDate: "",
-          phone: conversation.customerPhone || "",
-          dbId: conversation.id,
-          username: conversation.username || null,
-        }),
+        (conversation, index) => {
+          // If this conversation is currently active, ensure we local-map its unreadCount as 0
+          const isActive = activeConvRef.current?.dbId === conversation.id;
+          return {
+            id: index + 1,
+            leadId: index + 1,
+            leadName: conversation.customerName || conversation.platformUserId,
+            leadStatus: "new",
+            location: "Unknown",
+            avatarBg: "#E0F2FE",
+            avatarColor: "#0369A1",
+            channel:
+              conversation.platform === "INSTAGRAM"
+                ? "instagram"
+                : conversation.platform === "FACEBOOK"
+                  ? "facebook"
+                  : "whatsapp",
+            lastMessage: conversation.lastMessage || "",
+            lastMessageTime: conversation.lastMessageAt
+              ? new Date(conversation.lastMessageAt).toLocaleString()
+              : "",
+            lastMessageAt: conversation.lastMessageAt,
+            unreadCount: isActive ? 0 : conversation.unreadCount || 0,
+            isResolved: false,
+            assignedTo: "Unassigned",
+            systemSize: "-",
+            source: conversation.platform,
+            followUpDate: "",
+            phone: conversation.customerPhone || "",
+            dbId: conversation.id,
+            username: conversation.username || null,
+          };
+        },
       );
+
+      // If a new message has arrived for the currently active conversation, trigger an immediate messages reload
+      if (activeConvRef.current) {
+        const activeInFetched = data.find(
+          (c) => c.id === activeConvRef.current?.dbId,
+        );
+        if (
+          activeInFetched &&
+          activeInFetched.lastMessageAt !== activeConvRef.current.lastMessageAt
+        ) {
+          console.log(
+            `[DEBUG] loadConversations: New message detected for active conversation dbId=${activeConvRef.current.dbId}. Reloading messages.`,
+          );
+          loadMessages(activeConvRef.current);
+        }
+      }
 
       console.log(
         "[DEBUG] loadConversations: Setting conversations list state with mapped data:",
@@ -834,10 +931,12 @@ export default function Conversations() {
 
       if (mappedConversations.length > 0) {
         console.log(
-          "[DEBUG] loadConversations: Defaulting activeConvId to first item id =",
-          mappedConversations[0].id,
+          "[DEBUG] loadConversations: Setting activeConvId if not already set, first item dbId =",
+          mappedConversations[0].dbId,
         );
-        setActiveConvId(mappedConversations[0].id);
+        setActiveConvId(
+          (current) => current || mappedConversations[0].dbId || null,
+        );
       } else {
         console.log(
           "[DEBUG] loadConversations: No conversations found in data",
@@ -848,6 +947,8 @@ export default function Conversations() {
         "[DEBUG] loadConversations: Failed loading conversations:",
         error,
       );
+    } finally {
+      isFetchingConvsRef.current = false;
     }
   };
 
@@ -865,6 +966,11 @@ export default function Conversations() {
     conversation: ConversationItem,
     signal?: AbortSignal,
   ) => {
+    if (isFetchingRef.current) {
+      console.log("[DEBUG] loadMessages: Skipped, fetch already in progress");
+      return;
+    }
+    isFetchingRef.current = true;
     try {
       if (!conversation.dbId) {
         console.log(
@@ -889,6 +995,10 @@ export default function Conversations() {
         `[DEBUG] loadMessages: API response data for dbId=${conversation.dbId}:`,
         data,
       );
+
+      if (!response.ok || !data || !data.messages) {
+        throw new Error(data?.error || "Failed to load messages");
+      }
 
       // Race condition check: Ensure this response matches the currently active conversation.
       // If the user has switched conversations while this fetch was in flight, ignore the response.
@@ -918,7 +1028,7 @@ export default function Conversations() {
 
           return {
             id: index + 1,
-            conversationId: conversation.id,
+            conversationId: conversation.dbId || "",
             type: msgType,
             channel: conversation.channel,
             content: message.text,
@@ -936,6 +1046,13 @@ export default function Conversations() {
         `[DEBUG] Request completed: Successfully updated messages for dbId=${conversation.dbId}`,
       );
       setMessages(mappedMessages);
+
+      // Reset unread count locally for this conversation
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.dbId === conversation.dbId ? { ...c, unreadCount: 0 } : c,
+        ),
+      );
     } catch (error: any) {
       if (error.name === "AbortError") {
         console.log(
@@ -947,14 +1064,57 @@ export default function Conversations() {
           error,
         );
       }
+    } finally {
+      isFetchingRef.current = false;
     }
   };
 
+  // Poll for the conversations list every 5 seconds
   useEffect(() => {
-    console.log("[DEBUG] Conversations Component Mounted");
-    loadConversations();
+    let intervalId: any = null;
+
+    const startPollingList = () => {
+      console.log("[DEBUG] Conversations list polling started.");
+      // Load conversations immediately
+      loadConversations();
+      // Establish interval
+      intervalId = setInterval(() => {
+        console.log("[DEBUG] Conversations list polling interval tick.");
+        loadConversations();
+      }, 5000);
+    };
+
+    const stopPollingList = () => {
+      if (intervalId) {
+        console.log("[DEBUG] Conversations list polling stopped.");
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+
+    if (document.visibilityState === "visible") {
+      startPollingList();
+    } else {
+      console.log(
+        "[DEBUG] Skipping initial list polling because tab is inactive.",
+      );
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        console.log("[DEBUG] Tab active: Resuming list polling.");
+        startPollingList();
+      } else {
+        console.log("[DEBUG] Tab inactive: Pausing list polling.");
+        stopPollingList();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     return () => {
-      console.log("[DEBUG] Conversations Component Unmounted");
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      stopPollingList();
     };
   }, []);
 
@@ -1083,11 +1243,11 @@ export default function Conversations() {
         <div className="px-4 border-b border-gray-100 flex gap-4 overflow-x-auto scrollbar-none py-1">
           {[
             { id: "all", label: "All" },
-            { id: "whatsapp", label: "WhatsApp" },
             { id: "instagram", label: "Instagram" },
             { id: "facebook", label: "Facebook" },
-            { id: "email", label: "Email" },
-            { id: "sms", label: "SMS" },
+            { id: "whatsapp", label: "WhatsApp" },
+            // { id: "email", label: "Email" },
+            // { id: "sms", label: "SMS" },
           ].map((tab) => {
             const isActive = activeChannelFilter === tab.id;
             return (
@@ -1119,28 +1279,30 @@ export default function Conversations() {
             </div>
           ) : (
             filteredConversations.map((conv) => {
-              const isActive = activeConvId === conv.id;
+              const isActive = activeConvId === conv.dbId;
               const statusDot =
                 STATUS_BADGES[conv.leadStatus]?.dot || "#9CA3AF";
               const initials = getInitials(conv.leadName);
 
               return (
                 <div
-                  key={conv.id}
+                  key={conv.dbId}
                   onClick={() => {
                     console.log(
-                      `[DEBUG] Conversation list item clicked: id=${conv.id}, dbId=${conv.dbId}, leadName=${conv.leadName}`,
+                      `[DEBUG] Conversation list item clicked: dbId=${conv.dbId}, leadName=${conv.leadName}`,
                     );
-                    setActiveConvId(conv.id);
+                    if (conv.dbId) {
+                      setActiveConvId(conv.dbId);
+                    }
                     setActiveSubTab("all-threads");
                     setConversations((prev) =>
                       prev.map((c) =>
-                        c.id === conv.id ? { ...c, unreadCount: 0 } : c,
+                        c.dbId === conv.dbId ? { ...c, unreadCount: 0 } : c,
                       ),
                     );
                     setMessages((prev) =>
                       prev.map((m) =>
-                        m.conversationId === conv.id
+                        m.conversationId === conv.dbId
                           ? { ...m, isRead: true }
                           : m,
                       ),
@@ -1149,7 +1311,9 @@ export default function Conversations() {
                   className={`flex items-start gap-3 p-3.5 cursor-pointer transition-all duration-150 relative border-l-3 ${
                     isActive
                       ? "bg-[#E6F1FB] border-[#1d6fa4]"
-                      : "bg-white hover:bg-gray-50 border-transparent"
+                      : conv.unreadCount > 0
+                        ? "bg-[#F0F7FF] border-[#3b82f6]"
+                        : "bg-white hover:bg-gray-50 border-transparent"
                   }`}
                 >
                   {/* Avatar + Channel Superimposed Icon */}
@@ -1180,7 +1344,13 @@ export default function Conversations() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-xs font-semibold text-gray-900 truncate">
+                        <span
+                          className={`text-xs truncate ${
+                            conv.unreadCount > 0
+                              ? "font-bold text-gray-900"
+                              : "font-semibold text-gray-900"
+                          }`}
+                        >
                           {conv.leadName}
                         </span>
                         <span
@@ -1189,8 +1359,14 @@ export default function Conversations() {
                           title={`Status: ${STATUS_BADGES[conv.leadStatus]?.label}`}
                         ></span>
                       </div>
-                      <span className="text-[10px] text-gray-400 font-medium shrink-0">
-                        {conv.lastMessageTime}
+                      <span
+                        className={`text-[10px] font-medium shrink-0 ${
+                          conv.unreadCount > 0
+                            ? "text-blue-600 font-bold"
+                            : "text-gray-400"
+                        }`}
+                      >
+                        {getRelativeTime(conv.lastMessageAt)}
                       </span>
                     </div>
 
@@ -1201,7 +1377,9 @@ export default function Conversations() {
                           : "text-gray-400 font-medium"
                       }`}
                     >
-                      {conv.lastMessage}
+                      {conv.lastMessage.length > 60
+                        ? conv.lastMessage.slice(0, 60) + "..."
+                        : conv.lastMessage}
                     </p>
                   </div>
 
@@ -1246,7 +1424,7 @@ export default function Conversations() {
                     backgroundColor: activeConv.avatarBg,
                     color: activeConv.avatarColor,
                   }}
-                  className="w-[38px] h-[38px] rounded-full flex items-center justify-center font-bold text-xs shrink-0"
+                  className="w-9.5 h-9.5 rounded-full flex items-center justify-center font-bold text-xs shrink-0"
                 >
                   {getInitials(activeConv.leadName)}
                 </div>
@@ -1276,19 +1454,17 @@ export default function Conversations() {
 
               {/* Center Channel pill switch (Clickable) */}
               <div
-                onClick={() => {
-                  const channels: Array<typeof activeConv.channel> = [
-                    "whatsapp",
-                    "instagram",
-                    "facebook",
-                    "email",
-                    "sms",
-                  ];
-                  const nextIdx =
-                    (channels.indexOf(activeConv.channel) + 1) %
-                    channels.length;
-                  handleUpdateLeadDetail("channel", channels[nextIdx]);
-                }}
+                // onClick={() => {
+                //   const channels: Array<typeof activeConv.channel> = [
+                //     "whatsapp",
+                //     "instagram",
+                //     "facebook",
+                //   ];
+                //   const nextIdx =
+                //     (channels.indexOf(activeConv.channel) + 1) %
+                //     channels.length;
+                //   handleUpdateLeadDetail("channel", channels[nextIdx]);
+                // }}
                 className="bg-gray-50 hover:bg-gray-100 rounded-full px-3 py-1.5 flex items-center gap-2 cursor-pointer transition-colors border border-gray-200 select-none scale-95"
                 title="Click to toggle channels simulation"
               >
@@ -1308,19 +1484,19 @@ export default function Conversations() {
 
               {/* Right Action buttons */}
               <div className="flex items-center gap-1.5">
-                <button
+                {/* <button
                   onClick={() => setIsLogCallOpen(true)}
                   title="Log a call"
                   className="p-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 hover:text-gray-700 transition-colors flex items-center justify-center cursor-pointer bg-white"
                 >
                   <Phone size={14} />
-                </button>
-                <button
+                </button> */}
+                {/* <button
                   title="Search inside messages"
                   className="p-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 hover:text-gray-700 transition-colors flex items-center justify-center cursor-pointer bg-white"
                 >
                   <Search size={14} />
-                </button>
+                </button> */}
                 <button
                   onClick={() => setIsProfileDrawerOpen(true)}
                   title="Lead Profile Details"
@@ -1666,14 +1842,23 @@ export default function Conversations() {
                   <button
                     type="button"
                     onClick={handleSendMessage}
+                    disabled={isSending || !inputValue.trim()}
                     className={`h-7 px-4 rounded-lg text-xs font-semibold border-none cursor-pointer text-white flex items-center gap-1 transition-colors ${
-                      isNoteMode
-                        ? "bg-amber-600 hover:bg-amber-700"
-                        : "bg-[#1d6fa4] hover:bg-[#15537c]"
+                      isSending
+                        ? "bg-gray-400 cursor-not-allowed"
+                        : isNoteMode
+                          ? "bg-amber-600 hover:bg-amber-700"
+                          : "bg-[#1d6fa4] hover:bg-[#15537c]"
                     }`}
                   >
-                    <Send size={12} />
-                    {isNoteMode ? "Save Note" : "Send"}
+                    {isSending ? (
+                      <span className="animate-pulse">Sending...</span>
+                    ) : (
+                      <>
+                        <Send size={12} />
+                        {isNoteMode ? "Save Note" : "Send"}
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
@@ -2020,10 +2205,10 @@ export default function Conversations() {
                     )
                   ) {
                     setConversations((prev) =>
-                      prev.filter((c) => c.id !== activeConv.id),
+                      prev.filter((c) => c.dbId !== activeConv.dbId),
                     );
                     setMessages((prev) =>
-                      prev.filter((m) => m.conversationId !== activeConv.id),
+                      prev.filter((m) => m.conversationId !== activeConv.dbId),
                     );
                     setActiveConvId(null);
                     setIsProfileDrawerOpen(false);
