@@ -267,7 +267,7 @@ export async function GET(request: Request) {
       purchaseCost: item.purchaseCost !== null ? Number(item.purchaseCost) : null,
     }));
 
-    return NextResponse.json(serialize(result));
+    return NextResponse.json({ inventory: serialize(result) });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Internal Server Error";
 
