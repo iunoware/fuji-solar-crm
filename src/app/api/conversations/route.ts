@@ -40,6 +40,8 @@ export async function GET() {
 
       lastMessageAt: conversation.lastMessageAt,
 
+      unreadCount: conversation.unreadCount,
+
       createdAt: conversation.createdAt,
 
       messageCount: conversation.messages.length,
