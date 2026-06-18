@@ -1,0 +1,80 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/db/prisma";
+import { getCurrentUser } from "@/lib/current-user";
+
+const serialize = (data: unknown) => JSON.parse(JSON.stringify(data));
+
+export async function GET() {
+  try {
+    const user = getCurrentUser();
+
+    if (!["SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER"].includes(user.role)) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    let cityId: string | undefined;
+
+    // City Admin and Site Engineer can see only their assigned city
+    if (user.role !== "SUPER_ADMIN") {
+      if (!user.cityId) {
+        return NextResponse.json([]);
+      }
+
+      cityId = user.cityId;
+    }
+
+    const transactions = await prisma.inventoryTransaction.findMany({
+      where: cityId
+        ? {
+            inventory: {
+              cityId,
+            },
+          }
+        : undefined,
+
+      include: {
+        createdBy: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+
+        inventory: {
+          select: {
+            id: true,
+
+            city: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+
+            material: {
+              include: {
+                category: true,
+                brand: true,
+              },
+            },
+          },
+        },
+      },
+
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    const result = transactions.map((transaction) => ({
+      ...transaction,
+      quantity: Number(transaction.quantity),
+    }));
+
+    return NextResponse.json(serialize(result));
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Internal Server Error";
+
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

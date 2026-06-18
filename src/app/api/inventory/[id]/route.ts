@@ -1,152 +1,154 @@
-import { NextResponse } from "next/server";
-import { prisma } from "@/db/prisma";
-import { getCurrentUser } from "@/lib/current-user";
-import { requireRole } from "@/lib/auth-guard";
+// import { NextResponse } from "next/server";
+// import { prisma } from "@/db/prisma";
+// import { getCurrentUser } from "@/lib/current-user";
+// import { requireRole } from "@/lib/auth-guard";
 
-const serialize = (data: any) => JSON.parse(JSON.stringify(data));
+// const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const user = getCurrentUser();
-    if (!["SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER"].includes(user.role)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+// export async function GET(
+//   request: Request,
+//   { params }: { params: Promise<{ id: string }> }
+// ) {
+//   try {
+//     const user = getCurrentUser();
+//     if (!["SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER"].includes(user.role)) {
+//       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+//     }
 
-    const { id } = await params;
+//     const { id } = await params;
 
-    const item = await prisma.inventory.findUnique({
-      where: { id },
-      include: {
-        material: true,
-        city: true,
-        transactions: {
-          orderBy: { createdAt: "desc" },
-          take: 20,
-          include: {
-            createdBy: {
-              select: {
-                name: true,
-              },
-            },
-          },
-        },
-      },
-    });
+//     const item = await prisma.inventory.findUnique({
+//       where: { id },
+//       include: {
+//         material: true,
+//         city: true,
+//         transactions: {
+//           orderBy: { createdAt: "desc" },
+//           take: 20,
+//           include: {
+//             createdBy: {
+//               select: {
+//                 name: true,
+//               },
+//             },
+//           },
+//         },
+//       },
+//     });
 
-    if (!item) {
-      return NextResponse.json({ error: "Inventory item not found" }, { status: 404 });
-    }
+//     if (!item) {
+//       return NextResponse.json({ error: "Inventory item not found" }, { status: 404 });
+//     }
 
-    if (user.role === "CITY_ADMIN" && item.cityId !== user.cityId) {
-      return NextResponse.json({ error: "Forbidden: Access denied to this city's inventory" }, { status: 403 });
-    }
+//     if (user.role === "CITY_ADMIN" && item.cityId !== user.cityId) {
+//       return NextResponse.json({ error: "Forbidden: Access denied to this city's inventory" }, { status: 403 });
+//     }
 
-    const result = {
-      ...item,
-      quantity: Number(item.quantity),
-      minimumStock: item.minimumStock ? Number(item.minimumStock) : null,
-      purchaseCost: item.purchaseCost ? Number(item.purchaseCost) : null,
-      transactions: item.transactions.map((t: any) => ({
-        ...t,
-        quantity: Number(t.quantity),
-      })),
-    };
+//     const result = {
+//       ...item,
+//       quantity: Number(item.quantity),
+//       minimumStock: item.minimumStock ? Number(item.minimumStock) : null,
+//       purchaseCost: item.purchaseCost ? Number(item.purchaseCost) : null,
+//       transactions: item.transactions.map((t: any) => ({
+//         ...t,
+//         quantity: Number(t.quantity),
+//       })),
+//     };
 
-    return NextResponse.json(serialize(result));
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
-  }
-}
+//     return NextResponse.json(serialize(result));
+//   } catch (error: any) {
+//     return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
+//   }
+// }
 
-export async function PUT(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const user = requireRole("SUPER_ADMIN", "CITY_ADMIN");
-    const { id } = await params;
+// export async function PUT(
+//   request: Request,
+//   { params }: { params: Promise<{ id: string }> }
+// ) {
+//   try {
+//     const user = requireRole("SUPER_ADMIN", "CITY_ADMIN");
+//     const { id } = await params;
 
-    const body = await request.json();
-    const { brand, specification, minimumStock, purchaseCost, isActive } = body;
+//     const body = await request.json();
+//     const { brand, specification, minimumStock, purchaseCost, isActive } = body;
 
-    const item = await prisma.inventory.findUnique({
-      where: { id },
-    });
+//     const item = await prisma.inventory.findUnique({
+//       where: { id },
+//     });
 
-    if (!item) {
-      return NextResponse.json({ error: "Inventory item not found" }, { status: 404 });
-    }
+//     if (!item) {
+//       return NextResponse.json({ error: "Inventory item not found" }, { status: 404 });
+//     }
 
-    if (user.role === "CITY_ADMIN" && item.cityId !== user.cityId) {
-      return NextResponse.json({ error: "Forbidden: Access denied to this city's inventory" }, { status: 403 });
-    }
+//     if (user.role === "CITY_ADMIN" && item.cityId !== user.cityId) {
+//       return NextResponse.json({ error: "Forbidden: Access denied to this city's inventory" }, { status: 403 });
+//     }
 
-    if (brand !== undefined && !brand) {
-      return NextResponse.json({ error: "Brand is required" }, { status: 400 });
-    }
+//     if (brand !== undefined && !brand) {
+//       return NextResponse.json({ error: "Brand is required" }, { status: 400 });
+//     }
 
-    const normMinStock = minimumStock !== undefined && minimumStock !== null ? Number(minimumStock) : 0;
-    if (normMinStock < 0) {
-      return NextResponse.json({ error: "Minimum stock cannot be negative" }, { status: 400 });
-    }
+//     const normMinStock = minimumStock !== undefined && minimumStock !== null ? Number(minimumStock) : 0;
+//     if (normMinStock < 0) {
+//       return NextResponse.json({ error: "Minimum stock cannot be negative" }, { status: 400 });
+//     }
 
-    const normPurchaseCost = purchaseCost !== undefined && purchaseCost !== null ? Number(purchaseCost) : null;
-    if (normPurchaseCost !== null && normPurchaseCost < 0) {
-      return NextResponse.json({ error: "Purchase cost cannot be negative" }, { status: 400 });
-    }
+//     const normPurchaseCost = purchaseCost !== undefined && purchaseCost !== null ? Number(purchaseCost) : null;
+//     if (normPurchaseCost !== null && normPurchaseCost < 0) {
+//       return NextResponse.json({ error: "Purchase cost cannot be negative" }, { status: 400 });
+//     }
 
-    const cleanSpec = specification ? specification.trim() : null;
+//     const cleanSpec = specification ? specification.trim() : null;
 
-    // Check unique constraint: cityId, materialId, brand, specification
-    if (brand !== undefined) {
-      const existingConflict = await prisma.inventory.findFirst({
-        where: {
-          cityId: item.cityId,
-          materialId: item.materialId,
-          brand: { equals: brand, mode: "insensitive" },
-          specification: cleanSpec ? { equals: cleanSpec, mode: "insensitive" } : null,
-          NOT: { id },
-        },
-      });
+//     // Check unique constraint: cityId, materialId, brand, specification
+//     if (brand !== undefined) {
+//       const existingConflict = await prisma.inventory.findFirst({
+//         where: {
+//           cityId: item.cityId,
+//           materialId: item.materialId,
+//           brand: { equals: brand, mode: "insensitive" },
+//           specification: cleanSpec ? { equals: cleanSpec, mode: "insensitive" } : null,
+//           NOT: { id },
+//         },
+//       });
 
-      if (existingConflict) {
-        return NextResponse.json(
-          { error: "Another inventory item with this Brand and Specification already exists in this city." },
-          { status: 400 }
-        );
-      }
-    }
+//       if (existingConflict) {
+//         return NextResponse.json(
+//           { error: "Another inventory item with this Brand and Specification already exists in this city." },
+//           { status: 400 }
+//         );
+//       }
+//     }
 
-    const updated = await prisma.inventory.update({
-      where: { id },
-      data: {
-        brand: brand !== undefined ? brand : undefined,
-        specification: specification !== undefined ? cleanSpec : undefined,
-        minimumStock: minimumStock !== undefined ? normMinStock : undefined,
-        purchaseCost: purchaseCost !== undefined ? normPurchaseCost : undefined,
-        isActive: isActive !== undefined ? isActive : undefined,
-      },
-      include: {
-        material: true,
-        city: true,
-      },
-    });
+//     const updated = await prisma.inventory.update({
+//       where: { id },
+//       data: {
+//         brand: brand !== undefined ? brand : undefined,
+//         specification: specification !== undefined ? cleanSpec : undefined,
+//         minimumStock: minimumStock !== undefined ? normMinStock : undefined,
+//         purchaseCost: purchaseCost !== undefined ? normPurchaseCost : undefined,
+//         isActive: isActive !== undefined ? isActive : undefined,
+//       },
+//       include: {
+//         material: true,
+//         city: true,
+//       },
+//     });
 
-    const result = {
-      ...updated,
-      quantity: Number(updated.quantity),
-      minimumStock: updated.minimumStock ? Number(updated.minimumStock) : null,
-      purchaseCost: updated.purchaseCost ? Number(updated.purchaseCost) : null,
-    };
+//     const result = {
+//       ...updated,
+//       quantity: Number(updated.quantity),
+//       minimumStock: updated.minimumStock ? Number(updated.minimumStock) : null,
+//       purchaseCost: updated.purchaseCost ? Number(updated.purchaseCost) : null,
+//     };
 
-    return NextResponse.json(serialize(result));
-  } catch (error: any) {
-    if (error.message === "FORBIDDEN") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-    return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
-  }
-}
+//     return NextResponse.json(serialize(result));
+//   } catch (error: any) {
+//     if (error.message === "FORBIDDEN") {
+//       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+//     }
+//     return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
+//   }
+// }
+
+
