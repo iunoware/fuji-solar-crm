@@ -882,10 +882,12 @@ model Conversation {
   customerId     String?              @db.Uuid
   customer       Customer?            @relation(fields: [customerId], references: [id])
   status         ConversationStatus   @default(NEW)
+  unreadCount    Int                  @default(0)
   lastMessageAt  DateTime?
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
   messages       Message[]
+
   @@unique([platform, platformUserId])
   @@index([customerId])
   @@map("conversations")
