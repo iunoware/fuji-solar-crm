@@ -8,8 +8,8 @@ export type CurrentUser = {
 
 export function getCurrentUser(): CurrentUser {
   return {
-    id: "00000000-0000-0000-0000-000000000001",
-    name: "Test Admin",
+    id: "c61d3983-13b7-45d3-9dab-0636cb8d9740",
+    name: "Super Admin",
     role: "SUPER_ADMIN",
     cityId: null,
   };

@@ -682,7 +682,9 @@ export default function Materials() {
                       </span>
                     </td>
                     <td className="py-3 px-4 text-xs text-gray-600 font-semibold">
-                      {material.unit}
+                      <span className="inline-block whitespace-nowrap rounded-md border border-pink-100 bg-pink-50 px-2.5 py-1 text-[11px] font-semibold text-pink-700">
+                        {material.unit}
+                      </span>
                     </td>
                     <td className="py-3 px-4">
                       <span
