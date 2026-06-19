@@ -50,6 +50,20 @@ interface Material {
   brand: MaterialBrand;
 }
 
+// interface InventoryItem {
+//   id: string;
+//   cityId: string;
+//   materialId: string;
+//   quantity: number;
+//   minimumStock: number;
+//   purchaseCost: number | null;
+//   isActive: boolean;
+//   createdAt?: string;
+//   updatedAt?: string;
+//   city: City;
+//   material: Material;
+// }
+
 interface InventoryItem {
   id: string;
   cityId: string;
@@ -60,6 +74,14 @@ interface InventoryItem {
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;
+
+  deletedAt?: string | null;
+  deleteReason?: string | null;
+  deletedBy?: {
+    id?: string;
+    name: string;
+  } | null;
+
   city: City;
   material: Material;
 }
@@ -88,6 +110,7 @@ interface InventoryTransaction {
 
 const API = {
   inventory: "/api/inventory",
+  deletedInventory: "/api/inventory/deleted",
   materials: "/api/materials",
   cities: "/api/cities",
   inventoryById: (id: string) => `/api/inventory/${id}`,
@@ -179,6 +202,23 @@ function normalizeInventoryItem(raw: unknown): InventoryItem {
   const city = normalizeCity(item.city);
   const material = normalizeMaterial(item.material);
 
+  // return {
+  //   id: getText(item.id),
+  //   cityId: getText(item.cityId, city.id),
+  //   materialId: getText(item.materialId, material.id),
+  //   quantity: toNumber(item.quantity),
+  //   minimumStock: toNumber(item.minimumStock),
+  //   purchaseCost:
+  //     item.purchaseCost === null || item.purchaseCost === undefined
+  //       ? null
+  //       : toNumber(item.purchaseCost),
+  //   isActive: item.isActive !== false,
+  //   createdAt: getText(item.createdAt) || undefined,
+  //   updatedAt: getText(item.updatedAt) || undefined,
+  //   city,
+  //   material,
+  // };
+
   return {
     id: getText(item.id),
     cityId: getText(item.cityId, city.id),
@@ -192,6 +232,16 @@ function normalizeInventoryItem(raw: unknown): InventoryItem {
     isActive: item.isActive !== false,
     createdAt: getText(item.createdAt) || undefined,
     updatedAt: getText(item.updatedAt) || undefined,
+
+    deletedAt: getText(item.deletedAt) || null,
+    deleteReason: typeof item.deleteReason === "string" ? item.deleteReason : null,
+    deletedBy: isRecord(item.deletedBy)
+      ? {
+          id: getText(item.deletedBy.id) || undefined,
+          name: getText(item.deletedBy.name, "Unknown user"),
+        }
+      : null,
+
     city,
     material,
   };
@@ -497,6 +547,7 @@ function SecondaryButton({
 
 export default function InventoryPage() {
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
+  const [deletedInventory, setDeletedInventory] = useState<InventoryItem[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [cities, setCities] = useState<City[]>([]);
   const [transactions, setTransactions] = useState<InventoryTransaction[]>([]);
@@ -545,6 +596,9 @@ export default function InventoryPage() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<InventoryItem | null>(null);
   const [deleteReason, setDeleteReason] = useState("");
+
+  const [deletedModalOpen, setDeletedModalOpen] = useState(false);
+  const [isDeletedLoading, setIsDeletedLoading] = useState(false);
 
   // const fetchInventory = useCallback(async () => {
   //   const payload = await apiRequest<unknown>(API.inventory);
@@ -1076,6 +1130,31 @@ export default function InventoryPage() {
     setDeleteReason("");
   }
 
+  async function openDeletedInventoryModal() {
+    setDeletedModalOpen(true);
+    setDeletedInventory([]);
+    setIsDeletedLoading(true);
+
+    try {
+      const response = await apiRequest<InventoryListResponse>(API.deletedInventory);
+
+      const records = response.inventory
+        .map(normalizeInventoryItem)
+        .filter((item) => item.id && item.city.id && item.material.id);
+
+      setDeletedInventory(records);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setIsDeletedLoading(false);
+    }
+  }
+
+  function closeDeletedInventoryModal() {
+    setDeletedModalOpen(false);
+    setDeletedInventory([]);
+  }
+
   async function handleDeleteInventory() {
     if (!itemToDelete) return;
 
@@ -1190,6 +1269,15 @@ export default function InventoryPage() {
                 >
                   <History size={14} />
                   Transaction History
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => void openDeletedInventoryModal()}
+                  className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-red-100 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-100"
+                >
+                  <Trash2 size={14} />
+                  Deleted Inventory
                 </button>
 
                 <button
@@ -1765,7 +1853,7 @@ export default function InventoryPage() {
           maxWidthClass="max-w-7xl"
           onClose={closeHistoryModal}
         >
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-7">
+          {/* <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-7">
             <div className="relative md:col-span-2 xl:col-span-2">
               <Search
                 size={14}
@@ -1824,6 +1912,89 @@ export default function InventoryPage() {
                 ...brands.map((brand) => ({ value: brand, label: brand })),
               ]}
             />
+
+            <button
+              type="button"
+              onClick={resetHistoryFilters}
+              className="flex h-8.5 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 transition-colors hover:bg-gray-50"
+            >
+              <RotateCcw size={14} />
+              Clear
+            </button>
+          </div> */}
+          <div
+            // className={`grid grid-cols-1 gap-2 ${
+            //   historyItem ? "sm:grid-cols-4" : "md:grid-cols-2 xl:grid-cols-7"
+            // }`}
+            className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-7"
+          >
+            {!historyItem && (
+              <div className="relative md:col-span-2 xl:col-span-2">
+                <Search
+                  size={14}
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+                />
+                <input
+                  type="text"
+                  value={historySearch}
+                  onChange={(event) => setHistorySearch(event.target.value)}
+                  placeholder="Search material, brand or remarks..."
+                  className={`${INPUT_CLASS} pl-9`}
+                />
+              </div>
+            )}
+
+            <FilterSelect
+              value={historyTypeFilter}
+              onChange={setHistoryTypeFilter}
+              options={[
+                { value: "all", label: "All Types" },
+                { value: "STOCK_IN", label: "Stock In" },
+                { value: "ISSUE", label: "Issue" },
+                { value: "RETURN", label: "Return" },
+                { value: "ADJUSTMENT", label: "Adjustment" },
+              ]}
+            />
+
+            {!historyItem && (
+              <>
+                <FilterSelect
+                  value={historyCityFilter}
+                  onChange={setHistoryCityFilter}
+                  options={[
+                    { value: "all", label: "All Cities" },
+                    ...inventoryCities.map((city) => ({
+                      value: city.id,
+                      label: city.name,
+                    })),
+                  ]}
+                />
+
+                <FilterSelect
+                  value={historyCategoryFilter}
+                  onChange={setHistoryCategoryFilter}
+                  options={[
+                    { value: "all", label: "All Categories" },
+                    ...categories.map((category) => ({
+                      value: category,
+                      label: category,
+                    })),
+                  ]}
+                />
+
+                <FilterSelect
+                  value={historyBrandFilter}
+                  onChange={setHistoryBrandFilter}
+                  options={[
+                    { value: "all", label: "All Brands" },
+                    ...brands.map((brand) => ({
+                      value: brand,
+                      label: brand,
+                    })),
+                  ]}
+                />
+              </>
+            )}
 
             <button
               type="button"
@@ -2024,6 +2195,134 @@ export default function InventoryPage() {
               {isSubmitting && <Loader2 size={14} className="animate-spin" />}
               Delete Inventory
             </button>
+          </div>
+        </Modal>
+      )}
+
+      {/* soft deleted history */}
+      {deletedModalOpen && (
+        <Modal
+          title="Deleted Inventory"
+          maxWidthClass="max-w-7xl"
+          onClose={closeDeletedInventoryModal}
+        >
+          <div className="mb-4 rounded-lg border border-red-100 bg-red-50 p-3">
+            <p className="text-xs font-semibold text-red-700">
+              Soft-deleted inventory items are hidden from the main inventory list.
+            </p>
+            <p className="mt-1 text-[11px] text-red-600">
+              These records are still stored in the database for audit and history.
+            </p>
+          </div>
+
+          <div className="max-h-[60vh] overflow-auto rounded-xl border border-gray-200">
+            {isDeletedLoading ? (
+              <div className="flex min-h-56 items-center justify-center bg-white text-xs font-semibold text-gray-400">
+                <Loader2 size={18} className="mr-2 animate-spin" />
+                Loading deleted inventory...
+              </div>
+            ) : deletedInventory.length === 0 ? (
+              <div className="flex min-h-56 flex-col items-center justify-center bg-white text-center">
+                <Trash2 size={30} className="mb-3 text-gray-300" />
+                <p className="text-xs font-medium text-gray-400">
+                  No deleted inventory found
+                </p>
+                <p className="mt-1 text-[11px] text-gray-400">
+                  Deleted inventory records will appear here
+                </p>
+              </div>
+            ) : (
+              <table className="w-full min-w-330 border-collapse text-left">
+                <thead className="sticky top-0 z-10 border-b border-gray-200 bg-gray-50">
+                  <tr>
+                    {[
+                      "Material",
+                      "Category",
+                      "Brand",
+                      "Unit",
+                      "City",
+                      "Last Quantity",
+                      "Deleted At",
+                      "Deleted By",
+                      "Reason",
+                    ].map((heading) => (
+                      <th
+                        key={heading}
+                        className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400"
+                      >
+                        {heading}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-gray-100 bg-white">
+                  {deletedInventory.map((item) => (
+                    <tr key={item.id} className="hover:bg-gray-50/80">
+                      <td className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-gray-900">
+                        {item.material.name}
+                      </td>
+
+                      <td className="px-4 py-3">
+                        <span className="inline-block whitespace-nowrap rounded-md border border-blue-100 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">
+                          {item.material.category.name}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3">
+                        <span className="inline-block whitespace-nowrap rounded-md border border-violet-100 bg-violet-50 px-2.5 py-1 text-[11px] font-semibold text-violet-700">
+                          {item.material.brand.name}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3">
+                        <span className="inline-block whitespace-nowrap rounded-md border border-pink-100 bg-pink-50 px-2.5 py-1 text-[11px] font-semibold text-pink-700">
+                          {item.material.unit}
+                        </span>
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-gray-600">
+                        {item.city.name}
+                      </td>
+
+                      <td className="px-4 py-3 text-xs font-bold text-gray-900">
+                        {item.quantity.toLocaleString("en-IN")}
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-3 text-[11px] font-semibold text-gray-500">
+                        {item.deletedAt
+                          ? new Date(item.deletedAt).toLocaleString("en-IN", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })
+                          : "—"}
+                      </td>
+
+                      <td className="px-4 py-3 text-xs font-medium text-gray-600">
+                        {item.deletedBy?.name ?? "—"}
+                      </td>
+
+                      <td className="max-w-72 px-4 py-3 text-xs text-gray-500">
+                        <p className="line-clamp-3 wrap-break-words">
+                          {item.deleteReason || "—"}
+                        </p>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <span className="text-xs font-medium text-gray-500">
+              {deletedInventory.length} deleted records
+            </span>
+
+            <SecondaryButton onClick={closeDeletedInventoryModal}>Close</SecondaryButton>
           </div>
         </Modal>
       )}
