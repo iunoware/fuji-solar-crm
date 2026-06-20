@@ -123,7 +123,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
 
     // Category update is optional for status-only requests
     if (body.categoryIds !== undefined) {
-      const categoryIds = Array.isArray(body.categoryIds)
+      const categoryIds: string[] = Array.isArray(body.categoryIds)
         ? Array.from(
             new Set(
               body.categoryIds.filter(

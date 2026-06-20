@@ -326,3 +326,7 @@
 //     </div>
 //   );
 // }
+
+export default function EditInventoryPagePlaceholder() {
+  return null;
+}
