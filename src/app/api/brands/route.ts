@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
 
     const isActive = typeof body.isActive === "boolean" ? body.isActive : true;
 
-    const categoryIds = Array.isArray(body.categoryIds)
+    const categoryIds: string[] = Array.isArray(body.categoryIds)
       ? Array.from(
           new Set(
             body.categoryIds.filter(
