@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import {
   Search,
   Plus,
@@ -74,6 +75,7 @@ interface ApiConversation {
   unreadCount: number;
   username?: string | null;
   displayName?: string | null;
+  customerId?: string | null;
 }
 
 interface ApiMessage {
@@ -112,6 +114,7 @@ interface ConversationItem {
   phone: string;
   dbId?: string;
   username?: string | null;
+  customerId?: string | null;
 }
 
 interface MessageObject {
@@ -501,6 +504,7 @@ function getRelativeTime(dateInput: Date | string | null): string {
 }
 
 export default function Conversations() {
+  const router = useRouter();
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [messages, setMessages] = useState<MessageObject[]>([]);
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
@@ -511,6 +515,106 @@ export default function Conversations() {
   const [isNoteMode, setIsNoteMode] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [assignedAgent, setAssignedAgent] = useState("Agent Priya");
+
+  // Convert to Lead modal states
+  const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
+  const [convName, setConvName] = useState("");
+  const [convPhone, setConvPhone] = useState("");
+  const [convEmail, setConvEmail] = useState("");
+  const [convCity, setConvCity] = useState("");
+  const [convAgent, setConvAgent] = useState("");
+  const [cities, setCities] = useState<Array<{ id: string; name: string }>>([]);
+  const [agents, setAgents] = useState<Array<{ id: string; name: string }>>([]);
+  const [isConverting, setIsConverting] = useState(false);
+
+  useEffect(() => {
+    // Fetch active cities
+    fetch("/api/cities")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setCities(data.filter((c: any) => c.isActive));
+        }
+      })
+      .catch((err) => console.error("Error fetching cities:", err));
+
+    // Fetch active agents
+    fetch("/api/users")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setAgents(data);
+        }
+      })
+      .catch((err) => console.error("Error fetching agents:", err));
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const queryId = params.get("id");
+      if (queryId) {
+        setActiveConvId(queryId);
+      }
+    }
+  }, []);
+
+  const openConvertModal = () => {
+    if (!activeConv) return;
+    setConvName(activeConv.leadName || "");
+    setConvPhone(activeConv.phone || "");
+    setConvEmail("");
+    setConvCity(cities[0]?.id || "");
+    setConvAgent(agents[0]?.id || "");
+    setIsConvertModalOpen(true);
+  };
+
+  const handleConvertSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeConv?.dbId || isConverting) return;
+
+    if (!convName.trim() || !convPhone.trim() || !convCity || !convAgent) {
+      toast.error("Please fill in all required fields.");
+      return;
+    }
+
+    setIsConverting(true);
+    try {
+      const response = await fetch(
+        `/api/conversations/${activeConv.dbId}/convert-to-lead`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: convName,
+            phone: convPhone,
+            email: convEmail || null,
+            cityId: convCity,
+            assignedUserId: convAgent,
+          }),
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || "Failed to convert conversation to lead.",
+        );
+      }
+
+      toast.success("Successfully converted to lead!");
+      setIsConvertModalOpen(false);
+
+      // Reload conversations list immediately to update header buttons
+      loadConversations();
+    } catch (error: any) {
+      console.error("Failed to convert lead:", error);
+      toast.error(error.message || "Something went wrong.");
+    } finally {
+      setIsConverting(false);
+    }
+  };
 
   // Conversation sub-tabs
   const [activeSubTab, setActiveSubTab] = useState<string>("all-threads");
@@ -903,6 +1007,7 @@ export default function Conversations() {
             phone: conversation.customerPhone || "",
             dbId: conversation.id,
             username: conversation.username || null,
+            customerId: conversation.customerId || null,
           };
         },
       );
@@ -1497,6 +1602,29 @@ export default function Conversations() {
                 >
                   <Search size={14} />
                 </button> */}
+                {activeConv.customerId ? (
+                  <button
+                    onClick={() => {
+                      const query = encodeURIComponent(
+                        activeConv.phone || activeConv.leadName,
+                      );
+                      router.push(`/leads?search=${query}`);
+                    }}
+                    title="View Lead Details"
+                    className="h-8 px-3 rounded-lg text-xs font-semibold border border-[#1d6fa4] hover:bg-blue-50 text-[#1d6fa4] bg-white transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-sm"
+                  >
+                    View Lead
+                  </button>
+                ) : (
+                  <button
+                    onClick={openConvertModal}
+                    title="Convert to Lead"
+                    className="h-8 px-3 rounded-lg text-xs font-semibold border-none bg-[#1d6fa4] hover:bg-[#15537c] text-white transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-sm"
+                  >
+                    Convert to Lead
+                  </button>
+                )}
+
                 <button
                   onClick={() => setIsProfileDrawerOpen(true)}
                   title="Lead Profile Details"
@@ -1962,6 +2090,158 @@ export default function Conversations() {
                   className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold text-xs border-none cursor-pointer"
                 >
                   Save Call Log
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* DIALOG MODAL: CONVERT TO LEAD */}
+      {isConvertModalOpen && activeConv && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center z-9999 animate-[fadeIn_0.2s_ease-out]">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden border border-gray-200 animate-[zoomIn_0.25s_ease-out]">
+            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+              <h3 className="text-sm font-semibold text-gray-900 m-0">
+                Convert to Lead
+              </h3>
+              <button
+                onClick={() => setIsConvertModalOpen(false)}
+                className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-1"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleConvertSubmit}
+              className="p-5 flex flex-col gap-4"
+            >
+              {/* Name */}
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                  Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={convName}
+                  onChange={(e) => setConvName(e.target.value)}
+                  placeholder="e.g. John Doe"
+                  className="px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4]"
+                />
+              </div>
+
+              {/* Phone */}
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                  Phone Number *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={convPhone}
+                  onChange={(e) => setConvPhone(e.target.value)}
+                  placeholder="e.g. +91 99999 88888"
+                  className="px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4]"
+                />
+              </div>
+
+              {/* Email */}
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  value={convEmail}
+                  onChange={(e) => setConvEmail(e.target.value)}
+                  placeholder="e.g. john@example.com"
+                  className="px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4]"
+                />
+              </div>
+
+              {/* City and Source in a row */}
+              <div className="grid grid-cols-2 gap-3.5">
+                {/* City */}
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                    City *
+                  </label>
+                  <select
+                    required
+                    value={convCity}
+                    onChange={(e) => setConvCity(e.target.value)}
+                    className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-850 focus:border-[#1d6fa4] cursor-pointer"
+                  >
+                    <option value="" disabled>
+                      Select a city
+                    </option>
+                    {cities.map((city) => (
+                      <option key={city.id} value={city.id}>
+                        {city.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Source */}
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                    Source
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={
+                      activeConv.source === "INSTAGRAM"
+                        ? "Instagram"
+                        : activeConv.source === "FACEBOOK"
+                          ? "Facebook"
+                          : activeConv.source
+                    }
+                    className="px-3.5 py-2.5 rounded-lg border border-gray-100 bg-gray-50 outline-none text-xs text-gray-500 font-bold select-none"
+                  />
+                </div>
+              </div>
+
+              {/* Assigned Agent */}
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                  Assigned Agent *
+                </label>
+                <select
+                  required
+                  value={convAgent}
+                  onChange={(e) => setConvAgent(e.target.value)}
+                  className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-850 focus:border-[#1d6fa4] cursor-pointer"
+                >
+                  <option value="" disabled>
+                    Select an agent
+                  </option>
+                  {agents.map((agent) => (
+                    <option key={agent.id} value={agent.id}>
+                      {agent.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Actions footer */}
+              <div className="flex items-center justify-end gap-3 mt-4">
+                <button
+                  type="button"
+                  onClick={() => setIsConvertModalOpen(false)}
+                  className="px-4 py-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 font-semibold text-xs cursor-pointer bg-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isConverting}
+                  className="px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white rounded-lg font-semibold text-xs border-none cursor-pointer disabled:bg-gray-400 disabled:cursor-not-allowed"
+                >
+                  {isConverting ? "Converting..." : "Save Lead"}
                 </button>
               </div>
             </form>

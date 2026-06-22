@@ -145,7 +145,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
     const body = await request.json();
     const { leadStatus, location, assignedTo } = body;
 
-    // 1. Fetch current conversation to find customerId
+    // 1. Fetch current conversation to find customerId 
     const conversation = await prisma.conversation.findUnique({
       where: { id },
     });

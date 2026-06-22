@@ -25,6 +25,7 @@ export async function GET() {
       status: conversation.status,
       username: conversation.username,
       displayName: conversation.displayName,
+      customerId: conversation.customerId,
 
       customerName:
         conversation.displayName ||
