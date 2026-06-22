@@ -1,7 +1,9 @@
+// this is the original layout.tsx file for the whole website
+
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import Sidebar from "../components/Sidebar";
+// import Sidebar from "../components/Sidebar";
 import { Toaster } from "sonner";
 // import Topbar from "../components/Topbar";
 
@@ -33,7 +35,7 @@ export default function RootLayout({
     >
       <body className="min-h-full bg-gray-50 text-gray-900 overflow-hidden">
         <div className="flex h-screen w-screen overflow-hidden">
-          <Sidebar />
+          {/* <Sidebar /> */}
           <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
             {/* <Topbar /> */}
             <main className="flex-1 overflow-auto">

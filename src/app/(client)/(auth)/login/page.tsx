@@ -2,8 +2,9 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, LogIn, Mail } from "lucide-react";
 import { toast } from "sonner";
+import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -87,7 +88,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl">
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50">
-            <Lock className="h-7 w-7 text-red-600" />
+            <LogIn className="h-7 w-7 text-red-600" />
           </div>
 
           <h1 className="text-2xl font-bold text-slate-900">Fuji CRM Login</h1>
@@ -143,6 +144,15 @@ export default function LoginPage() {
                   <Eye className="h-4 w-4" />
                 )}
               </button>
+            </div>
+
+            <div className="text-right">
+              <Link
+                href="/forgot-password"
+                className="text-sm font-medium text-red-600 hover:text-red-700"
+              >
+                Forgot password?
+              </Link>
             </div>
           </div>
 

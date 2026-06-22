@@ -324,7 +324,7 @@ export default function Sidebar() {
                               : "text-[#a8b1c2] border-transparent hover:bg-[#3d3d3d] hover:text-white"
                           } ${isCollapsed ? "justify-center py-3.5 px-0" : ""}`}
                         >
-                          {item.icon}
+                          <span title={item.title}>{item.icon}</span>
                           <span
                             className={`${
                               isCollapsed

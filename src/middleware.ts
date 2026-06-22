@@ -15,6 +15,8 @@ import type { NextRequest } from "next/server";
 
 const SESSION_COOKIE_NAME = "fuji_crm_session";
 
+const publicRoutes = ["/login", "/forgot-password"];
+
 function getAuthSecret() {
   if (!process.env.AUTH_SECRET) {
     throw new Error("AUTH_SECRET is not set");
@@ -40,13 +42,15 @@ export async function middleware(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const isLoggedIn = await isValidSession(token);
 
-  const isLoginPage = pathname === "/login";
+  const isPublicRoute = publicRoutes.includes(pathname);
 
-  if (isLoginPage && isLoggedIn) {
+  // const isLoginPage = pathname === "/login";
+
+  if (isPublicRoute && isLoggedIn) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
-  if (!isLoginPage && !isLoggedIn) {
+  if (!isPublicRoute && !isLoggedIn) {
     const loginUrl = new URL("/login", request.url);
 
     const response = NextResponse.redirect(loginUrl);
