@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ReactNode } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { toast } from "sonner";
 import {
   Home,
   Grid,
@@ -20,7 +22,7 @@ import {
   Boxes,
   ReceiptText,
   BarChart3,
-  UserCog,
+  // UserCog,
   Settings,
   Menu,
   X,
@@ -43,24 +45,31 @@ type NavSection = {
   items: NavItem[];
 };
 
-import { getCurrentUser } from "@/lib/current-user";
-
 export default function Sidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const pathname = usePathname();
-  const dbUser = getCurrentUser();
+  const router = useRouter();
 
-  const currentUser = {
-    name: dbUser.name,
-    designation:
-      dbUser.role === "SUPER_ADMIN"
-        ? "Super Admin"
-        : dbUser.role === "CITY_ADMIN"
-          ? "City Admin"
-          : "Site Engineer",
-    role: dbUser.role,
-  };
+  // logout function
+  async function handleLogout() {
+    try {
+      const response = await fetch("/api/auth/logout", {
+        method: "POST",
+      });
+
+      if (!response.ok) {
+        toast.error("Logout failed");
+        return;
+      }
+
+      toast.success("Logged out successfully");
+      router.replace("/login");
+      router.refresh();
+    } catch {
+      toast.error("Something went wrong");
+    }
+  }
 
   const sections: NavSection[] = [
     {
@@ -131,15 +140,22 @@ export default function Sidebar() {
     {
       title: "ERP & INVENTORY",
       items: [
-        ...(currentUser.role === "SUPER_ADMIN"
-          ? [
-              {
-                link: "/materials",
-                title: "Materials",
-                icon: <Package size={18} className="shrink-0" />,
-              },
-            ]
-          : []),
+        // ...(currentUser.role === "SUPER_ADMIN"
+        //   ? [
+        //       {
+        //         link: "/materials",
+        //         title: "Materials",
+        //         icon: <Package size={18} className="shrink-0" />,
+        //       },
+        //     ]
+        //   : []),
+        ...[
+          {
+            link: "/materials",
+            title: "Materials",
+            icon: <Package size={18} className="shrink-0" />,
+          },
+        ],
         {
           link: "/inventory",
           title: "Inventory",
@@ -308,7 +324,7 @@ export default function Sidebar() {
                               : "text-[#a8b1c2] border-transparent hover:bg-[#3d3d3d] hover:text-white"
                           } ${isCollapsed ? "justify-center py-3.5 px-0" : ""}`}
                         >
-                          {item.icon}
+                          <span title={item.title}>{item.icon}</span>
                           <span
                             className={`${
                               isCollapsed
@@ -371,14 +387,17 @@ export default function Sidebar() {
               className={`profile-info ${isCollapsed ? "hidden max-[768px]:block" : "block"}`}
             >
               <h4 className="text-xs font-semibold text-white m-0">
-                {currentUser?.name || "Loading..."}
+                {/* {currentUser?.name || "Loading..."} */}Current User
               </h4>
               <span className="text-[11px] text-[#a8b1c2]">
-                {currentUser?.designation}
+                {/* {currentUser?.designation} */} Current User designation
               </span>
             </div>
           </Link>
-          <button className="bg-transparent border border-white/10 text-red-500 py-2 rounded-lg cursor-pointer text-xs font-semibold hover:bg-white/5 transition-colors">
+          <button
+            onClick={handleLogout}
+            className="bg-transparent border border-white/10 text-red-500 py-2 rounded-lg cursor-pointer text-xs font-semibold hover:bg-white/5 transition-colors"
+          >
             Logout
           </button>
         </div>

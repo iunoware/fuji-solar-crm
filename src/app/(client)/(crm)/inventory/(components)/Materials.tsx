@@ -1,9 +1,10 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
+// import { useRouter } from "next/navigation";
 import { Loader2, Plus, Search, X, Edit, Trash2 } from "lucide-react";
-import { getCurrentUser } from "@/lib/current-user";
+// import { getCurrentUser } from "@/lib/current-user";
 import { toast } from "sonner";
 import axios from "axios";
 
@@ -74,8 +75,8 @@ const MATERIAL_UNITS = [
 ] as const;
 
 export default function Materials() {
-  const router = useRouter();
-  const currentUser = getCurrentUser();
+  // const router = useRouter();
+  // const currentUser = getCurrentUser();
 
   // State
   const [brandFilter, setBrandFilter] = useState("");
@@ -105,11 +106,11 @@ export default function Materials() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Guard
-  useEffect(() => {
-    if (currentUser.role !== "SUPER_ADMIN" && currentUser.role !== "CITY_ADMIN") {
-      router.replace("/");
-    }
-  }, [currentUser.role, router]);
+  // useEffect(() => {
+  //   if (currentUser.role !== "SUPER_ADMIN" && currentUser.role !== "CITY_ADMIN") {
+  //     router.replace("/");
+  //   }
+  // }, [currentUser.role, router]);
 
   // Fetch categories for dropdown
   // useEffect(() => {
@@ -146,9 +147,9 @@ export default function Materials() {
   // }, [statusFilter, searchQuery, categoryFilter]);
 
   useEffect(() => {
-    if (currentUser.role !== "SUPER_ADMIN" && currentUser.role !== "CITY_ADMIN") {
-      return;
-    }
+    // if (currentUser.role !== "SUPER_ADMIN" && currentUser.role !== "CITY_ADMIN") {
+    //   return;
+    // }
 
     async function loadMaterials() {
       try {
@@ -173,12 +174,12 @@ export default function Materials() {
     }
 
     loadMaterials();
-  }, [currentUser.role, statusFilter, searchQuery, categoryFilter, brandFilter]);
+  }, [statusFilter, searchQuery, categoryFilter, brandFilter]);
 
   useEffect(() => {
-    if (currentUser.role !== "SUPER_ADMIN" && currentUser.role !== "CITY_ADMIN") {
-      return;
-    }
+    // if (currentUser.role !== "SUPER_ADMIN" && currentUser.role !== "CITY_ADMIN") {
+    //   return;
+    // }
 
     async function fetchFormOptions() {
       try {
@@ -196,10 +197,10 @@ export default function Materials() {
     }
 
     fetchFormOptions();
-  }, [currentUser.role]);
+  }, []);
 
-  if (currentUser.role !== "SUPER_ADMIN" && currentUser.role !== "CITY_ADMIN")
-    return null;
+  // if (currentUser.role !== "SUPER_ADMIN" && currentUser.role !== "CITY_ADMIN")
+  //   return null;
 
   // — Manual refetch after mutations —
   // async function fetchMaterials() {

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+// import { useRouter } from "next/navigation";
 import { Loader2, Plus, Search, X, Edit, Trash2 } from "lucide-react";
-import { getCurrentUser } from "@/lib/current-user";
+// import { getCurrentUser } from "@/lib/current-user";
 import { toast } from "sonner";
 
 interface MaterialCategory {
@@ -15,8 +15,8 @@ interface MaterialCategory {
 }
 
 export default function MaterialCategories() {
-  const router = useRouter();
-  const currentUser = getCurrentUser();
+  // const router = useRouter();
+  // const currentUser = getCurrentUser();
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -81,16 +81,16 @@ export default function MaterialCategories() {
   }, [statusFilter, searchQuery]);
 
   // Redirect if not SUPER_ADMIN
-  const hasAccess =
-    currentUser.role === "SUPER_ADMIN" || currentUser.role === "CITY_ADMIN";
+  // const hasAccess =
+  //   currentUser.role === "SUPER_ADMIN" || currentUser.role === "CITY_ADMIN";
 
-  useEffect(() => {
-    if (!hasAccess) {
-      router.replace("/");
-    }
-  }, [hasAccess, router]);
+  // useEffect(() => {
+  //   if (!hasAccess) {
+  //     router.replace("/");
+  //   }
+  // }, [hasAccess, router]);
 
-  if (!hasAccess) return null;
+  // if (!hasAccess) return null;
 
   // POST
   async function handleCreateCategory() {
