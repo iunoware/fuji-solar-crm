@@ -172,6 +172,7 @@ model User {
   inventoryTransactions InventoryTransaction[]
   materialIssues        MaterialIssue[]
   deletedInventories    Inventory[]            @relation("InventoryDeletedBy")
+  passwordResetCodes    PasswordResetCode[]
 
   @@index([cityId])
   @@index([role])
@@ -917,4 +918,25 @@ model Message {
   @@index([createdAt])
   @@index([senderId])
   @@map("messages")
+}
+
+// model to store the password reset codes, emails and attempts
+model PasswordResetCode {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id])
+
+  email    String @db.VarChar(255)
+  codeHash String
+
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([email])
+  @@index([expiresAt])
+  @@map("password_reset_codes")
 }

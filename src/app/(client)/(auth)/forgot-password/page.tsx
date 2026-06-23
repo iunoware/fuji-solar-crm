@@ -12,9 +12,11 @@ export default function ForgotPasswordPage() {
         <h1 className="text-2xl font-bold text-slate-900">Forgot Password?</h1>
 
         <p className="mt-3 text-sm leading-6 text-slate-500">
-          If you forgot your password, please contact your administrator or the Fuji CRM
-          technical support team. User password resets are handled securely from the admin
-          settings panel.
+          If you forgot your password,{" "}
+          <span className="font-bold text-gray-600">
+            please contact your administrator or the Fuji CRM technical support team.{" "}
+          </span>
+          User password resets are handled securely from the admin settings panel.
         </p>
 
         <Link
