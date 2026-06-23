@@ -1,19 +1,3 @@
-// export type CurrentUser = {
-//   id: string;
-//   name: string;
-//   role: "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER";
-//   cityId: string | null;
-// };
-
-// export function getCurrentUser(): CurrentUser {
-//   return {
-//     id: "c61d3983-13b7-45d3-9dab-0636cb8d9740",
-//     name: "Super Admin",
-//     role: "SUPER_ADMIN",
-//     cityId: null,
-//   };
-// }
-
 // this import server-only is for the code to check if this file only imported in server side code, not in any client side code
 import "server-only";
 

@@ -2,14 +2,27 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 
-const serialize = (data: any) => JSON.parse(JSON.stringify(data));
+const serialize = (data: unknown) => JSON.parse(JSON.stringify(data));
+
+function authErrorResponse(error: unknown) {
+  if (error instanceof Error && error.message === "UNAUTHORIZED") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (error instanceof Error && error.message === "FORBIDDEN") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  return null;
+}
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    requireRole("SUPER_ADMIN");
+    await requireRole("SUPER_ADMIN");
+
     const { id } = await params;
 
     const city = await prisma.city.findUnique({
@@ -21,12 +34,14 @@ export async function GET(
     }
 
     return NextResponse.json(serialize(city));
-  } catch (error: any) {
-    if (error.message === "FORBIDDEN") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+  } catch (error: unknown) {
+    const authResponse = authErrorResponse(error);
+    if (authResponse) return authResponse;
+
     return NextResponse.json(
-      { error: error.message || "Internal Server Error" },
+      {
+        error: error instanceof Error ? error.message : "Internal Server Error",
+      },
       { status: 500 },
     );
   }
@@ -37,7 +52,8 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    requireRole("SUPER_ADMIN");
+    await requireRole("SUPER_ADMIN");
+
     const { id } = await params;
 
     const body = await request.json();
@@ -58,7 +74,6 @@ export async function PUT(
 
       const trimmedName = name.trim();
 
-      // Check unique constraint excluding this ID
       const existingConflict = await prisma.city.findFirst({
         where: {
           name: trimmedName,
@@ -83,23 +98,25 @@ export async function PUT(
     });
 
     return NextResponse.json(serialize(updatedCity));
-  } catch (error: any) {
-    if (error.message === "FORBIDDEN") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+  } catch (error: unknown) {
+    const authResponse = authErrorResponse(error);
+    if (authResponse) return authResponse;
+
     return NextResponse.json(
-      { error: error.message || "Internal Server Error" },
+      {
+        error: error instanceof Error ? error.message : "Internal Server Error",
+      },
       { status: 500 },
     );
   }
 }
 
 export async function DELETE(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    requireRole("SUPER_ADMIN");
+    await requireRole("SUPER_ADMIN");
 
     const { id } = await params;
 
@@ -118,13 +135,14 @@ export async function DELETE(
     return NextResponse.json({
       message: "City deleted successfully",
     });
-  } catch (error: any) {
-    if (error.message === "FORBIDDEN") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+  } catch (error: unknown) {
+    const authResponse = authErrorResponse(error);
+    if (authResponse) return authResponse;
 
     return NextResponse.json(
-      { error: error.message || "Internal Server Error" },
+      {
+        error: error instanceof Error ? error.message : "Internal Server Error",
+      },
       { status: 500 },
     );
   }

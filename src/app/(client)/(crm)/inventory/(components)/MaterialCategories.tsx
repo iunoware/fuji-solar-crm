@@ -434,7 +434,7 @@ export default function MaterialCategories() {
                 placeholder="Category Name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="border border-gray-300 text-gray-900 rounded-lg px-3 py-2"
+                className="border uppercase border-gray-300 text-gray-900 rounded-lg px-3 py-2"
               />
               <label className="flex items-center text-gray-900 gap-2">
                 <input

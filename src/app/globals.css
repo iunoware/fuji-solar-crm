@@ -58,7 +58,7 @@ body {
 }
 
 /* custom scrollbar */
-* {
+/* * {
   scrollbar-width: auto;
   scrollbar-color: rgb(76, 76, 76) transparent;
 }
@@ -89,4 +89,4 @@ body {
   display: none;
   width: 0;
   height: 0;
-}
+} */

@@ -2,35 +2,46 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { getCurrentUser } from "@/lib/current-user";
 
-const serialize = (data: any) => JSON.parse(JSON.stringify(data));
+const serialize = (data: unknown) => JSON.parse(JSON.stringify(data));
 
 export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = getCurrentUser();
-    if (!["SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER"].includes(user.role)) {
+    const user = await getCurrentUser();
+
+    if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
 
-    const inventory = await prisma.inventory.findUnique({
-      where: { id },
+    const inventory = await prisma.inventory.findFirst({
+      where: {
+        id,
+        deletedAt: null,
+      },
     });
 
     if (!inventory) {
       return NextResponse.json({ error: "Inventory item not found" }, { status: 404 });
     }
 
-    if (user.role === "CITY_ADMIN" && inventory.cityId !== user.cityId) {
-      return NextResponse.json({ error: "Forbidden: Access denied to this city's inventory" }, { status: 403 });
+    if (user.role !== "SUPER_ADMIN" && inventory.cityId !== user.cityId) {
+      return NextResponse.json(
+        { error: "Forbidden: Access denied to this city's inventory" },
+        { status: 403 },
+      );
     }
 
     const transactions = await prisma.inventoryTransaction.findMany({
-      where: { inventoryId: id },
-      orderBy: { createdAt: "desc" },
+      where: {
+        inventoryId: id,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
       include: {
         createdBy: {
           select: {
@@ -40,13 +51,15 @@ export async function GET(
       },
     });
 
-    const result = transactions.map((t: any) => ({
-      ...t,
-      quantity: Number(t.quantity),
+    const result = transactions.map((transaction) => ({
+      ...transaction,
+      quantity: Number(transaction.quantity),
     }));
 
     return NextResponse.json(serialize(result));
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Internal Server Error";
+
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
