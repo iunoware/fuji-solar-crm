@@ -32,7 +32,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
     const { id } = await params;
     const body = await request.json();
 
@@ -227,6 +227,10 @@ export async function POST(
     return NextResponse.json(serialize(response));
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Internal Server Error";
+
+    if (message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
     if (message === "FORBIDDEN") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });

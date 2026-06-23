@@ -6,7 +6,11 @@ const serialize = (data: unknown) => JSON.parse(JSON.stringify(data));
 
 export async function GET() {
   try {
-    const user = getCurrentUser();
+    const user = await getCurrentUser();
+
+    if (!user) {
+      return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    }
 
     if (!["SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER"].includes(user.role)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -17,7 +21,7 @@ export async function GET() {
     // City Admin and Site Engineer can see only their assigned city
     if (user.role !== "SUPER_ADMIN") {
       if (!user.cityId) {
-        return NextResponse.json([]);
+        return NextResponse.json({ transactions: [] });
       }
 
       cityId = user.cityId;

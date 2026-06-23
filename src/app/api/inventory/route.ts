@@ -17,7 +17,11 @@ const inventoryInclude = {
 
 export async function GET(request: Request) {
   try {
-    const user = getCurrentUser();
+    const user = await getCurrentUser();
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
     if (!["SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER"].includes(user.role)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -34,7 +38,7 @@ export async function GET(request: Request) {
       }
     } else {
       if (!user.cityId) {
-        return NextResponse.json([]);
+        return NextResponse.json({ inventory: [] });
       }
 
       cityId = user.cityId;
@@ -68,7 +72,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const user = requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
     const body = await request.json();
 
     const { materialId, openingQuantity, minimumStock, purchaseCost, remarks, isActive } =
@@ -256,6 +260,10 @@ export async function POST(request: Request) {
     console.error("POST /api/inventory error:", error);
 
     const message = error instanceof Error ? error.message : "Internal Server Error";
+
+    if (message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
     if (message === "FORBIDDEN") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });

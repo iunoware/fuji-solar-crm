@@ -3,11 +3,28 @@ import { prisma } from "@/db/prisma";
 import { getCurrentUser } from "@/lib/current-user";
 import { requireRole } from "@/lib/auth-guard";
 
-const serialize = (data: any) => JSON.parse(JSON.stringify(data));
+const serialize = (data: unknown) => JSON.parse(JSON.stringify(data));
+
+function authErrorResponse(error: unknown) {
+  if (error instanceof Error && error.message === "UNAUTHORIZED") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (error instanceof Error && error.message === "FORBIDDEN") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  return null;
+}
 
 export async function GET(request: Request) {
   try {
-    const user = getCurrentUser();
+    const user = await getCurrentUser();
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     if (!["SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER"].includes(user.role)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -17,6 +34,7 @@ export async function GET(request: Request) {
     const status = searchParams.get("status") || "active";
 
     let isActiveFilter: boolean | undefined = true;
+
     if (user.role === "SUPER_ADMIN") {
       if (status === "all") {
         isActiveFilter = undefined;
@@ -36,14 +54,22 @@ export async function GET(request: Request) {
     });
 
     return NextResponse.json(serialize(cities));
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
+  } catch (error: unknown) {
+    const authResponse = authErrorResponse(error);
+    if (authResponse) return authResponse;
+
+    return NextResponse.json(
+      {
+        error: error instanceof Error ? error.message : "Internal Server Error",
+      },
+      { status: 500 },
+    );
   }
 }
 
 export async function POST(request: Request) {
   try {
-    requireRole("SUPER_ADMIN");
+    await requireRole("SUPER_ADMIN");
 
     const body = await request.json();
     const { name, isActive } = body;
@@ -57,8 +83,12 @@ export async function POST(request: Request) {
     const existing = await prisma.city.findUnique({
       where: { name: trimmedName },
     });
+
     if (existing) {
-      return NextResponse.json({ error: "City with this name already exists" }, { status: 400 });
+      return NextResponse.json(
+        { error: "City with this name already exists" },
+        { status: 400 },
+      );
     }
 
     const newCity = await prisma.city.create({
@@ -69,11 +99,15 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(serialize(newCity));
-  } catch (error: any) {
-    if (error.message === "FORBIDDEN") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-    return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
+  } catch (error: unknown) {
+    const authResponse = authErrorResponse(error);
+    if (authResponse) return authResponse;
+
+    return NextResponse.json(
+      {
+        error: error instanceof Error ? error.message : "Internal Server Error",
+      },
+      { status: 500 },
+    );
   }
 }
-

@@ -1565,8 +1565,8 @@ export default function InventoryPage() {
             </div>
 
             <div className="md:col-span-2">
-              <Label>Search Material</Label>
-              <div className="relative mb-2">
+              {/* <Label>Search Material</Label>
+              <div className="relative mb-4">
                 <Search
                   size={14}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
@@ -1578,8 +1578,9 @@ export default function InventoryPage() {
                   placeholder="Search material, brand or category..."
                   className={`${INPUT_CLASS} pl-9`}
                 />
-              </div>
+              </div> */}
 
+              <Label>Select Material</Label>
               <select
                 value={createMaterialId}
                 onChange={(event) => setCreateMaterialId(event.target.value)}
