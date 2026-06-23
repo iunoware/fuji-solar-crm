@@ -1,22 +1,53 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/current-user";
+import { prisma } from "@/db/prisma";
+import { getRequiredCurrentUser } from "@/lib/current-user";
 
-export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+function authErrorResponse(error: unknown) {
+  if (error instanceof Error) {
+    if (error.message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+  }
+
+  return null;
+}
 
 export async function GET() {
   try {
-    const user = await getCurrentUser();
+    const currentUser = await getRequiredCurrentUser();
+
+    const user = await prisma.user.findUnique({
+      where: {
+        id: currentUser.id,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        cityId: true,
+        city: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+    });
 
     if (!user) {
-      return NextResponse.json({ user: null }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    return NextResponse.json({
-      user,
-    });
-  } catch (error) {
-    console.error("AUTH_ME_ERROR", error);
+    return NextResponse.json(user);
+  } catch (error: unknown) {
+    const authResponse = authErrorResponse(error);
+    if (authResponse) return authResponse;
 
-    return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
+    console.error("GET /api/auth/me error:", error);
+
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

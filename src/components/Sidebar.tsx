@@ -27,6 +27,7 @@ import {
   Menu,
   X,
 } from "lucide-react";
+import axios from "axios";
 
 type SubItem = {
   link: string;
@@ -45,11 +46,44 @@ type NavSection = {
   items: NavItem[];
 };
 
+type CurrentUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER";
+  cityId: string | null;
+  city: {
+    id: string;
+    name: string;
+  } | null;
+};
+
+const roleLabels: Record<CurrentUser["role"], string> = {
+  SUPER_ADMIN: "Super Admin",
+  CITY_ADMIN: "City Admin",
+  SITE_ENGINEER: "Site Engineer",
+};
+
 export default function Sidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
+
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+
+  useEffect(() => {
+    async function fetchCurrentUser() {
+      try {
+        const res = await axios.get("/api/auth/me");
+        setCurrentUser(res.data);
+      } catch {
+        setCurrentUser(null);
+      }
+    }
+
+    fetchCurrentUser();
+  }, []);
 
   // logout function
   async function handleLogout() {
@@ -373,7 +407,7 @@ export default function Sidebar() {
         {/* User Profile Section at Bottom */}
         <div className="mt-10 flex flex-col gap-2 border-t border-white/5 pt-4">
           <Link
-            href="/settings"
+            href="/profile"
             className={`flex items-center gap-3 bg-white/5 p-3 rounded-[10px] no-underline cursor-pointer border border-transparent transition-all ${
               isCollapsed
                 ? "p-0 py-3 justify-center max-[768px]:p-3 max-[768px]:justify-start"
@@ -381,16 +415,27 @@ export default function Sidebar() {
             }`}
             onClick={handleLinkClick}
           >
-            <div className="relative w-7 h-7 bg-gray-50 rounded-full shrink-0"></div>
+            <div className="relative w-7 h-7 grid place-items-center bg-gray-50 rounded-full shrink-0">
+              <span className="text-black">{currentUser?.name[0]}</span>
+            </div>
 
             <div
               className={`profile-info ${isCollapsed ? "hidden max-[768px]:block" : "block"}`}
             >
-              <h4 className="text-xs font-semibold text-white m-0">
-                {/* {currentUser?.name || "Loading..."} */}Current User
+              <h4
+                className={`text-xs font-semibold text-white m-0 ${!currentUser?.name && "animate-pulse"} `}
+              >
+                {currentUser?.name || "Loading..."}
               </h4>
-              <span className="text-[11px] text-[#a8b1c2]">
-                {/* {currentUser?.designation} */} Current User designation
+              {/* <span className="text-[11px] text-[#a8b1c2]">
+                {currentUser ? roleLabels[currentUser.role] : ""}
+              </span> */}
+              <span className="truncate text-xs text-gray-400">
+                {currentUser
+                  ? currentUser.city?.name
+                    ? `${roleLabels[currentUser.role]} • ${currentUser.city.name}`
+                    : roleLabels[currentUser.role]
+                  : ""}
               </span>
             </div>
           </Link>

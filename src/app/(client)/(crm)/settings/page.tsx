@@ -1,11 +1,11 @@
 import City from "./(components)/City";
-// import MaterialCategories from "../inventory/(components)/MaterialCategories";
+import Users from "./(components)/Users";
 
 export default function Settings() {
   return (
     <section className="bg-white min-h-full">
       <City />
-      {/* <MaterialCategories /> */}
+      <Users />
     </section>
   );
 }
