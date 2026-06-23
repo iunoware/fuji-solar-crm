@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import prisma from "@/db/prisma";
+import { requireRole } from "@/lib/auth-guard";
 
 export async function GET() {
   try {
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+
     const conversations = await prisma.conversation.findMany({
       include: {
         messages: {
