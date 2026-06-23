@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { LeadSource, PipelineStage } from "@prisma/client";
-import { getCurrentUser } from "@/lib/current-user";
+import { requireRole } from "@/lib/auth-guard";
+// import { getCurrentUser } from "@/lib/current-user";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
 export async function GET() {
   try {
-    const user = getCurrentUser();
-    if (!["SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER"].includes(user.role)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    // const user = getCurrentUser();
+
+    // if (!["SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER"].includes(user.role)) {
+    //   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    // }
+
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const customers = await prisma.customer.findMany({
       where: {
@@ -41,36 +45,47 @@ export async function GET() {
     console.error("❌ Error fetching leads:", error);
     return NextResponse.json(
       { error: error.message || "Failed to fetch leads" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
 export async function POST(request: Request) {
   try {
-    const user = getCurrentUser();
-    if (!["SUPER_ADMIN", "CITY_ADMIN"].includes(user.role)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    // const user = getCurrentUser();
+    // if (!["SUPER_ADMIN", "CITY_ADMIN"].includes(user.role)) {
+    //   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    // }
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const body = await request.json();
-    const { name, phone, email, cityId, assignedUserId, source, currentStage } = body;
+    const { name, phone, email, cityId, assignedUserId, source, currentStage } =
+      body;
 
     // Validate inputs
     if (!name || !name.trim()) {
       return NextResponse.json({ error: "Name is required" }, { status: 400 });
     }
     if (!phone || !phone.trim()) {
-      return NextResponse.json({ error: "Phone number is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Phone number is required" },
+        { status: 400 },
+      );
     }
     if (!cityId) {
       return NextResponse.json({ error: "City is required" }, { status: 400 });
     }
     if (!assignedUserId) {
-      return NextResponse.json({ error: "Assigned agent is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Assigned agent is required" },
+        { status: 400 },
+      );
     }
     if (!source) {
-      return NextResponse.json({ error: "Source is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Source is required" },
+        { status: 400 },
+      );
     }
 
     // Check if phone already exists (among non-deleted records)
@@ -84,7 +99,7 @@ export async function POST(request: Request) {
     if (existing) {
       return NextResponse.json(
         { error: "Customer with this phone number already exists" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -137,7 +152,7 @@ export async function POST(request: Request) {
     console.error("❌ Error creating lead:", error);
     return NextResponse.json(
       { error: error.message || "Failed to create lead" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

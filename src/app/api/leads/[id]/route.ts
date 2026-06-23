@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { getCurrentUser } from "@/lib/current-user";
 import { PipelineStage } from "@prisma/client";
+import { requireRole } from "@/lib/auth-guard";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
@@ -14,10 +15,11 @@ interface RouteParams {
 export async function GET(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = getCurrentUser();
-    if (!["SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER"].includes(user.role)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    // const user = getCurrentUser();
+    // if (!["SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER"].includes(user.role)) {
+    //   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    // }
 
     const customer = await prisma.customer.findUnique({
       where: { id },
@@ -83,7 +85,7 @@ export async function GET(request: Request, { params }: RouteParams) {
     console.error("❌ Error fetching lead detail:", error);
     return NextResponse.json(
       { error: error.message || "Failed to fetch lead details" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -201,7 +203,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     console.error("❌ Error updating lead:", error);
     return NextResponse.json(
       { error: error.message || "Failed to update lead" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -230,12 +232,15 @@ export async function DELETE(request: Request, { params }: RouteParams) {
       },
     });
 
-    return NextResponse.json({ success: true, lead: serialize(deletedCustomer) });
+    return NextResponse.json({
+      success: true,
+      lead: serialize(deletedCustomer),
+    });
   } catch (error: any) {
     console.error("❌ Error deleting lead:", error);
     return NextResponse.json(
       { error: error.message || "Failed to delete lead" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

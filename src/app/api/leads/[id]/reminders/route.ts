@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
-import { getCurrentUser } from "@/lib/current-user";
+import { requireRole } from "@/lib/auth-guard";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
@@ -13,10 +13,11 @@ interface RouteParams {
 export async function POST(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = getCurrentUser();
-    if (!["SUPER_ADMIN", "CITY_ADMIN"].includes(user.role)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    // const user = getCurrentUser();
+    // if (!["SUPER_ADMIN", "CITY_ADMIN"].includes(user.role)) {
+    //   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    // }
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const body = await request.json();
     const { title, reminderDate } = body;
@@ -25,7 +26,10 @@ export async function POST(request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Title is required" }, { status: 400 });
     }
     if (!reminderDate) {
-      return NextResponse.json({ error: "Reminder date is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Reminder date is required" },
+        { status: 400 },
+      );
     }
 
     // Verify lead exists
@@ -51,7 +55,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     console.error("❌ Error creating reminder:", error);
     return NextResponse.json(
       { error: error.message || "Failed to create reminder" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -68,7 +72,10 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     const { reminderId, isCompleted, reminderDate, title } = body;
 
     if (!reminderId) {
-      return NextResponse.json({ error: "Reminder ID is required" }, { status: 450 });
+      return NextResponse.json(
+        { error: "Reminder ID is required" },
+        { status: 450 },
+      );
     }
 
     const existingReminder = await prisma.reminder.findUnique({
@@ -76,7 +83,10 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     });
 
     if (!existingReminder || existingReminder.customerId !== id) {
-      return NextResponse.json({ error: "Reminder not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Reminder not found" },
+        { status: 404 },
+      );
     }
 
     const updateData: any = {};
@@ -100,7 +110,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     console.error("❌ Error updating reminder:", error);
     return NextResponse.json(
       { error: error.message || "Failed to update reminder" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
