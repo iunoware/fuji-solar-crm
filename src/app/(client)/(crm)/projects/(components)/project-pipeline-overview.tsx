@@ -81,7 +81,7 @@ export default function ProjectPipelineOverview({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-150 p-4 shadow-sm select-none">
+    <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm select-none">
       <div className="flex items-center justify-between mb-3">
         <span className="text-xs font-bold text-gray-700 uppercase tracking-wider">Project Pipeline Stepper</span>
         {selectedStage && (
@@ -106,7 +106,7 @@ export default function ProjectPipelineOverview({
                 className={`flex-1 min-w-[130px] p-3 rounded-xl border text-left cursor-pointer transition-all duration-150 outline-none flex flex-col justify-between h-20 ${
                   isActive
                     ? "border-[#1d6fa4] bg-blue-50/20 shadow-sm"
-                    : "border-gray-150 bg-white hover:border-gray-300 hover:bg-gray-50/50"
+                    : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50/50"
                 }`}
               >
                 <div className="flex items-center justify-between w-full">

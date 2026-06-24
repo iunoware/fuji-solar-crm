@@ -5,24 +5,18 @@ import { requireRole } from "@/lib/auth-guard";
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
 interface RouteParams {
-  params: Promise<{
-    id: string;
-  }>;
+  params: Promise<{ id: string }>;
 }
 
 export async function POST(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    // const user = getCurrentUser();
-    // if (!["SUPER_ADMIN", "CITY_ADMIN"].includes(user.role)) {
-    //   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    // }
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const body = await request.json();
     const { title, reminderDate } = body;
 
-    if (!title || !title.trim()) {
+    if (!title?.trim()) {
       return NextResponse.json({ error: "Title is required" }, { status: 400 });
     }
     if (!reminderDate) {
@@ -32,12 +26,14 @@ export async function POST(request: Request, { params }: RouteParams) {
       );
     }
 
-    // Verify lead exists
-    const customer = await prisma.customer.findUnique({
-      where: { id },
-    });
+    const customer = await prisma.customer.findUnique({ where: { id } });
 
     if (!customer || customer.deletedAt) {
+      return NextResponse.json({ error: "Lead not found" }, { status: 404 });
+    }
+
+    // CITY_ADMIN can only create reminders for leads in their city
+    if (user.role === "CITY_ADMIN" && customer.cityId !== user.cityId) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
 
@@ -52,10 +48,15 @@ export async function POST(request: Request, { params }: RouteParams) {
 
     return NextResponse.json(serialize(reminder));
   } catch (error: any) {
-    console.error("❌ Error creating reminder:", error);
+    const status =
+      error.message === "UNAUTHORIZED"
+        ? 401
+        : error.message === "FORBIDDEN"
+          ? 403
+          : 500;
     return NextResponse.json(
       { error: error.message || "Failed to create reminder" },
-      { status: 500 },
+      { status },
     );
   }
 }
@@ -63,10 +64,7 @@ export async function POST(request: Request, { params }: RouteParams) {
 export async function PATCH(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = getCurrentUser();
-    if (!["SUPER_ADMIN", "CITY_ADMIN"].includes(user.role)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const body = await request.json();
     const { reminderId, isCompleted, reminderDate, title } = body;
@@ -74,14 +72,26 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     if (!reminderId) {
       return NextResponse.json(
         { error: "Reminder ID is required" },
-        { status: 450 },
+        { status: 400 },
       );
+    }
+
+    const customer = await prisma.customer.findUnique({ where: { id } });
+
+    if (!customer || customer.deletedAt) {
+      return NextResponse.json({ error: "Lead not found" }, { status: 404 });
+    }
+
+    // CITY_ADMIN can only update reminders for leads in their city
+    if (user.role === "CITY_ADMIN" && customer.cityId !== user.cityId) {
+      return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
 
     const existingReminder = await prisma.reminder.findUnique({
       where: { id: reminderId },
     });
 
+    // Also ensure the reminder actually belongs to this lead
     if (!existingReminder || existingReminder.customerId !== id) {
       return NextResponse.json(
         { error: "Reminder not found" },
@@ -90,15 +100,10 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     }
 
     const updateData: any = {};
-    if (isCompleted !== undefined) {
-      updateData.isCompleted = isCompleted;
-    }
-    if (reminderDate !== undefined) {
+    if (isCompleted !== undefined) updateData.isCompleted = isCompleted;
+    if (reminderDate !== undefined)
       updateData.reminderDate = new Date(reminderDate);
-    }
-    if (title !== undefined) {
-      updateData.title = title.trim();
-    }
+    if (title !== undefined) updateData.title = title.trim();
 
     const updated = await prisma.reminder.update({
       where: { id: reminderId },
@@ -107,10 +112,15 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
     return NextResponse.json(serialize(updated));
   } catch (error: any) {
-    console.error("❌ Error updating reminder:", error);
+    const status =
+      error.message === "UNAUTHORIZED"
+        ? 401
+        : error.message === "FORBIDDEN"
+          ? 403
+          : 500;
     return NextResponse.json(
       { error: error.message || "Failed to update reminder" },
-      { status: 500 },
+      { status },
     );
   }
 }
