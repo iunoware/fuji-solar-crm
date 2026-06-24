@@ -196,15 +196,15 @@ export default function ProjectDetailsDrawer({
       
       {/* Backdrop overlay */}
       <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity animate-in fade-in"
+        className="absolute inset-0 bg-black/30 backdrop-blur-sm transition-opacity animate-in fade-in duration-300"
         onClick={onClose}
       />
 
       {/* Slide-in Drawer Sheet */}
-      <div className="relative w-full max-w-[500px] bg-white h-full shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-250">
+      <div className="relative w-full max-w-[500px] bg-white h-full shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-300">
         
         {/* Drawer Header */}
-        <div className="p-4.5 border-b border-gray-150 flex items-center justify-between shrink-0 bg-white">
+        <div className="p-5 border-b border-gray-200/60 flex items-center justify-between shrink-0 bg-white">
           <div className="flex-1 min-w-0 pr-4">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-extrabold text-[#1d6fa4] bg-[#1d6fa4]/10 border border-[#1d6fa4]/15 px-2 py-0.5 rounded-full uppercase tracking-wider">
@@ -214,7 +214,7 @@ export default function ProjectDetailsDrawer({
                 <span className="text-[9px] text-gray-400 font-semibold animate-pulse">Saving changes...</span>
               )}
             </div>
-            <h3 className="text-sm font-extrabold text-gray-800 truncate mt-1">{project.projectName}</h3>
+            <h3 className="text-sm font-extrabold text-gray-800 truncate mt-1.5">{project.projectName}</h3>
           </div>
           
           <div className="flex items-center gap-3">
@@ -223,8 +223,8 @@ export default function ProjectDetailsDrawer({
               value={project.status}
               disabled={isSaving}
               onChange={(e) => handleUpdate("status", e.target.value)}
-              className="h-8.5 rounded-lg border border-gray-200 bg-gray-50 px-2.5 pr-6 text-xs text-gray-700 font-extrabold outline-none focus:border-[#1d6fa4] transition-colors cursor-pointer appearance-none"
-              style={{ backgroundImage: `url("data:image/svg+xml;utf8,<svg fill='none' height='24' stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><polyline points='6 9 12 15 18 9'></polyline></svg>")`, backgroundSize: '12px', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 6px center' }}
+              className="h-8.5 rounded-lg border border-gray-200 bg-white hover:border-gray-305 px-2.5 pr-7 text-xs text-gray-700 font-bold outline-none focus:border-[#1d6fa4] transition-all cursor-pointer appearance-none shadow-xs"
+              style={{ backgroundImage: `url("data:image/svg+xml;utf8,<svg fill='none' height='24' stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><polyline points='6 9 12 15 18 9'></polyline></svg>")`, backgroundSize: '11px', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 7px center' }}
             >
               <option value="ACTIVE">Active</option>
               <option value="ON_HOLD">On Hold</option>
@@ -234,7 +234,7 @@ export default function ProjectDetailsDrawer({
 
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 cursor-pointer border-none bg-transparent"
+              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer border-none bg-transparent"
             >
               <X size={18} />
             </button>
@@ -242,15 +242,15 @@ export default function ProjectDetailsDrawer({
         </div>
 
         {/* Tab Selection */}
-        <div className="flex border-b border-gray-100 bg-gray-50/50 shrink-0 text-center">
+        <div className="flex border-b border-gray-100 bg-gray-50/50 shrink-0 text-center select-none">
           {(["overview", "timeline", "materials", "payments", "team", "documents"] as TabType[]).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`flex-1 py-3 text-[10.5px] font-bold uppercase tracking-wider border-b-2 transition-all cursor-pointer border-none bg-transparent ${
+              className={`flex-1 py-3 text-[10px] font-bold uppercase tracking-wider border-b-2 transition-all cursor-pointer border-none bg-transparent ${
                 activeTab === tab
-                  ? "border-[#1d6fa4] text-[#1d6fa4] bg-white"
-                  : "border-transparent text-gray-400 hover:text-gray-700"
+                  ? "border-[#1d6fa4] text-[#1d6fa4] bg-white font-extrabold"
+                  : "border-transparent text-gray-450 hover:text-gray-700"
               }`}
             >
               {tab}
@@ -266,7 +266,7 @@ export default function ProjectDetailsDrawer({
             <div className="flex flex-col gap-4 animate-in fade-in duration-150">
               
               {/* Customer Info Card */}
-              <div className="bg-white rounded-xl border border-gray-150 p-4 shadow-sm">
+              <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
                 <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
                   <User size={12} className="text-[#1d6fa4]" /> Customer Information
                 </h4>
@@ -302,37 +302,37 @@ export default function ProjectDetailsDrawer({
               </div>
 
               {/* Specs Card */}
-              <div className="bg-white rounded-xl border border-gray-150 p-4 shadow-sm">
-                <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+              <div className="bg-white rounded-2xl border border-gray-200/80 p-4.5 shadow-xs">
+                <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
                   <Layers size={12} className="text-[#1d6fa4]" /> Project Specifications
                 </h4>
                 
-                <div className="grid grid-cols-2 gap-3.5">
-                  <div className="bg-gray-50 rounded-lg p-2.5">
-                    <span className="text-[9px] font-bold text-gray-400 uppercase">System Capacity</span>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-gray-50/50 rounded-xl p-3 border border-gray-100">
+                    <span className="text-[9px] font-bold text-gray-450 uppercase">System Capacity</span>
                     <div className="text-sm font-extrabold text-gray-800 mt-0.5">{Number(project.systemKw)} kW</div>
                   </div>
-                  <div className="bg-gray-50 rounded-lg p-2.5">
-                    <span className="text-[9px] font-bold text-gray-400 uppercase">Project Valuation</span>
-                    <div className="text-sm font-extrabold text-emerald-600 mt-0.5">₹{projectValue.toLocaleString("en-IN")}</div>
+                  <div className="bg-gray-50/50 rounded-xl p-3 border border-gray-100">
+                    <span className="text-[9px] font-bold text-gray-450 uppercase">Project Valuation</span>
+                    <div className="text-sm font-extrabold text-emerald-650 mt-0.5">₹{projectValue.toLocaleString("en-IN")}</div>
                   </div>
-                  <div className="bg-gray-50 rounded-lg p-2.5">
-                    <span className="text-[9px] font-bold text-gray-400 uppercase">Plant Type</span>
+                  <div className="bg-gray-50/50 rounded-xl p-3 border border-gray-100">
+                    <span className="text-[9px] font-bold text-gray-450 uppercase">Plant Type</span>
                     <div className="text-xs font-bold text-gray-700 mt-0.5">{specs.plantType}</div>
                   </div>
-                  <div className="bg-gray-50 rounded-lg p-2.5">
-                    <span className="text-[9px] font-bold text-gray-400 uppercase">Roof Structural Type</span>
+                  <div className="bg-gray-50/50 rounded-xl p-3 border border-gray-100">
+                    <span className="text-[9px] font-bold text-gray-450 uppercase">Roof Structural Type</span>
                     <div className="text-xs font-bold text-gray-700 mt-0.5">{specs.roofType}</div>
                   </div>
-                  <div className="bg-gray-50 rounded-lg p-2.5 col-span-2">
-                    <span className="text-[9px] font-bold text-gray-400 uppercase">Installation Method</span>
+                  <div className="bg-gray-50/50 rounded-xl p-3 border border-gray-100 col-span-2">
+                    <span className="text-[9px] font-bold text-gray-450 uppercase">Installation Method</span>
                     <div className="text-xs font-bold text-gray-700 mt-0.5">{specs.installationType}</div>
                   </div>
                 </div>
               </div>
 
               {/* Solar Specific Steppers */}
-              <div className="bg-white rounded-xl border border-gray-150 p-4 shadow-sm">
+              <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
                 <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
                   <Compass size={12} className="text-[#1d6fa4]" /> Solar Specific Trackers
                 </h4>
@@ -352,7 +352,7 @@ export default function ProjectDetailsDrawer({
                       return (
                         <div key={step} className="flex-1 flex flex-col items-center">
                           <div className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center text-[8px] font-bold ${
-                            completed ? "bg-emerald-500 border-emerald-500 text-white" : active ? "bg-blue-500 border-blue-500 text-white" : "bg-white border-gray-250 text-gray-400"
+                            completed ? "bg-emerald-500 border-emerald-500 text-white" : active ? "bg-blue-500 border-blue-500 text-white" : "bg-white border-gray-200 text-gray-400"
                           }`}>
                             {idx + 1}
                           </div>
@@ -378,7 +378,7 @@ export default function ProjectDetailsDrawer({
                       return (
                         <div key={step} className="flex-1 flex flex-col items-center">
                           <div className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center text-[8px] font-bold ${
-                            completed ? "bg-emerald-500 border-emerald-500 text-white" : active ? "bg-[#1d6fa4] border-[#1d6fa4] text-white" : "bg-white border-gray-250 text-gray-400"
+                            completed ? "bg-emerald-500 border-emerald-500 text-white" : active ? "bg-[#1d6fa4] border-[#1d6fa4] text-white" : "bg-white border-gray-200 text-gray-400"
                           }`}>
                             {idx + 1}
                           </div>
@@ -399,7 +399,7 @@ export default function ProjectDetailsDrawer({
             <div className="flex flex-col gap-4 animate-in fade-in duration-150">
               
               {/* Progress Card */}
-              <div className="bg-white rounded-xl border border-gray-150 p-4 shadow-sm">
+              <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-bold text-gray-700 uppercase">Installation Milestones</span>
                   <span className="text-sm font-extrabold text-[#1d6fa4]">{progressPercent}%</span>
@@ -422,7 +422,7 @@ export default function ProjectDetailsDrawer({
                           ? "bg-emerald-500 border-emerald-500 text-white"
                           : step.active
                             ? "bg-white border-[#1d6fa4] text-[#1d6fa4] animate-pulse"
-                            : "bg-white border-gray-250 text-gray-400"
+                            : "bg-white border-gray-200 text-gray-400"
                       }`}>
                         {step.completed ? (
                           <CheckCircle2 size={10} className="fill-emerald-500 text-white" />
@@ -445,17 +445,18 @@ export default function ProjectDetailsDrawer({
                 </div>
               </div>
 
-              {/* Pipeline Stage Quick Changer */}
-              <div className="bg-white rounded-xl border border-gray-150 p-4 shadow-sm">
+              {/* Pipeline Stage Changer */}
+              <div className="bg-white rounded-2xl border border-gray-200/80 p-4.5 shadow-xs">
                 <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2.5">
                   Advance Pipeline Stage
                 </h4>
-                <div className="flex gap-2">
+                <div className="flex gap-2 relative">
                   <select
                     value={project.customer.currentStage}
                     disabled={isSaving}
                     onChange={(e) => handleUpdate("currentStage", e.target.value)}
-                    className="flex-1 h-9 rounded-lg border border-gray-200 bg-gray-50 px-2.5 text-xs text-gray-700 font-semibold outline-none focus:border-[#1d6fa4] cursor-pointer"
+                    className="flex-1 h-9 rounded-lg border border-gray-200 bg-white hover:border-gray-300 px-3 pr-8.5 text-xs text-gray-700 font-semibold outline-none transition-all focus:border-[#1d6fa4] focus:ring-1 focus:ring-[#1d6fa4]/10 cursor-pointer appearance-none shadow-xs"
+                    style={{ backgroundImage: `url("data:image/svg+xml;utf8,<svg fill='none' height='24' stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><polyline points='6 9 12 15 18 9'></polyline></svg>")`, backgroundSize: '12px', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center' }}
                   >
                     <option value="QUOTATION_APPROVED">Approved</option>
                     <option value="INVOICE_ISSUED">Invoiced</option>
@@ -474,11 +475,10 @@ export default function ProjectDetailsDrawer({
           {/* TAB 3: MATERIALS */}
           {activeTab === "materials" && (
             <div className="flex flex-col gap-4 animate-in fade-in duration-150">
-              
-              <div className="bg-white rounded-xl border border-gray-150 overflow-hidden shadow-sm">
-                <div className="p-3 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-gray-600 uppercase tracking-wider">Material Reconciliation</span>
-                  <span className="text-[9px] bg-amber-50 text-amber-600 px-2 py-0.5 rounded border border-amber-100 font-bold uppercase">
+                           <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs">
+                <div className="p-3.5 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Material Reconciliation</span>
+                  <span className="text-[9px] bg-amber-50 text-amber-600 px-2 py-0.5 rounded-lg border border-amber-250/40 font-extrabold uppercase">
                     Audited Allocations
                   </span>
                 </div>
@@ -486,15 +486,15 @@ export default function ProjectDetailsDrawer({
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="bg-gray-50/50 border-b border-gray-100 text-[9px] text-gray-400 uppercase font-bold select-none">
-                        <th className="p-2.5">Material</th>
-                        <th className="p-2.5 text-center">Req.</th>
-                        <th className="p-2.5 text-center">Issued</th>
-                        <th className="p-2.5 text-center">Used</th>
-                        <th className="p-2.5 text-center">Shortage</th>
+                      <tr className="bg-gray-50/20 border-b border-gray-100 text-[9px] text-gray-400 uppercase font-bold select-none">
+                        <th className="px-3.5 py-2.5">Material</th>
+                        <th className="px-3.5 py-2.5 text-center">Req.</th>
+                        <th className="px-3.5 py-2.5 text-center">Issued</th>
+                        <th className="px-3.5 py-2.5 text-center">Used</th>
+                        <th className="px-3.5 py-2.5 text-center">Shortage</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-50">
+                    <tbody className="divide-y divide-gray-100 bg-white">
                       {project.materialReconciliations && project.materialReconciliations.length > 0 ? (
                         project.materialReconciliations.map((m) => {
                           const req = Number(m.requiredQty);
@@ -502,19 +502,19 @@ export default function ProjectDetailsDrawer({
                           const shortage = Math.max(0, req - issued);
 
                           return (
-                            <tr key={m.id} className="hover:bg-gray-50 font-medium">
-                              <td className="p-2.5">
+                            <tr key={m.id} className="hover:bg-gray-55/30 transition-colors font-medium">
+                              <td className="px-3.5 py-3">
                                 <div className="text-[11px] font-bold text-gray-800 leading-tight">
                                   {m.material.name}
                                 </div>
-                                <div className="text-[9px] text-gray-400 mt-0.5">
+                                <div className="text-[9px] text-gray-400 mt-0.5 font-bold">
                                   {m.material.brand?.name} • {m.material.unit}
                                 </div>
                               </td>
-                              <td className="p-2.5 text-center font-bold text-gray-700">{req}</td>
-                              <td className="p-2.5 text-center font-bold text-gray-700">{issued}</td>
-                              <td className="p-2.5 text-center font-bold text-gray-600">{Number(m.usedQty)}</td>
-                              <td className={`p-2.5 text-center font-bold ${shortage > 0 ? "text-rose-500 bg-rose-50/50" : "text-gray-400"}`}>
+                              <td className="px-3.5 py-3 text-center font-bold text-gray-700">{req}</td>
+                              <td className="px-3.5 py-3 text-center font-bold text-gray-700">{issued}</td>
+                              <td className="px-3.5 py-3 text-center font-bold text-gray-600">{Number(m.usedQty)}</td>
+                              <td className={`px-3.5 py-3 text-center font-extrabold ${shortage > 0 ? "text-rose-600 bg-rose-50/40 rounded" : "text-gray-400"}`}>
                                 {shortage}
                               </td>
                             </tr>
@@ -522,7 +522,7 @@ export default function ProjectDetailsDrawer({
                         })
                       ) : (
                         <tr>
-                          <td colSpan={5} className="p-8 text-center text-gray-400 font-semibold">
+                          <td colSpan={5} className="px-3.5 py-8 text-center text-gray-400 font-semibold bg-white">
                             No material reconciliation data recorded yet.
                           </td>
                         </tr>
@@ -540,7 +540,7 @@ export default function ProjectDetailsDrawer({
             <div className="flex flex-col gap-4 animate-in fade-in duration-150">
               
               {/* Payment Summary Metrics */}
-              <div className="bg-white rounded-xl border border-gray-150 p-4 shadow-sm">
+              <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
                 <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2.5">
                   Payment Collection Status
                 </h4>
@@ -571,40 +571,40 @@ export default function ProjectDetailsDrawer({
               </div>
 
               {/* Transactions History */}
-              <div className="bg-white rounded-xl border border-gray-150 overflow-hidden shadow-sm">
-                <div className="p-3 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-gray-600 uppercase tracking-wider">Payments Logs</span>
-                  <DollarSign size={13} className="text-gray-400" />
+              <div className="bg-white rounded-2xl border border-gray-255 overflow-hidden shadow-xs">
+                <div className="p-3.5 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Payments Logs</span>
+                  <DollarSign size={13} className="text-gray-450" />
                 </div>
                 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="bg-gray-50/50 border-b border-gray-100 text-[9px] text-gray-400 uppercase font-bold select-none">
-                        <th className="p-2.5">Date</th>
-                        <th className="p-2.5">Txn ID / Mode</th>
-                        <th className="p-2.5 text-right">Amount</th>
+                      <tr className="bg-gray-50/20 border-b border-gray-100 text-[9px] text-gray-400 uppercase font-bold select-none">
+                        <th className="px-3.5 py-2.5">Date</th>
+                        <th className="px-3.5 py-2.5">Txn ID / Mode</th>
+                        <th className="px-3.5 py-2.5 text-right">Amount</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-50">
+                    <tbody className="divide-y divide-gray-100 bg-white">
                       {invoice && invoice.payments && invoice.payments.length > 0 ? (
                         invoice.payments.map((p) => (
-                          <tr key={p.id} className="hover:bg-gray-50 font-medium">
-                            <td className="p-2.5 text-gray-550">
+                          <tr key={p.id} className="hover:bg-gray-50/50 transition-colors font-medium">
+                            <td className="px-3.5 py-3 text-gray-400 font-semibold">
                               {new Date(p.paidAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" })}
                             </td>
-                            <td className="p-2.5 text-gray-700">
-                              <div className="font-bold">{p.paymentMode}</div>
-                              <div className="text-[9px] text-gray-400 mt-0.5 truncate max-w-[120px]">{p.transactionId || "No Txn ID"}</div>
+                            <td className="px-3.5 py-3 text-gray-800">
+                              <div className="font-extrabold">{p.paymentMode}</div>
+                              <div className="text-[9px] text-gray-400 mt-0.5 truncate max-w-[120px] font-bold">{p.transactionId || "No Txn ID"}</div>
                             </td>
-                            <td className="p-2.5 text-right font-extrabold text-gray-800">
+                            <td className="px-3.5 py-3 text-right font-extrabold text-emerald-600">
                               ₹{Number(p.amount).toLocaleString("en-IN")}
                             </td>
                           </tr>
                         ))
                       ) : (
                         <tr>
-                          <td colSpan={3} className="p-8 text-center text-gray-400 font-semibold">
+                          <td colSpan={3} className="px-3.5 py-8 text-center text-gray-400 font-semibold bg-white">
                             No transactions recorded for this invoice.
                           </td>
                         </tr>
@@ -622,17 +622,18 @@ export default function ProjectDetailsDrawer({
             <div className="flex flex-col gap-4 animate-in fade-in duration-150">
               
               {/* Assigned Site Engineer dropdown */}
-              <div className="bg-white rounded-xl border border-gray-150 p-4 shadow-sm">
+              <div className="bg-white rounded-2xl border border-gray-200/80 p-4.5 shadow-xs">
                 <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2.5">
                   Update Team Assignment
                 </h4>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[10.5px] text-gray-400 font-semibold">Site Engineer</span>
+                <div className="flex flex-col gap-1.5 relative">
+                  <span className="text-[10.5px] text-gray-400 font-bold">Site Engineer</span>
                   <select
                     value={project.assignedEngineerId || ""}
                     disabled={isSaving}
                     onChange={(e) => handleUpdate("assignedEngineerId", e.target.value)}
-                    className="h-9.5 rounded-lg border border-gray-200 bg-gray-50 px-2.5 text-xs text-gray-700 font-semibold outline-none focus:border-[#1d6fa4] transition-colors cursor-pointer"
+                    className="h-9 w-full rounded-lg border border-gray-200 bg-white hover:border-gray-300 px-3 pr-8 text-xs text-gray-750 font-semibold outline-none transition-all focus:border-[#1d6fa4] focus:ring-1 focus:ring-[#1d6fa4]/10 cursor-pointer appearance-none shadow-xs"
+                    style={{ backgroundImage: `url("data:image/svg+xml;utf8,<svg fill='none' height='24' stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><polyline points='6 9 12 15 18 9'></polyline></svg>")`, backgroundSize: '12px', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center' }}
                   >
                     <option value="">Unassigned</option>
                     {engineers.map((eng) => (
@@ -644,8 +645,8 @@ export default function ProjectDetailsDrawer({
                 </div>
               </div>
 
-              {/* Simulated Assignment Cards */}
-              <div className="bg-white rounded-xl border border-gray-150 p-4 shadow-sm">
+              {/* Execution Team */}
+              <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
                 <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
                   <Users size={12} className="text-[#1d6fa4]" /> Execution Team
                 </h4>
@@ -773,7 +774,7 @@ export default function ProjectDetailsDrawer({
                       </div>
                     </div>
                     <span className={`text-[9px] font-extrabold border px-2 py-0.5 rounded uppercase ${
-                      project.status === "COMPLETED" ? "bg-emerald-50 text-emerald-700 border-emerald-150" : "bg-gray-50 text-gray-400 border-gray-150"
+                      project.status === "COMPLETED" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-gray-50 text-gray-400 border-gray-200"
                     }`}>
                       {project.status === "COMPLETED" ? "Generated" : "Pending"}
                     </span>

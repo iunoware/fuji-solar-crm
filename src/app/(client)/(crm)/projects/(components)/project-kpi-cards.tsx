@@ -6,6 +6,7 @@ import { type LucideIcon } from "lucide-react";
 
 interface KpiCardsProps {
   projects: ProjectItem[];
+  periodLabel?: string;
 }
 
 function SummaryCard({
@@ -22,22 +23,22 @@ function SummaryCard({
   desc?: string;
 }) {
   return (
-    <div className="flex items-center justify-between rounded-xl border border-gray-150 bg-white p-4.5 shadow-sm relative overflow-hidden transition-all duration-150 hover:shadow-md hover:-translate-y-0.5">
-      <div>
-        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">{title}</p>
-        <p className="mt-2 text-28 font-bold text-gray-900 leading-none">{value}</p>
-        {desc && <p className="text-[10px] text-gray-400 font-semibold mt-1.5">{desc}</p>}
+    <div className="group flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-5 shadow-xs relative overflow-hidden transition-all duration-200 hover:shadow-sm hover:-translate-y-0.5 select-none">
+      <div className="flex flex-col">
+        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{title}</p>
+        <p className="mt-2.5 text-2xl font-extrabold text-gray-900 leading-none">{value}</p>
+        {desc && <p className="text-[10px] text-gray-400 font-medium mt-2">{desc}</p>}
       </div>
       <div
-        className={`flex h-11 w-11 items-center justify-center rounded-xl shrink-0 ${iconClassName}`}
+        className={`flex h-11 w-11 items-center justify-center rounded-xl shrink-0 transition-transform duration-300 group-hover:scale-105 ${iconClassName}`}
       >
-        <Icon size={18} />
+        <Icon size={20} className="transition-transform duration-300 group-hover:rotate-6" />
       </div>
     </div>
   );
 }
 
-export default function ProjectKpiCards({ projects }: KpiCardsProps) {
+export default function ProjectKpiCards({ projects, periodLabel }: KpiCardsProps) {
   const isProjectDelayed = (project: ProjectItem) => {
     if (project.status !== "ACTIVE" && project.status !== "ON_HOLD") return false;
     if (project.customer.currentStage === "SERVICE_MAINTENANCE") return false;
@@ -67,6 +68,8 @@ export default function ProjectKpiCards({ projects }: KpiCardsProps) {
 
   const delayedProjects = projects.filter(isProjectDelayed).length;
 
+  const currentPeriod = periodLabel || "This Month";
+
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <SummaryCard
@@ -74,28 +77,28 @@ export default function ProjectKpiCards({ projects }: KpiCardsProps) {
         value={String(totalProjects)}
         icon={FolderKanban}
         iconClassName="bg-blue-50 text-[#1d6fa4]"
-        desc="Cumulative residential & commercial"
+        desc={`For ${currentPeriod}`}
       />
       <SummaryCard
         title="In Progress"
         value={String(inProgressProjects)}
         icon={Activity}
         iconClassName="bg-amber-50 text-amber-600"
-        desc="Currently in pipeline stages"
+        desc={`For ${currentPeriod}`}
       />
       <SummaryCard
         title="Completed Projects"
         value={String(completedProjects)}
         icon={CheckCircle2}
         iconClassName="bg-emerald-50 text-emerald-600"
-        desc="Fully reconciled and commissioned"
+        desc={`For ${currentPeriod}`}
       />
       <SummaryCard
         title="Delayed Projects"
         value={String(delayedProjects)}
         icon={Clock}
         iconClassName="bg-rose-50 text-rose-600"
-        desc="Stuck in current stage > 14 days"
+        desc={`For ${currentPeriod}`}
       />
     </div>
   );
