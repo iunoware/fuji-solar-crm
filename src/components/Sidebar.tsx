@@ -21,7 +21,7 @@ import {
   Package,
   Boxes,
   ReceiptText,
-  BarChart3,
+  BellDot,
   // UserCog,
   Settings,
   Menu,
@@ -115,7 +115,7 @@ export default function Sidebar() {
           icon: <Home size={18} className="shrink-0" />,
         },
         {
-          link: "/",
+          link: "/dashboard",
           title: "Dashboard",
           icon: <Grid size={18} className="shrink-0" />,
         },
@@ -206,9 +206,9 @@ export default function Sidebar() {
       title: "ANALYTICS",
       items: [
         {
-          link: "/reports",
-          title: "Reports",
-          icon: <BarChart3 size={18} className="shrink-0" />,
+          link: "/remainders",
+          title: "Remainders",
+          icon: <BellDot size={18} className="shrink-0" />,
         },
       ],
     },
@@ -345,7 +345,8 @@ export default function Sidebar() {
                         ? pathname === "/"
                         : pathname.startsWith(item.link);
 
-                    const hasSubItems = item.subItems && item.subItems.length > 0;
+                    const hasSubItems =
+                      item.subItems && item.subItems.length > 0;
 
                     return (
                       <div key={itemIndex} className="flex flex-col gap-1">
@@ -388,7 +389,9 @@ export default function Sidebar() {
                                       : "text-[#a8b1c2] hover:text-white hover:bg-white/5"
                                   }`}
                                 >
-                                  <span className="text-[10px] text-white/30">├─</span>
+                                  <span className="text-[10px] text-white/30">
+                                    ├─
+                                  </span>
                                   <span>{subItem.title}</span>
                                 </Link>
                               );

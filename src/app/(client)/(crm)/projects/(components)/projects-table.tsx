@@ -294,15 +294,15 @@ export default function ProjectsTable({
   };
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm select-none">
+    <div className="flex flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-xs select-none">
       {/* Header Panel */}
-      <div className="flex flex-col gap-4 p-4">
+      <div className="flex flex-col gap-4.5 p-5">
         <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-center">
           <div className="flex flex-col">
-            <h2 className="m-0 text-[17px] font-bold leading-tight text-gray-900">
+            <h2 className="m-0 text-lg font-bold leading-tight text-gray-900 tracking-tight">
               Projects Management
             </h2>
-            <span className="mt-1 text-xs text-gray-400">
+            <span className="mt-1 text-xs text-gray-400 font-medium">
               Manage solar installation projects, monitor progress, assign engineers, and track completion.
             </span>
           </div>
@@ -312,34 +312,34 @@ export default function ProjectsTable({
               type="button"
               onClick={onRefresh}
               disabled={isRefreshing}
-              className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition-all hover:bg-gray-50 hover:border-gray-300 disabled:cursor-not-allowed disabled:opacity-60 active:scale-[0.98]"
             >
-              <RotateCcw size={14} className={isRefreshing ? "animate-spin" : ""} />
+              <RotateCcw size={14} className={isRefreshing ? "animate-spin text-[#1d6fa4]" : "text-gray-500"} />
               Refresh
             </button>
 
             <button
               type="button"
               onClick={onExport}
-              className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50"
+              className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition-all hover:bg-gray-50 hover:border-gray-300 active:scale-[0.98]"
             >
-              <DownloadCloud size={14} />
+              <DownloadCloud size={14} className="text-gray-500" />
               Export Projects
             </button>
 
             <button
               type="button"
               onClick={handleReportsMock}
-              className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50"
+              className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition-all hover:bg-gray-50 hover:border-gray-300 active:scale-[0.98]"
             >
-              <FileText size={14} />
+              <FileText size={14} className="text-gray-500" />
               Project Reports
             </button>
 
             <button
               type="button"
               onClick={handleCreateProjectMock}
-              className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#1d6fa4] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#15537c]"
+              className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#1d6fa4] hover:bg-[#15537c] px-4 py-2 text-xs font-bold text-white transition-all shadow-sm hover:shadow active:scale-[0.98] border-none"
             >
               <Plus size={14} />
               New Project
@@ -348,9 +348,9 @@ export default function ProjectsTable({
         </div>
 
         {/* Filters Panel */}
-        <div className="grid grid-cols-1 gap-2 border-t border-gray-50 pt-3 md:grid-cols-2 xl:grid-cols-7">
-          <div className="relative md:col-span-2 xl:col-span-2">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+        <div className="flex flex-wrap items-center gap-2.5 border-t border-gray-100 pt-4">
+          <div className="relative min-w-[240px] flex-1 max-w-sm">
+            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
               value={searchQuery}
@@ -359,7 +359,7 @@ export default function ProjectsTable({
                 setCurrentPage(1);
               }}
               placeholder="Search by code, customer name, mobile..."
-              className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pl-8.5 pr-8.5 text-xs text-gray-800 outline-none transition-all placeholder:text-gray-400 focus:border-[#1d6fa4] focus:bg-white"
+              className="h-9 w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-9 text-xs text-gray-800 outline-none transition-all placeholder:text-gray-400 focus:border-[#1d6fa4] focus:ring-1 focus:ring-[#1d6fa4]/10 hover:border-gray-300"
             />
             {searchQuery && (
               <button
@@ -427,62 +427,59 @@ export default function ProjectsTable({
             ]}
           />
 
-          <div className="flex gap-2">
-            <FilterSelect
-              value={cityFilter}
-              onChange={(val) => {
-                setCityFilter(val);
-                setCurrentPage(1);
-              }}
-              className="flex-1"
-              options={[
-                { value: "All", label: "All Cities" },
-                ...cities,
-              ]}
-            />
+          <FilterSelect
+            value={cityFilter}
+            onChange={(val) => {
+              setCityFilter(val);
+              setCurrentPage(1);
+            }}
+            options={[
+              { value: "All", label: "All Cities" },
+              ...cities,
+            ]}
+          />
 
-            <FilterSelect
-              value={datePeriod}
-              onChange={(val) => {
-                onPeriodChange(val);
-                setCurrentPage(1);
-              }}
-              options={[
-                { value: "Today", label: "Today" },
-                { value: "This Month", label: "This Month" },
-                { value: "Last Month", label: "Last Month" },
-                { value: "This Year", label: "This Year" },
-                { value: "Custom Range", label: "Custom Range" },
-              ]}
-            />
-          </div>
+          <FilterSelect
+            value={datePeriod}
+            onChange={(val) => {
+              onPeriodChange(val);
+              setCurrentPage(1);
+            }}
+            options={[
+              { value: "Today", label: "Today" },
+              { value: "This Month", label: "This Month" },
+              { value: "Last Month", label: "Last Month" },
+              { value: "This Year", label: "This Year" },
+              { value: "Custom Range", label: "Custom Range" },
+            ]}
+          />
         </div>
 
         {/* Custom Range inline panel */}
         {datePeriod === "Custom Range" && (
-          <div className="flex items-center gap-4 bg-gray-50 rounded-lg p-2.5 border border-gray-150 animate-in slide-in-from-left-2 duration-150">
-            <div className="flex items-center gap-1.5 text-xs text-gray-500 font-semibold">
+          <div className="flex flex-wrap items-center gap-4 bg-gray-50/50 rounded-xl p-3 border border-gray-200/60 animate-in slide-in-from-left-2 duration-150">
+            <div className="flex items-center gap-2 text-xs text-gray-500 font-semibold">
               <span>From:</span>
               <input
                 type="date"
                 value={customFrom}
                 onChange={(e) => onCustomDateChange("from", e.target.value)}
-                className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-xs font-semibold outline-none focus:border-[#1d6fa4] cursor-pointer"
+                className="h-8.5 rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-semibold outline-none focus:border-[#1d6fa4] hover:border-gray-300 cursor-pointer shadow-xs"
               />
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-gray-500 font-semibold">
+            <div className="flex items-center gap-2 text-xs text-gray-500 font-semibold">
               <span>To:</span>
               <input
                 type="date"
                 value={customTo}
                 onChange={(e) => onCustomDateChange("to", e.target.value)}
-                className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-xs font-semibold outline-none focus:border-[#1d6fa4] cursor-pointer"
+                className="h-8.5 rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-semibold outline-none focus:border-[#1d6fa4] hover:border-gray-300 cursor-pointer shadow-xs"
               />
             </div>
             <button
               type="button"
               onClick={clearFilters}
-              className="text-[10px] uppercase font-bold text-gray-400 hover:text-gray-600 transition-colors ml-auto"
+              className="text-[10px] uppercase font-bold text-gray-400 hover:text-gray-650 transition-colors ml-auto bg-transparent border-none cursor-pointer"
             >
               Reset Filters
             </button>
@@ -490,85 +487,90 @@ export default function ProjectsTable({
         )}
 
         {/* Project Summary Strip */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-gray-100 pt-3">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 font-medium">
-            <span>Total Capacity: <strong className="text-gray-800">{totalCapacity}</strong></span>
-            <span>Active Installations: <strong className="text-gray-800">{activeInstallations}</strong></span>
-            <span>Projects This Month: <strong className="text-gray-800">{projectsThisMonth}</strong></span>
-            <span>Cities Covered: <strong className="text-gray-800">{citiesCoveredCount}</strong></span>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-gray-100 pt-3.5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-gray-400 font-medium">
+            <span>Total Capacity: <strong className="text-gray-700 font-bold">{totalCapacity}</strong></span>
+            <span className="w-1 h-1 rounded-full bg-gray-300 hidden sm:inline" />
+            <span>Active Installations: <strong className="text-gray-700 font-bold">{activeInstallations}</strong></span>
+            <span className="w-1 h-1 rounded-full bg-gray-300 hidden sm:inline" />
+            <span>Projects This Month: <strong className="text-gray-700 font-bold">{projectsThisMonth}</strong></span>
+            <span className="w-1 h-1 rounded-full bg-gray-300 hidden sm:inline" />
+            <span>Cities Covered: <strong className="text-gray-700 font-bold">{citiesCoveredCount}</strong></span>
           </div>
 
           <div className="flex items-center gap-1.5 text-[11px] text-gray-400 font-semibold">
-            <MapPin size={13} />
-            Tamil Nadu operations
+            <MapPin size={12} className="text-[#1d6fa4]/70" />
+            Tamil Nadu Operations
           </div>
         </div>
       </div>
 
-      {/* Grid container */}
-      <div className="min-h-0 flex-1 overflow-auto bg-gray-50/50">
+      {/* Table Container */}
+      <div className="min-h-0 flex-1 overflow-auto bg-white border-t border-gray-100">
         {filteredProjects.length === 0 ? (
-          <div className="flex flex-col items-center justify-center border-b border-gray-200 bg-white py-20 text-center">
-            <FolderKanban size={32} className="mb-3 text-gray-300" />
-            <h3 className="mb-1 text-xs font-bold text-gray-800">
+          <div className="flex flex-col items-center justify-center bg-white py-20 text-center animate-in fade-in duration-200">
+            <div className="p-4 rounded-full bg-gray-50 text-gray-350 mb-3 border border-gray-100">
+              <FolderKanban size={32} />
+            </div>
+            <h3 className="mb-1 text-sm font-bold text-gray-800">
               No Projects Found
             </h3>
-            <p className="text-[11px] text-gray-400 mb-4 max-w-xs leading-normal">
-              Create your first solar project to start tracking installations and progress.
+            <p className="text-xs text-gray-400 mb-4 max-w-xs leading-normal">
+              No project records fit the active filter parameters. Adjust filters or register a new project.
             </p>
             <button
               type="button"
               onClick={handleCreateProjectMock}
-              className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#1d6fa4] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#15537c]"
+              className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#1d6fa4] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#15537c] border-none"
             >
               Create Project
             </button>
           </div>
         ) : (
           <table className="w-full min-w-362.5 border-collapse text-left">
-            <thead className="sticky top-0 z-10 border-b border-gray-200 bg-white">
-              <tr className="bg-gray-50/75 backdrop-blur-[2px]">
+            <thead>
+              <tr className="border-b border-gray-200 bg-gray-50/50 backdrop-blur-[2px] sticky top-0 z-10">
                 <th
                   onClick={() => handleSort("projectCode")}
-                  className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400 cursor-pointer hover:text-gray-700 transition-colors"
+                  className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-400 cursor-pointer hover:text-gray-700 transition-colors select-none"
                 >
                   <div className="flex items-center gap-1">
                     Project ID
-                    <ArrowUpDown size={12} className="shrink-0" />
+                    <ArrowUpDown size={11} className="shrink-0 text-gray-350" />
                   </div>
                 </th>
                 <th
                   onClick={() => handleSort("customerName")}
-                  className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400 cursor-pointer hover:text-gray-700 transition-colors"
+                  className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-400 cursor-pointer hover:text-gray-700 transition-colors select-none"
                 >
                   <div className="flex items-center gap-1">
                     Customer Name
-                    <ArrowUpDown size={12} className="shrink-0" />
+                    <ArrowUpDown size={11} className="shrink-0 text-gray-350" />
                   </div>
                 </th>
                 <th
                   onClick={() => handleSort("systemKw")}
-                  className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400 cursor-pointer hover:text-gray-700 transition-colors"
+                  className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-400 cursor-pointer hover:text-gray-700 transition-colors select-none"
                 >
                   <div className="flex items-center gap-1">
                     Capacity
-                    <ArrowUpDown size={12} className="shrink-0" />
+                    <ArrowUpDown size={11} className="shrink-0 text-gray-350" />
                   </div>
                 </th>
-                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Location</th>
-                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Project Stage</th>
-                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Engineer</th>
+                <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-400 select-none">Location</th>
+                <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-400 select-none">Project Stage</th>
+                <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-400 select-none">Engineer</th>
                 <th
                   onClick={() => handleSort("createdAt")}
-                  className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400 cursor-pointer hover:text-gray-700 transition-colors"
+                  className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-400 cursor-pointer hover:text-gray-700 transition-colors select-none"
                 >
                   <div className="flex items-center gap-1">
                     Start Date
-                    <ArrowUpDown size={12} className="shrink-0" />
+                    <ArrowUpDown size={11} className="shrink-0 text-gray-350" />
                   </div>
                 </th>
-                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Status</th>
-                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400 text-center">Actions</th>
+                <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-400 select-none">Status</th>
+                <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-400 text-center select-none">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 bg-white">
@@ -576,58 +578,58 @@ export default function ProjectsTable({
                 <tr
                   key={project.id}
                   onClick={() => onSelectProject(project)}
-                  className="hover:bg-gray-50/80 transition-colors duration-150 cursor-pointer"
+                  className="hover:bg-gray-50/50 transition-colors duration-150 cursor-pointer"
                 >
-                  <td className="whitespace-nowrap px-4 py-3 text-xs font-bold text-gray-850">
+                  <td className="whitespace-nowrap px-4 py-3.5 text-xs font-bold text-gray-900">
                     {project.projectCode}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-xs font-bold text-gray-850">
+                  <td className="whitespace-nowrap px-4 py-3.5 text-xs font-bold text-gray-900">
                     {project.customer.name}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-xs font-bold text-gray-850">
+                  <td className="whitespace-nowrap px-4 py-3.5 text-xs font-extrabold text-[#1d6fa4]">
                     {Number(project.systemKw)} kW
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-xs text-gray-600 font-semibold">
+                  <td className="whitespace-nowrap px-4 py-3.5 text-xs text-gray-500 font-semibold">
                     <div className="flex items-center gap-1">
-                      <MapPin size={12} className="text-gray-400 shrink-0" />
+                      <MapPin size={11} className="text-gray-400 shrink-0" />
                       {project.customer.city?.name || "Tamil Nadu"}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-xs">
+                  <td className="px-4 py-3.5 text-xs">
                     <span
-                      className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold leading-none tracking-wide ${getStageBadgeColor(
+                      className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold tracking-wide leading-none uppercase ${getStageBadgeColor(
                         project
                       )}`}
                     >
                       {getStageLabel(project)}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-xs text-gray-750 font-semibold">
+                  <td className="px-4 py-3.5 text-xs text-gray-700 font-semibold">
                     <div className="flex items-center gap-1.5">
-                      <div className="w-5.5 h-5.5 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 text-[10px] font-bold shrink-0">
+                      <div className="w-5.5 h-5.5 rounded-full bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-400 text-[10px] font-bold shrink-0">
                         <User size={10} />
                       </div>
-                      <span className="truncate max-w-[120px]">
+                      <span className="truncate max-w-[120px] text-gray-600 font-medium">
                         {project.assignedEngineer?.name || "Unassigned"}
                       </span>
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-xs text-gray-550 font-medium">
+                  <td className="whitespace-nowrap px-4 py-3.5 text-xs text-gray-400 font-semibold">
                     {formatDate(project.createdAt)}
                   </td>
-                  <td className="px-4 py-3 text-xs">
+                  <td className="px-4 py-3.5 text-xs">
                     <span
-                      className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold leading-none tracking-wide ${getStatusBadgeColor(
+                      className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold tracking-wide leading-none uppercase ${getStatusBadgeColor(
                         project.status
                       )}`}
                     >
                       {project.status}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-xs text-center" onClick={(e) => e.stopPropagation()}>
+                  <td className="px-4 py-3.5 text-xs text-center" onClick={(e) => e.stopPropagation()}>
                     <button
                       onClick={() => onSelectProject(project)}
-                      className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:text-[#1d6fa4] hover:bg-gray-50 transition-colors cursor-pointer bg-white"
+                      className="p-1.5 rounded-lg border border-gray-200 text-gray-400 hover:text-[#1d6fa4] hover:bg-blue-50/30 hover:border-[#1d6fa4]/20 transition-all cursor-pointer bg-white active:scale-90 flex items-center justify-center mx-auto"
                       title="View Details"
                     >
                       <Eye size={13} />
@@ -641,8 +643,8 @@ export default function ProjectsTable({
       </div>
 
       {/* Pagination Footer */}
-      <div className="p-3.5 border-t border-gray-100 flex items-center justify-between bg-white shrink-0 select-none">
-        <span className="text-[11px] text-gray-400 font-semibold">
+      <div className="p-4 border-t border-gray-100 flex items-center justify-between bg-white shrink-0 select-none">
+        <span className="text-xs text-gray-400 font-semibold">
           Showing {Math.min(sortedProjects.length, (currentPage - 1) * itemsPerPage + 1)} to{" "}
           {Math.min(sortedProjects.length, currentPage * itemsPerPage)} of {sortedProjects.length} projects
         </span>
@@ -651,7 +653,7 @@ export default function ProjectsTable({
           <button
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
             disabled={currentPage === 1}
-            className="p-1.5 rounded-md border border-gray-200 text-gray-500 hover:bg-gray-50 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-white"
+            className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed bg-white transition-all"
           >
             <ChevronLeft size={14} />
           </button>
@@ -659,10 +661,10 @@ export default function ProjectsTable({
             <button
               key={i}
               onClick={() => setCurrentPage(i + 1)}
-              className={`px-2.5 py-1 rounded text-xs font-bold ${
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
                 currentPage === i + 1
-                  ? "bg-[#1d6fa4] text-white"
-                  : "border border-gray-200 text-gray-600 hover:bg-gray-50 cursor-pointer bg-white"
+                  ? "bg-[#1d6fa4] text-white shadow-xs"
+                  : "border border-gray-200 text-gray-605 hover:bg-gray-50 cursor-pointer bg-white hover:border-gray-300"
               }`}
             >
               {i + 1}
@@ -671,7 +673,7 @@ export default function ProjectsTable({
           <button
             onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
             disabled={currentPage === totalPages}
-            className="p-1.5 rounded-md border border-gray-200 text-gray-500 hover:bg-gray-50 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-white"
+            className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed bg-white transition-all"
           >
             <ChevronRight size={14} />
           </button>

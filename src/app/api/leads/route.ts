@@ -2,98 +2,82 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { LeadSource, PipelineStage } from "@prisma/client";
 import { requireRole } from "@/lib/auth-guard";
-// import { getCurrentUser } from "@/lib/current-user";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
 export async function GET() {
   try {
-    // const user = getCurrentUser();
-
-    // if (!["SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER"].includes(user.role)) {
-    //   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    // }
-
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const customers = await prisma.customer.findMany({
       where: {
         deletedAt: null,
+        // CITY_ADMIN: scoped to their city | SUPER_ADMIN: no filter (undefined is ignored by Prisma)
+        ...(user.role === "CITY_ADMIN" && { cityId: user.cityId ?? undefined }),
       },
       include: {
         city: true,
         assignedUser: true,
-        conversations: {
-          orderBy: {
-            lastMessageAt: "desc",
-          },
-        },
-        projects: {
-          select: {
-            systemKw: true,
-          },
-        },
+        conversations: { orderBy: { lastMessageAt: "desc" } },
+        projects: { select: { systemKw: true } },
         reminders: true,
       },
-      orderBy: {
-        createdAt: "desc",
-      },
+      orderBy: { createdAt: "desc" },
     });
 
     return NextResponse.json(serialize(customers));
   } catch (error: any) {
-    console.error("❌ Error fetching leads:", error);
+    const status =
+      error.message === "UNAUTHORIZED"
+        ? 401
+        : error.message === "FORBIDDEN"
+          ? 403
+          : 500;
     return NextResponse.json(
       { error: error.message || "Failed to fetch leads" },
-      { status: 500 },
+      { status },
     );
   }
 }
 
 export async function POST(request: Request) {
   try {
-    // const user = getCurrentUser();
-    // if (!["SUPER_ADMIN", "CITY_ADMIN"].includes(user.role)) {
-    //   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    // }
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const body = await request.json();
     const { name, phone, email, cityId, assignedUserId, source, currentStage } =
       body;
 
-    // Validate inputs
-    if (!name || !name.trim()) {
-      return NextResponse.json({ error: "Name is required" }, { status: 400 });
+    // CITY_ADMIN cannot create leads outside their city
+    if (user.role === "CITY_ADMIN" && cityId !== user.cityId) {
+      return NextResponse.json(
+        { error: "You can only create leads in your assigned city" },
+        { status: 403 },
+      );
     }
-    if (!phone || !phone.trim()) {
+
+    if (!name?.trim())
+      return NextResponse.json({ error: "Name is required" }, { status: 400 });
+    if (!phone?.trim())
       return NextResponse.json(
         { error: "Phone number is required" },
         { status: 400 },
       );
-    }
-    if (!cityId) {
+    if (!cityId)
       return NextResponse.json({ error: "City is required" }, { status: 400 });
-    }
-    if (!assignedUserId) {
+    if (!assignedUserId)
       return NextResponse.json(
         { error: "Assigned agent is required" },
         { status: 400 },
       );
-    }
-    if (!source) {
+    if (!source)
       return NextResponse.json(
         { error: "Source is required" },
         { status: 400 },
       );
-    }
 
-    // Check if phone already exists (among non-deleted records)
     const existing = await prisma.customer.findFirst({
-      where: {
-        phone: phone.trim(),
-        deletedAt: null,
-      },
+      where: { phone: phone.trim(), deletedAt: null },
     });
 
     if (existing) {
@@ -103,8 +87,8 @@ export async function POST(request: Request) {
       );
     }
 
-    // Create lead (Customer)
     const stage = (currentStage as PipelineStage) || PipelineStage.LEAD;
+
     const lead = await prisma.customer.create({
       data: {
         name: name.trim(),
@@ -124,7 +108,6 @@ export async function POST(request: Request) {
       },
     });
 
-    // Create pipeline history
     await prisma.pipelineHistory.create({
       data: {
         customerId: lead.id,
@@ -134,7 +117,6 @@ export async function POST(request: Request) {
       },
     });
 
-    // Create initial 2-hour reminder
     const dueAt = new Date();
     dueAt.setHours(dueAt.getHours() + 2);
 
@@ -149,10 +131,15 @@ export async function POST(request: Request) {
 
     return NextResponse.json(serialize(lead));
   } catch (error: any) {
-    console.error("❌ Error creating lead:", error);
+    const status =
+      error.message === "UNAUTHORIZED"
+        ? 401
+        : error.message === "FORBIDDEN"
+          ? 403
+          : 500;
     return NextResponse.json(
       { error: error.message || "Failed to create lead" },
-      { status: 500 },
+      { status },
     );
   }
 }
