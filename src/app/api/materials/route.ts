@@ -148,28 +148,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 
 import prisma from "@/db/prisma";
-import { getCurrentUser } from "@/lib/current-user";
+import { requireRole } from "@/lib/auth-guard";
 
-async function checkAccess() {
-  const user = await getCurrentUser();
-
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (user.role !== "SUPER_ADMIN" && user.role !== "CITY_ADMIN") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  return null;
-}
-
-// GET ALL MATERIALS
 export async function GET(request: NextRequest) {
-  const accessError = await checkAccess();
-  if (accessError) return accessError;
-
   try {
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+
     const { searchParams } = new URL(request.url);
 
     const search = searchParams.get("search")?.trim() ?? "";
@@ -228,18 +212,24 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(materials);
   } catch (error) {
-    console.error("GET materials error:", error);
+    const message = error instanceof Error ? error.message : "Internal Server Error";
 
-    return NextResponse.json({ error: "Failed to load materials" }, { status: 500 });
+    if (message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
 
-// CREATE MATERIAL
 export async function POST(request: NextRequest) {
-  const accessError = await checkAccess();
-  if (accessError) return accessError;
-
   try {
+    await requireRole("SUPER_ADMIN");
+
     const body = (await request.json()) as Record<string, unknown>;
 
     const categoryId = typeof body.categoryId === "string" ? body.categoryId.trim() : "";
