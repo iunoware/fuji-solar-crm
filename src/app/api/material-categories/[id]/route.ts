@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/db/prisma";
+import { requireRole } from "@/lib/auth-guard";
 
 // PUT /api/material-categories/[id]
 export async function PUT(
@@ -7,9 +8,22 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    await requireRole("SUPER_ADMIN");
+
     const { id } = await params;
-    const body = await req.json();
-    const { name, isActive } = body;
+    const body = (await req.json()) as Record<string, unknown>;
+
+    const name = typeof body.name === "string" ? body.name.trim().toUpperCase() : "";
+
+    const isActive = body.isActive;
+
+    if (body.name !== undefined && !name) {
+      return NextResponse.json({ error: "Name is required" }, { status: 400 });
+    }
+
+    if (isActive !== undefined && typeof isActive !== "boolean") {
+      return NextResponse.json({ error: "Invalid active status" }, { status: 400 });
+    }
 
     const existing = await prisma.materialCategory.findUnique({
       where: { id },
@@ -19,10 +33,10 @@ export async function PUT(
       return NextResponse.json({ error: "Category not found" }, { status: 404 });
     }
 
-    if (name) {
+    if (body.name !== undefined) {
       const duplicate = await prisma.materialCategory.findFirst({
         where: {
-          name: name.trim().toUpperCase(),
+          name,
           NOT: { id },
         },
       });
@@ -38,20 +52,30 @@ export async function PUT(
     const updated = await prisma.materialCategory.update({
       where: { id },
       data: {
-        ...(name !== undefined && { name: name.trim().toUpperCase() }),
+        ...(body.name !== undefined && { name }),
         ...(isActive !== undefined && { isActive }),
       },
     });
 
     return NextResponse.json(updated);
-  } catch (err) {
-    console.error("PUT /api/material-categories/[id] error:", err);
-    return NextResponse.json(
-      { error: "Failed to update material category" },
-      { status: 500 },
-    );
+  } catch (error) {
+    console.error("PUT /api/material-categories/[id] error:", error);
+
+    const message = error instanceof Error ? error.message : "Internal Server Error";
+
+    if (message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
+
+export const PATCH = PUT;
 
 // DELETE /api/material-categories/[id]
 export async function DELETE(
@@ -59,6 +83,8 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    await requireRole("SUPER_ADMIN");
+
     const { id } = await params;
 
     const existing = await prisma.materialCategory.findUnique({
@@ -80,8 +106,19 @@ export async function DELETE(
     await prisma.materialCategory.delete({ where: { id } });
 
     return NextResponse.json({ success: true });
-  } catch (err) {
-    console.error("DELETE /api/material-categories/[id] error:", err);
+  } catch (error) {
+    console.error("DELETE /api/material-categories/[id] error:", error);
+
+    const message = error instanceof Error ? error.message : "Internal Server Error";
+
+    if (message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
     return NextResponse.json(
       { error: "Failed to delete material category" },
       { status: 500 },

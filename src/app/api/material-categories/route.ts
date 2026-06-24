@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/db/prisma";
+import { requireRole } from "@/lib/auth-guard";
 
 // GET /api/material-categories
 export async function GET(req: NextRequest) {
   try {
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+
     const { searchParams } = new URL(req.url);
     const status = searchParams.get("status") || "all";
     const search = searchParams.get("search") || "";
@@ -20,18 +23,28 @@ export async function GET(req: NextRequest) {
     });
 
     return NextResponse.json(categories);
-  } catch (err) {
-    console.error("GET /api/material-categories error:", err);
-    return NextResponse.json(
-      { error: "Failed to fetch material categories" },
-      { status: 500 },
-    );
+  } catch (error) {
+    console.error("GET /api/material-categories error:", error);
+
+    const message = error instanceof Error ? error.message : "Internal Server Error";
+
+    if (message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
 
 // POST /api/material-categories
 export async function POST(req: NextRequest) {
   try {
+    await requireRole("SUPER_ADMIN");
+
     const body = await req.json();
     const { name, isActive } = body;
 
@@ -58,11 +71,19 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(category, { status: 201 });
-  } catch (err) {
-    console.error("POST /api/material-categories error:", err);
-    return NextResponse.json(
-      { error: "Failed to create material category" },
-      { status: 500 },
-    );
+  } catch (error) {
+    console.error("POST /api/material-categories error:", error);
+
+    const message = error instanceof Error ? error.message : "Internal Server Error";
+
+    if (message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

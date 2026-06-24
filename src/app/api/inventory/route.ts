@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
-import { getCurrentUser } from "@/lib/current-user";
 import { requireRole } from "@/lib/auth-guard";
 
 const serialize = (data: unknown) => JSON.parse(JSON.stringify(data));
@@ -17,15 +16,7 @@ const inventoryInclude = {
 
 export async function GET(request: Request) {
   try {
-    const user = await getCurrentUser();
-
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    if (!["SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER"].includes(user.role)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
 
     const { searchParams } = new URL(request.url);
     const requestedCityId = searchParams.get("cityId");
@@ -66,7 +57,15 @@ export async function GET(request: Request) {
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Internal Server Error";
 
-    return NextResponse.json({ error: message }, { status: 500 });
+    if (message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
 

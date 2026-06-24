@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 
 import prisma from "@/db/prisma";
-import { getCurrentUser } from "@/lib/current-user";
+// import { getCurrentUser } from "@/lib/current-user";
+import { requireRole } from "@/lib/auth-guard";
 
 interface RouteContext {
   params: Promise<{
@@ -10,25 +11,27 @@ interface RouteContext {
   }>;
 }
 
-async function checkAccess() {
-  const user = await getCurrentUser();
+// async function checkAccess() {
+//   const user = await getCurrentUser();
 
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+//   if (!user) {
+//     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+//   }
 
-  if (user.role !== "SUPER_ADMIN" && user.role !== "CITY_ADMIN") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+//   if (user.role !== "SUPER_ADMIN" && user.role !== "CITY_ADMIN") {
+//     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+//   }
 
-  return null;
-}
+//   return null;
+// }
 
 export async function GET(_request: NextRequest, { params }: RouteContext) {
-  const accessError = await checkAccess();
-  if (accessError) return accessError;
+  // const accessError = await checkAccess();
+  // if (accessError) return accessError;
 
   try {
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+
     const { id } = await params;
 
     const brand = await prisma.brand.findUnique({
@@ -57,10 +60,12 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
 }
 
 export async function PUT(request: NextRequest, { params }: RouteContext) {
-  const accessError = await checkAccess();
-  if (accessError) return accessError;
+  // const accessError = await checkAccess();
+  // if (accessError) return accessError;
 
   try {
+    await requireRole("SUPER_ADMIN");
+
     const { id } = await params;
     const body = await request.json();
 
@@ -220,10 +225,12 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
 }
 
 export async function DELETE(_request: NextRequest, { params }: RouteContext) {
-  const accessError = await checkAccess();
-  if (accessError) return accessError;
+  // const accessError = await checkAccess();
+  // if (accessError) return accessError;
 
   try {
+    await requireRole("SUPER_ADMIN");
+
     const { id } = await params;
 
     const brand = await prisma.brand.findUnique({

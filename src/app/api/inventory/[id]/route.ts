@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
-import { getCurrentUser } from "@/lib/current-user";
+// import { getCurrentUser } from "@/lib/current-user";
 import { requireRole } from "@/lib/auth-guard";
 
 const serialize = (data: unknown) => JSON.parse(JSON.stringify(data));
@@ -15,21 +15,62 @@ const inventoryInclude = {
   },
 };
 
+// export async function GET(
+//   _request: Request,
+//   { params }: { params: Promise<{ id: string }> },
+// ) {
+//   try {
+//     const user = await getCurrentUser();
+//     const { id } = await params;
+
+//     if (!user) {
+//       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+//     }
+
+//     if (!["SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER"].includes(user.role)) {
+//       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+//     }
+
+//     const item = await prisma.inventory.findFirst({
+//       where: {
+//         id,
+//         deletedAt: null,
+//       },
+//       include: inventoryInclude,
+//     });
+
+//     if (!item) {
+//       return NextResponse.json({ error: "Inventory item not found" }, { status: 404 });
+//     }
+
+//     if (user.role !== "SUPER_ADMIN" && item.cityId !== user.cityId) {
+//       return NextResponse.json(
+//         { error: "Access denied to this city's inventory" },
+//         { status: 403 },
+//       );
+//     }
+
+//     const result = {
+//       ...item,
+//       quantity: Number(item.quantity),
+//       minimumStock: Number(item.minimumStock),
+//       purchaseCost: item.purchaseCost !== null ? Number(item.purchaseCost) : null,
+//     };
+
+//     return NextResponse.json(serialize(result));
+//   } catch (error: unknown) {
+//     const message = error instanceof Error ? error.message : "Internal Server Error";
+
+//     return NextResponse.json({ error: message }, { status: 500 });
+//   }
+// }
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await getCurrentUser();
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
     const { id } = await params;
-
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    if (!["SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER"].includes(user.role)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
 
     const item = await prisma.inventory.findFirst({
       where: {
@@ -53,7 +94,7 @@ export async function GET(
     const result = {
       ...item,
       quantity: Number(item.quantity),
-      minimumStock: Number(item.minimumStock),
+      minimumStock: item.minimumStock !== null ? Number(item.minimumStock) : null,
       purchaseCost: item.purchaseCost !== null ? Number(item.purchaseCost) : null,
     };
 
@@ -61,7 +102,15 @@ export async function GET(
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Internal Server Error";
 
-    return NextResponse.json({ error: message }, { status: 500 });
+    if (message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    return NextResponse.json({ error: "Failed to load inventory item" }, { status: 500 });
   }
 }
 
@@ -155,7 +204,8 @@ export async function PATCH(
     const result = {
       ...updated,
       quantity: Number(updated.quantity),
-      minimumStock: Number(updated.minimumStock),
+      // minimumStock: Number(updated.minimumStock),
+      minimumStock: updated.minimumStock !== null ? Number(updated.minimumStock) : null,
       purchaseCost: updated.purchaseCost !== null ? Number(updated.purchaseCost) : null,
     };
 

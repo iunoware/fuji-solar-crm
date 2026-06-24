@@ -1,77 +1,8 @@
-// import { NextRequest, NextResponse } from "next/server";
-// // import prisma from "@/lib/prisma";
-// import prisma from "@/db/prisma";
-
-// // PUT update material
-// export async function PUT(
-//   req: NextRequest,
-//   { params }: { params: Promise<{ id: string }> },
-// ) {
-//   const { id } = await params;
-//   try {
-//     const body = await req.json();
-//     const { categoryId, name, unit, isActive } = body;
-
-//     // Check duplicate only if name or category is being changed
-//     if (categoryId && name) {
-//       const existing = await prisma.material.findUnique({
-//         where: { categoryId_name: { categoryId, name: name.trim().toUpperCase() } },
-//       });
-//       if (existing && existing.id !== id) {
-//         return NextResponse.json(
-//           { error: "A material with this name already exists in the selected category" },
-//           { status: 409 },
-//         );
-//       }
-//     }
-
-//     const material = await prisma.material.update({
-//       where: { id },
-//       data: {
-//         ...(categoryId && { categoryId }),
-//         ...(name && { name: name.trim().toUpperCase() }),
-//         ...(unit && { unit: unit.trim().toUpperCase() }),
-//         ...(isActive !== undefined && { isActive }),
-//       },
-//       include: { category: { select: { id: true, name: true } } },
-//     });
-
-//     return NextResponse.json(JSON.parse(JSON.stringify(material)));
-//   } catch (err) {
-//     console.error(err);
-//     return NextResponse.json({ error: "Failed to update material" }, { status: 500 });
-//   }
-// }
-
-// // DELETE material
-// export async function DELETE(
-//   req: NextRequest,
-//   { params }: { params: Promise<{ id: string }> },
-// ) {
-//   const { id } = await params;
-//   try {
-//     // Check if material is in use
-//     const inUse = await prisma.inventory.findFirst({ where: { materialId: id } });
-//     if (inUse) {
-//       return NextResponse.json(
-//         { error: "Cannot delete — this material is used in inventory" },
-//         { status: 409 },
-//       );
-//     }
-
-//     await prisma.material.delete({ where: { id } });
-//     return NextResponse.json({ success: true });
-//   } catch (err) {
-//     console.error(err);
-//     return NextResponse.json({ error: "Failed to delete material" }, { status: 500 });
-//   }
-// }
-
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 
 import prisma from "@/db/prisma";
-import { getCurrentUser } from "@/lib/current-user";
+import { requireRole } from "@/lib/auth-guard";
 
 interface RouteContext {
   params: Promise<{
@@ -79,26 +10,10 @@ interface RouteContext {
   }>;
 }
 
-async function checkAccess() {
-  const user = await getCurrentUser();
-
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (user.role !== "SUPER_ADMIN" && user.role !== "CITY_ADMIN") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  return null;
-}
-
-// GET ONE MATERIAL
 export async function GET(_request: NextRequest, { params }: RouteContext) {
-  const accessError = await checkAccess();
-  if (accessError) return accessError;
-
   try {
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+
     const { id } = await params;
 
     const material = await prisma.material.findUnique({
@@ -130,19 +45,25 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
     }
 
     return NextResponse.json(material);
-  } catch (error) {
-    console.error("GET material error:", error);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Internal Server Error";
 
-    return NextResponse.json({ error: "Failed to load material" }, { status: 500 });
+    if (message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
 
-// UPDATE MATERIAL
 export async function PUT(request: NextRequest, { params }: RouteContext) {
-  const accessError = await checkAccess();
-  if (accessError) return accessError;
-
   try {
+    await requireRole("SUPER_ADMIN");
+
     const { id } = await params;
 
     const body = (await request.json()) as Record<string, unknown>;
@@ -409,12 +330,10 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   }
 }
 
-// DELETE MATERIAL
 export async function DELETE(_request: NextRequest, { params }: RouteContext) {
-  const accessError = await checkAccess();
-  if (accessError) return accessError;
-
   try {
+    await requireRole("SUPER_ADMIN");
+
     const { id } = await params;
 
     const material = await prisma.material.findUnique({
