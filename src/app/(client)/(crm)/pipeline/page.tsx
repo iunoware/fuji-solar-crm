@@ -52,6 +52,7 @@ interface PipelineDeal {
   followUpDate: string;
   materialsRecorded: boolean;
   materials: MaterialItem[];
+  source?: "Meta" | "Website" | "Walk-in" | "Referral";
 }
 
 interface MaterialCatalogItem {
@@ -103,6 +104,7 @@ const INITIAL_DEALS: PipelineDeal[] = [
     followUpDate: "2026-06-08",
     materialsRecorded: false,
     materials: [],
+    source: "Meta",
   },
   {
     id: 2,
@@ -120,6 +122,7 @@ const INITIAL_DEALS: PipelineDeal[] = [
     followUpDate: "2026-06-09",
     materialsRecorded: false,
     materials: [],
+    source: "Website",
   },
   {
     id: 3,
@@ -137,6 +140,7 @@ const INITIAL_DEALS: PipelineDeal[] = [
     followUpDate: "2026-06-07",
     materialsRecorded: false,
     materials: [],
+    source: "Walk-in",
   },
   {
     id: 4,
@@ -154,6 +158,7 @@ const INITIAL_DEALS: PipelineDeal[] = [
     followUpDate: "2026-06-15",
     materialsRecorded: false,
     materials: [],
+    source: "Referral",
   },
   {
     id: 5,
@@ -171,6 +176,7 @@ const INITIAL_DEALS: PipelineDeal[] = [
     followUpDate: "2026-06-12",
     materialsRecorded: false,
     materials: [],
+    source: "Meta",
   },
   {
     id: 6,
@@ -188,6 +194,7 @@ const INITIAL_DEALS: PipelineDeal[] = [
     followUpDate: "2026-06-08",
     materialsRecorded: false,
     materials: [],
+    source: "Website",
   },
   {
     id: 7,
@@ -205,6 +212,7 @@ const INITIAL_DEALS: PipelineDeal[] = [
     followUpDate: "2026-06-10",
     materialsRecorded: false,
     materials: [],
+    source: "Walk-in",
   },
   {
     id: 8,
@@ -222,6 +230,7 @@ const INITIAL_DEALS: PipelineDeal[] = [
     followUpDate: "2026-06-11",
     materialsRecorded: false,
     materials: [],
+    source: "Referral",
   },
   {
     id: 9,
@@ -239,6 +248,7 @@ const INITIAL_DEALS: PipelineDeal[] = [
     followUpDate: "2026-06-06",
     materialsRecorded: false,
     materials: [],
+    source: "Meta",
   },
   {
     id: 10,
@@ -256,6 +266,7 @@ const INITIAL_DEALS: PipelineDeal[] = [
     followUpDate: "2026-06-14",
     materialsRecorded: false,
     materials: [],
+    source: "Website",
   },
   {
     id: 11,
@@ -276,6 +287,7 @@ const INITIAL_DEALS: PipelineDeal[] = [
       { name: "Fuji Monocrystalline Solar Panel 550W", category: "Panel", unit: "Nos", qtyPlanned: 10, qtyUsed: 10, notes: "All matched" },
       { name: "Fuji Hybrid Solar Inverter 5kW", category: "Inverter", unit: "Nos", qtyPlanned: 1, qtyUsed: 1, notes: "All matched" },
     ],
+    source: "Walk-in",
   },
 ];
 
@@ -285,6 +297,70 @@ interface Toast {
   type: "success" | "warning" | "error";
 }
 
+const getStageIcon = (id: string, color: string) => {
+  const size = 13;
+  switch (id) {
+    case "lead":
+      return <User size={size} style={{ color }} />;
+    case "followup":
+      return <Phone size={size} style={{ color }} />;
+    case "visit_scheduled":
+      return <Calendar size={size} style={{ color }} />;
+    case "visit_status":
+      return <MapPin size={size} style={{ color }} />;
+    case "quoted":
+      return <List size={size} style={{ color }} />;
+    case "quote_status":
+      return <ArrowUpDown size={size} style={{ color }} />;
+    case "invoice":
+      return <List size={size} style={{ color }} />;
+    case "payment":
+      return <Check size={size} style={{ color }} />;
+    case "installation":
+      return <Wrench size={size} style={{ color }} />;
+    case "install_status":
+      return <Check size={size} style={{ color }} />;
+    default:
+      return <LayoutGrid size={size} style={{ color }} />;
+  }
+};
+
+const getStageHeaderBgClass = (id: string) => {
+  switch (id) {
+    case "lead":
+      return "bg-slate-50";
+    case "followup":
+      return "bg-amber-50/40";
+    case "visit_scheduled":
+      return "bg-blue-50/40";
+    case "visit_status":
+      return "bg-cyan-50/40";
+    case "quoted":
+      return "bg-purple-50/40";
+    case "quote_status":
+      return "bg-orange-50/40";
+    case "invoice":
+      return "bg-indigo-50/40";
+    case "payment":
+      return "bg-red-50/40";
+    case "installation":
+      return "bg-emerald-50/40";
+    case "install_status":
+      return "bg-teal-50/40";
+    default:
+      return "bg-slate-50";
+  }
+};
+
+const getSourceBadge = (source?: string) => {
+  if (!source) return null;
+  return (
+    <span className="bg-gray-50 text-gray-700 border border-gray-250/70 text-[10px] font-semibold px-2.5 py-0.5 rounded-md capitalize">
+      {source}
+    </span>
+  );
+};
+
 export default function Pipeline() {
   const [deals, setDeals] = useState<PipelineDeal[]>(INITIAL_DEALS);
   const [searchQuery, setSearchQuery] = useState("");
@@ -293,7 +369,9 @@ export default function Pipeline() {
   const [selectedPriorityFilter, setSelectedPriorityFilter] = useState("all");
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "value" | "days">("newest");
   const [selectedDealIds, setSelectedDealIds] = useState<Set<number>>(new Set());
-
+  const [selectedStageFilter, setSelectedStageFilter] = useState("all");
+  const [selectedDateFilter, setSelectedDateFilter] = useState("all");
+ 
   // Overlays / drawers
   const [isAddDealOpen, setIsAddDealOpen] = useState(false);
   const [activeDetailLead, setActiveDetailLead] = useState<PipelineDeal | null>(null);
@@ -301,6 +379,11 @@ export default function Pipeline() {
 
   const toastIdRef = useRef(0);
   const dealIdRef = useRef(1000);
+
+  // Sticky Horizontal Scrollbar Refs
+  const kanbanContainerRef = useRef<HTMLDivElement>(null);
+  const dummyScrollbarRef = useRef<HTMLDivElement>(null);
+  const dummySpacerRef = useRef<HTMLDivElement>(null);
 
   // Add Deal form states
   const [addName, setAddName] = useState("");
@@ -310,6 +393,10 @@ export default function Pipeline() {
   const [addDealValue, setAddDealValue] = useState("300000");
   const [addStage, setAddStage] = useState("lead");
   const [addAgent, setAddAgent] = useState("Agent Priya");
+  const [addSource, setAddSource] = useState<"Meta" | "Website" | "Walk-in" | "Referral">("Meta");
+
+  const [draggedDealId, setDraggedDealId] = useState<number | null>(null);
+  const [draggedOverStageId, setDraggedOverStageId] = useState<string | null>(null);
 
   // Materials form state
   const [materialsList, setMaterialsList] = useState<MaterialItem[]>([]);
@@ -388,7 +475,34 @@ export default function Pipeline() {
         const matchesPriority =
           selectedPriorityFilter === "all" || d.priority === selectedPriorityFilter;
 
-        return matchesSearch && matchesAgent && matchesPriority;
+        const matchesStage =
+          selectedStageFilter === "all" || d.stage === selectedStageFilter;
+
+        const matchesDate = (() => {
+          if (selectedDateFilter === "all") return true;
+          const todayStr = new Date().toISOString().split("T")[0];
+          if (selectedDateFilter === "today") {
+            return d.followUpDate === todayStr;
+          }
+          if (selectedDateFilter === "this-week") {
+            const today = new Date();
+            const followDate = new Date(d.followUpDate);
+            const diffTime = followDate.getTime() - today.getTime();
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays >= -1 && diffDays <= 7;
+          }
+          if (selectedDateFilter === "this-month") {
+            const today = new Date();
+            const followDate = new Date(d.followUpDate);
+            return (
+              followDate.getMonth() === today.getMonth() &&
+              followDate.getFullYear() === today.getFullYear()
+            );
+          }
+          return true;
+        })();
+ 
+        return matchesSearch && matchesAgent && matchesPriority && matchesStage && matchesDate;
       })
       .sort((a, b) => {
         if (sortBy === "newest") return b.id - a.id;
@@ -397,22 +511,86 @@ export default function Pipeline() {
         if (sortBy === "days") return b.daysInStage - a.daysInStage;
         return 0;
       });
-  }, [deals, searchQuery, selectedAgentFilter, selectedPriorityFilter, sortBy]);
+  }, [deals, searchQuery, selectedAgentFilter, selectedPriorityFilter, selectedStageFilter, selectedDateFilter, sortBy]);
 
+  // Sticky Horizontal Scrollbar logic
+  useEffect(() => {
+    if (viewMode !== "kanban") return;
 
+    const board = kanbanContainerRef.current;
+    const dummy = dummyScrollbarRef.current;
+    const spacer = dummySpacerRef.current;
+    if (!board || !dummy || !spacer) return;
 
-  // Sub status color classes resolver
+    const updateScrollbar = () => {
+      const rect = board.getBoundingClientRect();
+      const isScrollable = board.scrollWidth > board.clientWidth;
+      
+      // Determine viewport overlap
+      const show = isScrollable && rect.top < window.innerHeight && rect.bottom > window.innerHeight;
+
+      if (show) {
+        dummy.style.display = "block";
+        dummy.style.left = `${rect.left}px`;
+        dummy.style.width = `${rect.width}px`;
+        spacer.style.width = `${board.scrollWidth}px`;
+        dummy.scrollLeft = board.scrollLeft;
+      } else {
+        dummy.style.display = "none";
+      }
+    };
+
+    const handleBoardScroll = () => {
+      if (Math.abs(dummy.scrollLeft - board.scrollLeft) > 1) {
+        dummy.scrollLeft = board.scrollLeft;
+      }
+    };
+
+    const handleDummyScroll = () => {
+      if (Math.abs(board.scrollLeft - dummy.scrollLeft) > 1) {
+        board.scrollLeft = dummy.scrollLeft;
+      }
+    };
+
+    // Events
+    window.addEventListener("scroll", updateScrollbar, { passive: true });
+    window.addEventListener("resize", updateScrollbar);
+    board.addEventListener("scroll", handleBoardScroll, { passive: true });
+    dummy.addEventListener("scroll", handleDummyScroll, { passive: true });
+
+    // ResizeObserver to catch mutations and dimensions
+    const resizeObserver = new ResizeObserver(() => {
+      updateScrollbar();
+    });
+    resizeObserver.observe(board);
+
+    // Initial check
+    updateScrollbar();
+
+    return () => {
+      window.removeEventListener("scroll", updateScrollbar);
+      window.removeEventListener("resize", updateScrollbar);
+      board.removeEventListener("scroll", handleBoardScroll);
+      dummy.removeEventListener("scroll", handleDummyScroll);
+      resizeObserver.disconnect();
+    };
+  }, [viewMode, filteredDeals]);
+
   const getSubStatusColorClass = (sub: string) => {
-    const positives = ["Completed", "Accepted", "Fully Paid", "Handover Done", "Confirmed", "Called"];
-    const negatives = ["No Show", "Cancelled", "Rejected", "Overdue", "On Hold", "Missed"];
+    const successList = ["Completed", "Accepted", "Fully Paid", "Handover Done", "Confirmed"];
+    const warningList = ["Overdue", "On Hold", "Negotiating"];
+    const dangerList = ["No Show", "Cancelled", "Rejected", "Missed"];
     
-    if (positives.includes(sub)) {
-      return "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100";
+    if (successList.includes(sub)) {
+      return "bg-emerald-50 text-emerald-700 border-emerald-150";
     }
-    if (negatives.includes(sub)) {
-      return "bg-red-50 text-red-700 border-red-200 hover:bg-red-100";
+    if (warningList.includes(sub)) {
+      return "bg-amber-50 text-amber-700 border-amber-150";
     }
-    return "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100";
+    if (dangerList.includes(sub)) {
+      return "bg-red-50 text-red-700 border-red-150";
+    }
+    return "bg-gray-50 text-gray-700 border-gray-200/80";
   };
 
   // Add Deal Submit handler
@@ -444,6 +622,7 @@ export default function Pipeline() {
       followUpDate: "2026-06-10",
       materialsRecorded: false,
       materials: [],
+      source: addSource,
     };
 
     setDeals((prev) => [newDeal, ...prev]);
@@ -456,6 +635,7 @@ export default function Pipeline() {
     setAddSystemSize("5 kW");
     setAddDealValue("300000");
     setAddStage("lead");
+    setAddSource("Meta");
     setIsAddDealOpen(false);
   };
 
@@ -551,127 +731,103 @@ export default function Pipeline() {
   const clearSelection = () => {
     setSelectedDealIds(new Set());
   };
-
-  return (
-    <div className="flex flex-col h-full bg-white relative overflow-hidden select-none">
+  return (    <div className="flex flex-col min-h-screen bg-[#F5F7FA] select-none">
       
       {/* SECTION 1 — TOP BAR */}
-      <div className="p-4 border-b border-gray-100 flex flex-col gap-4 bg-white shrink-0">
+      <div className="bg-white border-b border-gray-200 px-6 py-4 flex flex-col gap-4 shrink-0">
         
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-[17px] font-semibold text-gray-800 m-0">Sales Pipeline</h2>
-
-          {/* Search container */}
-          <div className="flex-1 max-w-[260px] relative">
-            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by name, location, agent…"
-              className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-9 pr-8 py-2 text-xs outline-none text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] focus:bg-white transition-all"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-0.5"
-              >
-                <X size={14} />
-              </button>
-            )}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <h2 className="text-[17px] font-medium text-gray-900 m-0">Pipeline</h2>
           </div>
-
-          {/* Actions group */}
-          <div className="flex items-center gap-2">
-            
-            {/* Filter Toggle */}
-            <div className="relative">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setActiveFilterDropOpen(!activeFilterDropOpen);
-                  setActiveSortDropOpen(false);
-                }}
-                className={`p-2 border rounded-lg text-gray-500 transition-colors flex items-center justify-center shrink-0 cursor-pointer bg-white ${
-                  activeFilterDropOpen || selectedAgentFilter !== "all" || selectedPriorityFilter !== "all"
-                    ? "border-[#1d6fa4] text-[#1d6fa4] bg-blue-50/20"
-                    : "border-gray-200 hover:bg-gray-50"
-                }`}
-              >
-                <Filter size={15} />
-              </button>
-
-              {activeFilterDropOpen && (
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="absolute right-0 mt-1.5 w-56 bg-white rounded-lg shadow-lg border border-gray-150 p-3 z-50 animate-[zoomIn_0.15s_ease-out]"
+ 
+          {/* Unified consistent-height toolbar */}
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Search Input */}
+            <div className="relative w-56">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search deals, locations, agents…"
+                className="w-full h-[36px] bg-gray-50 border border-gray-200 rounded-lg pl-8.5 pr-8 py-2 text-xs outline-none text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] focus:bg-white transition-all font-medium"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-0.5"
                 >
-                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-2">Filters</span>
-                  
-                  <div className="flex flex-col gap-2">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-[10px] text-gray-400 font-semibold">Assigned Agent</span>
-                      <select
-                        value={selectedAgentFilter}
-                        onChange={(e) => setSelectedAgentFilter(e.target.value)}
-                        className="w-full px-2.5 py-1.5 border border-gray-200 rounded text-xs bg-white"
-                      >
-                        <option value="all">All Agents</option>
-                        <option value="Agent Priya">Agent Priya</option>
-                        <option value="Agent Raj">Agent Raj</option>
-                      </select>
-                    </div>
-
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-[10px] text-gray-400 font-semibold">Priority</span>
-                      <select
-                        value={selectedPriorityFilter}
-                        onChange={(e) => setSelectedPriorityFilter(e.target.value)}
-                        className="w-full px-2.5 py-1.5 border border-gray-200 rounded text-xs bg-white"
-                      >
-                        <option value="all">All Priorities</option>
-                        <option value="high">High</option>
-                        <option value="medium">Medium</option>
-                        <option value="low">Low</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="border-t border-gray-100 mt-3 pt-2.5 flex justify-end">
-                    <button
-                      onClick={() => {
-                        setSelectedAgentFilter("all");
-                        setSelectedPriorityFilter("all");
-                        setActiveFilterDropOpen(false);
-                      }}
-                      className="text-[10.5px] font-bold text-red-500 hover:underline bg-transparent border-none cursor-pointer"
-                    >
-                      Clear Filters
-                    </button>
-                  </div>
-                </div>
+                  <X size={14} />
+                </button>
               )}
             </div>
-
+ 
+            {/* Stage Filter */}
+            <select
+              value={selectedStageFilter}
+              onChange={(e) => setSelectedStageFilter(e.target.value)}
+              className="h-[36px] px-3 border border-gray-200 rounded-lg text-xs bg-white text-gray-700 outline-none focus:border-[#1d6fa4] font-medium cursor-pointer"
+            >
+              <option value="all">All Stages</option>
+              {STAGE_CONFIGS.map(s => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
+            </select>
+ 
+            {/* Agent Filter */}
+            <select
+              value={selectedAgentFilter}
+              onChange={(e) => setSelectedAgentFilter(e.target.value)}
+              className="h-[36px] px-3 border border-gray-200 rounded-lg text-xs bg-white text-gray-700 outline-none focus:border-[#1d6fa4] font-medium cursor-pointer"
+            >
+              <option value="all">All Agents</option>
+              <option value="Agent Priya">Agent Priya</option>
+              <option value="Agent Raj">Agent Raj</option>
+            </select>
+ 
+            {/* Date Filter */}
+            <select
+              value={selectedDateFilter}
+              onChange={(e) => setSelectedDateFilter(e.target.value)}
+              className="h-[36px] px-3 border border-gray-200 rounded-lg text-xs bg-white text-gray-700 outline-none focus:border-[#1d6fa4] font-medium cursor-pointer"
+            >
+              <option value="all">All Dates</option>
+              <option value="today">Due Today</option>
+              <option value="this-week">This Week</option>
+              <option value="this-month">This Month</option>
+            </select>
+ 
+            {/* Priority Filter */}
+            <select
+              value={selectedPriorityFilter}
+              onChange={(e) => setSelectedPriorityFilter(e.target.value)}
+              className="h-[36px] px-3 border border-gray-200 rounded-lg text-xs bg-white text-gray-700 outline-none focus:border-[#1d6fa4] font-medium cursor-pointer"
+            >
+              <option value="all">All Priorities</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+ 
             {/* Sort Toggle */}
             <div className="relative">
               <button
                 onClick={(e) => {
                   e.stopPropagation();
                   setActiveSortDropOpen(!activeSortDropOpen);
-                  setActiveFilterDropOpen(false);
                 }}
-                className={`p-2 border rounded-lg text-gray-500 hover:text-gray-700 transition-colors flex items-center justify-center shrink-0 cursor-pointer bg-white ${
+                className={`h-[36px] px-3 border rounded-lg text-gray-550 hover:text-[#1d6fa4] transition-colors flex items-center justify-center shrink-0 cursor-pointer bg-white ${
                   activeSortDropOpen ? "border-[#1d6fa4] text-[#1d6fa4]" : "border-gray-200 hover:bg-gray-50"
                 }`}
               >
                 <ArrowUpDown size={15} />
               </button>
-
+ 
               {activeSortDropOpen && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute right-0 mt-1.5 w-44 bg-white rounded-lg shadow-lg border border-gray-150 py-1.5 z-50 animate-[zoomIn_0.15s_ease-out]"
+                  className="absolute right-0 mt-1.5 w-44 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50 animate-[zoomIn_0.15s_ease-out]"
                 >
                   <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block px-3.5 mb-1">Sort Options</span>
                   {[
@@ -686,8 +842,8 @@ export default function Pipeline() {
                         setSortBy(opt.id as typeof sortBy);
                         setActiveSortDropOpen(false);
                       }}
-                      className={`w-full text-left px-3.5 py-1.5 hover:bg-gray-50 text-xs font-semibold border-none cursor-pointer ${
-                        sortBy === opt.id ? "text-[#1d6fa4] bg-blue-50/20" : "text-gray-600 bg-white"
+                      className={`w-full text-left px-3.5 py-2 hover:bg-gray-50 text-xs font-semibold border-none cursor-pointer ${
+                        sortBy === opt.id ? "text-[#1d6fa4] bg-blue-50/20" : "text-gray-650 bg-white"
                       }`}
                     >
                       {opt.label}
@@ -696,154 +852,185 @@ export default function Pipeline() {
                 </div>
               )}
             </div>
-
+ 
             {/* View Mode Toggle Group */}
-            <div className="flex items-center border border-gray-200 rounded-lg overflow-hidden shrink-0">
+            <div className="flex items-center border border-gray-200 rounded-lg overflow-hidden shrink-0 bg-white p-0.5 h-[36px]">
               <button
                 onClick={() => setViewMode("kanban")}
-                className={`p-1.5 flex items-center justify-center cursor-pointer border-none transition-all ${
-                  viewMode === "kanban" ? "bg-gray-100 text-gray-800" : "bg-white text-gray-400 hover:text-gray-700"
+                className={`h-full px-2.5 flex items-center justify-center cursor-pointer border-none transition-all ${
+                  viewMode === "kanban" ? "bg-gray-100 text-gray-800 rounded-md" : "bg-white text-gray-400 hover:text-gray-700"
                 }`}
               >
                 <LayoutGrid size={15} />
               </button>
               <button
                 onClick={() => setViewMode("list")}
-                className={`p-1.5 flex items-center justify-center cursor-pointer border-none transition-all ${
-                  viewMode === "list" ? "bg-gray-100 text-gray-800" : "bg-white text-gray-400 hover:text-gray-700"
+                className={`h-full px-2.5 flex items-center justify-center cursor-pointer border-none transition-all ${
+                  viewMode === "list" ? "bg-gray-100 text-gray-800 rounded-md" : "bg-white text-gray-400 hover:text-gray-700"
                 }`}
               >
                 <List size={15} />
               </button>
             </div>
-
-            {/* Solid Action Button */}
+ 
+            {/* Solid Add Deal Button */}
             <button
               onClick={() => setIsAddDealOpen(true)}
-              className="bg-[#1d6fa4] hover:bg-[#15537c] text-white text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 transition-colors border-none cursor-pointer"
+              className="h-[36px] bg-[#A32D2D] hover:bg-[#852525] text-white text-xs font-semibold px-4.5 rounded-lg flex items-center gap-1.5 transition-all border-none cursor-pointer shadow-sm"
             >
               <Plus size={14} />
               Add Deal
             </button>
           </div>
         </div>
-
       </div>
-
       {/* SECTION 2 — STATS ROW */}
-      <div className="grid grid-cols-5 divide-x divide-gray-100 border-b border-gray-100 shrink-0 bg-white select-none">
+      <div className="grid grid-cols-5 gap-4 px-6 py-4 shrink-0 bg-[#F5F7FA] select-none">
         
         {/* Total Deals */}
-        <div className="p-3.5 px-4 flex flex-col justify-center">
-          <span className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-0.5">Total Deals</span>
-          <div className="flex items-baseline gap-1">
-            <span className="text-[20px] font-bold text-gray-900 leading-tight">{stats.totalCount}</span>
-            <span className="text-[10px] text-gray-400 font-medium">active deals</span>
+        <div className="p-4 bg-white rounded-xl shadow-xs border border-gray-200 flex items-center justify-between transition-all hover:shadow-sm">
+          <div className="flex flex-col min-w-0">
+            <span className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Total Deals</span>
+            <div className="flex items-baseline gap-1.5 mt-1.5">
+              <span className="text-2xl font-bold text-slate-800 leading-none">{stats.totalCount}</span>
+              <span className="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-1.5 py-0.5 rounded flex items-center gap-0.5">
+                +8%
+              </span>
+            </div>
           </div>
+          <LayoutGrid size={15} className="text-gray-400 shrink-0" />
         </div>
-
+ 
         {/* Total Value */}
-        <div className="p-3.5 px-4 flex flex-col justify-center">
-          <span className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-0.5">Total Value</span>
-          <div className="flex items-baseline gap-1">
-            <span className="text-[20px] font-bold text-gray-900 leading-tight">₹{stats.totalVal}L</span>
-            <span className="text-[10px] text-[#1d6fa4] font-medium">pipeline value</span>
+        <div className="p-4 bg-white rounded-xl shadow-xs border border-gray-200 flex items-center justify-between transition-all hover:shadow-sm">
+          <div className="flex flex-col min-w-0">
+            <span className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Total Value</span>
+            <div className="flex items-baseline gap-1.5 mt-1.5">
+              <span className="text-2xl font-bold text-slate-800 leading-none">₹{stats.totalVal}L</span>
+              <span className="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-1.5 py-0.5 rounded flex items-center gap-0.5">
+                +12%
+              </span>
+            </div>
           </div>
+          <ArrowUpDown size={15} className="text-gray-400 shrink-0" />
         </div>
-
+ 
         {/* Won value */}
-        <div className="p-3.5 px-4 flex flex-col justify-center">
-          <span className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-0.5">Won This Month</span>
-          <div className="flex items-baseline gap-1">
-            <span className="text-[20px] font-bold text-[#173404] leading-tight">{stats.wonCount}</span>
-            <span className="text-[10px] text-emerald-600 font-semibold">(₹{stats.wonVal}L val)</span>
+        <div className="p-4 bg-white rounded-xl shadow-xs border border-gray-200 flex items-center justify-between transition-all hover:shadow-sm">
+          <div className="flex flex-col min-w-0">
+            <span className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Won This Month</span>
+            <div className="flex items-baseline gap-1.5 mt-1.5">
+              <span className="text-2xl font-bold text-slate-800 leading-none">{stats.wonCount}</span>
+              <span className="text-[10px] text-emerald-655 font-bold bg-emerald-50 px-1.5 py-0.5 rounded flex items-center gap-0.5">
+                +25%
+              </span>
+            </div>
           </div>
+          <Check size={15} className="text-gray-400 shrink-0" />
         </div>
-
+ 
         {/* Average size */}
-        <div className="p-3.5 px-4 flex flex-col justify-center">
-          <span className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-0.5">Avg Deal Size</span>
-          <div className="flex items-baseline gap-1">
-            <span className="text-[20px] font-bold text-gray-900 leading-tight">₹{stats.avgDealSize}</span>
+        <div className="p-4 bg-white rounded-xl shadow-xs border border-gray-200 flex items-center justify-between transition-all hover:shadow-sm">
+          <div className="flex flex-col min-w-0">
+            <span className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Avg Deal Size</span>
+            <div className="flex items-baseline mt-1.5">
+              <span className="text-2xl font-bold text-slate-800 leading-none">₹{stats.avgDealSize}</span>
+            </div>
           </div>
+          <Wrench size={15} className="text-gray-400 shrink-0" />
         </div>
-
+ 
         {/* Conversion rate */}
-        <div className="p-3.5 px-4 flex flex-col justify-center">
-          <span className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-0.5">Conversion Rate</span>
-          <div className="flex items-baseline gap-1">
-            <span className="text-[20px] font-bold text-emerald-600 leading-tight">{stats.convRate}%</span>
-            <span className="text-[10px] text-gray-400 font-medium">lead to won</span>
+        <div className="p-4 bg-white rounded-xl shadow-xs border border-gray-200 flex items-center justify-between transition-all hover:shadow-sm">
+          <div className="flex flex-col min-w-0">
+            <span className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Conversion Rate</span>
+            <div className="flex items-baseline gap-1.5 mt-1.5">
+              <span className="text-2xl font-bold text-slate-800 leading-none">{stats.convRate}%</span>
+              <span className="text-[10px] text-emerald-655 font-bold bg-emerald-50 px-1.5 py-0.5 rounded flex items-center gap-0.5">
+                +2.1%
+              </span>
+            </div>
           </div>
+          <Clock size={15} className="text-gray-400 shrink-0" />
         </div>
-
       </div>
-
       {/* SECTION 3 — VIEWS (Kanban vs List) */}
-      <div className="flex-1 min-h-0 bg-gray-50/50 relative">
+      <div className="flex-1 bg-[#F5F7FA]">
         
         {viewMode === "kanban" ? (
           
           /* KANBAN BOARD VIEW */
-          <div className="absolute inset-0 flex gap-3.5 p-4 overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-h-1.5 select-none">
-            {STAGE_CONFIGS.map((stage) => {
+          <div
+            ref={kanbanContainerRef}
+            className="flex gap-5 px-6 py-4 overflow-x-auto select-none bg-[#F5F7FA] items-start min-w-full custom-sticky-scrollbar"
+          >
+            {STAGE_CONFIGS.filter(stage => selectedStageFilter === "all" || stage.id === selectedStageFilter).map((stage) => {
               const stageDeals = filteredDeals.filter((d) => d.stage === stage.id);
               const columnTotalValLakhs = stageDeals.reduce((sum, d) => sum + d.dealValue, 0) / 100000;
               
               return (
                 <div
                   key={stage.id}
-                  className="w-[240px] shrink-0 flex flex-col h-full bg-white rounded-xl border border-gray-150 overflow-hidden relative shadow-xs"
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (draggedOverStageId !== stage.id) {
+                      setDraggedOverStageId(stage.id);
+                    }
+                  }}
+                  onDragLeave={() => {
+                    setDraggedOverStageId(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const dealIdStr = e.dataTransfer.getData("text/plain") || String(draggedDealId);
+                    const dealId = parseInt(dealIdStr);
+                    if (!isNaN(dealId)) {
+                      handleMoveStage(dealId, stage.id);
+                    }
+                    setDraggedDealId(null);
+                    setDraggedOverStageId(null);
+                  }}
+                  className={`w-[282px] shrink-0 flex flex-col rounded-xl border transition-all duration-150 ${
+                    draggedOverStageId === stage.id
+                      ? "bg-[#F3F4F6] border-gray-300"
+                      : "bg-[#F8FAFC] border-gray-200/60"
+                  } p-3 shadow-none`}
                 >
                   {/* Column Header */}
-                  <div
-                    style={{ borderTopColor: stage.color }}
-                    className="p-3 px-3.5 border-b border-gray-100 bg-white border-top-3 flex items-center justify-between shrink-0"
-                  >
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="text-[12px] font-bold text-gray-800 truncate" title={stage.name}>
-                        {stage.name}
-                      </span>
-                      <span
-                        style={{
-                          backgroundColor: `${stage.color}18`, // opacity 10%
-                          color: stage.color,
-                        }}
-                        className="px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0"
-                      >
-                        {stageDeals.length}
-                      </span>
-                    </div>
-                    
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[10px] text-gray-400 font-semibold">
+                  <div className="pt-1.5 pb-2.5 px-1.5 flex flex-col gap-1.5 shrink-0 bg-transparent">
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-[14px] font-semibold text-slate-800 truncate" title={stage.name}>
+                          {stage.name}
+                        </span>
+                        <span className="text-gray-400 text-[11px] font-medium shrink-0 bg-gray-100 px-1.5 py-0.5 rounded-full">
+                          {stageDeals.length}
+                        </span>
+                      </div>
+                      <span className="text-slate-600 font-bold shrink-0 text-[11.5px]">
                         ₹{columnTotalValLakhs.toFixed(1)}L
                       </span>
-                      <button
-                        onClick={() => {
-                          setAddStage(stage.id);
-                          setIsAddDealOpen(true);
-                        }}
-                        className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer flex items-center justify-center p-0.5"
-                      >
-                        <PlusCircle size={14} />
-                      </button>
                     </div>
+                    {/* Thin progress indicator line below stage info */}
+                    <div style={{ backgroundColor: stage.color }} className="h-[2px] w-full rounded-full mt-1"></div>
                   </div>
-
-                  {/* Column Body scroll */}
-                  <div className="flex-1 overflow-y-auto p-2.5 flex flex-col gap-2.5 scrollbar-thin scrollbar-w-1">
+ 
+                  {/* Column Body */}
+                  <div className="flex flex-col gap-3.5 mt-2 bg-transparent">
                     {stageDeals.length === 0 ? (
-                      <div className="flex-1 border-2 border-dashed border-gray-150 rounded-lg p-5 flex flex-col items-center justify-center text-center">
-                        <span className="text-[10px] text-gray-300 font-bold mb-1 block">No deals</span>
+                      <div className="border border-dashed border-gray-200 rounded-xl p-5 flex flex-col items-center justify-center text-center bg-white/30 my-1">
+                        <span className="text-[11px] text-gray-400 font-medium leading-relaxed mb-2.5">
+                          No Deals
+                        </span>
                         <button
+                          type="button"
                           onClick={() => {
                             setAddStage(stage.id);
                             setIsAddDealOpen(true);
                           }}
-                          className="text-[#1d6fa4] hover:underline font-bold text-[10px] border-none bg-transparent cursor-pointer"
+                          className="px-2.5 py-1.5 border border-gray-200 hover:border-gray-300 text-gray-500 hover:text-gray-750 text-[10px] font-bold rounded-md bg-white cursor-pointer transition-all shadow-xs"
                         >
-                          Add Deal Link
+                          Add Lead
                         </button>
                       </div>
                     ) : (
@@ -851,138 +1038,106 @@ export default function Pipeline() {
                         
                         // Days age color trigger
                         let ageColorClass = "text-gray-400";
-                        if (deal.daysInStage > 14) ageColorClass = "text-red-500 font-semibold";
-                        else if (deal.daysInStage > 7) ageColorClass = "text-amber-500 font-semibold";
-
+                        if (deal.daysInStage > 14) ageColorClass = "text-red-500 font-bold";
+                        else if (deal.daysInStage > 7) ageColorClass = "text-amber-650 font-bold";
+ 
                         // Check Priority Dot
                         let priorityDotColor = "#6B7280";
                         if (deal.priority === "high") priorityDotColor = "#A32D2D";
                         else if (deal.priority === "medium") priorityDotColor = "#D97706";
-
+ 
                         return (
                           <div
                             key={deal.id}
                             onClick={() => {
                               setActiveDetailLead(deal);
                             }}
-                            className="bg-white border border-gray-150 rounded-lg p-3 cursor-pointer hover:shadow-md hover:border-gray-300 transition-all duration-150 relative group"
+                            draggable={true}
+                            onDragStart={(e) => {
+                              setDraggedDealId(deal.id);
+                              e.dataTransfer.effectAllowed = "move";
+                              e.dataTransfer.setData("text/plain", String(deal.id));
+                            }}
+                            onDragEnd={() => {
+                              setDraggedDealId(null);
+                              setDraggedOverStageId(null);
+                            }}
+                            className={`bg-white border ${
+                              draggedDealId === deal.id
+                                ? "border-gray-300 opacity-40"
+                                : "border-gray-200 hover:border-gray-300 hover:-translate-y-0.5"
+                            } rounded-xl p-4 shadow-xs cursor-grab active:cursor-grabbing transition-all duration-200 hover:shadow-sm relative group flex flex-col gap-3.5`}
                           >
                             {/* Row 1: Name + Priority dot */}
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-bold text-gray-900 truncate">
-                                {deal.leadName}
-                              </span>
+                            <div className="flex items-start justify-between gap-2.5">
+                              <div className="flex flex-col min-w-0">
+                                <h4 className="text-[15px] font-semibold text-slate-800 truncate tracking-tight leading-tight">
+                                  {deal.leadName}
+                                </h4>
+                                <span className="text-xs text-gray-500 font-normal mt-0.5">
+                                  {deal.phone}
+                                </span>
+                              </div>
                               <span
                                 style={{ backgroundColor: priorityDotColor }}
-                                className="w-1.5 h-1.5 rounded-full shrink-0"
+                                className="w-1.5 h-1.5 rounded-full shrink-0 mt-1"
                                 title={`Priority: ${deal.priority}`}
                               ></span>
                             </div>
-
-                            {/* Row 2: Location + Size */}
-                            <div className="flex items-center justify-between gap-1.5 mt-1.5 text-[10px]">
-                              <span className="text-gray-400 font-medium truncate flex items-center gap-0.5">
-                                <MapPin size={9} />
-                                {deal.location}
-                              </span>
-                              <span className="bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded font-bold">
-                                {deal.systemSize}
-                              </span>
-                            </div>
-
-                            {/* Row 3: Deal Value */}
-                            <div className="text-xs font-bold text-[#173404] mt-2">
-                              ₹{deal.dealValue.toLocaleString("en-IN")}
-                            </div>
-
-                            {/* Row 4: Sub status select button pill */}
-                            <div className="mt-2.5 relative select-none">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setActiveSubStatusDrop(activeSubStatusDrop === deal.id ? null : deal.id);
-                                  setActiveMoveDrop(null);
-                                  setActiveCardActionsDrop(null);
-                                }}
-                                className={`w-full py-1 px-2.5 rounded-full border text-[10px] font-bold flex items-center justify-between gap-2.5 transition-colors cursor-pointer capitalize ${getSubStatusColorClass(
-                                  deal.subStatus
-                                )}`}
-                              >
-                                <span>{deal.subStatus}</span>
-                                <ChevronDown size={10} className="shrink-0" />
-                              </button>
-
-                              {/* Dropdown Options */}
-                              {activeSubStatusDrop === deal.id && (
-                                <div
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="absolute left-0 right-0 mt-1 bg-white rounded-lg shadow-lg border border-gray-200 z-50 py-1"
-                                >
-                                  {stage.subStatuses.map((sub) => (
-                                    <button
-                                      key={sub}
-                                      onClick={() => {
-                                        setDeals((prev) =>
-                                          prev.map((d) => (d.id === deal.id ? { ...d, subStatus: sub } : d))
-                                        );
-                                        triggerToast(`Sub-status updated to ${sub}`);
-                                        setActiveSubStatusDrop(null);
-                                      }}
-                                      className="w-full text-left px-3.5 py-1.5 hover:bg-gray-50 text-[10px] font-semibold text-gray-700 bg-white border-none cursor-pointer"
-                                    >
-                                      {sub}
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Row 5: Agent Avatar + Days age */}
-                            <div className="flex items-center justify-between border-t border-gray-50 pt-2 mt-2.5">
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <div
-                                  style={{
-                                    backgroundColor: deal.assignedTo.avatarBg,
-                                    color: deal.assignedTo.avatarColor,
-                                  }}
-                                  className="w-[18px] h-[18px] rounded-full flex items-center justify-center font-bold text-[8px] shrink-0"
-                                >
-                                  {getInitials(deal.assignedTo.name)}
-                                </div>
-                                <span className="text-[10px] text-gray-500 font-medium truncate">
-                                  {deal.assignedTo.name}
-                                </span>
+ 
+                            {/* Source badge */}
+                            {deal.source && (
+                              <div className="flex items-center gap-1.5">
+                                {getSourceBadge(deal.source)}
                               </div>
-
-                              <div className={`flex items-center gap-1 text-[10px] ${ageColorClass}`}>
-                                <Clock size={10} className="shrink-0" />
-                                <span>{deal.daysInStage} days</span>
+                            )}
+ 
+                            {/* Information layout - Chennai, kW size, Agent, Age */}
+                            <div className="flex flex-col gap-1.5">
+                              <div className="text-xs text-slate-700 font-semibold">
+                                {deal.systemSize} System
+                              </div>
+                              <div className="text-xs text-gray-500 flex flex-wrap items-center gap-1.5 font-medium">
+                                <span>{deal.location}</span>
+                                <span className="text-gray-300">•</span>
+                                <span>{deal.assignedTo.name}</span>
+                              </div>
+                              <div className="text-[11px] text-gray-400 font-medium">
+                                Updated {deal.daysInStage} {deal.daysInStage === 1 ? 'day' : 'days'} ago
                               </div>
                             </div>
-
-                            {/* Row 6: Materials recorded badge or Record Button */}
+ 
+                            {/* Value + Status badge row */}
+                            <div className="flex items-center justify-between border-t border-gray-100 pt-3 mt-0.5">
+                              <div className="text-base font-bold text-slate-800 tracking-tight">
+                                ₹{deal.dealValue.toLocaleString("en-IN")}
+                              </div>
+                              <span className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold border capitalize ${getSubStatusColorClass(
+                                deal.subStatus
+                              )}`}>
+                                {deal.subStatus}
+                              </span>
+                            </div>
+ 
+                            {/* Record materials button when relevant */}
                             {deal.stage === "install_status" && deal.subStatus === "Completed" && (
-                              <div className="mt-2.5 pt-2 border-t border-gray-50 flex justify-center">
+                              <div className="mt-1" onClick={(e) => e.stopPropagation()}>
                                 {deal.materialsRecorded ? (
-                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-full px-2.5 py-0.5">
-                                    <Check size={9} />
-                                    Materials Recorded ✓
+                                  <span className="w-full inline-flex items-center justify-center gap-1 text-[10.5px] font-bold text-emerald-600 bg-emerald-50/50 border border-emerald-100 rounded-xl py-1.5">
+                                    <Check size={11} />
+                                    Materials Reconciled
                                   </span>
                                 ) : (
                                   <button
                                     type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      
-                                      // Prepopulate materials table based on system size
+                                    onClick={() => {
                                       const sizeKw = parseFloat(deal.systemSize) || 5;
                                       const plannedPanels = Math.ceil(sizeKw * 1.8);
                                       const plannedInverter = 1;
                                       const plannedCable = Math.ceil(sizeKw * 12);
                                       const plannedMounting = Math.ceil(sizeKw / 5);
                                       const plannedEarthing = Math.ceil(sizeKw / 3);
-
+ 
                                       const items: MaterialItem[] = [
                                         {
                                           name: "Fuji Monocrystalline Solar Panel 550W",
@@ -1037,38 +1192,35 @@ export default function Pipeline() {
                                       setInstallerNotes("");
                                       setActiveMaterialsDeal(deal);
                                     }}
-                                    className="w-full py-1 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[10px] font-bold rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                                    className="w-full py-1.5 bg-amber-50/50 hover:bg-amber-100/70 border border-amber-100 text-amber-800 text-[10.5px] font-bold rounded-xl flex items-center justify-center gap-1 transition-all cursor-pointer"
                                   >
-                                    <Wrench size={10} />
-                                    Record Materials Used
+                                    <Wrench size={10} className="text-amber-600" />
+                                    Record Materials
                                   </button>
                                 )}
                               </div>
                             )}
-
-                            {/* Actions overlay strip on hover */}
-                            <div className="absolute inset-x-0 bottom-0 bg-white/95 border-t border-gray-100 p-2 flex items-center justify-between rounded-b-lg opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none group-hover:pointer-events-auto shadow-xs">
-                              
-                              {/* Move dropdown button */}
+ 
+                            {/* Ghost quick actions overlay (Visible only on hover) */}
+                            <div className="absolute inset-x-0 bottom-0 bg-white border-t border-gray-150 p-2.5 flex items-center justify-between rounded-b-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10 pointer-events-none group-hover:pointer-events-auto" onClick={(e) => e.stopPropagation()}>
                               <div className="relative">
                                 <button
                                   type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
+                                  onClick={() => {
                                     setActiveMoveDrop(activeMoveDrop === deal.id ? null : deal.id);
                                     setActiveSubStatusDrop(null);
                                     setActiveCardActionsDrop(null);
                                   }}
-                                  className="px-2 py-1 bg-[#1d6fa4]/5 text-[#1d6fa4] border border-[#1d6fa4]/10 hover:bg-[#1d6fa4]/15 text-[10px] font-bold rounded flex items-center gap-0.5 cursor-pointer"
+                                  className="px-2.5 py-1 bg-gray-50 hover:bg-gray-105 text-gray-600 border border-gray-200 text-[10px] font-bold rounded-md cursor-pointer transition-all"
                                 >
-                                  Move to →
+                                  Move stage
                                 </button>
-
+ 
                                 {/* Stages Drop list */}
                                 {activeMoveDrop === deal.id && (
                                   <div
                                     onClick={(e) => e.stopPropagation()}
-                                    className="absolute bottom-full left-0 mb-1 w-44 bg-white rounded-lg shadow-lg border border-gray-150 py-1.5 z-9990 max-h-48 overflow-y-auto"
+                                    className="absolute bottom-full left-0 mb-1.5 w-44 bg-white rounded-lg shadow-lg border border-gray-250 py-1 z-9990 max-h-48 overflow-y-auto"
                                   >
                                     {STAGE_CONFIGS.map((stg) => {
                                       const isCurrent = stg.id === deal.stage;
@@ -1080,10 +1232,10 @@ export default function Pipeline() {
                                             handleMoveStage(deal.id, stg.id);
                                             setActiveMoveDrop(null);
                                           }}
-                                          className={`w-full text-left px-3 py-1.5 text-[10.5px] font-semibold border-none cursor-pointer flex items-center justify-between ${
+                                          className={`w-full text-left px-3 py-2 text-[10px] font-bold border-none cursor-pointer flex items-center justify-between ${
                                             isCurrent
-                                              ? "text-gray-300 bg-gray-50 cursor-not-allowed"
-                                              : "text-gray-600 hover:bg-gray-50 bg-white"
+                                              ? "text-gray-305 bg-gray-50 cursor-not-allowed"
+                                              : "text-gray-655 hover:bg-gray-50 bg-white"
                                           }`}
                                         >
                                           {stg.name}
@@ -1093,54 +1245,51 @@ export default function Pipeline() {
                                   </div>
                                 )}
                               </div>
-
-                              {/* WhatsApp/Call action buttons */}
-                              <div className="flex items-center gap-1">
+ 
+                              <div className="flex items-center gap-1.5">
+                                <a
+                                  href={`tel:${deal.phone}`}
+                                  title="Call Phone"
+                                  className="w-6.5 h-6.5 hover:bg-gray-100 text-gray-500 hover:text-[#0C447C] rounded-lg flex items-center justify-center transition-all"
+                                >
+                                  <Phone size={12} />
+                                </a>
                                 <a
                                   href={`https://wa.me/${deal.phone.replace(/[^0-9]/g, "")}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => e.stopPropagation()}
                                   title="WhatsApp Chat"
-                                  className="w-5.5 h-5.5 border border-gray-200 hover:bg-gray-50 text-[#25D366] rounded flex items-center justify-center transition-colors"
+                                  className="w-6.5 h-6.5 hover:bg-gray-100 text-gray-500 hover:text-[#25D366] rounded-lg flex items-center justify-center transition-all"
                                 >
-                                  <MessageCircle size={10} />
-                                </a>
-                                <a
-                                  href={`tel:${deal.phone}`}
-                                  onClick={(e) => e.stopPropagation()}
-                                  title="Call Phone"
-                                  className="w-5.5 h-5.5 border border-gray-200 hover:bg-gray-50 text-blue-500 rounded flex items-center justify-center transition-colors"
-                                >
-                                  <Phone size={10} />
+                                  <MessageCircle size={12} />
                                 </a>
                                 
                                 {/* More Actions */}
                                 <div className="relative">
                                   <button
                                     type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
+                                    onClick={() => {
                                       setActiveCardActionsDrop(activeCardActionsDrop === deal.id ? null : deal.id);
                                       setActiveSubStatusDrop(null);
                                       setActiveMoveDrop(null);
                                     }}
-                                    className="w-5.5 h-5.5 border border-gray-200 hover:bg-gray-50 text-gray-400 rounded flex items-center justify-center cursor-pointer bg-white"
+                                    className="w-6.5 h-6.5 hover:bg-gray-100 text-gray-400 hover:text-gray-600 rounded-lg flex items-center justify-center cursor-pointer bg-white border-none"
                                   >
-                                    <MoreHorizontal size={10} />
+                                    <MoreHorizontal size={12} />
                                   </button>
-
+ 
                                   {activeCardActionsDrop === deal.id && (
                                     <div
                                       onClick={(e) => e.stopPropagation()}
-                                      className="absolute right-0 bottom-full mb-1 w-32 bg-white rounded-lg shadow-lg border border-gray-150 py-1.5 z-9990"
+                                      className="absolute right-0 bottom-full mb-1.5 w-32 bg-white rounded-lg shadow-lg border border-gray-250 py-1.5 z-9990"
                                     >
                                       <button
                                         onClick={() => {
                                           setActiveDetailLead(deal);
                                           setActiveCardActionsDrop(null);
                                         }}
-                                        className="w-full text-left px-3 py-1.5 hover:bg-gray-50 text-[10px] font-semibold text-gray-700 bg-white border-none cursor-pointer"
+                                        className="w-full text-left px-3 py-1.5 hover:bg-gray-55 text-[10px] font-bold text-gray-700 bg-white border-none cursor-pointer"
                                       >
                                         Edit Details
                                       </button>
@@ -1152,21 +1301,33 @@ export default function Pipeline() {
                                           }
                                           setActiveCardActionsDrop(null);
                                         }}
-                                        className="w-full text-left px-3 py-1.5 hover:bg-gray-50 text-[10px] font-semibold text-red-500 bg-white border-none cursor-pointer"
+                                        className="w-full text-left px-3 py-1.5 hover:bg-gray-55 text-[10px] font-bold text-red-500 bg-white border-none cursor-pointer"
                                       >
                                         Delete Deal
                                       </button>
                                     </div>
                                   )}
                                 </div>
-
                               </div>
-
                             </div>
-
+ 
                           </div>
                         );
                       })
+                    )}
+ 
+                    {/* Add Deal Button at the bottom of the column */}
+                    {stageDeals.length > 0 && (
+                      <button
+                        onClick={() => {
+                          setAddStage(stage.id);
+                          setIsAddDealOpen(true);
+                        }}
+                        className="w-full py-2 bg-transparent hover:bg-gray-100 text-gray-500 hover:text-gray-700 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all border border-dashed border-gray-200 mt-1 cursor-pointer"
+                      >
+                        <Plus size={13} />
+                        Add Deal
+                      </button>
                     )}
                   </div>
                 </div>
@@ -1224,7 +1385,7 @@ export default function Pipeline() {
                 </button>
               </div>
             )}
-
+ 
             <table className="w-full text-left border-collapse table-fixed select-none">
               <thead className="sticky top-0 bg-white border-b border-gray-200 z-10">
                 <tr className="bg-gray-50/75 backdrop-blur-[2px]">
@@ -1261,12 +1422,12 @@ export default function Pipeline() {
                     const initials = getInitials(deal.leadName);
                     const agentInitials = getInitials(deal.assignedTo.name);
                     const stageConf = STAGE_CONFIGS.find((s) => s.id === deal.stage) || { name: deal.stage, color: "#6B7280" };
-
+ 
                     // Age styling
                     let ageClass = "text-gray-600";
                     if (deal.daysInStage > 14) ageClass = "text-red-600 font-bold";
                     else if (deal.daysInStage > 7) ageClass = "text-amber-600 font-bold";
-
+ 
                     return (
                       <tr
                         key={deal.id}
@@ -1290,7 +1451,7 @@ export default function Pipeline() {
                             className="rounded border-gray-300 text-[#1d6fa4] focus:ring-[#1d6fa4] w-3.5 h-3.5 cursor-pointer"
                           />
                         </td>
-
+ 
                         {/* Name Info */}
                         <td className="py-2.5 px-3">
                           <div className="flex items-center gap-3">
@@ -1306,13 +1467,13 @@ export default function Pipeline() {
                             </div>
                           </div>
                         </td>
-
+ 
                         {/* Location */}
                         <td className="py-2.5 px-3 text-xs font-medium text-gray-700">{deal.location}</td>
-
+ 
                         {/* Size */}
                         <td className="py-2.5 px-3 text-xs font-semibold text-gray-700">{deal.systemSize}</td>
-
+ 
                         {/* Stage badge pill */}
                         <td className="py-2.5 px-3">
                           <span
@@ -1322,7 +1483,7 @@ export default function Pipeline() {
                             {stageConf.name}
                           </span>
                         </td>
-
+ 
                         {/* Sub-status pill */}
                         <td className="py-2.5 px-3">
                           <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border capitalize ${getSubStatusColorClass(
@@ -1331,12 +1492,12 @@ export default function Pipeline() {
                             {deal.subStatus}
                           </span>
                         </td>
-
+ 
                         {/* Value */}
-                        <td className="py-2.5 px-3 text-xs font-semibold text-[#173404]">
+                        <td className="py-2.5 px-3 text-xs font-semibold text-slate-800">
                           ₹{deal.dealValue.toLocaleString("en-IN")}
                         </td>
-
+ 
                         {/* Assigned To */}
                         <td className="py-2.5 px-3">
                           <div className="flex items-center gap-2">
@@ -1349,13 +1510,13 @@ export default function Pipeline() {
                             <span className="text-[11px] text-gray-700 font-semibold truncate">{deal.assignedTo.name}</span>
                           </div>
                         </td>
-
+ 
                         {/* Age */}
                         <td className={`py-2.5 px-3 text-xs font-medium ${ageClass}`}>{deal.daysInStage} days</td>
-
+ 
                         {/* Follow-up */}
                         <td className="py-2.5 px-3 text-xs font-medium text-gray-500">{deal.followUpDate}</td>
-
+ 
                         {/* Actions */}
                         <td className="py-2.5 px-3" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-center gap-1.5">
@@ -1394,12 +1555,12 @@ export default function Pipeline() {
                 )}
               </tbody>
             </table>
-
+ 
           </div>
         )}
-
+ 
       </div>
-
+ 
       {/* TOAST POPUP NOTIFICATIONS CONTAINER */}
       <div className="fixed bottom-4 right-4 z-9999 flex flex-col gap-2 pointer-events-none select-none">
         {toasts.map((t) => (
@@ -1421,21 +1582,22 @@ export default function Pipeline() {
           </div>
         ))}
       </div>
-
+ 
       {/* DIALOG MODAL — ADD DEAL */}
       {isAddDealOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center z-9999 animate-[fadeIn_0.2s_ease-out]">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden border border-gray-200 animate-[zoomIn_0.25s_ease-out]">
-            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
-              <h3 className="text-sm font-bold text-gray-900 m-0">Add New Deal</h3>
+        <div className="fixed inset-0 bg-black/55 backdrop-blur-[1px] flex items-center justify-center z-9999 animate-[fadeIn_0.2s_ease-out]">
+          <div className="bg-white rounded-xl shadow-lg w-full max-w-md overflow-hidden border border-gray-200 animate-[zoomIn_0.25s_ease-out]">
+            <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between bg-white">
+              <h3 className="text-sm font-semibold text-gray-900 m-0">Add New Deal</h3>
               <button
+                type="button"
                 onClick={() => setIsAddDealOpen(false)}
-                className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-1"
+                className="text-gray-400 hover:text-gray-650 bg-transparent border-none cursor-pointer p-1"
               >
                 <X size={16} />
               </button>
             </div>
-
+ 
             <form onSubmit={handleAddDealSubmit} className="p-5 flex flex-col gap-4">
               
               <div className="flex flex-col gap-1">
@@ -1445,11 +1607,11 @@ export default function Pipeline() {
                   required
                   value={addName}
                   onChange={(e) => setAddName(e.target.value)}
-                  placeholder="e.g. John Doe"
-                  className="px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs text-gray-800 focus:border-[#1d6fa4]"
+                  placeholder="e.g. Umar Farooq"
+                  className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50/40 outline-none text-xs text-gray-800 focus:bg-white focus:border-[#1d6fa4] transition-all font-medium"
                 />
               </div>
-
+ 
               <div className="flex flex-col gap-1">
                 <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">Phone Number *</label>
                 <input
@@ -1457,11 +1619,11 @@ export default function Pipeline() {
                   required
                   value={addPhone}
                   onChange={(e) => setAddPhone(e.target.value)}
-                  placeholder="e.g. +91 99999 88888"
-                  className="px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs text-gray-800 focus:border-[#1d6fa4]"
+                  placeholder="e.g. +91 98765 43210"
+                  className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50/40 outline-none text-xs text-gray-800 focus:bg-white focus:border-[#1d6fa4] transition-all font-medium"
                 />
               </div>
-
+ 
               <div className="grid grid-cols-2 gap-3.5">
                 <div className="flex flex-col gap-1">
                   <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">Location</label>
@@ -1470,7 +1632,7 @@ export default function Pipeline() {
                     value={addLocation}
                     onChange={(e) => setAddLocation(e.target.value)}
                     placeholder="e.g. Chennai"
-                    className="px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs text-gray-800 focus:border-[#1d6fa4]"
+                    className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50/40 outline-none text-xs text-gray-800 focus:bg-white focus:border-[#1d6fa4] transition-all font-medium"
                   />
                 </div>
                 <div className="flex flex-col gap-1">
@@ -1478,7 +1640,7 @@ export default function Pipeline() {
                   <select
                     value={addSystemSize}
                     onChange={(e) => setAddSystemSize(e.target.value)}
-                    className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-850 focus:border-[#1d6fa4]"
+                    className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50/40 outline-none text-xs text-gray-800 focus:bg-white focus:border-[#1d6fa4] transition-all cursor-pointer font-medium"
                   >
                     {["3 kW", "5 kW", "8 kW", "10 kW", "12 kW", "15 kW"].map((size) => (
                       <option key={size} value={size}>{size}</option>
@@ -1486,7 +1648,7 @@ export default function Pipeline() {
                   </select>
                 </div>
               </div>
-
+ 
               <div className="grid grid-cols-2 gap-3.5">
                 <div className="flex flex-col gap-1">
                   <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">Deal Value (₹) *</label>
@@ -1495,7 +1657,7 @@ export default function Pipeline() {
                     required
                     value={addDealValue}
                     onChange={(e) => setAddDealValue(e.target.value)}
-                    className="px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs text-gray-800 focus:border-[#1d6fa4]"
+                    className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50/40 outline-none text-xs text-gray-800 focus:bg-white focus:border-[#1d6fa4] transition-all font-medium"
                   />
                 </div>
                 <div className="flex flex-col gap-1">
@@ -1503,7 +1665,7 @@ export default function Pipeline() {
                   <select
                     value={addStage}
                     onChange={(e) => setAddStage(e.target.value)}
-                    className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-850 focus:border-[#1d6fa4]"
+                    className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50/40 outline-none text-xs text-gray-800 focus:bg-white focus:border-[#1d6fa4] transition-all cursor-pointer font-medium"
                   >
                     {STAGE_CONFIGS.map((stg) => (
                       <option key={stg.id} value={stg.id}>{stg.name}</option>
@@ -1511,107 +1673,122 @@ export default function Pipeline() {
                   </select>
                 </div>
               </div>
-
-              <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">Assign Agent</label>
-                <select
-                  value={addAgent}
-                  onChange={(e) => setAddAgent(e.target.value)}
-                  className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-850 focus:border-[#1d6fa4]"
-                >
-                  <option value="Agent Priya">Agent Priya</option>
-                  <option value="Agent Raj">Agent Raj</option>
-                </select>
+ 
+              <div className="grid grid-cols-2 gap-3.5">
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">Assign Agent</label>
+                  <select
+                    value={addAgent}
+                    onChange={(e) => setAddAgent(e.target.value)}
+                    className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50/40 outline-none text-xs text-gray-800 focus:bg-white focus:border-[#1d6fa4] transition-all cursor-pointer font-medium"
+                  >
+                    <option value="Agent Priya">Agent Priya</option>
+                    <option value="Agent Raj">Agent Raj</option>
+                  </select>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">Acquisition Source</label>
+                  <select
+                    value={addSource}
+                    onChange={(e) => setAddSource(e.target.value as PipelineDeal["source"])}
+                    className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50/40 outline-none text-xs text-gray-800 focus:bg-white focus:border-[#1d6fa4] transition-all cursor-pointer font-medium"
+                  >
+                    <option value="Meta">Meta</option>
+                    <option value="Website">Website</option>
+                    <option value="Walk-in">Walk-in</option>
+                    <option value="Referral">Referral</option>
+                  </select>
+                </div>
               </div>
-
-              <div className="flex items-center justify-end gap-3 mt-4">
+ 
+              <div className="flex items-center justify-end gap-3 mt-3">
                 <button
                   type="button"
                   onClick={() => setIsAddDealOpen(false)}
-                  className="px-4 py-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 font-semibold text-xs cursor-pointer bg-white"
+                  className="px-4 py-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 hover:text-gray-700 font-semibold text-xs cursor-pointer bg-white transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white rounded-lg font-semibold text-xs border-none cursor-pointer"
+                  className="px-5 py-2 bg-[#A32D2D] hover:bg-[#852525] text-white rounded-lg font-semibold text-xs border-none cursor-pointer transition-all shadow-sm"
                 >
                   Save Deal
                 </button>
               </div>
-
+ 
             </form>
           </div>
         </div>
       )}
-
-      {/* DIALOG MODAL — RECORD MATERIALS USED */}
+         {/* DIALOG MODAL — RECORD MATERIALS USED */}
       {isLogMaterialsOpen && activeMaterialsDeal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center z-9999 animate-[fadeIn_0.2s_ease-out]">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-4xl overflow-hidden border border-gray-200 animate-[zoomIn_0.25s_ease-out] flex flex-col max-h-[85vh]">
+        <div className="fixed inset-0 bg-black/55 backdrop-blur-[1px] flex items-center justify-center z-9999 animate-[fadeIn_0.2s_ease-out]">
+          <div className="bg-white rounded-xl shadow-lg w-full max-w-4xl overflow-hidden border border-gray-200 animate-[zoomIn_0.25s_ease-out] flex flex-col max-h-[85vh]">
             
             {/* Header */}
-            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50 shrink-0">
-              <h3 className="text-sm font-bold text-gray-900 m-0">
+            <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between bg-white shrink-0">
+              <h3 className="text-sm font-semibold text-gray-900 m-0">
                 Record Materials — {activeMaterialsDeal.leadName}
               </h3>
               <button
+                type="button"
                 onClick={() => setActiveMaterialsDeal(null)}
-                className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-1"
+                className="text-gray-400 hover:text-gray-650 bg-transparent border-none cursor-pointer p-1"
               >
                 <X size={16} />
               </button>
             </div>
-
+ 
             <form onSubmit={handleMaterialsSubmit} className="flex-1 overflow-y-auto p-5 flex flex-col gap-5 min-h-0">
               
               {/* 1. Project Summary Read-Only Strip */}
-              <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 grid grid-cols-5 gap-3.5 text-xs text-gray-500 font-medium shrink-0">
+              <div className="bg-gray-55/40 border border-gray-200 rounded-lg p-4 grid grid-cols-5 gap-4 text-xs text-gray-500 font-medium shrink-0">
                 <div>
-                  <span className="block text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-0.5">Lead Name</span>
-                  <span className="text-gray-800 font-semibold">{activeMaterialsDeal.leadName}</span>
+                  <span className="block text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1">Lead Name</span>
+                  <span className="text-slate-800 font-semibold">{activeMaterialsDeal.leadName}</span>
                 </div>
                 <div>
-                  <span className="block text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-0.5">Location</span>
-                  <span className="text-gray-800 font-semibold">{activeMaterialsDeal.location}</span>
+                  <span className="block text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1">Location</span>
+                  <span className="text-slate-800 font-semibold">{activeMaterialsDeal.location}</span>
                 </div>
                 <div>
-                  <span className="block text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-0.5">System Size</span>
-                  <span className="text-gray-800 font-bold">{activeMaterialsDeal.systemSize}</span>
+                  <span className="block text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1">System Size</span>
+                  <span className="text-slate-850 font-bold">{activeMaterialsDeal.systemSize}</span>
                 </div>
                 <div>
-                  <span className="block text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-0.5">Agent Assigned</span>
-                  <span className="text-gray-800 font-semibold">{activeMaterialsDeal.assignedTo.name}</span>
+                  <span className="block text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1">Agent Assigned</span>
+                  <span className="text-slate-800 font-semibold">{activeMaterialsDeal.assignedTo.name}</span>
                 </div>
                 <div>
-                  <span className="block text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-0.5">Follow-up Date</span>
-                  <span className="text-gray-800 font-semibold">{activeMaterialsDeal.followUpDate}</span>
+                  <span className="block text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1">Follow-up Date</span>
+                  <span className="text-slate-800 font-semibold">{activeMaterialsDeal.followUpDate}</span>
                 </div>
               </div>
-
+ 
               {/* 2. Materials Table */}
-              <div className="flex-1 border border-gray-200 rounded-lg overflow-auto min-h-[200px]">
-                <table className="w-full text-left border-collapse table-fixed">
-                  <thead className="sticky top-0 bg-gray-50 border-b border-gray-200 z-10 text-[10.5px] uppercase font-bold tracking-wider text-gray-400 select-none">
+              <div className="flex-1 border border-gray-200 rounded-lg overflow-auto min-h-[200px] shadow-none">
+                <table className="w-full text-left border-collapse table-fixed bg-white">
+                  <thead className="sticky top-0 bg-[#F8FAFC] border-b border-gray-200 z-10 text-[10.5px] uppercase font-bold tracking-wider text-gray-405 select-none">
                     <tr>
-                      <th className="w-[280px] p-2.5 pl-4">Material Name</th>
-                      <th className="w-[110px] p-2.5">Category</th>
-                      <th className="w-[80px] p-2.5 text-center">Unit</th>
-                      <th className="w-[100px] p-2.5 text-center">Planned Qty</th>
-                      <th className="w-[100px] p-2.5 text-center">Used Qty</th>
-                      <th className="w-[90px] p-2.5 text-center">Variance</th>
-                      <th className="w-[180px] p-2.5">Notes</th>
-                      <th className="w-[45px] p-2.5 text-center"></th>
+                      <th className="w-[280px] p-3 pl-4">Material Name</th>
+                      <th className="w-[110px] p-3">Category</th>
+                      <th className="w-[80px] p-3 text-center">Unit</th>
+                      <th className="w-[100px] p-3 text-center">Planned Qty</th>
+                      <th className="w-[100px] p-3 text-center">Used Qty</th>
+                      <th className="w-[90px] p-3 text-center">Variance</th>
+                      <th className="w-[180px] p-3">Notes</th>
+                      <th className="w-[45px] p-3 text-center"></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-150 text-xs">
+                  <tbody className="divide-y divide-gray-100 text-xs text-gray-700">
                     {materialsList.map((row, idx) => {
                       const variance = row.qtyPlanned - row.qtyUsed;
                       
                       return (
-                        <tr key={idx} className="hover:bg-gray-50/50">
+                        <tr key={idx} className="hover:bg-gray-50/30 transition-colors">
                           {/* Material Catalog select */}
-                          <td className="p-2 pl-4">
+                          <td className="p-2.5 pl-4">
                             <select
                               value={row.name}
                               onChange={(e) => {
@@ -1626,46 +1803,46 @@ export default function Pipeline() {
                                   );
                                 }
                               }}
-                              className="w-full border border-gray-200 rounded px-2.5 py-1 bg-white"
+                              className="w-full border border-gray-200 rounded-md px-2 py-1.5 bg-white hover:bg-gray-50/30 text-gray-800 outline-none focus:border-[#1d6fa4] transition-all cursor-pointer text-xs"
                             >
                               {MATERIAL_CATALOG.map((c) => (
                                 <option key={c.name} value={c.name}>{c.name}</option>
                               ))}
                             </select>
                           </td>
-
+ 
                           {/* Category */}
-                          <td className="p-2 font-semibold text-gray-500 capitalize">{row.category}</td>
-
+                          <td className="p-2.5 font-medium text-gray-500 capitalize">{row.category}</td>
+ 
                           {/* Unit */}
-                          <td className="p-2 text-center text-gray-600 font-medium">{row.unit}</td>
-
+                          <td className="p-2.5 text-center text-gray-600 font-medium">{row.unit}</td>
+ 
                           {/* Qty Planned */}
-                          <td className="p-2 text-center font-bold text-gray-700">{row.qtyPlanned}</td>
-
+                          <td className="p-2.5 text-center font-semibold text-gray-700">{row.qtyPlanned}</td>
+ 
                           {/* Qty Used input */}
-                          <td className="p-2">
+                          <td className="p-2.5">
                             <input
                               type="number"
                               min="0"
                               value={row.qtyUsed}
                               onChange={(e) => {
                                 const val = parseInt(e.target.value) || 0;
-                                setMaterialsList((prev) =>
-                                  prev.map((r, i) => (i === idx ? { ...r, qtyUsed: val } : r))
-                                );
+                                  setMaterialsList((prev) =>
+                                    prev.map((r, i) => (i === idx ? { ...r, qtyUsed: val } : r))
+                                  );
                               }}
-                              className="w-full border border-gray-200 rounded px-2 py-0.5 text-center font-semibold text-gray-800"
+                              className="w-full border border-gray-200 rounded-md px-2 py-1 text-center font-semibold text-gray-800 bg-white focus:border-[#1d6fa4] outline-none transition-all text-xs"
                             />
                           </td>
-
+ 
                           {/* Variance */}
-                          <td className={`p-2 text-center font-bold ${variance < 0 ? "text-red-500" : variance > 0 ? "text-amber-500" : "text-emerald-500"}`}>
+                          <td className={`p-2.5 text-center font-semibold ${variance < 0 ? "text-red-600" : variance > 0 ? "text-amber-600" : "text-emerald-600"}`}>
                             {variance}
                           </td>
-
+ 
                           {/* Notes */}
-                          <td className="p-2">
+                          <td className="p-2.5">
                             <input
                               type="text"
                               value={row.notes}
@@ -1675,18 +1852,18 @@ export default function Pipeline() {
                                 );
                               }}
                               placeholder="Remarks"
-                              className="w-full border border-gray-200 rounded px-2 py-0.5 placeholder-gray-300"
+                              className="w-full border border-gray-200 rounded-md px-2.5 py-1 text-xs placeholder-gray-300 bg-white focus:border-[#1d6fa4] outline-none transition-all"
                             />
                           </td>
-
+ 
                           {/* Action remove row */}
-                          <td className="p-2 text-center">
+                          <td className="p-2.5 text-center">
                             <button
                               type="button"
                               onClick={() => {
                                 setMaterialsList((prev) => prev.filter((_, i) => i !== idx));
                               }}
-                              className="text-gray-400 hover:text-red-500 bg-transparent border-none cursor-pointer"
+                              className="text-gray-400 hover:text-red-500 hover:scale-105 transition-all bg-transparent border-none cursor-pointer text-xs"
                             >
                               ✕
                             </button>
@@ -1697,7 +1874,7 @@ export default function Pipeline() {
                   </tbody>
                 </table>
               </div>
-
+ 
               {/* Add Row table footer CTA */}
               <div className="flex justify-start shrink-0">
                 <button
@@ -1716,37 +1893,37 @@ export default function Pipeline() {
                       },
                     ]);
                   }}
-                  className="px-3 py-1.5 border border-[#1d6fa4] hover:bg-blue-50/30 text-[#1d6fa4] text-[11px] font-bold rounded-lg flex items-center gap-1 transition-colors cursor-pointer bg-white"
+                  className="px-3.5 py-2 border border-gray-200 hover:bg-gray-50 text-gray-700 text-[11px] font-semibold rounded-lg flex items-center gap-1 transition-all cursor-pointer bg-white"
                 >
                   <Plus size={12} />
                   Add Material Row
                 </button>
               </div>
-
+ 
               {/* 3. Reconciliation Summary */}
-              <div className="grid grid-cols-2 gap-5 pt-3 border-t border-gray-100 shrink-0">
+              <div className="grid grid-cols-2 gap-5 pt-3 border-t border-gray-255 shrink-0">
                 <div className="flex flex-col gap-2.5">
                   <span className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Reconciliation Indicators</span>
                   <div className="grid grid-cols-4 gap-2 text-center text-xs font-semibold">
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5">
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2 flex flex-col justify-center">
                       <span className="block text-gray-400 text-[9px] uppercase font-bold mb-0.5">Total</span>
-                      <span className="text-gray-800 font-bold">{reconciliationSummary.totalItems}</span>
+                      <span className="text-gray-800 font-bold text-sm">{reconciliationSummary.totalItems}</span>
                     </div>
-                    <div className="bg-emerald-50 border border-emerald-100 text-emerald-700 rounded-lg p-2.5">
+                    <div className="bg-emerald-50/50 border border-emerald-100 text-emerald-700 rounded-lg p-2 flex flex-col justify-center">
                       <span className="block text-emerald-500 text-[9px] uppercase font-bold mb-0.5">Matched</span>
-                      <span className="font-bold">{reconciliationSummary.matched}</span>
+                      <span className="font-bold text-sm">{reconciliationSummary.matched}</span>
                     </div>
-                    <div className="bg-red-50 border border-red-100 text-red-700 rounded-lg p-2.5">
+                    <div className="bg-red-50/50 border border-red-100 text-red-700 rounded-lg p-2 flex flex-col justify-center">
                       <span className="block text-red-500 text-[9px] uppercase font-bold mb-0.5">Overused</span>
-                      <span className="font-bold">{reconciliationSummary.overUsed}</span>
+                      <span className="font-bold text-sm">{reconciliationSummary.overUsed}</span>
                     </div>
-                    <div className="bg-amber-50 border border-amber-100 text-amber-700 rounded-lg p-2.5">
+                    <div className="bg-amber-50/50 border border-amber-100 text-amber-700 rounded-lg p-2 flex flex-col justify-center">
                       <span className="block text-amber-500 text-[9px] uppercase font-bold mb-0.5">Underused</span>
-                      <span className="font-bold">{reconciliationSummary.underUsed}</span>
+                      <span className="font-bold text-sm">{reconciliationSummary.underUsed}</span>
                     </div>
                   </div>
                 </div>
-
+ 
                 {/* Sign-off installer notes */}
                 <div className="flex flex-col gap-1 shrink-0">
                   <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">Installer Sign-Off Remarks</label>
@@ -1755,80 +1932,81 @@ export default function Pipeline() {
                     value={installerNotes}
                     onChange={(e) => setInstallerNotes(e.target.value)}
                     placeholder="Enter installer remarks or reconciliation notes..."
-                    className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs outline-none text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] focus:bg-white resize-none leading-relaxed"
+                    className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs outline-none text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] focus:bg-white resize-none bg-gray-50/40 focus:shadow-xs transition-all leading-relaxed"
                   />
                 </div>
               </div>
-
+ 
               {/* 4. Footer */}
-              <div className="flex items-center justify-end gap-3 pt-3.5 border-t border-gray-100 shrink-0">
+              <div className="flex items-center justify-end gap-3 pt-3.5 border-t border-gray-200 shrink-0">
                 <button
                   type="button"
                   onClick={() => setActiveMaterialsDeal(null)}
-                  className="px-4 py-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 font-semibold text-xs cursor-pointer bg-white"
+                  className="px-4 py-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 hover:text-gray-700 font-semibold text-xs cursor-pointer bg-white transition-colors"
                 >
                   Save Draft
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white rounded-lg font-semibold text-xs border-none cursor-pointer"
+                  className="px-5 py-2 bg-[#A32D2D] hover:bg-[#852525] text-white rounded-lg font-semibold text-xs border-none cursor-pointer transition-all shadow-sm"
                 >
                   Submit & Close
                 </button>
               </div>
-
+ 
             </form>
-
+ 
           </div>
         </div>
       )}
-
+ 
       {/* DRAWER — LEAD PROFILE SIDE DRAWER */}
       {activeDetailLead && (
         <div className="fixed inset-0 z-9990 flex justify-end">
           {/* Drawer backdrop overlay */}
           <div
-            className="absolute inset-0 bg-black/20 backdrop-blur-[1px] animate-[fadeIn_0.2s_ease-out]"
+            className="absolute inset-0 bg-black/25 backdrop-blur-[1px] animate-[fadeIn_0.2s_ease-out]"
             onClick={() => setActiveDetailLead(null)}
           ></div>
-
+ 
           {/* Drawer Panel */}
-          <div className="relative w-full max-w-sm h-full bg-white border-l border-gray-200 shadow-2xl flex flex-col z-9995 animate-[slideLeft_0.25s_ease-out]">
+          <div className="relative w-full max-w-sm h-full bg-white border-l border-gray-250 shadow-2xl flex flex-col z-9995 animate-[slideLeft_0.25s_ease-out]">
             
             {/* Drawer Header */}
-            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50 shrink-0">
+            <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between bg-white shrink-0">
               <span className="text-[10px] font-bold tracking-wider uppercase text-gray-400">
                 Deal Details Panel
               </span>
               <button
+                type="button"
                 onClick={() => setActiveDetailLead(null)}
-                className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-1 flex items-center justify-center rounded-lg hover:bg-gray-150"
+                className="text-gray-400 hover:text-gray-650 bg-transparent border-none cursor-pointer p-1.5 flex items-center justify-center rounded-lg hover:bg-gray-50 transition-all"
               >
                 <X size={16} />
               </button>
             </div>
-
+ 
             {/* Drawer Content Area */}
             <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6 scrollbar-none">
               
               {/* Profile Card Summary */}
-              <div className="flex items-center gap-3.5 pb-5 border-b border-gray-100">
+              <div className="flex items-center gap-3.5 pb-5 border-b border-gray-200">
                 <div
                   style={{ backgroundColor: activeDetailLead.assignedTo.avatarBg, color: activeDetailLead.assignedTo.avatarColor }}
-                  className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm shrink-0 shadow-sm"
+                  className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm shrink-0 border border-gray-100"
                 >
                   {getInitials(activeDetailLead.leadName)}
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <h3 className="text-sm font-semibold text-gray-900 m-0 truncate">
+                  <h3 className="text-sm font-semibold text-gray-800 m-0 truncate tracking-tight">
                     {activeDetailLead.leadName}
                   </h3>
-                  <span className="text-xs text-gray-400 mt-0.5 font-medium">
+                  <span className="text-xs text-gray-400 mt-0.5 font-normal">
                     {activeDetailLead.phone}
                   </span>
                 </div>
               </div>
-
+ 
               {/* Status Update Select */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
@@ -1837,7 +2015,7 @@ export default function Pipeline() {
                 <select
                   value={activeDetailLead.stage}
                   onChange={(e) => handleMoveStage(activeDetailLead.id, e.target.value)}
-                  className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 font-semibold cursor-pointer focus:border-[#1d6fa4] transition-colors"
+                  className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50/40 outline-none text-xs text-gray-800 focus:bg-white focus:border-[#1d6fa4] transition-all font-medium cursor-pointer"
                 >
                   {STAGE_CONFIGS.map((stg) => (
                     <option key={stg.id} value={stg.id}>
@@ -1846,7 +2024,7 @@ export default function Pipeline() {
                   ))}
                 </select>
               </div>
-
+ 
               {/* Quick Details Fields list */}
               <div className="flex flex-col gap-4">
                 <h4 className="text-[10px] font-bold tracking-wider text-gray-400 uppercase m-0">
@@ -1854,9 +2032,9 @@ export default function Pipeline() {
                 </h4>
                 
                 {/* Field Location */}
-                <div className="flex items-start gap-3 text-xs">
-                  <MapPin size={15} className="text-gray-400 shrink-0 mt-0.5" />
-                  <div className="flex flex-col">
+                <div className="flex items-start gap-3.5 text-xs">
+                  <MapPin size={15} className="text-gray-400 shrink-0 mt-2" />
+                  <div className="flex flex-col flex-1">
                     <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">Location</span>
                     <input
                       type="text"
@@ -1866,15 +2044,15 @@ export default function Pipeline() {
                         setDeals((prev) => prev.map((d) => (d.id === activeDetailLead.id ? { ...d, location: val } : d)));
                         setActiveDetailLead((prev) => (prev ? { ...prev, location: val } : null));
                       }}
-                      className="px-2 py-1 rounded border border-gray-200 outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5"
+                      className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50/40 outline-none text-xs text-gray-800 focus:bg-white focus:border-[#1d6fa4] transition-all font-medium"
                     />
                   </div>
                 </div>
-
+ 
                 {/* Field System Size */}
-                <div className="flex items-start gap-3 text-xs">
-                  <div className="text-gray-400 shrink-0 font-bold w-3.5 text-center mt-0.5 select-none">kW</div>
-                  <div className="flex flex-col">
+                <div className="flex items-start gap-3.5 text-xs">
+                  <div className="text-gray-400 shrink-0 font-bold w-3.5 text-center mt-2 select-none">kW</div>
+                  <div className="flex flex-col flex-1">
                     <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">System Size</span>
                     <select
                       value={activeDetailLead.systemSize}
@@ -1883,7 +2061,7 @@ export default function Pipeline() {
                         setDeals((prev) => prev.map((d) => (d.id === activeDetailLead.id ? { ...d, systemSize: val } : d)));
                         setActiveDetailLead((prev) => (prev ? { ...prev, systemSize: val } : null));
                       }}
-                      className="px-2 py-1 rounded border border-gray-200 bg-white outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5 cursor-pointer"
+                      className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50/40 outline-none text-xs text-gray-800 focus:bg-white focus:border-[#1d6fa4] transition-all font-medium cursor-pointer"
                     >
                       {["3 kW", "5 kW", "8 kW", "10 kW", "12 kW", "15 kW"].map((size) => (
                         <option key={size} value={size}>
@@ -1893,11 +2071,11 @@ export default function Pipeline() {
                     </select>
                   </div>
                 </div>
-
+ 
                 {/* Deal Value */}
-                <div className="flex items-start gap-3 text-xs">
-                  <div className="text-gray-400 shrink-0 font-bold w-3.5 text-center mt-0.5 select-none">₹</div>
-                  <div className="flex flex-col">
+                <div className="flex items-start gap-3.5 text-xs">
+                  <div className="text-gray-400 shrink-0 font-bold w-3.5 text-center mt-2 select-none">₹</div>
+                  <div className="flex flex-col flex-1">
                     <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">Deal Value</span>
                     <input
                       type="number"
@@ -1907,15 +2085,15 @@ export default function Pipeline() {
                         setDeals((prev) => prev.map((d) => (d.id === activeDetailLead.id ? { ...d, dealValue: val } : d)));
                         setActiveDetailLead((prev) => (prev ? { ...prev, dealValue: val } : null));
                       }}
-                      className="px-2 py-1 rounded border border-gray-200 outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5"
+                      className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50/40 outline-none text-xs text-gray-800 focus:bg-white focus:border-[#1d6fa4] transition-all font-medium"
                     />
                   </div>
                 </div>
-
+ 
                 {/* Field Assigned Agent */}
-                <div className="flex items-start gap-3 text-xs">
-                  <User size={15} className="text-gray-400 shrink-0 mt-0.5" />
-                  <div className="flex flex-col">
+                <div className="flex items-start gap-3.5 text-xs">
+                  <User size={15} className="text-gray-400 shrink-0 mt-2" />
+                  <div className="flex flex-col flex-1">
                     <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">Assigned Agent</span>
                     <select
                       value={activeDetailLead.assignedTo.name}
@@ -1930,18 +2108,40 @@ export default function Pipeline() {
                           prev ? { ...prev, assignedTo: { name: val, avatarBg, avatarColor } } : null
                         );
                       }}
-                      className="px-2 py-1 rounded border border-gray-200 bg-white outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5 cursor-pointer"
+                      className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50/40 outline-none text-xs text-gray-800 focus:bg-white focus:border-[#1d6fa4] transition-all font-medium cursor-pointer"
                     >
                       <option value="Agent Priya">Agent Priya</option>
                       <option value="Agent Raj">Agent Raj</option>
                     </select>
                   </div>
                 </div>
-
+ 
+                {/* Field Acquisition Source */}
+                <div className="flex items-start gap-3.5 text-xs">
+                  <div className="text-gray-400 shrink-0 font-bold w-3.5 text-center mt-2 select-none">src</div>
+                  <div className="flex flex-col flex-1">
+                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">Acquisition Source</span>
+                    <select
+                      value={activeDetailLead.source || "Meta"}
+                      onChange={(e) => {
+                        const val = e.target.value as PipelineDeal["source"];
+                        setDeals((prev) => prev.map((d) => (d.id === activeDetailLead.id ? { ...d, source: val } : d)));
+                        setActiveDetailLead((prev) => (prev ? { ...prev, source: val } : null));
+                      }}
+                      className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50/40 outline-none text-xs text-gray-800 focus:bg-white focus:border-[#1d6fa4] transition-all font-medium cursor-pointer"
+                    >
+                      <option value="Meta">Meta</option>
+                      <option value="Website">Website</option>
+                      <option value="Walk-in">Walk-in</option>
+                      <option value="Referral">Referral</option>
+                    </select>
+                  </div>
+                </div>
+ 
                 {/* Field Follow-up Date */}
-                <div className="flex items-start gap-3 text-xs">
-                  <Calendar size={15} className="text-gray-400 shrink-0 mt-0.5" />
-                  <div className="flex flex-col">
+                <div className="flex items-start gap-3.5 text-xs">
+                  <Calendar size={15} className="text-gray-400 shrink-0 mt-2" />
+                  <div className="flex flex-col flex-1">
                     <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">Follow-Up Date</span>
                     <input
                       type="date"
@@ -1951,17 +2151,18 @@ export default function Pipeline() {
                         setDeals((prev) => prev.map((d) => (d.id === activeDetailLead.id ? { ...d, followUpDate: val } : d)));
                         setActiveDetailLead((prev) => (prev ? { ...prev, followUpDate: val } : null));
                       }}
-                      className="px-2 py-1 rounded border border-gray-200 outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5"
+                      className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50/40 outline-none text-xs text-gray-800 focus:bg-white focus:border-[#1d6fa4] transition-all font-medium"
                     />
                   </div>
                 </div>
               </div>
-
+ 
             </div>
-
+ 
             {/* Drawer Actions Footer */}
-            <div className="px-5 py-4 border-t border-gray-100 flex items-center justify-end gap-2.5 bg-gray-50 shrink-0">
+            <div className="px-5 py-4 border-t border-gray-200 flex items-center justify-end gap-2.5 bg-white shrink-0">
               <button
+                type="button"
                 onClick={() => {
                   if (confirm(`Are you sure you want to delete ${activeDetailLead.leadName}?`)) {
                     setDeals((prev) => prev.filter((d) => d.id !== activeDetailLead.id));
@@ -1969,22 +2170,61 @@ export default function Pipeline() {
                     setActiveDetailLead(null);
                   }
                 }}
-                className="px-3.5 py-2 border border-red-200 hover:bg-red-50 text-red-500 rounded-lg font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer bg-white"
+                className="px-3.5 py-2 border border-red-200 hover:bg-red-50 text-red-500 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer bg-white shadow-xs"
               >
                 <Trash2 size={13} />
                 Delete Deal
               </button>
               <button
+                type="button"
                 onClick={() => setActiveDetailLead(null)}
-                className="px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white rounded-lg font-semibold text-xs border-none cursor-pointer"
+                className="px-5 py-2 bg-[#A32D2D] hover:bg-[#852525] text-white rounded-lg font-bold text-xs border-none cursor-pointer shadow-xs hover:shadow-sm transition-all"
               >
                 Done
               </button>
             </div>
-
+ 
           </div>
         </div>
       )}
+ 
+      {/* STICKY HORIZONTAL SCROLLBAR */}
+      {viewMode === "kanban" && (
+        <div
+          ref={dummyScrollbarRef}
+          className="fixed bottom-0 z-40 bg-white/95 backdrop-blur-[2px] border-t border-gray-200 overflow-x-auto select-none custom-sticky-scrollbar"
+          style={{
+            display: "none",
+            height: "10px",
+          }}
+        >
+          <div ref={dummySpacerRef} style={{ height: "1px" }}></div>
+        </div>
+      )}
+
+      {/* CUSTOM SCROLLBAR COMPONENT STYLE */}
+      <style>{`
+        .custom-sticky-scrollbar::-webkit-scrollbar {
+          height: 8px;
+        }
+        .custom-sticky-scrollbar::-webkit-scrollbar-track {
+          background: #f8fafc;
+          border-radius: 4px;
+        }
+        .custom-sticky-scrollbar::-webkit-scrollbar-thumb {
+          background: #cbd5e1;
+          border-radius: 4px;
+          border: 1px solid #f8fafc;
+          transition: background 0.15s ease;
+        }
+        .custom-sticky-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: #94a3b8;
+        }
+        .custom-sticky-scrollbar {
+          scrollbar-width: thin;
+          scrollbar-color: #cbd5e1 #f8fafc;
+        }
+      `}</style>
 
     </div>
   );
