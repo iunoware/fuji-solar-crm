@@ -129,6 +129,32 @@ enum MessageDirection {
   OUTBOUND
 }
 
+enum ReminderType {
+  CALL_BACK
+  LEAD_FOLLOW_UP
+  SITE_VISIT
+  QUOTATION_FOLLOW_UP
+  PAYMENT_FOLLOW_UP
+  DOCUMENT_COLLECTION
+  INSTALLATION_TASK
+  MATERIAL_TASK
+  SERVICE_FOLLOW_UP
+  GENERAL
+}
+
+enum ReminderPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum ReminderStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
 // CITY
 model City {
   id        String      @id @default(uuid()) @db.Uuid
@@ -140,28 +166,34 @@ model City {
   customers Customer[]
   inventory Inventory[]
 
+  reminders Reminder[]
+
   @@map("cities")
 }
 
 // USER
 model User {
-  id                      String                 @id @default(uuid()) @db.Uuid
-  cityId                  String?                @db.Uuid
-  city                    City?                  @relation(fields: [cityId], references: [id])
-  name                    String                 @db.VarChar(150)
-  email                   String                 @unique @db.VarChar(255)
-  phone                   String?                @unique @db.VarChar(20)
-  passwordHash            String
-  role                    UserRole
-  isActive                Boolean                @default(true)
-  lastLoginAt             DateTime?
-  createdAt               DateTime               @default(now())
-  updatedAt               DateTime               @updatedAt
-  deletedAt               DateTime?
-  deletedBy               String?                @db.Uuid
-  assignedCustomers       Customer[]             @relation("CustomerAssignedUser")
-  createdRemarks          CustomerRemark[]
-  createdReminders        Reminder[]
+  id                String           @id @default(uuid()) @db.Uuid
+  cityId            String?          @db.Uuid
+  city              City?            @relation(fields: [cityId], references: [id])
+  name              String           @db.VarChar(150)
+  email             String           @unique @db.VarChar(255)
+  phone             String?          @unique @db.VarChar(20)
+  passwordHash      String
+  role              UserRole
+  isActive          Boolean          @default(true)
+  lastLoginAt       DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  deletedAt         DateTime?
+  deletedBy         String?          @db.Uuid
+  assignedCustomers Customer[]       @relation("CustomerAssignedUser")
+  createdRemarks    CustomerRemark[]
+
+  createdReminders   Reminder[] @relation("ReminderCreatedBy")
+  assignedReminders  Reminder[] @relation("ReminderAssignedTo")
+  completedReminders Reminder[] @relation("ReminderCompletedBy")
+
   pipelineChanges         PipelineHistory[]
   projectStatusChanges    ProjectStatusHistory[]
   assignedSiteVisits      SiteVisit[]
@@ -262,21 +294,69 @@ model CustomerRemark {
 }
 
 // REMINDER
-model Reminder {
-  id           String   @id @default(uuid()) @db.Uuid
-  customerId   String   @db.Uuid
-  customer     Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  createdById  String   @db.Uuid
-  createdBy    User     @relation(fields: [createdById], references: [id])
-  title        String   @db.VarChar(255)
-  description  String?
-  reminderDate DateTime
-  isCompleted  Boolean  @default(false)
-  createdAt    DateTime @default(now())
+// model Reminder {
+//   id           String   @id @default(uuid()) @db.Uuid
+//   customerId   String   @db.Uuid
+//   customer     Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+//   createdById  String   @db.Uuid
+//   createdBy    User     @relation(fields: [createdById], references: [id])
+//   title        String   @db.VarChar(255)
+//   description  String?
+//   reminderDate DateTime
+//   isCompleted  Boolean  @default(false)
+//   createdAt    DateTime @default(now())
+// 
+//   @@index([customerId])
+//   @@index([reminderDate])
+//   @@index([isCompleted])
+//   @@map("reminders")
+// }
 
+model Reminder {
+  id String @id @default(uuid()) @db.Uuid
+
+  cityId String? @db.Uuid
+  city   City?   @relation(fields: [cityId], references: [id], onDelete: SetNull)
+
+  customerId String?   @db.Uuid
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  projectId String?  @db.Uuid
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  createdById String @db.Uuid
+  createdBy   User   @relation("ReminderCreatedBy", fields: [createdById], references: [id])
+
+  assignedToId String @db.Uuid
+  assignedTo   User   @relation("ReminderAssignedTo", fields: [assignedToId], references: [id])
+
+  completedById String? @db.Uuid
+  completedBy   User?   @relation("ReminderCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+
+  type     ReminderType     @default(GENERAL)
+  priority ReminderPriority @default(NORMAL)
+  status   ReminderStatus   @default(PENDING)
+
+  title       String  @db.VarChar(255)
+  description String?
+
+  dueAt DateTime
+
+  completedAt DateTime?
+  cancelledAt DateTime?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([cityId])
   @@index([customerId])
-  @@index([reminderDate])
-  @@index([isCompleted])
+  @@index([projectId])
+  @@index([createdById])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([dueAt])
+  @@index([assignedToId, status, dueAt])
   @@map("reminders")
 }
 
@@ -334,6 +414,8 @@ model Project {
   materialIssues          MaterialIssue[]
 
   serviceRequests ServiceRequest[]
+
+  reminders Reminder[]
 
   @@index([customerId])
   @@index([assignedEngineerId])
