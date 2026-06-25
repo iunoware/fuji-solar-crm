@@ -72,6 +72,385 @@ export default function Sidebar() {
 
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
 
+  // const sections: NavSection[] = [
+  //   {
+  //     title: "MAIN",
+  //     items: [
+  // {
+  //   link: "/home",
+  //   title: "Home",
+  //   icon: <Home size={18} className="shrink-0" />,
+  // },
+  //       {
+  //         link: "/dashboard",
+  //         title: "Dashboard",
+  //         icon: <Grid size={18} className="shrink-0" />,
+  //       },
+  //     ],
+  //   },
+  //   {
+  //     title: "CRM & SALES",
+  //     items: [
+  //       {
+  //         link: "/leads",
+  //         title: "Leads",
+  //         icon: <Users size={18} className="shrink-0" />,
+  //       },
+  //       {
+  //         link: "/conversations",
+  //         title: "Conversations",
+  //         icon: <MessageSquare size={18} className="shrink-0" />,
+  //       },
+  //       {
+  //         link: "/pipeline",
+  //         title: "Pipeline",
+  //         icon: <GitBranch size={18} className="shrink-0" />,
+  //       },
+  //       {
+  //         link: "/quotations",
+  //         title: "Quotations",
+  //         icon: <FileText size={18} className="shrink-0" />,
+  //       },
+  //       {
+  //         link: "/payments",
+  //         title: "Payments",
+  //         icon: <CreditCard size={18} className="shrink-0" />,
+  //       },
+  //     ],
+  //   },
+  //   {
+  //     title: "OPERATIONS",
+  //     items: [
+  //       {
+  //         link: "/projects",
+  //         title: "Projects",
+  //         icon: <FolderKanban size={18} className="shrink-0" />,
+  //       },
+  //       {
+  //         link: "/tasks",
+  //         title: "Tasks",
+  //         icon: <CheckSquare size={18} className="shrink-0" />,
+  //       },
+  //       {
+  //         link: "/documents",
+  //         title: "Documents",
+  //         icon: <Files size={18} className="shrink-0" />,
+  //       },
+  //     ],
+  //   },
+  //   {
+  //     title: "ERP & INVENTORY",
+  //     items: [
+  //       ...[
+  //         {
+  //           link: "/materials",
+  //           title: "Materials",
+  //           icon: <Package size={18} className="shrink-0" />,
+  //         },
+  //       ],
+  //       {
+  //         link: "/inventory",
+  //         title: "Inventory",
+  //         icon: <Boxes size={18} className="shrink-0" />,
+  //       },
+  //       {
+  //         link: "/invoices",
+  //         title: "Invoices",
+  //         icon: <ReceiptText size={18} className="shrink-0" />,
+  //       },
+  //     ],
+  //   },
+  //   {
+  //     title: "ANALYTICS",
+  //     items: [
+  //       {
+  //         link: "/reminders",
+  //         title: "Reminders",
+  //         icon: <BellDot size={18} className="shrink-0" />,
+  //       },
+  //     ],
+  //   },
+  //   {
+  //     title: "SYSTEM",
+  //     items: [
+  //       {
+  //         link: "/settings",
+  //         title: "Settings",
+  //         icon: <Settings size={18} className="shrink-0" />,
+  //       },
+  //     ],
+  //   },
+  // ];
+
+  const superAdminSections: NavSection[] = [
+    {
+      title: "MAIN",
+      items: [
+        {
+          link: "/",
+          title: "Home",
+          icon: <Home size={18} className="shrink-0" />,
+        },
+        {
+          link: "/dashboard", // use "/dashboard" if your dashboard route is /dashboard
+          title: "Dashboard",
+          icon: <Grid size={18} className="shrink-0" />,
+        },
+      ],
+    },
+    {
+      title: "CRM & SALES",
+      items: [
+        {
+          link: "/leads",
+          title: "Leads",
+          icon: <Users size={18} className="shrink-0" />,
+        },
+        {
+          link: "/conversations",
+          title: "Conversations",
+          icon: <MessageSquare size={18} className="shrink-0" />,
+        },
+        {
+          link: "/pipeline",
+          title: "Pipeline",
+          icon: <GitBranch size={18} className="shrink-0" />,
+        },
+        // {
+        //   link: "/quotations",
+        //   title: "Quotations",
+        //   icon: <FileText size={18} className="shrink-0" />,
+        // },
+        {
+          link: "/payments",
+          title: "Payments",
+          icon: <CreditCard size={18} className="shrink-0" />,
+        },
+      ],
+    },
+    {
+      title: "OPERATIONS",
+      items: [
+        {
+          link: "/projects",
+          title: "Projects",
+          icon: <FolderKanban size={18} className="shrink-0" />,
+        },
+        {
+          link: "/tasks",
+          title: "Tasks",
+          icon: <CheckSquare size={18} className="shrink-0" />,
+        },
+        {
+          link: "/documents",
+          title: "Documents",
+          icon: <Files size={18} className="shrink-0" />,
+        },
+      ],
+    },
+    {
+      title: "ERP & INVENTORY",
+      items: [
+        {
+          link: "/materials",
+          title: "Materials",
+          icon: <Package size={18} className="shrink-0" />,
+        },
+        {
+          link: "/inventory",
+          title: "Inventory",
+          icon: <Boxes size={18} className="shrink-0" />,
+        },
+        {
+          link: "/invoices",
+          title: "Invoices",
+          icon: <ReceiptText size={18} className="shrink-0" />,
+        },
+      ],
+    },
+    {
+      title: "ANALYTICS",
+      items: [
+        {
+          link: "/reminders",
+          title: "Reminders",
+          icon: <BellDot size={18} className="shrink-0" />,
+        },
+      ],
+    },
+    {
+      title: "SYSTEM",
+      items: [
+        {
+          link: "/settings",
+          title: "Settings",
+          icon: <Settings size={18} className="shrink-0" />,
+        },
+      ],
+    },
+  ];
+
+  const cityAdminSections: NavSection[] = [
+    {
+      title: "MAIN",
+      items: [
+        {
+          link: "/",
+          title: "Home",
+          icon: <Home size={18} className="shrink-0" />,
+        },
+        {
+          link: "/dashboard",
+          title: "Dashboard",
+          icon: <Grid size={18} className="shrink-0" />,
+        },
+      ],
+    },
+    {
+      title: "CRM & SALES",
+      items: [
+        {
+          link: "/leads",
+          title: "Leads",
+          icon: <Users size={18} className="shrink-0" />,
+        },
+        {
+          link: "/conversations",
+          title: "Conversations",
+          icon: <MessageSquare size={18} className="shrink-0" />,
+        },
+        {
+          link: "/pipeline",
+          title: "Pipeline",
+          icon: <GitBranch size={18} className="shrink-0" />,
+        },
+        // {
+        //   link: "/quotations",
+        //   title: "Quotations",
+        //   icon: <FileText size={18} className="shrink-0" />,
+        // },
+        {
+          link: "/payments",
+          title: "Payments",
+          icon: <CreditCard size={18} className="shrink-0" />,
+        },
+      ],
+    },
+    {
+      title: "OPERATIONS",
+      items: [
+        {
+          link: "/projects",
+          title: "Projects",
+          icon: <FolderKanban size={18} className="shrink-0" />,
+        },
+        {
+          link: "/tasks",
+          title: "Tasks",
+          icon: <CheckSquare size={18} className="shrink-0" />,
+        },
+        {
+          link: "/documents",
+          title: "Documents",
+          icon: <Files size={18} className="shrink-0" />,
+        },
+      ],
+    },
+    {
+      title: "ERP & INVENTORY",
+      items: [
+        {
+          link: "/inventory",
+          title: "Inventory",
+          icon: <Boxes size={18} className="shrink-0" />,
+        },
+        {
+          link: "/invoices",
+          title: "Invoices",
+          icon: <ReceiptText size={18} className="shrink-0" />,
+        },
+      ],
+    },
+    {
+      title: "ANALYTICS",
+      items: [
+        {
+          link: "/reminders",
+          title: "Reminders",
+          icon: <BellDot size={18} className="shrink-0" />,
+        },
+      ],
+    },
+  ];
+
+  const siteEngineerSections: NavSection[] = [
+    {
+      title: "MAIN",
+      items: [
+        {
+          link: "/dashboard",
+          title: "Dashboard",
+          icon: <Grid size={18} className="shrink-0" />,
+        },
+      ],
+    },
+    {
+      title: "WORK",
+      items: [
+        {
+          link: "/pipeline",
+          title: "Pipeline",
+          icon: <GitBranch size={18} className="shrink-0" />,
+        },
+        {
+          link: "/projects",
+          title: "Projects",
+          icon: <FolderKanban size={18} className="shrink-0" />,
+        },
+        {
+          link: "/my-projects",
+          title: "My Projects",
+          icon: <CheckSquare size={18} className="shrink-0" />,
+        },
+        {
+          link: "/documents",
+          title: "Documents",
+          icon: <Files size={18} className="shrink-0" />,
+        },
+      ],
+    },
+    {
+      title: "INVENTORY",
+      items: [
+        {
+          link: "/inventory",
+          title: "Inventory",
+          icon: <Boxes size={18} className="shrink-0" />,
+        },
+      ],
+    },
+    {
+      title: "REMINDERS",
+      items: [
+        {
+          link: "/reminders",
+          title: "Reminders",
+          icon: <BellDot size={18} className="shrink-0" />,
+        },
+      ],
+    },
+  ];
+
+  const sectionsByRole: Record<CurrentUser["role"], NavSection[]> = {
+    SUPER_ADMIN: superAdminSections,
+    CITY_ADMIN: cityAdminSections,
+    SITE_ENGINEER: siteEngineerSections,
+  };
+
+  const sections = currentUser ? sectionsByRole[currentUser.role] : [];
+
+  // const sections = currentUser?.role === "SUPER_ADMIN" ? superAdminSection : currentUser?.role === "CITY_ADMIN" ? cityAdminSection : currentUser?.role === "SITE_ENGINEER" ? siteEngineerSection
+
   useEffect(() => {
     async function fetchCurrentUser() {
       try {
@@ -104,132 +483,6 @@ export default function Sidebar() {
       toast.error("Something went wrong");
     }
   }
-
-  const sections: NavSection[] = [
-    {
-      title: "MAIN",
-      items: [
-        {
-          link: "/home",
-          title: "Home",
-          icon: <Home size={18} className="shrink-0" />,
-        },
-        {
-          link: "/dashboard",
-          title: "Dashboard",
-          icon: <Grid size={18} className="shrink-0" />,
-        },
-      ],
-    },
-    {
-      title: "CRM & SALES",
-      items: [
-        {
-          link: "/leads",
-          title: "Leads",
-          icon: <Users size={18} className="shrink-0" />,
-        },
-        {
-          link: "/conversations",
-          title: "Conversations",
-          icon: <MessageSquare size={18} className="shrink-0" />,
-        },
-        {
-          link: "/pipeline",
-          title: "Pipeline",
-          icon: <GitBranch size={18} className="shrink-0" />,
-        },
-        {
-          link: "/quotations",
-          title: "Quotations",
-          icon: <FileText size={18} className="shrink-0" />,
-        },
-        {
-          link: "/payments",
-          title: "Payments",
-          icon: <CreditCard size={18} className="shrink-0" />,
-        },
-      ],
-    },
-    {
-      title: "OPERATIONS",
-      items: [
-        {
-          link: "/projects",
-          title: "Projects",
-          icon: <FolderKanban size={18} className="shrink-0" />,
-        },
-        {
-          link: "/tasks",
-          title: "Tasks",
-          icon: <CheckSquare size={18} className="shrink-0" />,
-        },
-        {
-          link: "/documents",
-          title: "Documents",
-          icon: <Files size={18} className="shrink-0" />,
-        },
-      ],
-    },
-    {
-      title: "ERP & INVENTORY",
-      items: [
-        // ...(currentUser.role === "SUPER_ADMIN"
-        //   ? [
-        //       {
-        //         link: "/materials",
-        //         title: "Materials",
-        //         icon: <Package size={18} className="shrink-0" />,
-        //       },
-        //     ]
-        //   : []),
-        ...[
-          {
-            link: "/materials",
-            title: "Materials",
-            icon: <Package size={18} className="shrink-0" />,
-          },
-        ],
-        {
-          link: "/inventory",
-          title: "Inventory",
-          icon: <Boxes size={18} className="shrink-0" />,
-        },
-        {
-          link: "/invoices",
-          title: "Invoices",
-          icon: <ReceiptText size={18} className="shrink-0" />,
-        },
-      ],
-    },
-    {
-      title: "ANALYTICS",
-      items: [
-        {
-          link: "/remainders",
-          title: "Remainders",
-          icon: <BellDot size={18} className="shrink-0" />,
-        },
-      ],
-    },
-    {
-      title: "SYSTEM",
-      items: [
-        {
-          link: "/settings",
-          title: "Settings",
-          icon: <Settings size={18} className="shrink-0" />,
-          // subItems: [
-          //   { link: "/users", title: "Users" },
-          //   ...(currentUser.role === "SUPER_ADMIN"
-          //     ? [{ link: "/settings/cities", title: "Cities" }]
-          //     : []),
-          //   { link: "/settings/roles", title: "Roles" },
-          // ],
-        },
-      ],
-    },
-  ];
 
   useEffect(() => {
     const handleResize = () => {
@@ -345,8 +598,7 @@ export default function Sidebar() {
                         ? pathname === "/"
                         : pathname.startsWith(item.link);
 
-                    const hasSubItems =
-                      item.subItems && item.subItems.length > 0;
+                    const hasSubItems = item.subItems && item.subItems.length > 0;
 
                     return (
                       <div key={itemIndex} className="flex flex-col gap-1">
@@ -389,9 +641,7 @@ export default function Sidebar() {
                                       : "text-[#a8b1c2] hover:text-white hover:bg-white/5"
                                   }`}
                                 >
-                                  <span className="text-[10px] text-white/30">
-                                    ├─
-                                  </span>
+                                  <span className="text-[10px] text-white/30">├─</span>
                                   <span>{subItem.title}</span>
                                 </Link>
                               );

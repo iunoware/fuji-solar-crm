@@ -153,6 +153,8 @@ export default function ProfilePage() {
     );
   }
 
+  const canChangePassword = profile?.role === "SUPER_ADMIN";
+
   return (
     <main className="min-h-screen bg-gray-50 p-4 pt-16 md:p-6">
       <div className="mx-auto flex max-w-5xl flex-col gap-6">
@@ -160,8 +162,10 @@ export default function ProfilePage() {
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <h1 className="text-xl font-bold text-gray-900">Profile</h1>
-              <p className="mt-1 text-sm text-gray-500">
-                Manage your account details and password.
+              <p className="text-sm text-gray-500">
+                {canChangePassword
+                  ? "Manage your account details and password."
+                  : "View your account details."}
               </p>
             </div>
 
@@ -219,6 +223,7 @@ export default function ProfilePage() {
                   <input
                     type="text"
                     value={name}
+                    readOnly={!canChangePassword}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Enter name"
                     className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-[#1d6fa4]"
@@ -235,6 +240,7 @@ export default function ProfilePage() {
                     <input
                       type="email"
                       value={email}
+                      readOnly={!canChangePassword}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="Enter email"
                       className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm text-gray-900 outline-none focus:border-[#1d6fa4]"
@@ -253,6 +259,7 @@ export default function ProfilePage() {
                       type="tel"
                       maxLength={10}
                       value={phone}
+                      readOnly={!canChangePassword}
                       onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
                       placeholder="Enter phone number"
                       className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm text-gray-900 outline-none focus:border-[#1d6fa4]"
@@ -272,69 +279,73 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-              <div className="mb-2 flex items-center gap-2">
-                <KeyRound size={18} className="text-[#1d6fa4]" />
-                <h2 className="text-base font-bold text-gray-900">Change Password</h2>
+            {canChangePassword && (
+              <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <div className="mb-2 flex items-center gap-2">
+                  <KeyRound size={18} className="text-[#1d6fa4]" />
+                  <h2 className="text-base font-bold text-gray-900">Change Password</h2>
+                </div>
+
+                <p className="mb-5 text-xs text-gray-500">
+                  Leave these fields empty if you do not want to change your password.
+                </p>
+
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  <PasswordInput
+                    label="Current Password"
+                    value={currentPassword}
+                    onChange={setCurrentPassword}
+                    showPassword={showCurrentPassword}
+                    setShowPassword={setShowCurrentPassword}
+                    placeholder="Current password"
+                  />
+
+                  <PasswordInput
+                    label="New Password"
+                    value={newPassword}
+                    onChange={setNewPassword}
+                    showPassword={showNewPassword}
+                    setShowPassword={setShowNewPassword}
+                    placeholder="New password"
+                  />
+
+                  <PasswordInput
+                    label="Confirm Password"
+                    value={confirmPassword}
+                    onChange={setConfirmPassword}
+                    showPassword={showConfirmPassword}
+                    setShowPassword={setShowConfirmPassword}
+                    placeholder="Confirm password"
+                  />
+                </div>
+
+                <p className="mt-3 text-xs text-gray-400">
+                  Password must be at least 8 characters, contain one number, and one
+                  special character.
+                </p>
               </div>
-
-              <p className="mb-5 text-xs text-gray-500">
-                Leave these fields empty if you do not want to change your password.
-              </p>
-
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <PasswordInput
-                  label="Current Password"
-                  value={currentPassword}
-                  onChange={setCurrentPassword}
-                  showPassword={showCurrentPassword}
-                  setShowPassword={setShowCurrentPassword}
-                  placeholder="Current password"
-                />
-
-                <PasswordInput
-                  label="New Password"
-                  value={newPassword}
-                  onChange={setNewPassword}
-                  showPassword={showNewPassword}
-                  setShowPassword={setShowNewPassword}
-                  placeholder="New password"
-                />
-
-                <PasswordInput
-                  label="Confirm Password"
-                  value={confirmPassword}
-                  onChange={setConfirmPassword}
-                  showPassword={showConfirmPassword}
-                  setShowPassword={setShowConfirmPassword}
-                  placeholder="Confirm password"
-                />
-              </div>
-
-              <p className="mt-3 text-xs text-gray-400">
-                Password must be at least 8 characters, contain one number, and one
-                special character.
-              </p>
-            </div>
+            )}
 
             <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={isSaving}
-                className="flex cursor-pointer items-center gap-2 rounded-lg bg-[#1d6fa4] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#15537c] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {isSaving ? (
-                  <>
-                    <Loader2 className="animate-spin" size={16} />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save size={16} />
-                    Save Changes
-                  </>
-                )}
-              </button>
+              {canChangePassword && (
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg bg-[#1d6fa4] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#15537c] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isSaving ? (
+                    <>
+                      <Loader2 className="animate-spin" size={16} />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save size={16} />
+                      Save Changes
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           </section>
         </form>
