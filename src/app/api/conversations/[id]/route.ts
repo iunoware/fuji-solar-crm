@@ -40,19 +40,19 @@ function mapFrontendStatusToPipelineStage(
 ): PipelineStage | null {
   switch (status) {
     case "new":
-      return PipelineStage.LEAD;
+      return PipelineStage.LEAD_REGISTRATION;
     case "contacted":
-      return PipelineStage.LEAD_FOLLOWUP;
+      return PipelineStage.QUALIFIED;
     case "sitevisit":
-      return PipelineStage.SITE_VISIT;
+      return PipelineStage.SITE_VISIT_SCHEDULED;
     case "quoted":
-      return PipelineStage.QUOTATION_ISSUED;
+      return PipelineStage.QUOTATION_DRAFTED;
     case "negotiation":
       return PipelineStage.QUOTATION_APPROVED;
     case "won":
       return PipelineStage.INSTALLATION_COMPLETED;
     case "lost":
-      return PipelineStage.SERVICE_MAINTENANCE;
+      return PipelineStage.LOST;
     default:
       return null;
   }

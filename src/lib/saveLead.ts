@@ -61,7 +61,7 @@ export async function saveLeadToCRM(lead: LeadInput) {
         source: source,
         cityId: city.id,
         assignedUserId: rep.id,
-        currentStage: PipelineStage.LEAD,
+        currentStage: PipelineStage.LEAD_REGISTRATION,
       },
     });
 
@@ -72,7 +72,7 @@ export async function saveLeadToCRM(lead: LeadInput) {
       data: {
         customerId: saved.id,
         fromStage: null,
-        toStage: PipelineStage.LEAD,
+        toStage: PipelineStage.LEAD_REGISTRATION,
         changedById: rep.id,
       },
     });
@@ -85,8 +85,10 @@ export async function saveLeadToCRM(lead: LeadInput) {
       data: {
         customerId: saved.id,
         createdById: rep.id,
+        assignedToId: rep.id,
         title: `Call ${lead.name || "new lead"} — new ${lead.source}`,
-        reminderDate: dueAt,
+        dueAt,
+        status: "PENDING",
       },
     });
 

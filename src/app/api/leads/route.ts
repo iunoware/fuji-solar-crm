@@ -5,6 +5,17 @@ import { requireRole } from "@/lib/auth-guard";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
+function mapLegacyStageToDbStage(stage: string | undefined): PipelineStage {
+  const map: Record<string, PipelineStage> = {
+    LEAD: PipelineStage.LEAD_REGISTRATION,
+    LEAD_FOLLOWUP: PipelineStage.QUALIFIED,
+    SITE_VISIT: PipelineStage.SITE_VISIT_SCHEDULED,
+    QUOTATION_ISSUED: PipelineStage.QUOTATION_DRAFTED,
+    QUOTATION_APPROVED: PipelineStage.QUOTATION_APPROVED,
+  };
+  return (stage ? map[stage] : undefined) || (stage as PipelineStage) || PipelineStage.LEAD_REGISTRATION;
+}
+
 export async function GET() {
   try {
     const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
@@ -25,7 +36,17 @@ export async function GET() {
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json(serialize(customers));
+    // Map reminders to include legacy fields expected by frontend
+    const mappedCustomers = customers.map((c) => ({
+      ...c,
+      reminders: c.reminders.map((r) => ({
+        ...r,
+        reminderDate: r.dueAt,
+        isCompleted: r.status === "COMPLETED",
+      })),
+    }));
+
+    return NextResponse.json(serialize(mappedCustomers));
   } catch (error: any) {
     const status =
       error.message === "UNAUTHORIZED"
@@ -87,7 +108,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const stage = (currentStage as PipelineStage) || PipelineStage.LEAD;
+    const stage = mapLegacyStageToDbStage(currentStage);
 
     const lead = await prisma.customer.create({
       data: {
@@ -120,16 +141,30 @@ export async function POST(request: Request) {
     const dueAt = new Date();
     dueAt.setHours(dueAt.getHours() + 2);
 
-    await prisma.reminder.create({
+    const createdReminder = await prisma.reminder.create({
       data: {
         customerId: lead.id,
         createdById: user.id,
+        assignedToId: assignedUserId,
         title: `Follow up with new lead ${lead.name}`,
-        reminderDate: dueAt,
+        dueAt,
+        status: "PENDING",
       },
     });
 
-    return NextResponse.json(serialize(lead));
+    // Map reminders in lead response
+    const mappedLead = {
+      ...lead,
+      reminders: [
+        {
+          ...createdReminder,
+          reminderDate: createdReminder.dueAt,
+          isCompleted: createdReminder.status === "COMPLETED",
+        },
+      ],
+    };
+
+    return NextResponse.json(serialize(mappedLead));
   } catch (error: any) {
     const status =
       error.message === "UNAUTHORIZED"

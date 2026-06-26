@@ -159,18 +159,18 @@ const getAvatarStyle = (name: string) => {
 };
 
 const getLeadStatus = (customer: DBCustomer) => {
-  if (customer.lostAt) {
+  if (customer.lostAt || customer.currentStage === "LOST") {
     return "lost";
   }
   switch (customer.currentStage) {
-    case "LEAD":
+    case "LEAD_REGISTRATION":
       return "new";
-    case "LEAD_FOLLOWUP":
+    case "QUALIFIED":
       return "contacted";
-    case "SITE_VISIT":
+    case "SITE_VISIT_SCHEDULED":
     case "SITE_VISIT_COMPLETED":
       return "sitevisit";
-    case "QUOTATION_ISSUED":
+    case "QUOTATION_DRAFTED":
       return "quoted";
     case "QUOTATION_APPROVED":
       return "won";
@@ -200,7 +200,7 @@ export default function Leads() {
 
   // Search and select tabs
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedStatusTab, setSelectedStatusTab] = useState<string>("all");
+  const [selectedStatusTab, setSelectedStatusTab] = useState<string>("new");
   const [selectedLeadIds, setSelectedLeadIds] = useState<Set<string>>(new Set());
   
   // Drawer active detail references
@@ -228,7 +228,7 @@ export default function Leads() {
   const [newCityId, setNewCityId] = useState("");
   const [newAgentId, setNewAgentId] = useState("");
   const [newSource, setNewSource] = useState("OFFICE");
-  const [newStatusStage, setNewStatusStage] = useState("LEAD");
+  const [newStatusStage, setNewStatusStage] = useState("LEAD_REGISTRATION");
 
   // Load URL parameters on mount
   useEffect(() => {
@@ -296,16 +296,16 @@ export default function Leads() {
 
   // Update lead detailed object locally and list
   const handleStatusChange = async (leadId: string, newStatus: string) => {
-    let stage = "LEAD";
+    let stage = "LEAD_REGISTRATION";
     let lostAtVal: string | null = null;
 
-    if (newStatus === "new") stage = "LEAD";
-    else if (newStatus === "contacted") stage = "LEAD_FOLLOWUP";
-    else if (newStatus === "sitevisit") stage = "SITE_VISIT";
-    else if (newStatus === "quoted") stage = "QUOTATION_ISSUED";
+    if (newStatus === "new") stage = "LEAD_REGISTRATION";
+    else if (newStatus === "contacted") stage = "QUALIFIED";
+    else if (newStatus === "sitevisit") stage = "SITE_VISIT_SCHEDULED";
+    else if (newStatus === "quoted") stage = "QUOTATION_DRAFTED";
     else if (newStatus === "won") stage = "QUOTATION_APPROVED";
     else if (newStatus === "lost") {
-      stage = "LEAD"; // Keep in lead stage but set lostAt
+      stage = "LOST";
       lostAtVal = new Date().toISOString();
     }
 
@@ -556,18 +556,18 @@ export default function Leads() {
   const getStageLabel = (stage: string | null) => {
     if (!stage) return "Initial";
     const labels: Record<string, string> = {
-      LEAD: "New",
-      LEAD_FOLLOWUP: "Contacted",
-      SITE_VISIT: "Site Visit",
+      LEAD_REGISTRATION: "Lead Registration",
+      QUALIFIED: "Qualified",
+      SITE_VISIT_SCHEDULED: "Site Visit Scheduled",
       SITE_VISIT_COMPLETED: "Site Visit Completed",
-      QUOTATION_ISSUED: "Quotation Issued",
+      QUOTATION_DRAFTED: "Quotation Drafted",
       QUOTATION_APPROVED: "Quotation Approved",
-      INVOICE_ISSUED: "Invoice Issued",
-      PAYMENT_RECEIVED: "Payment Received",
-      INSTALLATION_STARTED: "Installation Started",
+      INVOICE_GENERATED: "Invoice Generated",
+      INSTALLATION_IN_PROGRESS: "Installation In Progress",
       INSTALLATION_COMPLETED: "Installation Completed",
-      MATERIAL_RECONCILIATION: "Material Reconciliation",
+      RECONCILIATION_PENDING: "Reconciliation Pending",
       SERVICE_MAINTENANCE: "Service & Maintenance",
+      LOST: "Lost",
     };
     return labels[stage] || stage;
   };
@@ -1187,10 +1187,10 @@ export default function Leads() {
                     onChange={(e) => setNewStatusStage(e.target.value)}
                     className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-850 focus:border-[#1d6fa4]"
                   >
-                    <option value="LEAD">New</option>
-                    <option value="LEAD_FOLLOWUP">Contacted</option>
-                    <option value="SITE_VISIT">Site Visit</option>
-                    <option value="QUOTATION_ISSUED">Quoted</option>
+                    <option value="LEAD_REGISTRATION">New</option>
+                    <option value="QUALIFIED">Contacted</option>
+                    <option value="SITE_VISIT_SCHEDULED">Site Visit</option>
+                    <option value="QUOTATION_DRAFTED">Quoted</option>
                     <option value="QUOTATION_APPROVED">Won</option>
                   </select>
                 </div>
