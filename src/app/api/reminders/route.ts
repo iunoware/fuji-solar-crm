@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import {
   Prisma,
   ReminderPriority,
@@ -8,6 +9,7 @@ import {
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { getRequiredCurrentUser } from "@/lib/current-user";
+import { requireRole } from "@/lib/auth-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -158,25 +160,29 @@ async function validateAssignedUser(params: {
     };
   }
 
-  if (
-    params.currentUser.role === "CITY_ADMIN" &&
-    assignedUser.cityId !== params.currentUser.cityId
-  ) {
-    return {
-      error: NextResponse.json(
-        { error: "You can assign reminders only to users in your city" },
-        { status: 403 },
-      ),
-    };
+  if (params.currentUser.role === UserRole.CITY_ADMIN) {
+    const isSelf = assignedUser.id === params.currentUser.id;
+    const isSameCitySiteEngineer =
+      assignedUser.role === UserRole.SITE_ENGINEER &&
+      assignedUser.cityId === params.currentUser.cityId;
+
+    if (!isSelf && !isSameCitySiteEngineer) {
+      return {
+        error: NextResponse.json(
+          {
+            error:
+              "City admin can assign reminders only to self or same-city site engineers",
+          },
+          { status: 403 },
+        ),
+      };
+    }
   }
 
-  if (
-    params.currentUser.role === "SITE_ENGINEER" &&
-    assignedUser.id !== params.currentUser.id
-  ) {
+  if (params.currentUser.role === UserRole.SITE_ENGINEER) {
     return {
       error: NextResponse.json(
-        { error: "Site engineers can assign reminders only to themselves" },
+        { error: "Site engineers cannot create reminders" },
         { status: 403 },
       ),
     };
@@ -306,10 +312,28 @@ export async function GET() {
   try {
     const currentUser = await getRequiredCurrentUser();
 
+    const where: Prisma.ReminderWhereInput = {
+      deletedAt: null,
+    };
+
+    if (currentUser.role === UserRole.CITY_ADMIN) {
+      where.OR = [
+        { cityId: currentUser.cityId },
+        { assignedToId: currentUser.id },
+        { createdById: currentUser.id },
+      ];
+    }
+
+    if (currentUser.role === UserRole.SITE_ENGINEER) {
+      where.assignedToId = currentUser.id;
+    }
+
     const reminders = await prisma.reminder.findMany({
-      where: getScopedReminderWhere(currentUser),
+      where,
       include: reminderInclude,
-      orderBy: [{ status: "asc" }, { dueAt: "asc" }, { createdAt: "desc" }],
+      orderBy: {
+        dueAt: "asc",
+      },
     });
 
     return NextResponse.json({ reminders });
@@ -325,7 +349,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const currentUser = await getRequiredCurrentUser();
+    // const currentUser = await getRequiredCurrentUser();
+    const currentUser = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
     const body = await request.json();
 
     if (!isRecord(body)) {
