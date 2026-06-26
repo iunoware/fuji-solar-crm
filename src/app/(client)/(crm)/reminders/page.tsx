@@ -40,7 +40,9 @@ type ReminderType =
 type ReminderPriority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
 type ReminderStatus = "PENDING" | "COMPLETED" | "CANCELLED";
 
-type ReminderTab = "my" | "team" | "overdue" | "completed" | "all";
+type ReminderTab = "my" | "team" | "overdue" | "completed" | "cancelled" | "all";
+
+type ReminderActionType = "SNOOZE" | "CANCEL";
 
 interface City {
   id: string;
@@ -108,9 +110,7 @@ interface Reminder {
   updatedAt?: string;
 }
 
-interface CurrentUserResponse {
-  user?: unknown;
-}
+type CurrentUserResponse = unknown;
 
 interface ReminderFormState {
   title: string;
@@ -180,6 +180,16 @@ const EMPTY_FORM: ReminderFormState = {
   customerId: "",
   projectId: "",
 };
+
+function normalizeCurrentUserPayload(payload: unknown): User | null {
+  if (!payload) return null;
+
+  if (isRecord(payload) && "user" in payload) {
+    return payload.user ? normalizeUser(payload.user) : null;
+  }
+
+  return normalizeUser(payload);
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -675,6 +685,11 @@ export default function RemindersPage() {
   const [editingReminder, setEditingReminder] = useState<Reminder | null>(null);
   const [form, setForm] = useState<ReminderFormState>(EMPTY_FORM);
 
+  const [actionModalOpen, setActionModalOpen] = useState(false);
+  const [actionReminder, setActionReminder] = useState<Reminder | null>(null);
+  const [actionType, setActionType] = useState<ReminderActionType | null>(null);
+  const [actionNote, setActionNote] = useState("");
+
   function getMinDateTime() {
     const now = new Date();
 
@@ -794,8 +809,13 @@ export default function RemindersPage() {
       ]);
 
       if (meResult.status === "fulfilled") {
-        const user = meResult.value.user ? normalizeUser(meResult.value.user) : null;
+        const user = normalizeCurrentUserPayload(meResult.value);
+
         setCurrentUser(user);
+
+        if (user?.role === "SUPER_ADMIN") {
+          setActiveTab("all");
+        }
       } else {
         console.error("Failed to fetch current user:", meResult.reason);
       }
@@ -854,12 +874,24 @@ export default function RemindersPage() {
     void loadInitialData();
   }, [loadInitialData]);
 
+  // useEffect(() => {
+  //   if (currentUser?.role === "SITE_ENGINEER" && activeTab !== "my") {
+  //     setActiveTab("my");
+  //   }
+
+  //   if (currentUser?.role !== "SUPER_ADMIN" && activeTab === "all") {
+  //     setActiveTab("my");
+  //   }
+  // }, [currentUser, activeTab]);
   useEffect(() => {
-    if (currentUser?.role === "SITE_ENGINEER" && activeTab !== "my") {
+    if (currentUser?.role !== "SUPER_ADMIN" && activeTab === "all") {
       setActiveTab("my");
     }
 
-    if (currentUser?.role !== "SUPER_ADMIN" && activeTab === "all") {
+    if (
+      currentUser?.role === "SITE_ENGINEER" &&
+      (activeTab === "team" || activeTab === "cancelled" || activeTab === "all")
+    ) {
       setActiveTab("my");
     }
   }, [currentUser, activeTab]);
@@ -924,20 +956,57 @@ export default function RemindersPage() {
     );
   }, [reminders]);
 
+  // const tabCounts = useMemo(() => {
+  //   const now = new Date();
+
+  //   return reminders.reduce(
+  //     (result, reminder) => {
+  //       if (currentUser && reminder.assignedToId === currentUser.id) {
+  //         result.my += 1;
+  //       }
+
+  //       if (currentUser && reminder.assignedToId !== currentUser.id) {
+  //         result.team += 1;
+  //       }
+
+  //       if (reminder.status === "PENDING" && new Date(reminder.dueAt) < now) {
+  //         result.overdue += 1;
+  //       }
+
+  //       if (reminder.status === "COMPLETED") {
+  //         result.completed += 1;
+  //       }
+
+  //       result.all += 1;
+
+  //       return result;
+  //     },
+  //     {
+  //       my: 0,
+  //       team: 0,
+  //       overdue: 0,
+  //       completed: 0,
+  //       all: 0,
+  //     },
+  //   );
+  // }, [reminders, currentUser]);
+
   const tabCounts = useMemo(() => {
     const now = new Date();
 
     return reminders.reduce(
       (result, reminder) => {
-        if (currentUser && reminder.assignedToId === currentUser.id) {
+        const isPending = reminder.status === "PENDING";
+
+        if (currentUser && reminder.assignedToId === currentUser.id && isPending) {
           result.my += 1;
         }
 
-        if (currentUser && reminder.assignedToId !== currentUser.id) {
+        if (currentUser && reminder.assignedToId !== currentUser.id && isPending) {
           result.team += 1;
         }
 
-        if (reminder.status === "PENDING" && new Date(reminder.dueAt) < now) {
+        if (isPending && new Date(reminder.dueAt) < now) {
           result.overdue += 1;
         }
 
@@ -945,7 +1014,13 @@ export default function RemindersPage() {
           result.completed += 1;
         }
 
-        result.all += 1;
+        if (reminder.status === "CANCELLED") {
+          result.cancelled += 1;
+        }
+
+        if (isPending) {
+          result.all += 1;
+        }
 
         return result;
       },
@@ -954,6 +1029,7 @@ export default function RemindersPage() {
         team: 0,
         overdue: 0,
         completed: 0,
+        cancelled: 0,
         all: 0,
       },
     );
@@ -966,16 +1042,34 @@ export default function RemindersPage() {
     return reminders.filter((reminder) => {
       const relatedText = getRelatedText(reminder).toLowerCase();
 
+      // const matchesTab =
+      //   activeTab === "all" ||
+      //   (activeTab === "my" && currentUser && reminder.assignedToId === currentUser.id) ||
+      //   (activeTab === "team" &&
+      //     currentUser &&
+      //     reminder.assignedToId !== currentUser.id) ||
+      //   (activeTab === "overdue" &&
+      //     reminder.status === "PENDING" &&
+      //     new Date(reminder.dueAt) < now) ||
+      //   (activeTab === "completed" && reminder.status === "COMPLETED");
       const matchesTab =
-        activeTab === "all" ||
-        (activeTab === "my" && currentUser && reminder.assignedToId === currentUser.id) ||
-        (activeTab === "team" &&
-          currentUser &&
-          reminder.assignedToId !== currentUser.id) ||
-        (activeTab === "overdue" &&
-          reminder.status === "PENDING" &&
-          new Date(reminder.dueAt) < now) ||
-        (activeTab === "completed" && reminder.status === "COMPLETED");
+        activeTab === "all"
+          ? currentUser?.role === "SUPER_ADMIN" && reminder.status === "PENDING"
+          : activeTab === "my"
+            ? currentUser &&
+              reminder.assignedToId === currentUser.id &&
+              reminder.status === "PENDING"
+            : activeTab === "team"
+              ? currentUser &&
+                reminder.assignedToId !== currentUser.id &&
+                reminder.status === "PENDING"
+              : activeTab === "overdue"
+                ? reminder.status === "PENDING" && new Date(reminder.dueAt) < now
+                : activeTab === "completed"
+                  ? reminder.status === "COMPLETED"
+                  : activeTab === "cancelled"
+                    ? reminder.status === "CANCELLED"
+                    : false;
 
       const matchesSearch =
         !normalizedSearch ||
@@ -1160,7 +1254,15 @@ export default function RemindersPage() {
     try {
       await apiRequest(API.reminderById(reminder.id), {
         method: "PATCH",
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({
+          status,
+          actionType:
+            status === "COMPLETED"
+              ? "COMPLETE"
+              : status === "PENDING"
+                ? "REOPEN"
+                : "EDIT",
+        }),
       });
 
       await fetchReminders();
@@ -1168,9 +1270,9 @@ export default function RemindersPage() {
       toast.success(
         status === "COMPLETED"
           ? "Reminder marked as completed"
-          : status === "CANCELLED"
-            ? "Reminder cancelled"
-            : "Reminder reopened",
+          : status === "PENDING"
+            ? "Reminder reopened"
+            : "Reminder updated",
       );
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -1179,23 +1281,87 @@ export default function RemindersPage() {
     }
   }
 
-  async function snoozeReminder(reminder: Reminder) {
-    const nextDueDate = new Date(reminder.dueAt);
-    nextDueDate.setDate(nextDueDate.getDate() + 1);
+  // async function snoozeReminder(reminder: Reminder) {
+  //   const nextDueDate = new Date(reminder.dueAt);
+  //   nextDueDate.setDate(nextDueDate.getDate() + 1);
+
+  //   setIsSubmitting(true);
+
+  //   try {
+  //     await apiRequest(API.reminderById(reminder.id), {
+  //       method: "PATCH",
+  //       body: JSON.stringify({
+  //         dueAt: nextDueDate.toISOString(),
+  //         status: "PENDING",
+  //       }),
+  //     });
+
+  //     await fetchReminders();
+  //     toast.success("Reminder snoozed by 1 day");
+  //   } catch (error) {
+  //     toast.error(getErrorMessage(error));
+  //   } finally {
+  //     setIsSubmitting(false);
+  //   }
+  // }
+
+  function openActionModal(reminder: Reminder, type: ReminderActionType) {
+    setActionReminder(reminder);
+    setActionType(type);
+    setActionNote("");
+    setActionModalOpen(true);
+  }
+
+  function closeActionModal() {
+    setActionModalOpen(false);
+    setActionReminder(null);
+    setActionType(null);
+    setActionNote("");
+  }
+
+  async function handleActionSubmit() {
+    if (!actionReminder || !actionType) return;
+
+    if (!actionNote.trim()) {
+      toast.error("Reason note is required");
+      return;
+    }
 
     setIsSubmitting(true);
 
     try {
-      await apiRequest(API.reminderById(reminder.id), {
-        method: "PATCH",
-        body: JSON.stringify({
-          dueAt: nextDueDate.toISOString(),
-          status: "PENDING",
-        }),
-      });
+      if (actionType === "SNOOZE") {
+        const nextDueDate = new Date(actionReminder.dueAt);
+        nextDueDate.setDate(nextDueDate.getDate() + 1);
+
+        await apiRequest(API.reminderById(actionReminder.id), {
+          method: "PATCH",
+          body: JSON.stringify({
+            dueAt: nextDueDate.toISOString(),
+            status: "PENDING",
+            actionType: "SNOOZE",
+            actionNote: actionNote.trim(),
+          }),
+        });
+
+        toast.success("Reminder snoozed by 1 day");
+      }
+
+      if (actionType === "CANCEL") {
+        await apiRequest(API.reminderById(actionReminder.id), {
+          method: "PATCH",
+          body: JSON.stringify({
+            status: "CANCELLED",
+            actionType: "CANCEL",
+            actionNote: actionNote.trim(),
+          }),
+        });
+
+        toast.success("Reminder cancelled");
+      }
 
       await fetchReminders();
-      toast.success("Reminder snoozed by 1 day");
+      closeActionModal();
     } catch (error) {
       toast.error(getErrorMessage(error));
     } finally {
@@ -1219,6 +1385,21 @@ export default function RemindersPage() {
   const canCreateReminder =
     currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "CITY_ADMIN";
 
+  // const reminderTabs = [
+  //   { value: "my", label: "My Reminders", count: tabCounts.my },
+
+  //   ...(currentUser?.role !== "SITE_ENGINEER"
+  //     ? [{ value: "team", label: "Team Reminders", count: tabCounts.team }]
+  //     : []),
+
+  //   { value: "overdue", label: "Overdue", count: tabCounts.overdue },
+  //   { value: "completed", label: "Completed", count: tabCounts.completed },
+
+  //   ...(currentUser?.role === "SUPER_ADMIN"
+  //     ? [{ value: "all", label: "All Reminders", count: tabCounts.all }]
+  //     : []),
+  // ];
+
   const reminderTabs = [
     { value: "my", label: "My Reminders", count: tabCounts.my },
 
@@ -1228,6 +1409,10 @@ export default function RemindersPage() {
 
     { value: "overdue", label: "Overdue", count: tabCounts.overdue },
     { value: "completed", label: "Completed", count: tabCounts.completed },
+
+    ...(currentUser?.role !== "SITE_ENGINEER"
+      ? [{ value: "cancelled", label: "Cancelled", count: tabCounts.cancelled }]
+      : []),
 
     ...(currentUser?.role === "SUPER_ADMIN"
       ? [{ value: "all", label: "All Reminders", count: tabCounts.all }]
@@ -1553,7 +1738,7 @@ export default function RemindersPage() {
 
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-center gap-1.5">
-                            {reminder.status !== "COMPLETED" && (
+                            {/* {reminder.status !== "COMPLETED" && (
                               <button
                                 type="button"
                                 onClick={() =>
@@ -1570,7 +1755,8 @@ export default function RemindersPage() {
                             {reminder.status === "PENDING" && (
                               <button
                                 type="button"
-                                onClick={() => void snoozeReminder(reminder)}
+                                // onClick={() => void snoozeReminder(reminder)}
+                                onClick={() => openActionModal(reminder, "SNOOZE")}
                                 title="Snooze 1 day"
                                 disabled={isSubmitting}
                                 className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-amber-600 transition-colors hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50"
@@ -1593,9 +1779,10 @@ export default function RemindersPage() {
                             {reminder.status !== "CANCELLED" ? (
                               <button
                                 type="button"
-                                onClick={() =>
-                                  void updateReminderStatus(reminder, "CANCELLED")
-                                }
+                                // onClick={() =>
+                                //   void updateReminderStatus(reminder, "CANCELLED")
+                                // }
+                                onClick={() => openActionModal(reminder, "CANCEL")}
                                 title="Cancel Reminder"
                                 disabled={isSubmitting}
                                 className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
@@ -1603,6 +1790,67 @@ export default function RemindersPage() {
                                 <Ban size={16} />
                               </button>
                             ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void updateReminderStatus(reminder, "PENDING")
+                                }
+                                title="Reopen Reminder"
+                                disabled={isSubmitting}
+                                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-violet-600 transition-colors hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                <RotateCcw size={16} />
+                              </button>
+                            )} */}
+
+                            {reminder.status === "PENDING" && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void updateReminderStatus(reminder, "COMPLETED")
+                                  }
+                                  title="Mark Complete"
+                                  disabled={isSubmitting}
+                                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-emerald-600 transition-colors hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  <CheckCircle2 size={16} />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => openActionModal(reminder, "SNOOZE")}
+                                  title="Snooze 1 day"
+                                  disabled={isSubmitting}
+                                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-amber-600 transition-colors hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  <Clock3 size={16} />
+                                </button>
+
+                                {canCreateReminder && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditModal(reminder)}
+                                    title="Edit Reminder"
+                                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-blue-600 transition-colors hover:bg-blue-50"
+                                  >
+                                    <Pencil size={16} />
+                                  </button>
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => openActionModal(reminder, "CANCEL")}
+                                  title="Cancel Reminder"
+                                  disabled={isSubmitting}
+                                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  <Ban size={16} />
+                                </button>
+                              </>
+                            )}
+
+                            {reminder.status === "CANCELLED" && canCreateReminder && (
                               <button
                                 type="button"
                                 onClick={() =>
@@ -1837,6 +2085,62 @@ export default function RemindersPage() {
               {isSubmitting && <Loader2 size={14} className="animate-spin" />}
               {editingReminder ? "Update Reminder" : "Add Reminder"}
             </PrimaryButton>
+          </div>
+        </Modal>
+      )}
+
+      {actionModalOpen && actionReminder && actionType && (
+        <Modal
+          title={actionType === "SNOOZE" ? "Snooze Reminder" : "Cancel Reminder"}
+          onClose={closeActionModal}
+        >
+          <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+            <p className="text-sm font-semibold text-gray-900">{actionReminder.title}</p>
+            <p className="mt-1 text-xs text-gray-500">
+              Due: {formatDateTime(actionReminder.dueAt)}
+            </p>
+          </div>
+
+          <div className="mt-4">
+            <Label>
+              {actionType === "SNOOZE" ? "Snooze Reason" : "Cancellation Reason"}
+            </Label>
+
+            <textarea
+              value={actionNote}
+              onChange={(event) => setActionNote(event.target.value)}
+              placeholder={
+                actionType === "SNOOZE"
+                  ? "Example: Customer asked to call tomorrow..."
+                  : "Example: Reminder is no longer needed..."
+              }
+              rows={4}
+              className={`${INPUT_CLASS} resize-none`}
+            />
+
+            <p className="mt-2 text-[11px] leading-5 text-gray-500">
+              This note is required and will be saved in activity history.
+            </p>
+          </div>
+
+          <div className="mt-6 flex justify-end gap-2">
+            <SecondaryButton onClick={closeActionModal} disabled={isSubmitting}>
+              Close
+            </SecondaryButton>
+
+            <button
+              type="button"
+              onClick={() => void handleActionSubmit()}
+              disabled={isSubmitting}
+              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                actionType === "SNOOZE"
+                  ? "bg-amber-600 hover:bg-amber-700"
+                  : "bg-red-600 hover:bg-red-700"
+              }`}
+            >
+              {isSubmitting && <Loader2 size={14} className="animate-spin" />}
+              {actionType === "SNOOZE" ? "Snooze 1 Day" : "Cancel Reminder"}
+            </button>
           </div>
         </Modal>
       )}
