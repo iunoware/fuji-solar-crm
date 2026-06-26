@@ -79,7 +79,7 @@ async function ensureSeedData() {
       assignedUserId: user.id,
       channelPartnerId: cp1.id,
       source: "CHANNEL_PARTNER",
-      currentStage: PipelineStage.INVOICE_ISSUED,
+      currentStage: PipelineStage.INVOICE_GENERATED,
     },
   });
 
@@ -93,7 +93,7 @@ async function ensureSeedData() {
       assignedUserId: user.id,
       channelPartnerId: cp2.id,
       source: "CHANNEL_PARTNER",
-      currentStage: PipelineStage.PAYMENT_RECEIVED,
+      currentStage: PipelineStage.RECONCILIATION_PENDING,
     },
   });
 
@@ -107,7 +107,7 @@ async function ensureSeedData() {
       assignedUserId: user.id,
       channelPartnerId: cp1.id,
       source: "CHANNEL_PARTNER",
-      currentStage: PipelineStage.PAYMENT_RECEIVED,
+      currentStage: PipelineStage.RECONCILIATION_PENDING,
     },
   });
 
@@ -121,7 +121,7 @@ async function ensureSeedData() {
       assignedUserId: user.id,
       channelPartnerId: cp3.id,
       source: "CHANNEL_PARTNER",
-      currentStage: PipelineStage.INVOICE_ISSUED,
+      currentStage: PipelineStage.INVOICE_GENERATED,
     },
   });
 

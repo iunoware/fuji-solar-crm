@@ -25,14 +25,41 @@ export const getProjectStageKey = (project: ProjectItem): string => {
 
 interface ProjectsTableProps {
   projects: ProjectItem[];
+  allProjects: ProjectItem[];
+  totalCount: number;
   engineers: Array<{ id: string; name: string }>;
+  cities: Array<{ id: string; name: string }>;
+
+  searchQuery: string;
+  setSearchQuery: (val: string) => void;
+  stageFilter: string;
+  setStageFilter: (val: string) => void;
+  statusFilter: string;
+  setStatusFilter: (val: string) => void;
+  engineerFilter: string;
+  setEngineerFilter: (val: string) => void;
+  capacityFilter: string;
+  setCapacityFilter: (val: string) => void;
+  cityFilter: string;
+  setCityFilter: (val: string) => void;
+
+  sortField: "createdAt" | "systemKw" | "projectCode" | "customerName";
+  setSortField: (field: "createdAt" | "systemKw" | "projectCode" | "customerName") => void;
+  sortDirection: "asc" | "desc";
+  setSortDirection: (dir: "asc" | "desc") => void;
+
+  currentPage: number;
+  setCurrentPage: (page: number | ((prev: number) => number)) => void;
+
   onSelectProject: (project: ProjectItem) => void;
+
   // Date filter props to be rendered in the unified grid
   datePeriod: string;
   onPeriodChange: (val: string) => void;
   customFrom: string;
   customTo: string;
   onCustomDateChange: (type: "from" | "to", dateVal: string) => void;
+
   // Header actions
   onRefresh: () => void;
   isRefreshing: boolean;
@@ -68,7 +95,28 @@ function FilterSelect({
 
 export default function ProjectsTable({
   projects,
+  allProjects,
+  totalCount,
   engineers,
+  cities,
+  searchQuery,
+  setSearchQuery,
+  stageFilter,
+  setStageFilter,
+  statusFilter,
+  setStatusFilter,
+  engineerFilter,
+  setEngineerFilter,
+  capacityFilter,
+  setCapacityFilter,
+  cityFilter,
+  setCityFilter,
+  sortField,
+  setSortField,
+  sortDirection,
+  setSortDirection,
+  currentPage,
+  setCurrentPage,
   onSelectProject,
   datePeriod,
   onPeriodChange,
@@ -79,32 +127,11 @@ export default function ProjectsTable({
   isRefreshing,
   onExport,
 }: ProjectsTableProps) {
-  // Local filters matching the user request
-  const [searchQuery, setSearchQuery] = useState("");
-  const [stageFilter, setStageFilter] = useState("All");
-  const [statusFilter, setStatusFilter] = useState("All");
-  const [engineerFilter, setEngineerFilter] = useState("All");
-  const [capacityFilter, setCapacityFilter] = useState("All");
-  const [cityFilter, setCityFilter] = useState("All");
 
-  // Sort states
-  const [sortField, setSortField] = useState<"createdAt" | "systemKw" | "projectCode" | "customerName">("createdAt");
-  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
-
-  // Pagination states
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 8;
-
-  // Extract cities from projects
-  const cities = useMemo(() => {
-    const cityMap = new Map<string, string>();
-    projects.forEach((p) => {
-      if (p.customer.city?.id && p.customer.city?.name) {
-        cityMap.set(p.customer.city.id, p.customer.city.name);
-      }
-    });
-    return Array.from(cityMap.entries()).map(([id, name]) => ({ value: id, label: name }));
-  }, [projects]);
+  // Map cities list to options format
+  const cityOptions = useMemo(() => {
+    return cities.map((c) => ({ value: c.id, label: c.name }));
+  }, [cities]);
 
   const handleSort = (field: typeof sortField) => {
     if (sortField === field) {
@@ -116,82 +143,7 @@ export default function ProjectsTable({
     setCurrentPage(1);
   };
 
-  // Filter projects based on toolbar filter states
-  const filteredProjects = useMemo(() => {
-    return projects.filter((p) => {
-      // 1. Search Query
-      const query = searchQuery.toLowerCase().trim();
-      const matchesSearch =
-        !query ||
-        p.projectCode.toLowerCase().includes(query) ||
-        p.projectName.toLowerCase().includes(query) ||
-        p.customer.name.toLowerCase().includes(query) ||
-        p.customer.phone.includes(query);
-
-      // 2. Stage Filter
-      const stageKey = getProjectStageKey(p);
-      const matchesStage = stageFilter === "All" || stageKey === stageFilter;
-
-      // 3. Status Filter
-      const matchesStatus = statusFilter === "All" || p.status === statusFilter;
-
-      // 4. Engineer Filter
-      const matchesEngineer =
-        engineerFilter === "All" ||
-        (engineerFilter === "Unassigned" && !p.assignedEngineerId) ||
-        p.assignedEngineerId === engineerFilter;
-
-      // 5. Capacity Filter
-      const kw = Number(p.systemKw);
-      let matchesCapacity = true;
-      if (capacityFilter === "Small") {
-        matchesCapacity = kw < 5;
-      } else if (capacityFilter === "Medium") {
-        matchesCapacity = kw >= 5 && kw <= 10;
-      } else if (capacityFilter === "Large") {
-        matchesCapacity = kw > 10;
-      }
-
-      // 6. City Filter
-      const matchesCity = cityFilter === "All" || p.customer.city?.id === cityFilter;
-
-      return matchesSearch && matchesStage && matchesStatus && matchesEngineer && matchesCapacity && matchesCity;
-    });
-  }, [projects, searchQuery, stageFilter, statusFilter, engineerFilter, capacityFilter, cityFilter]);
-
-  // Sort filtered projects
-  const sortedProjects = useMemo(() => {
-    return [...filteredProjects].sort((a, b) => {
-      let valA: any;
-      let valB: any;
-
-      if (sortField === "createdAt") {
-        valA = new Date(a.createdAt).getTime();
-        valB = new Date(b.createdAt).getTime();
-      } else if (sortField === "systemKw") {
-        valA = Number(a.systemKw);
-        valB = Number(b.systemKw);
-      } else if (sortField === "customerName") {
-        valA = a.customer.name.toLowerCase();
-        valB = b.customer.name.toLowerCase();
-      } else {
-        valA = a.projectCode.toLowerCase();
-        valB = b.projectCode.toLowerCase();
-      }
-
-      if (valA < valB) return sortDirection === "asc" ? -1 : 1;
-      if (valA > valB) return sortDirection === "asc" ? 1 : -1;
-      return 0;
-    });
-  }, [filteredProjects, sortField, sortDirection]);
-
-  // Paginate sorted projects
-  const paginatedProjects = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    return sortedProjects.slice(startIndex, startIndex + itemsPerPage);
-  }, [sortedProjects, currentPage]);
-
-  const totalPages = Math.max(1, Math.ceil(sortedProjects.length / itemsPerPage));
+  const totalPages = Math.max(1, Math.ceil(totalCount / 8));
 
   // Stage mapping config helper
   const getStageLabel = (project: ProjectItem) => {
@@ -205,16 +157,19 @@ export default function ProjectsTable({
     switch (key) {
       case "QUOTATION_APPROVED":
         return "border-purple-200 bg-purple-50 text-purple-700";
+      case "INVOICE_GENERATED": // Support DB stage key directly
       case "INVOICE_ISSUED":
         return "border-indigo-200 bg-indigo-50 text-indigo-700";
       case "PAYMENT_RECEIVED":
         return "border-sky-200 bg-sky-50 text-sky-700";
       case "INSTALLATION_SCHEDULED":
         return "border-cyan-200 bg-cyan-50 text-cyan-700";
+      case "INSTALLATION_IN_PROGRESS": // Support DB stage key directly
       case "INSTALLATION_STARTED":
         return "border-amber-200 bg-amber-50 text-amber-700";
       case "INSTALLATION_COMPLETED":
         return "border-emerald-200 bg-emerald-50 text-emerald-700";
+      case "RECONCILIATION_PENDING": // Support DB stage key directly
       case "MATERIAL_RECONCILIATION":
         return "border-teal-200 bg-teal-50 text-teal-700";
       case "NET_METERING":
@@ -259,31 +214,31 @@ export default function ProjectsTable({
     onPeriodChange("This Month");
   };
 
-  // Dynamic summary values based on filtered results
+  // Dynamic summary values based on all matching filtered results
   const totalCapacity = useMemo(() => {
-    const sum = filteredProjects.reduce((acc, p) => acc + Number(p.systemKw), 0);
+    const sum = allProjects.reduce((acc, p) => acc + Number(p.systemKw), 0);
     return `${sum.toFixed(1)} kW`;
-  }, [filteredProjects]);
+  }, [allProjects]);
 
   const activeInstallations = useMemo(() => {
-    return filteredProjects.filter(
-      (p) => p.status === "ACTIVE" && getProjectStageKey(p) === "INSTALLATION_STARTED"
+    return allProjects.filter(
+      (p) => p.status === "ACTIVE" && ["INSTALLATION_STARTED", "INSTALLATION_IN_PROGRESS"].includes(getProjectStageKey(p))
     ).length;
-  }, [filteredProjects]);
+  }, [allProjects]);
 
   const projectsThisMonth = useMemo(() => {
     const currentYear = new Date().getFullYear();
     const currentMonth = new Date().getMonth();
-    return filteredProjects.filter((p) => {
+    return allProjects.filter((p) => {
       const d = new Date(p.createdAt);
       return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
     }).length;
-  }, [filteredProjects]);
+  }, [allProjects]);
 
   const citiesCoveredCount = useMemo(() => {
-    const uniqueCities = new Set(filteredProjects.map((p) => p.customer.city?.id).filter(Boolean));
+    const uniqueCities = new Set(allProjects.map((p) => p.customer.city?.id).filter(Boolean));
     return uniqueCities.size;
-  }, [filteredProjects]);
+  }, [allProjects]);
 
   const handleCreateProjectMock = () => {
     toast.success("Create Project workflow initialized. Form will link to operations database.");
@@ -435,7 +390,7 @@ export default function ProjectsTable({
             }}
             options={[
               { value: "All", label: "All Cities" },
-              ...cities,
+              ...cityOptions,
             ]}
           />
 
@@ -507,7 +462,7 @@ export default function ProjectsTable({
 
       {/* Table Container */}
       <div className="min-h-0 flex-1 overflow-auto bg-white border-t border-gray-100">
-        {filteredProjects.length === 0 ? (
+        {projects.length === 0 ? (
           <div className="flex flex-col items-center justify-center bg-white py-20 text-center animate-in fade-in duration-200">
             <div className="p-4 rounded-full bg-gray-50 text-gray-350 mb-3 border border-gray-100">
               <FolderKanban size={32} />
@@ -574,11 +529,11 @@ export default function ProjectsTable({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 bg-white">
-              {paginatedProjects.map((project) => (
+              {projects.map((project) => (
                 <tr
                   key={project.id}
                   onClick={() => onSelectProject(project)}
-                  className="hover:bg-gray-50/50 transition-colors duration-150 cursor-pointer"
+                  className="hover:bg-gray-55/30 transition-colors duration-150 cursor-pointer"
                 >
                   <td className="whitespace-nowrap px-4 py-3.5 text-xs font-bold text-gray-900">
                     {project.projectCode}
@@ -645,8 +600,8 @@ export default function ProjectsTable({
       {/* Pagination Footer */}
       <div className="p-4 border-t border-gray-100 flex items-center justify-between bg-white shrink-0 select-none">
         <span className="text-xs text-gray-400 font-semibold">
-          Showing {Math.min(sortedProjects.length, (currentPage - 1) * itemsPerPage + 1)} to{" "}
-          {Math.min(sortedProjects.length, currentPage * itemsPerPage)} of {sortedProjects.length} projects
+          Showing {Math.min(totalCount, (currentPage - 1) * 8 + 1)} to{" "}
+          {Math.min(totalCount, currentPage * 8)} of {totalCount} projects
         </span>
 
         <div className="flex items-center gap-1">

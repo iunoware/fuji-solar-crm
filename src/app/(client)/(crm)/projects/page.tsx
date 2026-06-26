@@ -118,16 +118,31 @@ export interface ProjectItem {
 
 export default function ProjectsPage() {
   const [projects, setProjects] = useState<ProjectItem[]>([]);
+  const [allProjects, setAllProjects] = useState<ProjectItem[]>([]);
+  const [kpiFilteredProjects, setKpiFilteredProjects] = useState<ProjectItem[]>([]);
   const [engineers, setEngineers] = useState<
     Array<{ id: string; name: string }>
   >([]);
+  const [cities, setCities] = useState<Array<{ id: string; name: string }>>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Filter and selection states
-  const [selectedPipelineStage, setSelectedPipelineStage] = useState<
-    string | null
-  >(null);
+  // Filter and selection states lifted from ProjectsTable
+  const [searchQuery, setSearchQuery] = useState("");
+  const [stageFilter, setStageFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [engineerFilter, setEngineerFilter] = useState("All");
+  const [capacityFilter, setCapacityFilter] = useState("All");
+  const [cityFilter, setCityFilter] = useState("All");
+
+  // Sort states lifted from ProjectsTable
+  const [sortField, setSortField] = useState<"createdAt" | "systemKw" | "projectCode" | "customerName">("createdAt");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+
+  // Pagination states lifted from ProjectsTable
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+
   const [activeDetailProject, setActiveDetailProject] =
     useState<ProjectItem | null>(null);
 
@@ -195,12 +210,37 @@ export default function ProjectsPage() {
       if (!isSilent) setIsLoading(true);
       else setIsRefreshing(true);
 
-      const res = await fetch("/api/projects");
+      const params = new URLSearchParams();
+      params.set("backend", "true");
+      params.set("search", searchQuery);
+      params.set("stage", stageFilter);
+      params.set("status", statusFilter);
+      params.set("engineer", engineerFilter);
+      params.set("capacity", capacityFilter);
+      params.set("city", cityFilter);
+      params.set("datePeriod", datePeriod);
+      params.set("from", customFrom);
+      params.set("to", customTo);
+
+      params.set("projectsPeriod", projectsPeriod);
+      params.set("projectsFrom", projectsCustomRange.from);
+      params.set("projectsTo", projectsCustomRange.to);
+
+      params.set("page", String(currentPage));
+      params.set("limit", "8");
+      params.set("sortBy", sortField);
+      params.set("sortOrder", sortDirection);
+
+      const res = await fetch(`/api/projects?${params.toString()}`);
       if (!res.ok) throw new Error("Could not load projects data");
 
       const data = await res.json();
       setProjects(data.projects || []);
+      setAllProjects(data.allProjects || []);
+      setKpiFilteredProjects(data.kpiProjects || []);
+      setTotalCount(data.totalCount || 0);
       setEngineers(data.engineers || []);
+      setCities(data.cities || []);
     } catch (err: any) {
       console.error(err);
       toast.error(err.message || "Failed to query project database");
@@ -208,7 +248,22 @@ export default function ProjectsPage() {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  }, []);
+  }, [
+    searchQuery,
+    stageFilter,
+    statusFilter,
+    engineerFilter,
+    capacityFilter,
+    cityFilter,
+    datePeriod,
+    customFrom,
+    customTo,
+    projectsPeriod,
+    projectsCustomRange,
+    currentPage,
+    sortField,
+    sortDirection,
+  ]);
 
   useEffect(() => {
     fetchData();
@@ -224,19 +279,36 @@ export default function ProjectsPage() {
     }
   }, [projects, activeDetailProject]);
 
+  // Fetch full project by ID when opening the drawer
+  const handleSelectProject = async (pItem: ProjectItem) => {
+    try {
+      setActiveDetailProject(pItem);
+      const res = await fetch(`/api/projects/${pItem.id}`);
+      if (!res.ok) throw new Error("Failed to load project details");
+      const fullProject = await res.json();
+      setActiveDetailProject(fullProject);
+    } catch (err: any) {
+      console.error(err);
+      toast.error("Failed to load full project details");
+    }
+  };
+
   // Handle updates inside child components (like details drawer re-assignments)
   const handleProjectUpdated = (updated: ProjectItem) => {
     setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    setAllProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
   };
 
   const handlePeriodChange = (val: string) => {
     setDatePeriod(val);
+    setCurrentPage(1);
     if (typeof window !== "undefined") {
       sessionStorage.setItem("fuji_projects_date_period", val);
     }
   };
 
   const handleCustomDateChange = (type: "from" | "to", dateVal: string) => {
+    setCurrentPage(1);
     if (type === "from") {
       setCustomFrom(dateVal);
       if (typeof window !== "undefined")
@@ -247,17 +319,6 @@ export default function ProjectsPage() {
         sessionStorage.setItem("fuji_projects_date_to", dateVal);
     }
   };
-
-  // Filter projects by date period
-  const dateFilteredProjects = useMemo(() => {
-    return projects.filter((p) => {
-      const pDate = new Date(p.createdAt);
-      return isDateInPeriod(pDate, datePeriod, {
-        from: customFrom,
-        to: customTo,
-      });
-    });
-  }, [projects, datePeriod, customFrom, customTo]);
 
   const handleProjectsPeriodChange = (val: string) => {
     setProjectsPeriod(val);
@@ -291,21 +352,9 @@ export default function ProjectsPage() {
     return projectsPeriod;
   }, [projectsPeriod, projectsCustomRange]);
 
-  // Filter projects by global Projects Period for KPI cards ONLY
-  const kpiFilteredProjects = useMemo(() => {
-    return projects.filter((p) => {
-      const created = new Date(p.createdAt);
-      const updated = new Date(p.updatedAt || p.createdAt);
-      return (
-        isDateInPeriod(created, projectsPeriod, projectsCustomRange) ||
-        isDateInPeriod(updated, projectsPeriod, projectsCustomRange)
-      );
-    });
-  }, [projects, projectsPeriod, projectsCustomRange]);
-
   // Simulated export to CSV for ERP dashboard completeness
   const handleExport = () => {
-    if (dateFilteredProjects.length === 0) {
+    if (allProjects.length === 0) {
       toast.error("No project data available to export");
       return;
     }
@@ -314,7 +363,7 @@ export default function ProjectsPage() {
       "Project Code,Customer Name,Capacity,City,Stage,Engineer,Start Date,Status\n";
     const csvContent =
       headers +
-      dateFilteredProjects
+      allProjects
         .map((p) => {
           const en = p.assignedEngineer?.name || "Unassigned";
           return `"${p.projectCode}","${p.customer.name}",${p.systemKw},"${p.customer.city?.name}","${p.customer.currentStage}","${en}","${p.createdAt.split("T")[0]}","${p.status}"`;
@@ -333,7 +382,7 @@ export default function ProjectsPage() {
     link.click();
     document.body.removeChild(link);
     toast.success(
-      `Exported ${dateFilteredProjects.length} projects successfully`,
+      `Exported ${allProjects.length} projects successfully`,
     );
   };
 
@@ -368,8 +417,29 @@ export default function ProjectsPage() {
 
       {/* MAIN OPERATIONS DATA GRID TABLE */}
       <ProjectsTable
-        projects={dateFilteredProjects}
+        projects={projects}
+        allProjects={allProjects}
+        totalCount={totalCount}
         engineers={engineers}
+        cities={cities}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        stageFilter={stageFilter}
+        setStageFilter={setStageFilter}
+        statusFilter={statusFilter}
+        setStatusFilter={setStatusFilter}
+        engineerFilter={engineerFilter}
+        setEngineerFilter={setEngineerFilter}
+        capacityFilter={capacityFilter}
+        setCapacityFilter={setCapacityFilter}
+        cityFilter={cityFilter}
+        setCityFilter={setCityFilter}
+        sortField={sortField}
+        setSortField={setSortField}
+        sortDirection={sortDirection}
+        setSortDirection={setSortDirection}
+        currentPage={currentPage}
+        setCurrentPage={setCurrentPage}
         datePeriod={datePeriod}
         onPeriodChange={handlePeriodChange}
         customFrom={customFrom}
@@ -378,12 +448,12 @@ export default function ProjectsPage() {
         onRefresh={() => fetchData(true)}
         isRefreshing={isRefreshing}
         onExport={handleExport}
-        onSelectProject={setActiveDetailProject}
+        onSelectProject={handleSelectProject}
       />
 
       {/* BOTTOM OPERATIONAL ANALYTICS */}
       <ProjectsBottomAnalytics
-        projects={dateFilteredProjects}
+        projects={allProjects}
         engineers={engineers}
       />
 

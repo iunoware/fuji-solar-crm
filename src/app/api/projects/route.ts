@@ -12,8 +12,39 @@ import {
   LeadSource,
 } from "@prisma/client";
 import { requireRole } from "@/lib/auth-guard";
+import { getPeriodRange } from "@/lib/payments-date-utils";
 
-const serialize = (data: any) => JSON.parse(JSON.stringify(data));
+function mapProjectToUI(project: any) {
+  if (!project) return project;
+  const mapped = { ...project };
+  if (mapped.customer) {
+    mapped.customer = { ...mapped.customer };
+    const stage = mapped.customer.currentStage;
+    if (stage === "INVOICE_GENERATED") {
+      mapped.customer.currentStage = "INVOICE_ISSUED";
+    } else if (stage === "INSTALLATION_IN_PROGRESS") {
+      mapped.customer.currentStage = "INSTALLATION_STARTED";
+    } else if (stage === "RECONCILIATION_PENDING") {
+      mapped.customer.currentStage = "MATERIAL_RECONCILIATION";
+    }
+  }
+  return mapped;
+}
+
+const serialize = (data: any) => {
+  const json = JSON.parse(JSON.stringify(data));
+  if (Array.isArray(json)) {
+    return json.map(mapProjectToUI);
+  }
+  if (json && typeof json === "object") {
+    if (json.projects && Array.isArray(json.projects)) {
+      json.projects = json.projects.map(mapProjectToUI);
+    } else if (json.projectCode) {
+      return mapProjectToUI(json);
+    }
+  }
+  return json;
+};
 
 // Seeding function to create realistic project and engineer data
 async function ensureSeedData() {
@@ -455,14 +486,221 @@ async function ensureSeedData() {
   console.log("🎉 Seeding projects and site engineers completed!");
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     // Site engineers can also view projects to coordinate their work
     await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
     await ensureSeedData();
 
-    // Fetch projects with complete relational layout
+    const { searchParams } = new URL(request.url);
+
+    // Extract query parameters
+    const search = searchParams.get("search") || "";
+    const stage = searchParams.get("stage") || "All";
+    const status = searchParams.get("status") || "All";
+    const engineer = searchParams.get("engineer") || "All";
+    const capacity = searchParams.get("capacity") || "All";
+    const city = searchParams.get("city") || "All";
+    const datePeriod = searchParams.get("datePeriod") || "This Month";
+    const from = searchParams.get("from") || undefined;
+    const to = searchParams.get("to") || undefined;
+
+    // KPI range filters
+    const projectsPeriod = searchParams.get("projectsPeriod") || "This Month";
+    const projectsFrom = searchParams.get("projectsFrom") || undefined;
+    const projectsTo = searchParams.get("projectsTo") || undefined;
+
+    // Pagination/sorting
+    const page = searchParams.get("page") ? parseInt(searchParams.get("page")!) : 1;
+    const limit = searchParams.get("limit") ? parseInt(searchParams.get("limit")!) : 8;
+    const sortBy = searchParams.get("sortBy") || "createdAt";
+    const sortOrder = (searchParams.get("sortOrder") as "asc" | "desc") || "desc";
+
+    const hasParams =
+      searchParams.has("backend") ||
+      searchParams.has("page") ||
+      searchParams.has("search") ||
+      searchParams.has("status") ||
+      searchParams.has("stage") ||
+      searchParams.has("engineer") ||
+      searchParams.has("capacity") ||
+      searchParams.has("city");
+
+    // Fetch site engineers for selectors
+    const engineers = await prisma.user.findMany({
+      where: {
+        role: UserRole.SITE_ENGINEER,
+        isActive: true,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+      },
+      orderBy: {
+        name: "asc",
+      },
+    });
+
+    if (!hasParams) {
+      // Fetch projects with complete relational layout without pagination
+      const projects = await prisma.project.findMany({
+        where: { deletedAt: null },
+        include: {
+          customer: {
+            include: {
+              city: true,
+              channelPartner: true,
+              customerDocuments: {
+                include: {
+                  document: true,
+                },
+              },
+            },
+          },
+          assignedEngineer: true,
+          siteVisits: true,
+          installations: true,
+          quotations: {
+            include: {
+              items: true,
+            },
+          },
+          invoices: {
+            include: {
+              payments: true,
+            },
+          },
+          materialReconciliations: {
+            include: {
+              material: {
+                include: {
+                  category: true,
+                  brand: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+      });
+
+      return NextResponse.json(serialize({ projects, engineers }));
+    }
+
+    // 1. Build the dynamic where clause for filtered projects
+    const conditions: any[] = [{ deletedAt: null }];
+
+    if (search) {
+      conditions.push({
+        OR: [
+          { projectCode: { contains: search, mode: "insensitive" } },
+          { projectName: { contains: search, mode: "insensitive" } },
+          { customer: { name: { contains: search, mode: "insensitive" } } },
+          { customer: { phone: { contains: search } } },
+        ],
+      });
+    }
+
+    if (status !== "All") {
+      conditions.push({ status: status as ProjectStatus });
+    }
+
+    if (stage !== "All") {
+      if (stage === "SERVICE_MAINTENANCE") {
+        conditions.push({
+          OR: [
+            { customer: { currentStage: "SERVICE_MAINTENANCE" } },
+            { status: "COMPLETED" },
+          ],
+        });
+      } else {
+        let dbStages: string[] = [];
+        if (stage === "QUOTATION_APPROVED") dbStages = ["QUOTATION_APPROVED"];
+        else if (stage === "INVOICE_ISSUED") dbStages = ["INVOICE_GENERATED"];
+        else if (stage === "PAYMENT_RECEIVED" || stage === "INSTALLATION_SCHEDULED" || stage === "INSTALLATION_STARTED") {
+          dbStages = ["INSTALLATION_IN_PROGRESS"];
+        } else if (stage === "INSTALLATION_COMPLETED") {
+          dbStages = ["INSTALLATION_COMPLETED"];
+        } else if (stage === "MATERIAL_RECONCILIATION" || stage === "NET_METERING") {
+          dbStages = ["RECONCILIATION_PENDING"];
+        } else {
+          dbStages = [stage];
+        }
+
+        conditions.push({
+          customer: { currentStage: { in: dbStages as any } },
+          status: { not: "COMPLETED" },
+        });
+      }
+    }
+
+    if (engineer !== "All") {
+      if (engineer === "Unassigned") {
+        conditions.push({ assignedEngineerId: null });
+      } else {
+        conditions.push({ assignedEngineerId: engineer });
+      }
+    }
+
+    if (capacity !== "All") {
+      if (capacity === "Small") {
+        conditions.push({ systemKw: { lt: 5 } });
+      } else if (capacity === "Medium") {
+        conditions.push({ systemKw: { gte: 5, lte: 10 } });
+      } else if (capacity === "Large") {
+        conditions.push({ systemKw: { gt: 10 } });
+      }
+    }
+
+    if (city !== "All") {
+      conditions.push({
+        customer: { cityId: city },
+      });
+    }
+
+    // Apply date period filter to projects list
+    const dateRange = getPeriodRange(
+      datePeriod,
+      from && to ? { from, to } : undefined
+    );
+    conditions.push({
+      createdAt: {
+        gte: dateRange.from,
+        lte: dateRange.to,
+      },
+    });
+
+    const where = { AND: conditions };
+
+    // 2. Fetch total count of matching projects
+    const totalCount = await prisma.project.count({ where });
+
+    // 3. Construct sorting logic
+    let orderBy: any = {};
+    if (sortBy === "createdAt" || sortBy === "systemKw" || sortBy === "projectCode") {
+      orderBy[sortBy] = sortOrder;
+    } else if (sortBy === "customerName") {
+      orderBy = {
+        customer: {
+          name: sortOrder,
+        },
+      };
+    } else {
+      orderBy = {
+        createdAt: "desc",
+      };
+    }
+
+    // 4. Fetch the paginated projects page and all filtered projects
+    const skip = (page - 1) * limit;
+    const take = limit;
+
     const projects = await prisma.project.findMany({
+      where,
       include: {
         customer: {
           include: {
@@ -499,31 +737,137 @@ export async function GET() {
           },
         },
       },
-      orderBy: {
-        createdAt: "desc",
+      orderBy,
+      skip,
+      take,
+    });
+
+    const allProjects = await prisma.project.findMany({
+      where,
+      include: {
+        customer: {
+          include: {
+            city: true,
+            channelPartner: true,
+            customerDocuments: {
+              include: {
+                document: true,
+              },
+            },
+          },
+        },
+        assignedEngineer: true,
+        siteVisits: true,
+        installations: true,
+        quotations: {
+          include: {
+            items: true,
+          },
+        },
+        invoices: {
+          include: {
+            payments: true,
+          },
+        },
+        materialReconciliations: {
+          include: {
+            material: {
+              include: {
+                category: true,
+                brand: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy,
+    });
+
+    // 5. Calculate KPIs based on projectsPeriod
+    const kpiDateRange = getPeriodRange(
+      projectsPeriod,
+      projectsFrom && projectsTo ? { from: projectsFrom, to: projectsTo } : undefined
+    );
+
+    const kpiProjects = await prisma.project.findMany({
+      where: {
+        deletedAt: null,
+        OR: [
+          {
+            createdAt: {
+              gte: kpiDateRange.from,
+              lte: kpiDateRange.to,
+            },
+          },
+          {
+            updatedAt: {
+              gte: kpiDateRange.from,
+              lte: kpiDateRange.to,
+            },
+          },
+        ],
+      },
+      include: {
+        customer: true,
       },
     });
 
-    // Fetch site engineers for the re-assignment selector
-    const engineers = await prisma.user.findMany({
-      where: {
-        role: UserRole.SITE_ENGINEER,
-        isActive: true,
-      },
+    const totalProjects = kpiProjects.length;
+
+    const inProgressProjects = kpiProjects.filter(
+      (p) =>
+        p.status === "ACTIVE" &&
+        [
+          "QUOTATION_APPROVED",
+          "INVOICE_GENERATED",
+          "INSTALLATION_IN_PROGRESS",
+          "INSTALLATION_COMPLETED",
+          "RECONCILIATION_PENDING",
+        ].includes(p.customer.currentStage)
+    ).length;
+
+    const completedProjects = kpiProjects.filter(
+      (p) => p.status === "COMPLETED" || p.customer.currentStage === "SERVICE_MAINTENANCE"
+    ).length;
+
+    const delayedProjects = kpiProjects.filter((p) => {
+      if (p.status !== "ACTIVE" && p.status !== "ON_HOLD") return false;
+      if (p.customer.currentStage === "SERVICE_MAINTENANCE") return false;
+      const lastUpdate = new Date(p.updatedAt || p.createdAt).getTime();
+      const diffDays = (Date.now() - lastUpdate) / (1000 * 60 * 60 * 24);
+      return diffDays > 14;
+    }).length;
+
+    // Fetch active cities to populate city selection dropdown
+    const cities = await prisma.city.findMany({
+      where: { isActive: true },
       select: {
         id: true,
         name: true,
-        email: true,
-        phone: true,
       },
       orderBy: {
         name: "asc",
       },
     });
 
-    return NextResponse.json(serialize({ projects, engineers }));
+    return NextResponse.json(
+      serialize({
+        projects,
+        allProjects,
+        kpiProjects,
+        totalCount,
+        engineers,
+        cities,
+        kpis: {
+          total: totalProjects,
+          inProgress: inProgressProjects,
+          completed: completedProjects,
+          delayed: delayedProjects,
+        },
+      })
+    );
   } catch (error: any) {
-    console.error("❌ Error fetching projects module data:", error);
+    console.error("❌ Error fetching projects data:", error);
     return NextResponse.json(
       { error: error.message || "Failed to fetch projects data" },
       { status: 500 }
@@ -573,9 +917,18 @@ export async function PATCH(request: Request) {
 
       // 2. Synchronize Customer pipeline stage if provided
       if (currentStage) {
+        // Map UI stage to database PipelineStage enum value
+        let dbStage = currentStage;
+        if (currentStage === "INVOICE_ISSUED") dbStage = "INVOICE_GENERATED";
+        else if (currentStage === "INSTALLATION_STARTED") dbStage = "INSTALLATION_IN_PROGRESS";
+        else if (currentStage === "PAYMENT_RECEIVED") dbStage = "INSTALLATION_IN_PROGRESS";
+        else if (currentStage === "INSTALLATION_SCHEDULED") dbStage = "INSTALLATION_IN_PROGRESS";
+        else if (currentStage === "MATERIAL_RECONCILIATION") dbStage = "RECONCILIATION_PENDING";
+        else if (currentStage === "NET_METERING") dbStage = "RECONCILIATION_PENDING";
+
         await tx.customer.update({
           where: { id: project.customerId },
-          data: { currentStage: currentStage as PipelineStage },
+          data: { currentStage: dbStage as PipelineStage },
         });
 
         // 3. Log pipeline changes in history
@@ -583,7 +936,7 @@ export async function PATCH(request: Request) {
           data: {
             customerId: project.customerId,
             fromStage: project.customer.currentStage,
-            toStage: currentStage as PipelineStage,
+            toStage: dbStage as PipelineStage,
             changedById: user.id,
           },
         });

@@ -23,8 +23,23 @@ export async function GET() {
     const customers = await prisma.customer.findMany({
       where: {
         deletedAt: null,
-        // CITY_ADMIN: scoped to their city | SUPER_ADMIN: no filter (undefined is ignored by Prisma)
         ...(user.role === "CITY_ADMIN" && { cityId: user.cityId ?? undefined }),
+        OR: [
+          {
+            currentStage: {
+              in: [
+                PipelineStage.LEAD_REGISTRATION,
+                PipelineStage.QUALIFIED,
+                PipelineStage.SITE_VISIT_SCHEDULED,
+                PipelineStage.SITE_VISIT_COMPLETED,
+                PipelineStage.QUOTATION_DRAFTED,
+              ],
+            },
+          },
+          {
+            currentStage: PipelineStage.LOST,
+          },
+        ],
       },
       include: {
         city: true,
@@ -32,12 +47,30 @@ export async function GET() {
         conversations: { orderBy: { lastMessageAt: "desc" } },
         projects: { select: { systemKw: true } },
         reminders: true,
+        pipelineHistory: {
+          orderBy: { changedAt: "desc" },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
 
+    const leadStages: PipelineStage[] = [
+      PipelineStage.LEAD_REGISTRATION,
+      PipelineStage.QUALIFIED,
+      PipelineStage.SITE_VISIT_SCHEDULED,
+      PipelineStage.SITE_VISIT_COMPLETED,
+      PipelineStage.QUOTATION_DRAFTED,
+    ];
+
+    const filteredCustomers = customers.filter((c) => {
+      if (c.currentStage !== PipelineStage.LOST) return true;
+      const lostHistory = c.pipelineHistory?.find((h: any) => h.toStage === PipelineStage.LOST);
+      if (!lostHistory) return true;
+      return !lostHistory.fromStage || leadStages.includes(lostHistory.fromStage);
+    });
+
     // Map reminders to include legacy fields expected by frontend
-    const mappedCustomers = customers.map((c) => ({
+    const mappedCustomers = filteredCustomers.map((c) => ({
       ...c,
       reminders: c.reminders.map((r) => ({
         ...r,
@@ -46,7 +79,40 @@ export async function GET() {
       })),
     }));
 
-    return NextResponse.json(serialize(mappedCustomers));
+    // Query won leads stats
+    const wonCustomers = await prisma.customer.findMany({
+      where: {
+        deletedAt: null,
+        currentStage: {
+          in: [
+            PipelineStage.QUOTATION_APPROVED,
+            PipelineStage.INVOICE_GENERATED,
+            PipelineStage.INSTALLATION_IN_PROGRESS,
+            PipelineStage.INSTALLATION_COMPLETED,
+            PipelineStage.RECONCILIATION_PENDING,
+            PipelineStage.SERVICE_MAINTENANCE,
+          ],
+        },
+        ...(user.role === "CITY_ADMIN" && { cityId: user.cityId ?? undefined }),
+      },
+      include: {
+        projects: { select: { systemKw: true } },
+      },
+    });
+
+    const wonCount = wonCustomers.length;
+    const totalWonKw = wonCustomers.reduce((sum, c) => {
+      const pKw = c.projects?.reduce((acc, p) => acc + Number(p.systemKw), 0) || 0;
+      return sum + pKw;
+    }, 0);
+    const wonValueLakhs = (totalWonKw * 0.6).toFixed(1);
+
+    return NextResponse.json(serialize(mappedCustomers), {
+      headers: {
+        "X-Won-Count": wonCount.toString(),
+        "X-Won-Value": wonValueLakhs,
+      },
+    });
   } catch (error: any) {
     const status =
       error.message === "UNAUTHORIZED"
@@ -109,6 +175,23 @@ export async function POST(request: Request) {
     }
 
     const stage = mapLegacyStageToDbStage(currentStage);
+
+    if (user.role === "CITY_ADMIN" && assignedUserId === user.id) {
+      const allowedSalesStages: PipelineStage[] = [
+        PipelineStage.LEAD_REGISTRATION,
+        PipelineStage.QUALIFIED,
+        PipelineStage.SITE_VISIT_SCHEDULED,
+        PipelineStage.SITE_VISIT_COMPLETED,
+        PipelineStage.QUOTATION_DRAFTED,
+        PipelineStage.LOST,
+      ];
+      if (!allowedSalesStages.includes(stage)) {
+        return NextResponse.json(
+          { error: "Sales Team can only create leads up to Quotation Drafted." },
+          { status: 403 }
+        );
+      }
+    }
 
     const lead = await prisma.customer.create({
       data: {

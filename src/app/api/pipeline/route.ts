@@ -25,35 +25,74 @@ function checkTransitionPermission(user: any, customer: any, fromStage: Pipeline
     return { allowed: true };
   }
 
-  if (user.role === UserRole.SITE_ENGINEER) {
-    const siteVisitAndInstall = [
-      PipelineStage.SITE_VISIT_SCHEDULED,
-      PipelineStage.SITE_VISIT_COMPLETED,
-      PipelineStage.INSTALLATION_IN_PROGRESS,
-      PipelineStage.INSTALLATION_COMPLETED,
-    ];
-    if (siteVisitAndInstall.includes(fromStage) && siteVisitAndInstall.includes(toStage)) {
+  if (user.role === UserRole.CITY_ADMIN) {
+    if (user.cityId && customer.cityId !== user.cityId) {
+      return { allowed: false, reason: "You can only manage customers in your assigned city." };
+    }
+
+    const isSalesperson = customer.assignedUserId === user.id;
+    if (isSalesperson) {
+      const allowedSalesStages: PipelineStage[] = [
+        PipelineStage.LEAD_REGISTRATION,
+        PipelineStage.QUALIFIED,
+        PipelineStage.SITE_VISIT_SCHEDULED,
+        PipelineStage.SITE_VISIT_COMPLETED,
+        PipelineStage.QUOTATION_DRAFTED,
+        PipelineStage.LOST,
+      ];
+
+      if (!allowedSalesStages.includes(fromStage)) {
+        return {
+          allowed: false,
+          reason: "Sales Team can only manage leads up to Quotation Drafted.",
+        };
+      }
+
+      const allowedToStages: PipelineStage[] = [
+        PipelineStage.LEAD_REGISTRATION,
+        PipelineStage.QUALIFIED,
+        PipelineStage.SITE_VISIT_SCHEDULED,
+        PipelineStage.SITE_VISIT_COMPLETED,
+        PipelineStage.QUOTATION_DRAFTED,
+        PipelineStage.QUOTATION_APPROVED,
+        PipelineStage.LOST,
+      ];
+
+      if (!allowedToStages.includes(toStage)) {
+        return {
+          allowed: false,
+          reason: "Sales Team can only transition up to Quotation Approved or Lost.",
+        };
+      }
+
       return { allowed: true };
     }
-    return {
-      allowed: false,
-      reason: "Site Engineers can only move site visit and installation stages.",
-    };
+
+    return { allowed: true };
   }
 
-  if (user.role === UserRole.CITY_ADMIN) {
-    const isSalesStaff = customer.assignedUserId === user.id;
-    if (isSalesStaff) {
-      const fromIndex = STAGES_ORDER.indexOf(fromStage);
-      const toIndex = STAGES_ORDER.indexOf(toStage);
-      if (toIndex > fromIndex) {
-        return { allowed: true };
-      }
+  if (user.role === UserRole.SITE_ENGINEER) {
+    if (user.cityId && customer.cityId !== user.cityId) {
+      return { allowed: false, reason: "You can only manage customers in your assigned city." };
+    }
+
+    const allowedOpsStages: PipelineStage[] = [
+      PipelineStage.QUOTATION_APPROVED,
+      PipelineStage.INVOICE_GENERATED,
+      PipelineStage.INSTALLATION_IN_PROGRESS,
+      PipelineStage.INSTALLATION_COMPLETED,
+      PipelineStage.RECONCILIATION_PENDING,
+      PipelineStage.SERVICE_MAINTENANCE,
+      PipelineStage.LOST,
+    ];
+
+    if (!allowedOpsStages.includes(fromStage) || !allowedOpsStages.includes(toStage)) {
       return {
         allowed: false,
-        reason: "Sales Staff can only move projects forward.",
+        reason: "Operations Team can only manage projects from Quotation Approved onward.",
       };
     }
+
     return { allowed: true };
   }
 
@@ -166,7 +205,10 @@ export async function PATCH(request: Request) {
       // 1. Update Customer stage
       const cust = await tx.customer.update({
         where: { id: customerId },
-        data: { currentStage: toStage },
+        data: { 
+          currentStage: toStage,
+          ...(toStage === PipelineStage.LOST ? { lostAt: new Date() } : { lostAt: null }),
+        },
         include: {
           city: true,
           assignedUser: true,
@@ -223,7 +265,7 @@ export async function PATCH(request: Request) {
             title: title,
             description: description,
             dueAt: new Date(),
-            assignedToId: cust.assignedUserId,
+            status: "PENDING",
           },
         });
       }

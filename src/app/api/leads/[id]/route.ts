@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
-import { PipelineStage } from "@prisma/client";
+import { PipelineStage, UserRole } from "@prisma/client";
 import { requireRole } from "@/lib/auth-guard";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
@@ -26,6 +26,100 @@ function mapReminder(r: any) {
     reminderDate: r.dueAt,
     isCompleted: r.status === "COMPLETED",
   };
+}
+
+const STAGES_ORDER: PipelineStage[] = [
+  PipelineStage.LEAD_REGISTRATION,
+  PipelineStage.QUALIFIED,
+  PipelineStage.SITE_VISIT_SCHEDULED,
+  PipelineStage.SITE_VISIT_COMPLETED,
+  PipelineStage.QUOTATION_DRAFTED,
+  PipelineStage.QUOTATION_APPROVED,
+  PipelineStage.INVOICE_GENERATED,
+  PipelineStage.INSTALLATION_IN_PROGRESS,
+  PipelineStage.INSTALLATION_COMPLETED,
+  PipelineStage.RECONCILIATION_PENDING,
+  PipelineStage.SERVICE_MAINTENANCE,
+  PipelineStage.LOST,
+];
+
+function checkTransitionPermission(user: any, customer: any, fromStage: PipelineStage, toStage: PipelineStage) {
+  if (user.role === UserRole.SUPER_ADMIN) {
+    return { allowed: true };
+  }
+
+  if (user.role === UserRole.CITY_ADMIN) {
+    if (user.cityId && customer.cityId !== user.cityId) {
+      return { allowed: false, reason: "You can only manage customers in your assigned city." };
+    }
+
+    const isSalesperson = customer.assignedUserId === user.id;
+    if (isSalesperson) {
+      const allowedSalesStages: PipelineStage[] = [
+        PipelineStage.LEAD_REGISTRATION,
+        PipelineStage.QUALIFIED,
+        PipelineStage.SITE_VISIT_SCHEDULED,
+        PipelineStage.SITE_VISIT_COMPLETED,
+        PipelineStage.QUOTATION_DRAFTED,
+        PipelineStage.LOST,
+      ];
+
+      if (!allowedSalesStages.includes(fromStage)) {
+        return {
+          allowed: false,
+          reason: "Sales Team can only manage leads up to Quotation Drafted.",
+        };
+      }
+
+      const allowedToStages: PipelineStage[] = [
+        PipelineStage.LEAD_REGISTRATION,
+        PipelineStage.QUALIFIED,
+        PipelineStage.SITE_VISIT_SCHEDULED,
+        PipelineStage.SITE_VISIT_COMPLETED,
+        PipelineStage.QUOTATION_DRAFTED,
+        PipelineStage.QUOTATION_APPROVED,
+        PipelineStage.LOST,
+      ];
+
+      if (!allowedToStages.includes(toStage)) {
+        return {
+          allowed: false,
+          reason: "Sales Team can only transition up to Quotation Approved or Lost.",
+        };
+      }
+
+      return { allowed: true };
+    }
+
+    return { allowed: true };
+  }
+
+  if (user.role === UserRole.SITE_ENGINEER) {
+    if (user.cityId && customer.cityId !== user.cityId) {
+      return { allowed: false, reason: "You can only manage customers in your assigned city." };
+    }
+
+    const allowedOpsStages: PipelineStage[] = [
+      PipelineStage.QUOTATION_APPROVED,
+      PipelineStage.INVOICE_GENERATED,
+      PipelineStage.INSTALLATION_IN_PROGRESS,
+      PipelineStage.INSTALLATION_COMPLETED,
+      PipelineStage.RECONCILIATION_PENDING,
+      PipelineStage.SERVICE_MAINTENANCE,
+      PipelineStage.LOST,
+    ];
+
+    if (!allowedOpsStages.includes(fromStage) || !allowedOpsStages.includes(toStage)) {
+      return {
+        allowed: false,
+        reason: "Operations Team can only manage projects from Quotation Approved onward.",
+      };
+    }
+
+    return { allowed: true };
+  }
+
+  return { allowed: false, reason: "Insufficient permissions to move stages." };
 }
 
 export async function GET(request: Request, { params }: RouteParams) {
@@ -111,15 +205,27 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
     if (currentStage !== undefined) {
       targetStage = mapLegacyStageToDbStage(currentStage);
-      updateData.currentStage = targetStage;
       if (existing.currentStage !== targetStage) {
+        const note = body.note;
+        if (!note || note.trim().length < 10) {
+          return NextResponse.json({ error: "A note of at least 10 characters is required to move stages." }, { status: 400 });
+        }
+        const perm = checkTransitionPermission(user, existing, existing.currentStage, targetStage);
+        if (!perm.allowed) {
+          return NextResponse.json({ error: perm.reason || "Transition not allowed." }, { status: 403 });
+        }
+
+        updateData.currentStage = targetStage;
+        if (targetStage === PipelineStage.LOST) {
+          updateData.lostAt = new Date();
+        } else {
+          updateData.lostAt = null;
+        }
         shouldLogPipeline = true;
       }
     }
     if (assignedUserId !== undefined)
       updateData.assignedUserId = assignedUserId;
-    if (lostAt !== undefined)
-      updateData.lostAt = lostAt ? new Date(lostAt) : null;
 
     const updated = await prisma.customer.update({
       where: { id },
@@ -140,6 +246,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
           fromStage: existing.currentStage,
           toStage: targetStage,
           changedById: user.id,
+          note: (body.note || "").trim(),
         },
       });
     }
