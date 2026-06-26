@@ -124,14 +124,20 @@ interface ReminderFormState {
   projectId: string;
 }
 
+// const API = {
+//   me: "/api/auth/me",
+//   reminders: "/api/reminders",
+//   reminderById: (id: string) => `/api/reminders/${id}`,
+//   users: "/api/users",
+//   customers: "/api/customers",
+//   projects: "/api/projects",
+//   cities: "/api/cities",
+// };
 const API = {
   me: "/api/auth/me",
   reminders: "/api/reminders",
   reminderById: (id: string) => `/api/reminders/${id}`,
-  users: "/api/users",
-  customers: "/api/customers",
-  projects: "/api/projects",
-  cities: "/api/cities",
+  options: "/api/reminders/options",
 };
 
 const INPUT_CLASS =
@@ -645,7 +651,7 @@ function SecondaryButton({
 export default function RemindersPage() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
 
-  const [city, setCity] = useState<City[]>([]);
+  const [cities, setCities] = useState<City[]>([]);
 
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [users, setUsers] = useState<User[]>([]);
@@ -669,95 +675,176 @@ export default function RemindersPage() {
   const [editingReminder, setEditingReminder] = useState<Reminder | null>(null);
   const [form, setForm] = useState<ReminderFormState>(EMPTY_FORM);
 
+  function getMinDateTime() {
+    const now = new Date();
+
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const hours = String(now.getHours()).padStart(2, "0");
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+  }
+
+  // const fetchReminders = useCallback(async () => {
+  //   const payload = await apiRequest<unknown>(API.reminders);
+
+  //   const records = extractArray<unknown>(payload, ["reminders", "items", "data"])
+  //     .map(normalizeReminder)
+  //     .filter((reminder) => reminder.id && reminder.title && reminder.dueAt);
+
+  //   setReminders(records);
+  // }, []);
   const fetchReminders = useCallback(async () => {
-    const payload = await apiRequest<unknown>(API.reminders);
+    try {
+      const payload = await apiRequest<unknown>(API.reminders);
 
-    const records = extractArray<unknown>(payload, ["reminders", "items", "data"])
-      .map(normalizeReminder)
-      .filter((reminder) => reminder.id && reminder.title && reminder.dueAt);
+      const records = extractArray<unknown>(payload, ["reminders", "items", "data"])
+        .map(normalizeReminder)
+        .filter((reminder) => reminder.id && reminder.title && reminder.dueAt);
 
-    setReminders(records);
+      setReminders(records);
+    } catch (error) {
+      setReminders([]);
+      toast.error(getErrorMessage(error));
+      console.error("Failed to fetch reminders:", error);
+    }
   }, []);
+
+  // const loadInitialData = useCallback(async () => {
+  //   setIsLoading(true);
+
+  //   try {
+  //     const [
+  //       mePayload,
+  //       remindersPayload,
+  //       usersPayload,
+  //       customersPayload,
+  //       projectsPayload,
+  //       citiesPayload,
+  //     ] = await Promise.all([
+  //       apiRequest<CurrentUserResponse>(API.me),
+  //       apiRequest<unknown>(API.reminders),
+  //       apiRequest<unknown>(API.users),
+  //       apiRequest<unknown>(API.customers),
+  //       apiRequest<unknown>(API.projects),
+  //       apiRequest<unknown>(API.cities),
+  //     ]);
+
+  //     const user = mePayload.user ? normalizeUser(mePayload.user) : null;
+
+  //     const reminderRecords = extractArray<unknown>(remindersPayload, [
+  //       "reminders",
+  //       "items",
+  //       "data",
+  //     ])
+  //       .map(normalizeReminder)
+  //       .filter((reminder) => reminder.id && reminder.title && reminder.dueAt);
+
+  //     const userRecords = extractArray<unknown>(usersPayload, ["users", "items", "data"])
+  //       .map(normalizeUser)
+  //       .filter((item) => item.id);
+
+  //     const customerRecords = extractArray<unknown>(customersPayload, [
+  //       "customers",
+  //       "items",
+  //       "data",
+  //     ])
+  //       .map(normalizeCustomer)
+  //       .filter((item) => item.id);
+
+  //     const projectRecords = extractArray<unknown>(projectsPayload, [
+  //       "projects",
+  //       "items",
+  //       "data",
+  //     ])
+  //       .map(normalizeProject)
+  //       .filter((item) => item.id);
+
+  //     const cityRecords = extractArray<unknown>(citiesPayload, [
+  //       "cities",
+  //       "items",
+  //       "data",
+  //     ])
+  //       .map(normalizeCity)
+  //       .filter((city) => city.id && city.isActive !== false);
+
+  //     setCurrentUser(user);
+  //     setReminders(reminderRecords);
+  //     setUsers(userRecords);
+  //     setCustomers(customerRecords);
+  //     setProjects(projectRecords);
+  //     setCities(cityRecords);
+  //   } catch (error) {
+  //     toast.error(getErrorMessage(error));
+  //   } finally {
+  //     setIsLoading(false);
+  //   }
+  // }, []);
 
   const loadInitialData = useCallback(async () => {
     setIsLoading(true);
 
     try {
-      // const [
-      //   mePayload,
-      //   remindersPayload,
-      //   usersPayload,
-      //   customersPayload,
-      //   projectsPayload,
-      // ] = await Promise.all([
-      //   apiRequest<CurrentUserResponse>(API.me),
-      //   apiRequest<unknown>(API.reminders),
-      //   apiRequest<unknown>(API.users),
-      //   apiRequest<unknown>(API.customers),
-      //   apiRequest<unknown>(API.projects),
-      // ]);
-      const [
-        mePayload,
-        remindersPayload,
-        usersPayload,
-        customersPayload,
-        projectsPayload,
-        citiesPayload,
-      ] = await Promise.all([
+      const [meResult, remindersResult, optionsResult] = await Promise.allSettled([
         apiRequest<CurrentUserResponse>(API.me),
         apiRequest<unknown>(API.reminders),
-        apiRequest<unknown>(API.users),
-        apiRequest<unknown>(API.customers),
-        apiRequest<unknown>(API.projects),
-        apiRequest<unknown>(API.cities),
+        apiRequest<unknown>(API.options),
       ]);
 
-      const user = mePayload.user ? normalizeUser(mePayload.user) : null;
+      if (meResult.status === "fulfilled") {
+        const user = meResult.value.user ? normalizeUser(meResult.value.user) : null;
+        setCurrentUser(user);
+      } else {
+        console.error("Failed to fetch current user:", meResult.reason);
+      }
 
-      const reminderRecords = extractArray<unknown>(remindersPayload, [
-        "reminders",
-        "items",
-        "data",
-      ])
-        .map(normalizeReminder)
-        .filter((reminder) => reminder.id && reminder.title && reminder.dueAt);
+      if (remindersResult.status === "fulfilled") {
+        const reminderRecords = extractArray<unknown>(remindersResult.value, [
+          "reminders",
+          "items",
+          "data",
+        ])
+          .map(normalizeReminder)
+          .filter((reminder) => reminder.id && reminder.title && reminder.dueAt);
 
-      const userRecords = extractArray<unknown>(usersPayload, ["users", "items", "data"])
-        .map(normalizeUser)
-        .filter((item) => item.id);
+        setReminders(reminderRecords);
+      } else {
+        setReminders([]);
+        toast.error("Failed to fetch reminders");
+        console.error("Failed to fetch reminders:", remindersResult.reason);
+      }
 
-      const customerRecords = extractArray<unknown>(customersPayload, [
-        "customers",
-        "items",
-        "data",
-      ])
-        .map(normalizeCustomer)
-        .filter((item) => item.id);
+      if (optionsResult.status === "fulfilled") {
+        const userRecords = extractArray<unknown>(optionsResult.value, ["users"])
+          .map(normalizeUser)
+          .filter((user) => user.id);
 
-      const projectRecords = extractArray<unknown>(projectsPayload, [
-        "projects",
-        "items",
-        "data",
-      ])
-        .map(normalizeProject)
-        .filter((item) => item.id);
+        const cityRecords = extractArray<unknown>(optionsResult.value, ["cities"])
+          .map(normalizeCity)
+          .filter((city) => city.id && city.isActive !== false);
 
-      const cityRecords = extractArray<unknown>(citiesPayload, [
-        "cities",
-        "items",
-        "data",
-      ])
-        .map(normalizeCity)
-        .filter((city) => city.id && city.isActive !== false);
+        const customerRecords = extractArray<unknown>(optionsResult.value, ["customers"])
+          .map(normalizeCustomer)
+          .filter((customer) => customer.id);
 
-      setCurrentUser(user);
-      setReminders(reminderRecords);
-      setUsers(userRecords);
-      setCustomers(customerRecords);
-      setProjects(projectRecords);
-      setCity(cityRecords);
-    } catch (error) {
-      toast.error(getErrorMessage(error));
+        const projectRecords = extractArray<unknown>(optionsResult.value, ["projects"])
+          .map(normalizeProject)
+          .filter((project) => project.id);
+
+        setUsers(userRecords);
+        setCities(cityRecords);
+        setCustomers(customerRecords);
+        setProjects(projectRecords);
+      } else {
+        setUsers([]);
+        setCities([]);
+        setCustomers([]);
+        setProjects([]);
+        toast.error("Failed to fetch reminder options");
+        console.error("Failed to fetch reminder options:", optionsResult.reason);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -767,23 +854,33 @@ export default function RemindersPage() {
     void loadInitialData();
   }, [loadInitialData]);
 
-  const cities = useMemo(() => {
-    const cityMap = new Map<string, City>();
+  useEffect(() => {
+    if (currentUser?.role === "SITE_ENGINEER" && activeTab !== "my") {
+      setActiveTab("my");
+    }
 
-    reminders.forEach((reminder) => {
-      if (reminder.city?.id) cityMap.set(reminder.city.id, reminder.city);
-    });
+    if (currentUser?.role !== "SUPER_ADMIN" && activeTab === "all") {
+      setActiveTab("my");
+    }
+  }, [currentUser, activeTab]);
 
-    customers.forEach((customer) => {
-      if (customer.city?.id) cityMap.set(customer.city.id, customer.city);
-    });
+  // const cities = useMemo(() => {
+  //   const cityMap = new Map<string, City>();
 
-    users.forEach((user) => {
-      if (user.city?.id) cityMap.set(user.city.id, user.city);
-    });
+  //   reminders.forEach((reminder) => {
+  //     if (reminder.city?.id) cityMap.set(reminder.city.id, reminder.city);
+  //   });
 
-    return Array.from(cityMap.values()).sort((a, b) => a.name.localeCompare(b.name));
-  }, [reminders, customers, users]);
+  //   customers.forEach((customer) => {
+  //     if (customer.city?.id) cityMap.set(customer.city.id, customer.city);
+  //   });
+
+  //   users.forEach((user) => {
+  //     if (user.city?.id) cityMap.set(user.city.id, user.city);
+  //   });
+
+  //   return Array.from(cityMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+  // }, [reminders, customers, users]);
 
   const summary = useMemo(() => {
     const now = new Date();
@@ -871,8 +968,7 @@ export default function RemindersPage() {
 
       const matchesTab =
         activeTab === "all" ||
-        (activeTab === "my" &&
-          (!currentUser || reminder.assignedToId === currentUser.id)) ||
+        (activeTab === "my" && currentUser && reminder.assignedToId === currentUser.id) ||
         (activeTab === "team" &&
           currentUser &&
           reminder.assignedToId !== currentUser.id) ||
@@ -1120,6 +1216,24 @@ export default function RemindersPage() {
     }
   }
 
+  const canCreateReminder =
+    currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "CITY_ADMIN";
+
+  const reminderTabs = [
+    { value: "my", label: "My Reminders", count: tabCounts.my },
+
+    ...(currentUser?.role !== "SITE_ENGINEER"
+      ? [{ value: "team", label: "Team Reminders", count: tabCounts.team }]
+      : []),
+
+    { value: "overdue", label: "Overdue", count: tabCounts.overdue },
+    { value: "completed", label: "Completed", count: tabCounts.completed },
+
+    ...(currentUser?.role === "SUPER_ADMIN"
+      ? [{ value: "all", label: "All Reminders", count: tabCounts.all }]
+      : []),
+  ];
+
   return (
     <div className="flex min-h-full flex-col gap-6 bg-gray-50 p-1 pb-10 pt-15 md:pt-4">
       <section className="flex flex-col gap-4">
@@ -1177,25 +1291,28 @@ export default function RemindersPage() {
                   Refresh
                 </button>
 
-                <button
-                  type="button"
-                  onClick={openCreateModal}
-                  className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#1d6fa4] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#15537c]"
-                >
-                  <Plus size={14} />
-                  Add Reminder
-                </button>
+                {canCreateReminder && (
+                  <button
+                    type="button"
+                    onClick={openCreateModal}
+                    className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#1d6fa4] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#15537c]"
+                  >
+                    <Plus size={14} />
+                    Add Reminder
+                  </button>
+                )}
               </div>
             </div>
 
             <div className="flex gap-2 overflow-x-auto border-t border-gray-50 pt-3">
-              {[
+              {/* {[
                 { value: "my", label: "My Reminders", count: tabCounts.my },
                 { value: "team", label: "Team Reminders", count: tabCounts.team },
                 { value: "overdue", label: "Overdue", count: tabCounts.overdue },
                 { value: "completed", label: "Completed", count: tabCounts.completed },
                 { value: "all", label: "All Reminders", count: tabCounts.all },
-              ].map((tab) => (
+              ].map((tab) => ( */}
+              {reminderTabs.map((tab) => (
                 <button
                   key={tab.value}
                   type="button"
@@ -1462,14 +1579,16 @@ export default function RemindersPage() {
                               </button>
                             )}
 
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(reminder)}
-                              title="Edit Reminder"
-                              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-blue-600 transition-colors hover:bg-blue-50"
-                            >
-                              <Pencil size={16} />
-                            </button>
+                            {canCreateReminder && (
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(reminder)}
+                                title="Edit Reminder"
+                                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-blue-600 transition-colors hover:bg-blue-50"
+                              >
+                                <Pencil size={16} />
+                              </button>
+                            )}
 
                             {reminder.status !== "CANCELLED" ? (
                               <button
@@ -1576,6 +1695,7 @@ export default function RemindersPage() {
               <input
                 type="datetime-local"
                 value={form.dueAt}
+                min={getMinDateTime()}
                 onChange={(event) =>
                   setForm((current) => ({
                     ...current,
