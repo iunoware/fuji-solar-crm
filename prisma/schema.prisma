@@ -24,18 +24,26 @@ enum LeadSource {
 }
 
 enum PipelineStage {
-  LEAD
-  LEAD_FOLLOWUP
-  SITE_VISIT
+  LEAD_REGISTRATION
+  QUALIFIED
+  SITE_VISIT_SCHEDULED
   SITE_VISIT_COMPLETED
-  QUOTATION_ISSUED
+  QUOTATION_DRAFTED
   QUOTATION_APPROVED
-  INVOICE_ISSUED
-  PAYMENT_RECEIVED
-  INSTALLATION_STARTED
+  INVOICE_GENERATED
+  INSTALLATION_IN_PROGRESS
   INSTALLATION_COMPLETED
-  MATERIAL_RECONCILIATION
+  RECONCILIATION_PENDING
   SERVICE_MAINTENANCE
+  LOST
+}
+
+enum PaymentStatus {
+  NOT_DUE
+  ADVANCE_PENDING
+  PARTIALLY_PAID
+  FULLY_PAID
+  OVERDUE
 }
 
 enum ProjectStatus {
@@ -260,7 +268,7 @@ model Customer {
   pincode              String?            @db.VarChar(20)
   latitude             Decimal?           @db.Decimal(10, 7)
   longitude            Decimal?           @db.Decimal(10, 7)
-  currentStage         PipelineStage      @default(LEAD)
+  currentStage         PipelineStage      @default(LEAD_REGISTRATION)
   convertedToProjectAt DateTime?
   lostAt               DateTime?
   createdAt            DateTime           @default(now())
@@ -370,6 +378,7 @@ model PipelineHistory {
   changedById String         @db.Uuid
   changedBy   User           @relation(fields: [changedById], references: [id])
   changedAt   DateTime       @default(now())
+  note        String         @default("")
 
   @@index([customerId])
   @@map("pipeline_history")

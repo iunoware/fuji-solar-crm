@@ -1,7 +1,27 @@
 import { PrismaClient, UserRole, LeadSource } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import pg from "pg";
 import bcrypt from "bcryptjs";
+import fs from "fs";
 
-const prisma = new PrismaClient();
+// Read .env file
+if (fs.existsSync(".env")) {
+  const lines = fs.readFileSync(".env", "utf8").split("\n");
+  for (const line of lines) {
+    const parts = line.split("=");
+    if (parts.length >= 2) {
+      const key = parts[0].trim();
+      const val = parts.slice(1).join("=").trim().replace(/^['"]|['"]$/g, "");
+      process.env[key] = val;
+    }
+  }
+}
+
+const pool = new pg.Pool({
+  connectionString: process.env.DATABASE_URL,
+});
+const adapter = new PrismaPg(pool);
+const prisma = new PrismaClient({ adapter });
 
 async function main() {
   // 1. Create cities

@@ -1,0 +1,242 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/db/prisma";
+import { PipelineStage, UserRole } from "@prisma/client";
+import { requireRole } from "@/lib/auth-guard";
+
+const serialize = (data: any) => JSON.parse(JSON.stringify(data));
+
+const STAGES_ORDER: PipelineStage[] = [
+  PipelineStage.LEAD_REGISTRATION,
+  PipelineStage.QUALIFIED,
+  PipelineStage.SITE_VISIT_SCHEDULED,
+  PipelineStage.SITE_VISIT_COMPLETED,
+  PipelineStage.QUOTATION_DRAFTED,
+  PipelineStage.QUOTATION_APPROVED,
+  PipelineStage.INVOICE_GENERATED,
+  PipelineStage.INSTALLATION_IN_PROGRESS,
+  PipelineStage.INSTALLATION_COMPLETED,
+  PipelineStage.RECONCILIATION_PENDING,
+  PipelineStage.SERVICE_MAINTENANCE,
+  PipelineStage.LOST,
+];
+
+function checkTransitionPermission(user: any, customer: any, fromStage: PipelineStage, toStage: PipelineStage) {
+  if (user.role === UserRole.SUPER_ADMIN) {
+    return { allowed: true };
+  }
+
+  if (user.role === UserRole.SITE_ENGINEER) {
+    const siteVisitAndInstall = [
+      PipelineStage.SITE_VISIT_SCHEDULED,
+      PipelineStage.SITE_VISIT_COMPLETED,
+      PipelineStage.INSTALLATION_IN_PROGRESS,
+      PipelineStage.INSTALLATION_COMPLETED,
+    ];
+    if (siteVisitAndInstall.includes(fromStage) && siteVisitAndInstall.includes(toStage)) {
+      return { allowed: true };
+    }
+    return {
+      allowed: false,
+      reason: "Site Engineers can only move site visit and installation stages.",
+    };
+  }
+
+  if (user.role === UserRole.CITY_ADMIN) {
+    const isSalesStaff = customer.assignedUserId === user.id;
+    if (isSalesStaff) {
+      const fromIndex = STAGES_ORDER.indexOf(fromStage);
+      const toIndex = STAGES_ORDER.indexOf(toStage);
+      if (toIndex > fromIndex) {
+        return { allowed: true };
+      }
+      return {
+        allowed: false,
+        reason: "Sales Staff can only move projects forward.",
+      };
+    }
+    return { allowed: true };
+  }
+
+  return { allowed: false, reason: "Insufficient permissions to move stages." };
+}
+
+export async function GET() {
+  try {
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+
+    // Fetch all customers with their projects, city, salesperson, site visits, installations, invoices, and timeline history
+    const customers = await prisma.customer.findMany({
+      where: {
+        deletedAt: null,
+        ...(user.role === UserRole.CITY_ADMIN && { cityId: user.cityId ?? undefined }),
+      },
+      include: {
+        city: true,
+        assignedUser: true, // Sales person
+        projects: {
+          include: {
+            assignedEngineer: true, // Site engineer
+            invoices: {
+              include: {
+                payments: true,
+              },
+            },
+            quotations: true,
+          },
+        },
+        pipelineHistory: {
+          include: {
+            changedBy: {
+              select: {
+                id: true,
+                name: true,
+                role: true,
+              },
+            },
+          },
+          orderBy: {
+            changedAt: "desc",
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    // Fetch site engineers for project re-assignment
+    const engineers = await prisma.user.findMany({
+      where: {
+        role: UserRole.SITE_ENGINEER,
+        isActive: true,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+      },
+      orderBy: {
+        name: "asc",
+      },
+    });
+
+    return NextResponse.json(serialize({ customers, engineers }));
+  } catch (error: any) {
+    console.error("❌ Error fetching pipeline data:", error);
+    return NextResponse.json(
+      { error: error.message || "Failed to fetch pipeline data" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    const body = await request.json();
+    const { customerId, currentStage, note, notifyUser } = body;
+
+    if (!customerId || !currentStage) {
+      return NextResponse.json({ error: "Customer ID and current stage are required" }, { status: 400 });
+    }
+
+    if (!note || note.trim().length < 10) {
+      return NextResponse.json({ error: "A note of at least 10 characters is required to move stages." }, { status: 400 });
+    }
+
+    const customer = await prisma.customer.findUnique({
+      where: { id: customerId },
+      include: { projects: true },
+    });
+
+    if (!customer) {
+      return NextResponse.json({ error: "Customer not found" }, { status: 404 });
+    }
+
+    const fromStage = customer.currentStage;
+    const toStage = currentStage as PipelineStage;
+
+    const perm = checkTransitionPermission(user, customer, fromStage, toStage);
+    if (!perm.allowed) {
+      return NextResponse.json({ error: perm.reason }, { status: 403 });
+    }
+
+    const updatedCustomer = await prisma.$transaction(async (tx) => {
+      // 1. Update Customer stage
+      const cust = await tx.customer.update({
+        where: { id: customerId },
+        data: { currentStage: toStage },
+        include: {
+          city: true,
+          assignedUser: true,
+          projects: {
+            include: {
+              assignedEngineer: true,
+              invoices: {
+                include: {
+                  payments: true,
+                },
+              },
+              quotations: true,
+            },
+          },
+          pipelineHistory: {
+            include: {
+              changedBy: {
+                select: {
+                  id: true,
+                  name: true,
+                  role: true,
+                },
+              },
+            },
+            orderBy: {
+              changedAt: "desc",
+            },
+          },
+        },
+      });
+
+      // 2. Log pipeline change in history
+      await tx.pipelineHistory.create({
+        data: {
+          customerId: customerId,
+          fromStage: fromStage,
+          toStage: toStage,
+          changedById: user.id,
+          note: note.trim(),
+        },
+      });
+
+      // 3. Create active reminder/notification if notifyUser is checked
+      if (notifyUser) {
+        const title = `Project stage updated for ${cust.name}`;
+        const description = `Stage changed from ${fromStage} to ${toStage} by ${user.name}. Note: ${note.trim()}`;
+        
+        await tx.reminder.create({
+          data: {
+            customerId: customerId,
+            projectId: cust.projects?.[0]?.id || null,
+            createdById: user.id,
+            assignedToId: cust.assignedUserId, // Notify the assigned sales person
+            title: title,
+            description: description,
+            dueAt: new Date(),
+            assignedToId: cust.assignedUserId,
+          },
+        });
+      }
+
+      return cust;
+    });
+
+    return NextResponse.json(serialize(updatedCustomer));
+  } catch (error: any) {
+    console.error("❌ Error updating pipeline stage:", error);
+    return NextResponse.json(
+      { error: error.message || "Failed to update stage" },
+      { status: 500 }
+    );
+  }
+}

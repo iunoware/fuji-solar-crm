@@ -172,7 +172,7 @@ async function ensureSeedData() {
       assignedUserId: admin.id,
       channelPartnerId: partner.id,
       source: LeadSource.CHANNEL_PARTNER,
-      currentStage: PipelineStage.INSTALLATION_STARTED,
+      currentStage: PipelineStage.INSTALLATION_IN_PROGRESS,
     },
     {
       name: "Meera Krishnan",
@@ -205,7 +205,7 @@ async function ensureSeedData() {
       assignedUserId: admin.id,
       channelPartnerId: partner.id,
       source: LeadSource.CHANNEL_PARTNER,
-      currentStage: PipelineStage.MATERIAL_RECONCILIATION,
+      currentStage: PipelineStage.RECONCILIATION_PENDING,
     },
     {
       name: "Hari Prasad",
@@ -216,7 +216,7 @@ async function ensureSeedData() {
       assignedUserId: admin.id,
       channelPartnerId: partner.id,
       source: LeadSource.CHANNEL_PARTNER,
-      currentStage: PipelineStage.INVOICE_ISSUED,
+      currentStage: PipelineStage.INVOICE_GENERATED,
       createdAt: new Date(Date.now() - 25 * 24 * 60 * 60 * 1000), // Created 25 days ago
     },
   ];
