@@ -1,12 +1,125 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
-import { PipelineStage } from "@prisma/client";
+import { PipelineStage, UserRole } from "@prisma/client";
 import { requireRole } from "@/lib/auth-guard";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
 interface RouteParams {
   params: Promise<{ id: string }>;
+}
+
+function mapLegacyStageToDbStage(stage: string | undefined): PipelineStage {
+  const map: Record<string, PipelineStage> = {
+    LEAD: PipelineStage.LEAD_REGISTRATION,
+    LEAD_FOLLOWUP: PipelineStage.QUALIFIED,
+    SITE_VISIT: PipelineStage.SITE_VISIT_SCHEDULED,
+    QUOTATION_ISSUED: PipelineStage.QUOTATION_DRAFTED,
+    QUOTATION_APPROVED: PipelineStage.QUOTATION_APPROVED,
+  };
+  return (stage ? map[stage] : undefined) || (stage as PipelineStage) || PipelineStage.LEAD_REGISTRATION;
+}
+
+function mapReminder(r: any) {
+  return {
+    ...r,
+    reminderDate: r.dueAt,
+    isCompleted: r.status === "COMPLETED",
+  };
+}
+
+const STAGES_ORDER: PipelineStage[] = [
+  PipelineStage.LEAD_REGISTRATION,
+  PipelineStage.QUALIFIED,
+  PipelineStage.SITE_VISIT_SCHEDULED,
+  PipelineStage.SITE_VISIT_COMPLETED,
+  PipelineStage.QUOTATION_DRAFTED,
+  PipelineStage.QUOTATION_APPROVED,
+  PipelineStage.INVOICE_GENERATED,
+  PipelineStage.INSTALLATION_IN_PROGRESS,
+  PipelineStage.INSTALLATION_COMPLETED,
+  PipelineStage.RECONCILIATION_PENDING,
+  PipelineStage.SERVICE_MAINTENANCE,
+  PipelineStage.LOST,
+];
+
+function checkTransitionPermission(user: any, customer: any, fromStage: PipelineStage, toStage: PipelineStage) {
+  if (user.role === UserRole.SUPER_ADMIN) {
+    return { allowed: true };
+  }
+
+  if (user.role === UserRole.CITY_ADMIN) {
+    if (user.cityId && customer.cityId !== user.cityId) {
+      return { allowed: false, reason: "You can only manage customers in your assigned city." };
+    }
+
+    const isSalesperson = customer.assignedUserId === user.id;
+    if (isSalesperson) {
+      const allowedSalesStages: PipelineStage[] = [
+        PipelineStage.LEAD_REGISTRATION,
+        PipelineStage.QUALIFIED,
+        PipelineStage.SITE_VISIT_SCHEDULED,
+        PipelineStage.SITE_VISIT_COMPLETED,
+        PipelineStage.QUOTATION_DRAFTED,
+        PipelineStage.LOST,
+      ];
+
+      if (!allowedSalesStages.includes(fromStage)) {
+        return {
+          allowed: false,
+          reason: "Sales Team can only manage leads up to Quotation Drafted.",
+        };
+      }
+
+      const allowedToStages: PipelineStage[] = [
+        PipelineStage.LEAD_REGISTRATION,
+        PipelineStage.QUALIFIED,
+        PipelineStage.SITE_VISIT_SCHEDULED,
+        PipelineStage.SITE_VISIT_COMPLETED,
+        PipelineStage.QUOTATION_DRAFTED,
+        PipelineStage.QUOTATION_APPROVED,
+        PipelineStage.LOST,
+      ];
+
+      if (!allowedToStages.includes(toStage)) {
+        return {
+          allowed: false,
+          reason: "Sales Team can only transition up to Quotation Approved or Lost.",
+        };
+      }
+
+      return { allowed: true };
+    }
+
+    return { allowed: true };
+  }
+
+  if (user.role === UserRole.SITE_ENGINEER) {
+    if (user.cityId && customer.cityId !== user.cityId) {
+      return { allowed: false, reason: "You can only manage customers in your assigned city." };
+    }
+
+    const allowedOpsStages: PipelineStage[] = [
+      PipelineStage.QUOTATION_APPROVED,
+      PipelineStage.INVOICE_GENERATED,
+      PipelineStage.INSTALLATION_IN_PROGRESS,
+      PipelineStage.INSTALLATION_COMPLETED,
+      PipelineStage.RECONCILIATION_PENDING,
+      PipelineStage.SERVICE_MAINTENANCE,
+      PipelineStage.LOST,
+    ];
+
+    if (!allowedOpsStages.includes(fromStage) || !allowedOpsStages.includes(toStage)) {
+      return {
+        allowed: false,
+        reason: "Operations Team can only manage projects from Quotation Approved onward.",
+      };
+    }
+
+    return { allowed: true };
+  }
+
+  return { allowed: false, reason: "Insufficient permissions to move stages." };
 }
 
 export async function GET(request: Request, { params }: RouteParams) {
@@ -33,7 +146,7 @@ export async function GET(request: Request, { params }: RouteParams) {
           include: { changedBy: { select: { name: true } } },
           orderBy: { changedAt: "desc" },
         },
-        reminders: { orderBy: { reminderDate: "asc" } },
+        reminders: { orderBy: { dueAt: "asc" } },
         projects: { select: { systemKw: true } },
       },
     });
@@ -47,7 +160,12 @@ export async function GET(request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 }); // 404 not 403, to avoid leaking existence
     }
 
-    return NextResponse.json(serialize(customer));
+    const mappedCustomer = {
+      ...customer,
+      reminders: customer.reminders.map(mapReminder),
+    };
+
+    return NextResponse.json(serialize(mappedCustomer));
   } catch (error: any) {
     const status =
       error.message === "UNAUTHORIZED"
@@ -83,17 +201,31 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
     const updateData: any = {};
     let shouldLogPipeline = false;
+    let targetStage: PipelineStage | undefined = undefined;
 
     if (currentStage !== undefined) {
-      updateData.currentStage = currentStage as PipelineStage;
-      if (existing.currentStage !== currentStage) {
+      targetStage = mapLegacyStageToDbStage(currentStage);
+      if (existing.currentStage !== targetStage) {
+        const note = body.note;
+        if (!note || note.trim().length < 10) {
+          return NextResponse.json({ error: "A note of at least 10 characters is required to move stages." }, { status: 400 });
+        }
+        const perm = checkTransitionPermission(user, existing, existing.currentStage, targetStage);
+        if (!perm.allowed) {
+          return NextResponse.json({ error: perm.reason || "Transition not allowed." }, { status: 403 });
+        }
+
+        updateData.currentStage = targetStage;
+        if (targetStage === PipelineStage.LOST) {
+          updateData.lostAt = new Date();
+        } else {
+          updateData.lostAt = null;
+        }
         shouldLogPipeline = true;
       }
     }
     if (assignedUserId !== undefined)
       updateData.assignedUserId = assignedUserId;
-    if (lostAt !== undefined)
-      updateData.lostAt = lostAt ? new Date(lostAt) : null;
 
     const updated = await prisma.customer.update({
       where: { id },
@@ -107,13 +239,14 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       },
     });
 
-    if (shouldLogPipeline) {
+    if (shouldLogPipeline && targetStage) {
       await prisma.pipelineHistory.create({
         data: {
           customerId: id,
           fromStage: existing.currentStage,
-          toStage: currentStage as PipelineStage,
+          toStage: targetStage,
           changedById: user.id,
+          note: (body.note || "").trim(),
         },
       });
     }
@@ -121,35 +254,60 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     if (followUpDate !== undefined) {
       if (followUpDate === null || followUpDate === "Done") {
         await prisma.reminder.updateMany({
-          where: { customerId: id, isCompleted: false },
-          data: { isCompleted: true },
+          where: { customerId: id, status: "PENDING" },
+          data: { 
+            status: "COMPLETED",
+            completedAt: new Date(),
+            completedById: user.id
+          },
         });
       } else {
-        const reminderDate = new Date(followUpDate);
+        const dueDate = new Date(followUpDate);
         const earliestActive = await prisma.reminder.findFirst({
-          where: { customerId: id, isCompleted: false },
-          orderBy: { reminderDate: "asc" },
+          where: { customerId: id, status: "PENDING" },
+          orderBy: { dueAt: "asc" },
         });
 
         if (earliestActive) {
           await prisma.reminder.update({
             where: { id: earliestActive.id },
-            data: { reminderDate },
+            data: { dueAt: dueDate },
           });
         } else {
           await prisma.reminder.create({
             data: {
               customerId: id,
               createdById: user.id,
+              assignedToId: updated.assignedUserId,
               title: `Follow-up with customer`,
-              reminderDate,
+              dueAt: dueDate,
+              status: "PENDING",
             },
           });
         }
       }
     }
 
-    return NextResponse.json(serialize(updated));
+    // Refetch update with correct reminders list
+    const finalCustomer = await prisma.customer.findUnique({
+      where: { id },
+      include: {
+        city: true,
+        assignedUser: true,
+        conversations: true,
+        projects: true,
+        reminders: { orderBy: { dueAt: "asc" } },
+      },
+    });
+
+    const mappedUpdated = finalCustomer
+      ? {
+          ...finalCustomer,
+          reminders: finalCustomer.reminders.map(mapReminder),
+        }
+      : updated;
+
+    return NextResponse.json(serialize(mappedUpdated));
   } catch (error: any) {
     const status =
       error.message === "UNAUTHORIZED"

@@ -5,6 +5,17 @@ import { requireRole } from "@/lib/auth-guard";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
+function mapLegacyStageToDbStage(stage: string | undefined): PipelineStage {
+  const map: Record<string, PipelineStage> = {
+    LEAD: PipelineStage.LEAD_REGISTRATION,
+    LEAD_FOLLOWUP: PipelineStage.QUALIFIED,
+    SITE_VISIT: PipelineStage.SITE_VISIT_SCHEDULED,
+    QUOTATION_ISSUED: PipelineStage.QUOTATION_DRAFTED,
+    QUOTATION_APPROVED: PipelineStage.QUOTATION_APPROVED,
+  };
+  return (stage ? map[stage] : undefined) || (stage as PipelineStage) || PipelineStage.LEAD_REGISTRATION;
+}
+
 export async function GET() {
   try {
     const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
@@ -12,8 +23,23 @@ export async function GET() {
     const customers = await prisma.customer.findMany({
       where: {
         deletedAt: null,
-        // CITY_ADMIN: scoped to their city | SUPER_ADMIN: no filter (undefined is ignored by Prisma)
         ...(user.role === "CITY_ADMIN" && { cityId: user.cityId ?? undefined }),
+        OR: [
+          {
+            currentStage: {
+              in: [
+                PipelineStage.LEAD_REGISTRATION,
+                PipelineStage.QUALIFIED,
+                PipelineStage.SITE_VISIT_SCHEDULED,
+                PipelineStage.SITE_VISIT_COMPLETED,
+                PipelineStage.QUOTATION_DRAFTED,
+              ],
+            },
+          },
+          {
+            currentStage: PipelineStage.LOST,
+          },
+        ],
       },
       include: {
         city: true,
@@ -21,11 +47,72 @@ export async function GET() {
         conversations: { orderBy: { lastMessageAt: "desc" } },
         projects: { select: { systemKw: true } },
         reminders: true,
+        pipelineHistory: {
+          orderBy: { changedAt: "desc" },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json(serialize(customers));
+    const leadStages: PipelineStage[] = [
+      PipelineStage.LEAD_REGISTRATION,
+      PipelineStage.QUALIFIED,
+      PipelineStage.SITE_VISIT_SCHEDULED,
+      PipelineStage.SITE_VISIT_COMPLETED,
+      PipelineStage.QUOTATION_DRAFTED,
+    ];
+
+    const filteredCustomers = customers.filter((c) => {
+      if (c.currentStage !== PipelineStage.LOST) return true;
+      const lostHistory = c.pipelineHistory?.find((h: any) => h.toStage === PipelineStage.LOST);
+      if (!lostHistory) return true;
+      return !lostHistory.fromStage || leadStages.includes(lostHistory.fromStage);
+    });
+
+    // Map reminders to include legacy fields expected by frontend
+    const mappedCustomers = filteredCustomers.map((c) => ({
+      ...c,
+      reminders: c.reminders.map((r) => ({
+        ...r,
+        reminderDate: r.dueAt,
+        isCompleted: r.status === "COMPLETED",
+      })),
+    }));
+
+    // Query won leads stats
+    const wonCustomers = await prisma.customer.findMany({
+      where: {
+        deletedAt: null,
+        currentStage: {
+          in: [
+            PipelineStage.QUOTATION_APPROVED,
+            PipelineStage.INVOICE_GENERATED,
+            PipelineStage.INSTALLATION_IN_PROGRESS,
+            PipelineStage.INSTALLATION_COMPLETED,
+            PipelineStage.RECONCILIATION_PENDING,
+            PipelineStage.SERVICE_MAINTENANCE,
+          ],
+        },
+        ...(user.role === "CITY_ADMIN" && { cityId: user.cityId ?? undefined }),
+      },
+      include: {
+        projects: { select: { systemKw: true } },
+      },
+    });
+
+    const wonCount = wonCustomers.length;
+    const totalWonKw = wonCustomers.reduce((sum, c) => {
+      const pKw = c.projects?.reduce((acc, p) => acc + Number(p.systemKw), 0) || 0;
+      return sum + pKw;
+    }, 0);
+    const wonValueLakhs = (totalWonKw * 0.6).toFixed(1);
+
+    return NextResponse.json(serialize(mappedCustomers), {
+      headers: {
+        "X-Won-Count": wonCount.toString(),
+        "X-Won-Value": wonValueLakhs,
+      },
+    });
   } catch (error: any) {
     const status =
       error.message === "UNAUTHORIZED"
@@ -87,7 +174,24 @@ export async function POST(request: Request) {
       );
     }
 
-    const stage = (currentStage as PipelineStage) || PipelineStage.LEAD;
+    const stage = mapLegacyStageToDbStage(currentStage);
+
+    if (user.role === "CITY_ADMIN" && assignedUserId === user.id) {
+      const allowedSalesStages: PipelineStage[] = [
+        PipelineStage.LEAD_REGISTRATION,
+        PipelineStage.QUALIFIED,
+        PipelineStage.SITE_VISIT_SCHEDULED,
+        PipelineStage.SITE_VISIT_COMPLETED,
+        PipelineStage.QUOTATION_DRAFTED,
+        PipelineStage.LOST,
+      ];
+      if (!allowedSalesStages.includes(stage)) {
+        return NextResponse.json(
+          { error: "Sales Team can only create leads up to Quotation Drafted." },
+          { status: 403 }
+        );
+      }
+    }
 
     const lead = await prisma.customer.create({
       data: {
@@ -120,16 +224,30 @@ export async function POST(request: Request) {
     const dueAt = new Date();
     dueAt.setHours(dueAt.getHours() + 2);
 
-    await prisma.reminder.create({
+    const createdReminder = await prisma.reminder.create({
       data: {
         customerId: lead.id,
         createdById: user.id,
+        assignedToId: assignedUserId,
         title: `Follow up with new lead ${lead.name}`,
-        reminderDate: dueAt,
+        dueAt,
+        status: "PENDING",
       },
     });
 
-    return NextResponse.json(serialize(lead));
+    // Map reminders in lead response
+    const mappedLead = {
+      ...lead,
+      reminders: [
+        {
+          ...createdReminder,
+          reminderDate: createdReminder.dueAt,
+          isCompleted: createdReminder.status === "COMPLETED",
+        },
+      ],
+    };
+
+    return NextResponse.json(serialize(mappedLead));
   } catch (error: any) {
     const status =
       error.message === "UNAUTHORIZED"

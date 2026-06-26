@@ -8,6 +8,14 @@ interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
+function mapReminder(r: any) {
+  return {
+    ...r,
+    reminderDate: r.dueAt,
+    isCompleted: r.status === "COMPLETED",
+  };
+}
+
 export async function POST(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
@@ -41,12 +49,14 @@ export async function POST(request: Request, { params }: RouteParams) {
       data: {
         customerId: id,
         createdById: user.id,
+        assignedToId: customer.assignedUserId,
         title: title.trim(),
-        reminderDate: new Date(reminderDate),
+        dueAt: new Date(reminderDate),
+        status: "PENDING",
       },
     });
 
-    return NextResponse.json(serialize(reminder));
+    return NextResponse.json(serialize(mapReminder(reminder)));
   } catch (error: any) {
     const status =
       error.message === "UNAUTHORIZED"
@@ -100,9 +110,13 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     }
 
     const updateData: any = {};
-    if (isCompleted !== undefined) updateData.isCompleted = isCompleted;
+    if (isCompleted !== undefined) {
+      updateData.status = isCompleted ? "COMPLETED" : "PENDING";
+      updateData.completedAt = isCompleted ? new Date() : null;
+      updateData.completedById = isCompleted ? user.id : null;
+    }
     if (reminderDate !== undefined)
-      updateData.reminderDate = new Date(reminderDate);
+      updateData.dueAt = new Date(reminderDate);
     if (title !== undefined) updateData.title = title.trim();
 
     const updated = await prisma.reminder.update({
@@ -110,7 +124,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       data: updateData,
     });
 
-    return NextResponse.json(serialize(updated));
+    return NextResponse.json(serialize(mapReminder(updated)));
   } catch (error: any) {
     const status =
       error.message === "UNAUTHORIZED"

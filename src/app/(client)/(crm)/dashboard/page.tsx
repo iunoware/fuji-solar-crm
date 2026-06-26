@@ -727,8 +727,8 @@ export default function Dashboard() {
         <div className="w-16 h-16 bg-[#1d6fa4]/10 rounded-full flex items-center justify-center text-[#1d6fa4] mb-4">
           <Activity size={32} />
         </div>
-        <h2 className="text-xl font-bold text-gray-900">Admin Command Center</h2>
-        <p className="text-gray-500 max-w-md mt-2 text-sm leading-relaxed">
+        <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Admin Command Center</h2>
+        <p className="text-gray-500 dark:text-gray-400 max-w-md mt-2 text-sm leading-relaxed">
           The Management Dashboard is restricted to Admin roles. Please navigate to the Projects tab to view your assigned projects and site tasks.
         </p>
         <Link
@@ -746,23 +746,23 @@ export default function Dashboard() {
       {/* HEADER SECTION */}
       <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-xl font-extrabold text-gray-955 tracking-tight">Fuji Solar Command Center</h1>
-          <p className="text-xs text-gray-400 font-semibold mt-1">
+          <h1 className="text-xl font-extrabold text-gray-955 dark:text-gray-100 tracking-tight">Fuji Solar Command Center</h1>
+          <p className="text-xs text-gray-400 dark:text-gray-500 font-semibold mt-1">
             Real-time management overview of leads, installations, and collections.
           </p>
         </div>
-        <div className="flex items-center gap-2.5 bg-white border border-gray-200 rounded-xl px-4 py-2 text-xs font-bold text-gray-700 shadow-xs">
+        <div className="flex items-center gap-2.5 bg-white border border-gray-200 rounded-xl px-4 py-2 text-xs font-bold text-gray-700 dark:text-gray-300 shadow-xs">
           <Calendar size={14} className="text-[#1d6fa4]" />
-          <span>{new Date().toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short" })}</span>
-          <span className="text-gray-300">|</span>
-          <Clock size={14} className="text-gray-400" />
-          <span>{new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span>
+          <span className="text-gray-700 dark:text-gray-300">{new Date().toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short" })}</span>
+          <span className="text-gray-300 dark:text-gray-600">|</span>
+          <Clock size={14} className="text-gray-400 dark:text-gray-550" />
+          <span className="text-gray-700 dark:text-gray-300">{new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span>
         </div>
       </header>
 
       {/* QUICK ACTIONS BAR */}
       <section className="bg-white border border-gray-200 rounded-[20px] p-4 shadow-sm">
-        <h2 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Quick Execution</h2>
+        <h2 className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">Quick Execution</h2>
         <div className="flex flex-wrap gap-3">
           <button
             onClick={() => {
@@ -796,23 +796,23 @@ export default function Dashboard() {
           </button>
           <Link
             href="/leads"
-            className="flex items-center gap-2 rounded-xl bg-gray-50 border border-gray-200 text-gray-700 hover:bg-gray-100 px-4 py-2 text-xs font-bold transition-all"
+            className="flex items-center gap-2 rounded-xl bg-gray-50 border border-gray-200 text-gray-700 dark:text-gray-300 hover:bg-gray-100 px-4 py-2 text-xs font-bold transition-all"
           >
-            <Plus size={14} className="text-gray-400" />
+            <Plus size={14} className="text-gray-400 dark:text-gray-500" />
             Manage Inquiries
           </Link>
           <Link
             href="/projects"
-            className="flex items-center gap-2 rounded-xl bg-gray-50 border border-gray-200 text-gray-700 hover:bg-gray-100 px-4 py-2 text-xs font-bold transition-all"
+            className="flex items-center gap-2 rounded-xl bg-gray-50 border border-gray-200 text-gray-700 dark:text-gray-300 hover:bg-gray-100 px-4 py-2 text-xs font-bold transition-all"
           >
-            <Briefcase size={14} className="text-gray-400" />
+            <Briefcase size={14} className="text-gray-400 dark:text-gray-500" />
             Active Projects
           </Link>
           <Link
             href="/inventory"
-            className="flex items-center gap-2 rounded-xl bg-gray-50 border border-gray-200 text-gray-700 hover:bg-gray-100 px-4 py-2 text-xs font-bold transition-all"
+            className="flex items-center gap-2 rounded-xl bg-gray-50 border border-gray-200 text-gray-700 dark:text-gray-300 hover:bg-gray-100 px-4 py-2 text-xs font-bold transition-all"
           >
-            <Wrench size={14} className="text-gray-400" />
+            <Wrench size={14} className="text-gray-400 dark:text-gray-500" />
             Add Inventory
           </Link>
         </div>
@@ -823,14 +823,14 @@ export default function Dashboard() {
         {/* Total Leads */}
         <div className="group flex flex-col justify-between rounded-[20px] border border-gray-200 bg-white p-5 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 min-h-28">
           <div className="flex justify-between items-start">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Total Leads</span>
+            <span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Total Leads</span>
             <span className="p-1.5 rounded-lg bg-blue-50 text-[#1d6fa4]">
               <Users size={14} />
             </span>
           </div>
           <div className="mt-3">
-            <span className="text-2xl font-extrabold text-gray-950 block leading-none">{kpis.totalLeads}</span>
-            <span className="text-[10px] text-gray-400 font-bold mt-2.5 flex items-center gap-0.5">
+            <span className="text-2xl font-extrabold text-gray-955 dark:text-gray-100 block leading-none">{kpis.totalLeads}</span>
+            <span className="text-[10px] text-gray-400 dark:text-gray-500 font-bold mt-2.5 flex items-center gap-0.5">
               <TrendingUp size={10} className="text-emerald-500" />
               <span className="text-emerald-600 font-extrabold">+{kpis.leadsTrend.toFixed(1)}%</span> from last month
             </span>
@@ -840,14 +840,14 @@ export default function Dashboard() {
         {/* Active Projects */}
         <div className="group flex flex-col justify-between rounded-[20px] border border-gray-200 bg-white p-5 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 min-h-28">
           <div className="flex justify-between items-start">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Active Projects</span>
+            <span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Active Projects</span>
             <span className="p-1.5 rounded-lg bg-amber-50 text-amber-600">
               <Briefcase size={14} />
             </span>
           </div>
           <div className="mt-3">
-            <span className="text-2xl font-extrabold text-gray-955 block leading-none">{kpis.activeProjects}</span>
-            <span className="text-[10px] text-gray-400 font-semibold mt-2.5 block">
+            <span className="text-2xl font-extrabold text-gray-955 dark:text-gray-100 block leading-none">{kpis.activeProjects}</span>
+            <span className="text-[10px] text-gray-400 dark:text-gray-500 font-semibold mt-2.5 block">
               In installation pipeline
             </span>
           </div>
@@ -856,14 +856,14 @@ export default function Dashboard() {
         {/* Pending Payments */}
         <div className="group flex flex-col justify-between rounded-[20px] border border-gray-200 bg-white p-5 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 min-h-28">
           <div className="flex justify-between items-start">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Pending Payments</span>
+            <span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Pending Payments</span>
             <span className="p-1.5 rounded-lg bg-rose-50 text-rose-600">
               <DollarSign size={14} />
             </span>
           </div>
           <div className="mt-3">
-            <span className="text-xl font-extrabold text-gray-950 block leading-none truncate">{formatCurrency(kpis.pendingPayments)}</span>
-            <span className="text-[10px] text-gray-450 font-semibold mt-2.5 block">
+            <span className="text-xl font-extrabold text-gray-955 dark:text-gray-100 block leading-none truncate">{formatCurrency(kpis.pendingPayments)}</span>
+            <span className="text-[10px] text-gray-450 dark:text-gray-400 font-semibold mt-2.5 block">
               Active invoice balances
             </span>
           </div>
@@ -872,14 +872,14 @@ export default function Dashboard() {
         {/* Monthly Revenue */}
         <div className="group flex flex-col justify-between rounded-[20px] border border-gray-200 bg-white p-5 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 min-h-28">
           <div className="flex justify-between items-start">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Monthly Revenue</span>
+            <span className="text-[10px] font-bold text-gray-400 dark:text-gray-550 uppercase tracking-wider">Monthly Revenue</span>
             <span className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
               <TrendingUp size={14} />
             </span>
           </div>
           <div className="mt-3">
-            <span className="text-xl font-extrabold text-gray-955 block leading-none truncate">{formatCurrency(kpis.monthlyRevenue)}</span>
-            <span className="text-[10px] text-gray-400 font-bold mt-2.5 flex items-center gap-0.5">
+            <span className="text-xl font-extrabold text-gray-955 dark:text-gray-100 block leading-none truncate">{formatCurrency(kpis.monthlyRevenue)}</span>
+            <span className="text-[10px] text-gray-400 dark:text-gray-550 font-bold mt-2.5 flex items-center gap-0.5">
               <TrendingUp size={10} className="text-emerald-500" />
               Current calendar month
             </span>
@@ -889,14 +889,14 @@ export default function Dashboard() {
         {/* Installations This Month */}
         <div className="group flex flex-col justify-between rounded-[20px] border border-gray-200 bg-white p-5 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 min-h-28">
           <div className="flex justify-between items-start">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Installations</span>
+            <span className="text-[10px] font-bold text-gray-400 dark:text-gray-550 uppercase tracking-wider">Installations</span>
             <span className="p-1.5 rounded-lg bg-purple-50 text-purple-600">
               <Wrench size={14} />
             </span>
           </div>
           <div className="mt-3">
-            <span className="text-2xl font-extrabold text-gray-955 block leading-none">{kpis.installationsThisMonth}</span>
-            <span className="text-[10px] text-gray-455 font-semibold mt-2.5 block">
+            <span className="text-2xl font-extrabold text-gray-955 dark:text-gray-100 block leading-none">{kpis.installationsThisMonth}</span>
+            <span className="text-[10px] text-gray-455 dark:text-gray-400 font-semibold mt-2.5 block">
               Completed this month
             </span>
           </div>
@@ -905,14 +905,14 @@ export default function Dashboard() {
         {/* Conversion Rate */}
         <div className="group flex flex-col justify-between rounded-[20px] border border-gray-200 bg-white p-5 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 min-h-28">
           <div className="flex justify-between items-start">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Conversion Rate</span>
+            <span className="text-[10px] font-bold text-gray-400 dark:text-gray-550 uppercase tracking-wider">Conversion Rate</span>
             <span className="p-1.5 rounded-lg bg-indigo-50 text-indigo-650">
               <Percent size={14} />
             </span>
           </div>
           <div className="mt-3">
-            <span className="text-2xl font-extrabold text-gray-955 block leading-none">{kpis.conversionRate.toFixed(1)}%</span>
-            <span className="text-[10px] text-gray-455 font-semibold mt-2.5 block">
+            <span className="text-2xl font-extrabold text-gray-955 dark:text-gray-100 block leading-none">{kpis.conversionRate.toFixed(1)}%</span>
+            <span className="text-[10px] text-gray-455 dark:text-gray-400 font-semibold mt-2.5 block">
               Leads converted to projects
             </span>
           </div>
@@ -923,8 +923,8 @@ export default function Dashboard() {
       <section className="bg-white border border-gray-200 rounded-[20px] p-6 shadow-sm">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-gray-100">
           <div>
-            <h2 className="text-sm font-bold text-gray-900">Business Performance</h2>
-            <p className="text-[10px] text-gray-450 mt-0.5">Interactive analytics timeline</p>
+            <h2 className="text-sm font-bold text-gray-900 dark:text-gray-100">Business Performance</h2>
+            <p className="text-[10px] text-gray-455 dark:text-gray-400 mt-0.5">Interactive analytics timeline</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {/* Metric Tab Selector */}
@@ -934,7 +934,7 @@ export default function Dashboard() {
                 className={`px-3 py-1.5 rounded-lg transition-all border-none cursor-pointer ${
                   chartTab === "REVENUE"
                     ? "bg-[#1d6fa4] text-white shadow-xs"
-                    : "text-gray-500 hover:text-gray-900"
+                    : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
                 }`}
               >
                 Revenue
@@ -944,7 +944,7 @@ export default function Dashboard() {
                 className={`px-3 py-1.5 rounded-lg transition-all border-none cursor-pointer ${
                   chartTab === "LEADS"
                     ? "bg-[#1d6fa4] text-white shadow-xs"
-                    : "text-gray-500 hover:text-gray-900"
+                    : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
                 }`}
               >
                 Leads
@@ -954,7 +954,7 @@ export default function Dashboard() {
                 className={`px-3 py-1.5 rounded-lg transition-all border-none cursor-pointer ${
                   chartTab === "PROJECTS"
                     ? "bg-[#1d6fa4] text-white shadow-xs"
-                    : "text-gray-500 hover:text-gray-900"
+                    : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
                 }`}
               >
                 Projects
@@ -964,7 +964,7 @@ export default function Dashboard() {
                 className={`px-3 py-1.5 rounded-lg transition-all border-none cursor-pointer ${
                   chartTab === "PAYMENTS"
                     ? "bg-[#1d6fa4] text-white shadow-xs"
-                    : "text-gray-500 hover:text-gray-900"
+                    : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
                 }`}
               >
                 Payments
@@ -976,13 +976,13 @@ export default function Dashboard() {
               <select
                 value={dateFilter}
                 onChange={e => setDateFilter(e.target.value as any)}
-                className="appearance-none bg-white border border-gray-200 rounded-xl px-4 py-2 pr-8 text-xs font-bold text-gray-700 shadow-xs cursor-pointer focus:outline-none focus:border-[#1d6fa4]"
+                className="appearance-none bg-white border border-gray-200 rounded-xl px-4 py-2 pr-8 text-xs font-bold text-gray-700 dark:text-gray-300 shadow-xs cursor-pointer focus:outline-none focus:border-[#1d6fa4]"
               >
-                <option value="TODAY">Today</option>
-                <option value="THIS_WEEK">This Week</option>
-                <option value="THIS_MONTH">This Month</option>
-                <option value="LAST_MONTH">Last Month</option>
-                <option value="THIS_YEAR">This Year</option>
+                <option value="TODAY" className="text-gray-700 dark:text-gray-300">Today</option>
+                <option value="THIS_WEEK" className="text-gray-700 dark:text-gray-300">This Week</option>
+                <option value="THIS_MONTH" className="text-gray-700 dark:text-gray-300">This Month</option>
+                <option value="LAST_MONTH" className="text-gray-700 dark:text-gray-300">Last Month</option>
+                <option value="THIS_YEAR" className="text-gray-700 dark:text-gray-300">This Year</option>
               </select>
               <ChevronDown
                 size={14}
@@ -995,7 +995,7 @@ export default function Dashboard() {
         {/* Custom SVG Line Chart */}
         <div className="relative mt-6">
           {chartPoints.length === 0 ? (
-            <div className="h-44 flex items-center justify-center text-xs text-gray-400 font-semibold">
+            <div className="h-44 flex items-center justify-center text-xs text-gray-400 dark:text-gray-550 font-semibold">
               No historical data available for this range.
             </div>
           ) : (
@@ -1027,7 +1027,7 @@ export default function Dashboard() {
                           x="40"
                           y={y + 3}
                           textAnchor="end"
-                          className="text-[9px] font-bold fill-gray-400"
+                          className="text-[9px] font-bold fill-gray-400 dark:fill-gray-500"
                         >
                           {chartTab === "REVENUE"
                             ? formatShortCurrency(p * maxChartValue)
@@ -1058,7 +1058,7 @@ export default function Dashboard() {
                         x={pt.x}
                         y={chartHeight}
                         textAnchor="middle"
-                        className="text-[9px] font-bold fill-gray-400"
+                        className="text-[9px] font-bold fill-gray-400 dark:fill-gray-500"
                       >
                         {pt.label}
                       </text>
@@ -1133,8 +1133,8 @@ export default function Dashboard() {
         {/* A. Pipeline Overview */}
         <div className="bg-white border border-gray-200 rounded-[20px] p-5 shadow-sm flex flex-col justify-between">
           <div>
-            <h2 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Pipeline Overview</h2>
-            <p className="text-[10px] text-gray-450 mt-0.5">Active leads stages</p>
+            <h2 className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Pipeline Overview</h2>
+            <p className="text-[10px] text-gray-450 dark:text-gray-400 mt-0.5">Active leads stages</p>
           </div>
           <div className="space-y-3 mt-4">
             {pipelineStats.counts.map((stg, i) => {
@@ -1142,7 +1142,7 @@ export default function Dashboard() {
               return (
                 <div key={i} className="space-y-1">
                   <div className="flex justify-between items-center text-xs font-bold">
-                    <span className="text-gray-700">{stg.label}</span>
+                    <span className="text-gray-700 dark:text-gray-300">{stg.label}</span>
                     <span className="text-[#1d6fa4]">{stg.count} leads</span>
                   </div>
                   <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
@@ -1160,25 +1160,25 @@ export default function Dashboard() {
         {/* B. Payment Collection */}
         <div className="bg-white border border-gray-200 rounded-[20px] p-5 shadow-sm flex flex-col justify-between">
           <div>
-            <h2 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Payment Collection</h2>
-            <p className="text-[10px] text-gray-450 mt-0.5">Billing & Accounts Receivable</p>
+            <h2 className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Payment Collection</h2>
+            <p className="text-[10px] text-gray-450 dark:text-gray-400 mt-0.5">Billing & Accounts Receivable</p>
           </div>
           <div className="grid grid-cols-2 gap-3.5 mt-4">
             <div className="bg-gray-50 border border-gray-150 rounded-xl p-3.5">
-              <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider block">Collected Today</span>
-              <span className="text-sm font-extrabold text-gray-900 block mt-1.5 truncate">
+              <span className="text-[9px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider block">Collected Today</span>
+              <span className="text-sm font-extrabold text-gray-900 dark:text-gray-100 block mt-1.5 truncate">
                 {formatCurrency(paymentsSummary.collectedToday)}
               </span>
             </div>
             <div className="bg-gray-50 border border-gray-150 rounded-xl p-3.5">
-              <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider block">This Calendar Month</span>
+              <span className="text-[9px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider block">This Calendar Month</span>
               <span className="text-sm font-extrabold text-emerald-600 block mt-1.5 truncate">
                 {formatCurrency(paymentsSummary.collectedThisMonth)}
               </span>
             </div>
             <div className="bg-gray-50 border border-gray-150 rounded-xl p-3.5">
-              <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider block">Pending Collection</span>
-              <span className="text-sm font-extrabold text-gray-900 block mt-1.5 truncate">
+              <span className="text-[9px] font-bold text-gray-400 dark:text-gray-550 uppercase tracking-wider block">Pending Collection</span>
+              <span className="text-sm font-extrabold text-gray-900 dark:text-gray-100 block mt-1.5 truncate">
                 {formatCurrency(paymentsSummary.pendingCollection)}
               </span>
             </div>
@@ -1194,8 +1194,8 @@ export default function Dashboard() {
         {/* C. Installation Status */}
         <div className="bg-white border border-gray-200 rounded-[20px] p-5 shadow-sm flex flex-col justify-between">
           <div>
-            <h2 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Installation Status</h2>
-            <p className="text-[10px] text-gray-450 mt-0.5">Projects implementation stages</p>
+            <h2 className="text-xs font-bold text-gray-400 dark:text-gray-550 uppercase tracking-wider">Installation Status</h2>
+            <p className="text-[10px] text-gray-450 dark:text-gray-400 mt-0.5">Projects implementation stages</p>
           </div>
           <div className="flex flex-col sm:flex-row items-center gap-4 mt-4">
             {/* SVG Donut Chart */}
@@ -1234,20 +1234,20 @@ export default function Dashboard() {
                 )}
               </svg>
               <div className="absolute text-center">
-                <span className="text-lg font-extrabold text-gray-955 block">{installationStats.total}</span>
-                <span className="text-[9px] text-gray-400 font-bold uppercase tracking-wider block">Projects</span>
+                <span className="text-lg font-extrabold text-gray-955 dark:text-gray-100 block">{installationStats.total}</span>
+                <span className="text-[9px] text-gray-400 dark:text-gray-550 font-bold uppercase tracking-wider block">Projects</span>
               </div>
             </div>
 
             {/* List Legends */}
             <div className="flex-1 space-y-1.5 w-full">
               {installationStats.items.map((item, idx) => (
-                <div key={idx} className="flex justify-between items-center text-[11px] font-bold text-gray-600">
+                <div key={idx} className="flex justify-between items-center text-[11px] font-bold text-gray-600 dark:text-gray-400">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                    <span className="truncate max-w-28">{item.label}</span>
+                    <span className="truncate max-w-28 text-gray-600 dark:text-gray-300">{item.label}</span>
                   </div>
-                  <span className="text-gray-900 font-extrabold">{item.count}</span>
+                  <span className="text-gray-900 dark:text-gray-100 font-bold">{item.count}</span>
                 </div>
               ))}
             </div>
@@ -1259,8 +1259,8 @@ export default function Dashboard() {
       <section className="bg-white border border-gray-200 rounded-[20px] p-6 shadow-sm">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-gray-100">
           <div>
-            <h2 className="text-sm font-bold text-gray-900">Sales Representative Scorecard</h2>
-            <p className="text-[10px] text-gray-450 mt-0.5">Agent performance rankings</p>
+            <h2 className="text-sm font-bold text-gray-900 dark:text-gray-100">Sales Representative Scorecard</h2>
+            <p className="text-[10px] text-gray-450 dark:text-gray-400 mt-0.5">Agent performance rankings</p>
           </div>
           <div className="relative w-full sm:w-60">
             <input
@@ -1268,41 +1268,41 @@ export default function Dashboard() {
               placeholder="Search sales team..."
               value={teamSearch}
               onChange={e => setTeamSearch(e.target.value)}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 pl-9 text-xs font-bold text-gray-700 shadow-xs focus:outline-none focus:border-[#1d6fa4]"
+              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 pl-9 text-xs font-bold text-gray-700 dark:text-gray-300 shadow-xs focus:outline-none focus:border-[#1d6fa4]"
             />
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
           </div>
         </div>
 
         <div className="overflow-x-auto mt-4 rounded-xl border border-gray-150">
           <table className="min-w-full divide-y divide-gray-150 text-left text-xs font-semibold">
-            <thead className="bg-gray-50 text-[10px] text-gray-450 uppercase tracking-wider">
+            <thead className="bg-gray-50 text-[10px] text-gray-450 dark:text-gray-400 uppercase tracking-wider">
               <tr>
-                <th className="px-5 py-3 cursor-pointer select-none hover:text-gray-900" onClick={() => handleSort("name")}>
+                <th className="px-5 py-3 cursor-pointer select-none hover:text-gray-900 dark:hover:text-gray-100" onClick={() => handleSort("name")}>
                   <span className="flex items-center gap-1">
                     Employee
                     <ArrowUpDown size={11} />
                   </span>
                 </th>
-                <th className="px-5 py-3 cursor-pointer select-none hover:text-gray-900" onClick={() => handleSort("leadsCount")}>
+                <th className="px-5 py-3 cursor-pointer select-none hover:text-gray-900 dark:hover:text-gray-100" onClick={() => handleSort("leadsCount")}>
                   <span className="flex items-center gap-1">
                     Leads Assigned
                     <ArrowUpDown size={11} />
                   </span>
                 </th>
-                <th className="px-5 py-3 cursor-pointer select-none hover:text-gray-900" onClick={() => handleSort("conversionsCount")}>
+                <th className="px-5 py-3 cursor-pointer select-none hover:text-gray-900 dark:hover:text-gray-100" onClick={() => handleSort("conversionsCount")}>
                   <span className="flex items-center gap-1">
                     Conversions
                     <ArrowUpDown size={11} />
                   </span>
                 </th>
-                <th className="px-5 py-3 cursor-pointer select-none hover:text-gray-900" onClick={() => handleSort("revenueSum")}>
+                <th className="px-5 py-3 cursor-pointer select-none hover:text-gray-900 dark:hover:text-gray-100" onClick={() => handleSort("revenueSum")}>
                   <span className="flex items-center gap-1">
                     Revenue Collected
                     <ArrowUpDown size={11} />
                   </span>
                 </th>
-                <th className="px-5 py-3 cursor-pointer select-none hover:text-gray-900" onClick={() => handleSort("conversionRate")}>
+                <th className="px-5 py-3 cursor-pointer select-none hover:text-gray-900 dark:hover:text-gray-100" onClick={() => handleSort("conversionRate")}>
                   <span className="flex items-center gap-1">
                     Conversion %
                     <ArrowUpDown size={11} />
@@ -1310,10 +1310,10 @@ export default function Dashboard() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-150 bg-white text-gray-700">
+            <tbody className="divide-y divide-gray-150 bg-white text-gray-700 dark:text-gray-300">
               {teamPerformance.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-5 py-10 text-center text-gray-400 font-semibold">
+                  <td colSpan={5} className="px-5 py-10 text-center text-gray-400 dark:text-gray-550 font-semibold">
                     No matching sales members found.
                   </td>
                 </tr>
@@ -1322,12 +1322,12 @@ export default function Dashboard() {
                   <tr key={i} className="hover:bg-gray-50/50">
                     <td className="px-5 py-3.5">
                       <div className="flex flex-col">
-                        <span className="font-bold text-gray-900">{emp.name}</span>
-                        <span className="text-[10px] text-gray-400 font-medium mt-0.5">{emp.email}</span>
+                        <span className="font-bold text-gray-900 dark:text-gray-100">{emp.name}</span>
+                        <span className="text-[10px] text-gray-400 dark:text-gray-500 font-medium mt-0.5">{emp.email}</span>
                       </div>
                     </td>
-                    <td className="px-5 py-3.5 font-bold text-gray-900">{emp.leadsCount}</td>
-                    <td className="px-5 py-3.5 font-bold text-gray-900">{emp.conversionsCount}</td>
+                    <td className="px-5 py-3.5 font-bold text-gray-900 dark:text-gray-100">{emp.leadsCount}</td>
+                    <td className="px-5 py-3.5 font-bold text-gray-900 dark:text-gray-100">{emp.conversionsCount}</td>
                     <td className="px-5 py-3.5 font-bold text-emerald-600">
                       {formatCurrency(emp.revenueSum)}
                     </td>
@@ -1336,7 +1336,7 @@ export default function Dashboard() {
                         <div className="w-12 bg-gray-100 h-2 rounded-full overflow-hidden">
                           <div className="bg-[#1d6fa4] h-full" style={{ width: `${emp.conversionRate}%` }} />
                         </div>
-                        <span className="font-extrabold text-gray-955">{emp.conversionRate.toFixed(1)}%</span>
+                        <span className="font-extrabold text-gray-955 dark:text-gray-100">{emp.conversionRate.toFixed(1)}%</span>
                       </div>
                     </td>
                   </tr>
@@ -1352,12 +1352,12 @@ export default function Dashboard() {
         {/* Left Column: Recent Activities */}
         <div className="bg-white border border-gray-200 rounded-[20px] p-5 shadow-sm">
           <div>
-            <h2 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Live Activities</h2>
-            <p className="text-[10px] text-gray-450 mt-0.5">Recent system transactions</p>
+            <h2 className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Live Activities</h2>
+            <p className="text-[10px] text-gray-455 dark:text-gray-400 mt-0.5">Recent system transactions</p>
           </div>
           <div className="mt-4 space-y-4 max-h-96 overflow-y-auto scrollbar-thin pr-1">
             {recentActivities.length === 0 ? (
-              <div className="text-center py-10 text-gray-400 text-xs font-semibold">
+              <div className="text-center py-10 text-gray-400 dark:text-gray-555 text-xs font-semibold">
                 No recent activity records.
               </div>
             ) : (
@@ -1371,9 +1371,9 @@ export default function Dashboard() {
                         : "border-blue-500"
                   }`} />
                   <div className="flex flex-col">
-                    <span className="text-xs font-bold text-gray-900">{act.title}</span>
-                    <span className="text-[10px] text-gray-500 font-semibold mt-0.5">{act.desc}</span>
-                    <span className="text-[9px] text-gray-400 font-bold mt-1.5 flex items-center gap-1">
+                    <span className="text-xs font-bold text-gray-900 dark:text-gray-100">{act.title}</span>
+                    <span className="text-[10px] text-gray-500 dark:text-gray-400 font-semibold mt-0.5">{act.desc}</span>
+                    <span className="text-[9px] text-gray-400 dark:text-gray-555 font-bold mt-1.5 flex items-center gap-1">
                       <Clock size={9} />
                       {new Date(act.time).toLocaleDateString("en-IN", {
                         day: "2-digit",
@@ -1392,20 +1392,20 @@ export default function Dashboard() {
         {/* Right Column: Upcoming Tasks */}
         <div className="bg-white border border-gray-200 rounded-[20px] p-5 shadow-sm flex flex-col justify-between">
           <div>
-            <h2 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Action Items & Tasks</h2>
-            <p className="text-[10px] text-gray-455 mt-0.5">Upcoming deadlines & callbacks</p>
+            <h2 className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Action Items & Tasks</h2>
+            <p className="text-[10px] text-gray-455 dark:text-gray-400 mt-0.5">Upcoming deadlines & callbacks</p>
           </div>
           <div className="mt-4 space-y-3 max-h-96 overflow-y-auto scrollbar-thin pr-1 flex-1">
             {upcomingTasks.length === 0 ? (
-              <div className="text-center py-12 text-gray-400 text-xs font-semibold flex flex-col items-center justify-center gap-1.5">
+              <div className="text-center py-12 text-gray-400 dark:text-gray-555 text-xs font-semibold flex flex-col items-center justify-center gap-1.5">
                 <CheckCircle2 size={24} className="text-emerald-500" />
-                <span>All callbacks and surveys completed!</span>
+                <span className="text-gray-400 dark:text-gray-555">All callbacks and surveys completed!</span>
               </div>
             ) : (
               upcomingTasks.map((task) => (
                 <div
                   key={task.id}
-                  className="flex items-start justify-between gap-3 text-xs bg-gray-55 border border-gray-250/50 rounded-xl p-3.5 font-bold"
+                  className="flex items-start justify-between gap-3 text-xs bg-gray-55 border border-gray-250/50 rounded-xl p-3.5 font-bold text-gray-700 dark:text-gray-300"
                 >
                   <div className="flex items-start gap-3 min-w-0">
                     <button
@@ -1419,8 +1419,8 @@ export default function Dashboard() {
                       {task.isCompleted && <Check size={11} className="stroke-[3]" />}
                     </button>
                     <div className="flex flex-col min-w-0">
-                      <span className="font-bold text-gray-800 truncate">{task.title}</span>
-                      <span className="text-[10px] text-gray-450 mt-0.5 font-medium leading-relaxed">{task.desc}</span>
+                      <span className="font-bold text-gray-800 dark:text-gray-200 truncate">{task.title}</span>
+                      <span className="text-[10px] text-gray-455 dark:text-gray-400 mt-0.5 font-medium leading-relaxed">{task.desc}</span>
                       <span className="text-[9px] text-[#1d6fa4] font-bold mt-2 flex items-center gap-1">
                         <Clock size={10} />
                         {new Date(task.dueDate).toLocaleDateString("en-IN", {
@@ -1453,78 +1453,78 @@ export default function Dashboard() {
         <div className="fixed inset-0 bg-black/45 backdrop-blur-xs flex items-center justify-center z-50 animate-in fade-in duration-200">
           <div className="bg-white rounded-[20px] w-full max-w-md p-6 shadow-2xl border border-gray-150 animate-in zoom-in-95 duration-200">
             <div className="flex justify-between items-center pb-4 border-b border-gray-100">
-              <h3 className="text-sm font-bold text-gray-900">Create New Lead Card</h3>
+              <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">Create New Lead Card</h3>
               <button
                 onClick={() => setIsNewLeadOpen(false)}
-                className="text-gray-400 hover:text-gray-600 border-none bg-transparent cursor-pointer"
+                className="text-gray-400 dark:text-gray-500 hover:text-gray-600 border-none bg-transparent cursor-pointer"
               >
                 <X size={16} />
               </button>
             </div>
             <form onSubmit={handleAddLeadSubmit} className="space-y-4 mt-4 text-xs">
               <div>
-                <label className="block font-bold text-gray-700 mb-1">Customer Name *</label>
+                <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Customer Name *</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Aditi Raman"
                   value={leadName}
                   onChange={e => setLeadName(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-[#1d6fa4]"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-gray-800 dark:text-gray-200 focus:outline-none focus:border-[#1d6fa4]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Phone Number *</label>
+                  <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Phone Number *</label>
                   <input
                     type="text"
                     required
                     placeholder="10-digit Indian mobile"
                     value={leadPhone}
                     onChange={e => setLeadPhone(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-[#1d6fa4]"
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-gray-800 dark:text-gray-200 focus:outline-none focus:border-[#1d6fa4]"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Email Address</label>
+                  <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Email Address</label>
                   <input
                     type="email"
                     placeholder="name@domain.com"
                     value={leadEmail}
                     onChange={e => setLeadEmail(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-[#1d6fa4]"
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-gray-800 dark:text-gray-200 focus:outline-none focus:border-[#1d6fa4]"
                   />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Target City *</label>
+                  <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Target City *</label>
                   <select
                     value={leadCity}
                     onChange={e => setLeadCity(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#1d6fa4]"
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold text-gray-800 dark:text-gray-200 focus:outline-none focus:border-[#1d6fa4]"
                   >
                     {cities.map(c => (
-                      <option key={c.id} value={c.id}>
+                      <option key={c.id} value={c.id} className="text-gray-700 dark:text-gray-300">
                         {c.name}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Assigned Rep *</label>
+                  <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Assigned Rep *</label>
                   <select
                     value={leadAgent}
                     onChange={e => setLeadAgent(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#1d6fa4]"
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold text-gray-800 dark:text-gray-200 focus:outline-none focus:border-[#1d6fa4]"
                   >
                     {users.map(u => (
-                      <option key={u.id} value={u.id}>
+                      <option key={u.id} value={u.id} className="text-gray-700 dark:text-gray-300">
                         {u.name} (Engineer)
                       </option>
                     ))}
                     {profile && (
-                      <option value={profile.id}>
+                      <option value={profile.id} className="text-gray-700 dark:text-gray-300">
                         {profile.name} (You)
                       </option>
                     )}
@@ -1532,25 +1532,25 @@ export default function Dashboard() {
                 </div>
               </div>
               <div>
-                <label className="block font-bold text-gray-700 mb-1">Acquisition Source *</label>
+                <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Acquisition Source *</label>
                 <select
                   value={leadSource}
                   onChange={e => setLeadSource(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#1d6fa4]"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold text-gray-800 dark:text-gray-200 focus:outline-none focus:border-[#1d6fa4]"
                 >
-                  <option value="WHATSAPP">WhatsApp</option>
-                  <option value="FACEBOOK">Facebook</option>
-                  <option value="INSTAGRAM">Instagram</option>
-                  <option value="OFFICE">Direct Office walk-in</option>
-                  <option value="REFERRAL">Referral</option>
-                  <option value="CHANNEL_PARTNER">Channel Partner</option>
+                  <option value="WHATSAPP" className="text-gray-700 dark:text-gray-300">WhatsApp</option>
+                  <option value="FACEBOOK" className="text-gray-700 dark:text-gray-300">Facebook</option>
+                  <option value="INSTAGRAM" className="text-gray-700 dark:text-gray-300">Instagram</option>
+                  <option value="OFFICE" className="text-gray-700 dark:text-gray-300">Direct Office walk-in</option>
+                  <option value="REFERRAL" className="text-gray-700 dark:text-gray-300">Referral</option>
+                  <option value="CHANNEL_PARTNER" className="text-gray-700 dark:text-gray-300">Channel Partner</option>
                 </select>
               </div>
               <div className="flex justify-end gap-3 pt-4 border-t border-gray-100 mt-6">
                 <button
                   type="button"
                   onClick={() => setIsNewLeadOpen(false)}
-                  className="px-4 py-2 border border-gray-200 text-gray-500 rounded-xl hover:bg-gray-50 font-bold border-solid cursor-pointer"
+                  className="px-4 py-2 border border-gray-200 text-gray-500 dark:text-gray-400 rounded-xl hover:bg-gray-50 font-bold border-solid cursor-pointer"
                 >
                   Discard
                 </button>
@@ -1571,26 +1571,26 @@ export default function Dashboard() {
         <div className="fixed inset-0 bg-black/45 backdrop-blur-xs flex items-center justify-center z-50 animate-in fade-in duration-200">
           <div className="bg-white rounded-[20px] w-full max-w-md p-6 shadow-2xl border border-gray-150 animate-in zoom-in-95 duration-200">
             <div className="flex justify-between items-center pb-4 border-b border-gray-100">
-              <h3 className="text-sm font-bold text-gray-900">Record Invoice Payment</h3>
+              <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">Record Invoice Payment</h3>
               <button
                 onClick={() => setIsRecordPaymentOpen(false)}
-                className="text-gray-400 hover:text-gray-600 border-none bg-transparent cursor-pointer"
+                className="text-gray-400 dark:text-gray-500 hover:text-gray-600 border-none bg-transparent cursor-pointer"
               >
                 <X size={16} />
               </button>
             </div>
             <form onSubmit={handleRecordPaymentSubmit} className="space-y-4 mt-4 text-xs">
               <div>
-                <label className="block font-bold text-gray-700 mb-1">Select Active Invoice *</label>
+                <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Select Active Invoice *</label>
                 <select
                   value={payInvoiceId}
                   onChange={e => setPayInvoiceId(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#1d6fa4]"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold text-gray-800 dark:text-gray-200 focus:outline-none focus:border-[#1d6fa4]"
                 >
                   {activeInvoices.map(inv => {
                     const balance = Number(inv.amount) - (inv.payments?.reduce((s: number, p: any) => s + Number(p.amount), 0) || 0);
                     return (
-                      <option key={inv.id} value={inv.id}>
+                      <option key={inv.id} value={inv.id} className="text-gray-700 dark:text-gray-300">
                         {inv.invoiceNumber} - {inv.project?.customer?.name || "Customer"} (Bal: {formatShortCurrency(balance)})
                       </option>
                     );
@@ -1599,67 +1599,67 @@ export default function Dashboard() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Payment Amount (INR) *</label>
+                  <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Payment Amount (INR) *</label>
                   <input
                     type="number"
                     required
                     placeholder="e.g. 50000"
                     value={payAmount}
                     onChange={e => setPayAmount(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-[#1d6fa4]"
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-gray-800 dark:text-gray-200 focus:outline-none focus:border-[#1d6fa4]"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Payment Mode *</label>
+                  <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Payment Mode *</label>
                   <select
                     value={payMode}
                     onChange={e => setPayMode(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#1d6fa4]"
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold text-gray-800 dark:text-gray-200 focus:outline-none focus:border-[#1d6fa4]"
                   >
-                    <option value="BANK_TRANSFER">Bank Transfer / IMPS</option>
-                    <option value="UPI">UPI (GPay/PhonePe)</option>
-                    <option value="CHEQUE">Cheque Deposit</option>
-                    <option value="CASH">Cash Payment</option>
+                    <option value="BANK_TRANSFER" className="text-gray-700 dark:text-gray-300">Bank Transfer / IMPS</option>
+                    <option value="UPI" className="text-gray-700 dark:text-gray-300">UPI (GPay/PhonePe)</option>
+                    <option value="CHEQUE" className="text-gray-700 dark:text-gray-300">Cheque Deposit</option>
+                    <option value="CASH" className="text-gray-700 dark:text-gray-300">Cash Payment</option>
                   </select>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Transaction Ref ID</label>
+                  <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Transaction Ref ID</label>
                   <input
                     type="text"
                     placeholder="e.g. TXN102948"
                     value={payTxnId}
                     onChange={e => setPayTxnId(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-[#1d6fa4]"
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-gray-800 dark:text-gray-200 focus:outline-none focus:border-[#1d6fa4]"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Payment Date *</label>
+                  <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Payment Date *</label>
                   <input
                     type="date"
                     required
                     value={payDate}
                     onChange={e => setPayDate(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-[#1d6fa4]"
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-gray-800 dark:text-gray-200 focus:outline-none focus:border-[#1d6fa4]"
                   />
                 </div>
               </div>
               <div>
-                <label className="block font-bold text-gray-700 mb-1">Notes / Remarks</label>
+                <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Notes / Remarks</label>
                 <textarea
                   rows={2}
                   placeholder="Additional transaction info"
                   value={payNotes}
                   onChange={e => setPayNotes(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-[#1d6fa4] resize-none"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-gray-800 dark:text-gray-200 focus:outline-none focus:border-[#1d6fa4] resize-none"
                 />
               </div>
               <div className="flex justify-end gap-3 pt-4 border-t border-gray-100 mt-6">
                 <button
                   type="button"
                   onClick={() => setIsRecordPaymentOpen(false)}
-                  className="px-4 py-2 border border-gray-200 text-gray-500 rounded-xl hover:bg-gray-50 font-bold border-solid cursor-pointer"
+                  className="px-4 py-2 border border-gray-200 text-gray-500 dark:text-gray-400 rounded-xl hover:bg-gray-50 font-bold border-solid cursor-pointer"
                 >
                   Discard
                 </button>

@@ -77,7 +77,7 @@ export async function POST(request: Request, { params }: RouteParams) {
           cityId,
           assignedUserId,
           source,
-          currentStage: PipelineStage.LEAD,
+          currentStage: PipelineStage.LEAD_REGISTRATION,
         },
       });
 
@@ -86,7 +86,7 @@ export async function POST(request: Request, { params }: RouteParams) {
         data: {
           customerId: lead.id,
           fromStage: null,
-          toStage: PipelineStage.LEAD,
+          toStage: PipelineStage.LEAD_REGISTRATION,
           changedById: assignedUserId,
         },
       });
@@ -99,8 +99,10 @@ export async function POST(request: Request, { params }: RouteParams) {
         data: {
           customerId: lead.id,
           createdById: assignedUserId,
+          assignedToId: assignedUserId,
           title: `Call ${lead.name} — new ${conversation.platform}`,
-          reminderDate: dueAt,
+          dueAt,
+          status: "PENDING",
         },
       });
     }

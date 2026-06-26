@@ -208,7 +208,7 @@ export default function ProjectsBottomAnalytics({
     // A. DAY VIEW: Group by days for short ranges (Today, Yesterday)
     if (capacityPeriod === "Today" || rangeDays <= 2) {
       const hoursCount = 24;
-      const result = [];
+      const result: any[] = [];
       for (let i = 0; i < hoursCount; i += 4) {
         result.push({
           label: `${i}:00`,
