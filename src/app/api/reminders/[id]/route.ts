@@ -1,5 +1,5 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import {
+  ActivityAction,
   Prisma,
   ReminderPriority,
   ReminderStatus,
@@ -77,6 +77,22 @@ function getOptionalString(value: unknown) {
   return text ? text : undefined;
 }
 
+function getActionType(value: unknown) {
+  const text = getString(value);
+
+  if (
+    text === "SNOOZE" ||
+    text === "CANCEL" ||
+    text === "COMPLETE" ||
+    text === "REOPEN" ||
+    text === "EDIT"
+  ) {
+    return text;
+  }
+
+  return "EDIT";
+}
+
 function isReminderType(value: string): value is ReminderType {
   return Object.values(ReminderType).includes(value as ReminderType);
 }
@@ -89,6 +105,45 @@ function isReminderStatus(value: string): value is ReminderStatus {
   return Object.values(ReminderStatus).includes(value as ReminderStatus);
 }
 
+// function canAccessReminder(params: {
+//   reminder: {
+//     cityId: string | null;
+//     assignedToId: string;
+//     createdById: string;
+//     customer?: {
+//       cityId: string;
+//       assignedUserId: string;
+//     } | null;
+//     project?: {
+//       assignedEngineerId: string | null;
+//       customer: {
+//         cityId: string;
+//         assignedUserId: string;
+//       };
+//     } | null;
+//   };
+//   currentUser: {
+//     id: string;
+//     role: UserRole;
+//     cityId?: string | null;
+//   };
+// }) {
+//   const { reminder, currentUser } = params;
+
+//   if (currentUser.role === "SUPER_ADMIN") return true;
+
+//   if (currentUser.role === "CITY_ADMIN") {
+//     if (!currentUser.cityId) return false;
+
+//     return (
+//       reminder.cityId === currentUser.cityId ||
+//       reminder.customer?.cityId === currentUser.cityId ||
+//       reminder.project?.customer.cityId === currentUser.cityId
+//     );
+//   }
+
+//   return reminder.assignedToId === currentUser.id;
+// }
 function canAccessReminder(params: {
   reminder: {
     cityId: string | null;
@@ -114,15 +169,11 @@ function canAccessReminder(params: {
 }) {
   const { reminder, currentUser } = params;
 
-  if (currentUser.role === "SUPER_ADMIN") return true;
+  if (currentUser.role === UserRole.SUPER_ADMIN) return true;
 
-  if (currentUser.role === "CITY_ADMIN") {
-    if (!currentUser.cityId) return false;
-
+  if (currentUser.role === UserRole.CITY_ADMIN) {
     return (
-      reminder.cityId === currentUser.cityId ||
-      reminder.customer?.cityId === currentUser.cityId ||
-      reminder.project?.customer.cityId === currentUser.cityId
+      reminder.assignedToId === currentUser.id || reminder.createdById === currentUser.id
     );
   }
 
@@ -159,16 +210,34 @@ async function validateAssignedUser(params: {
     };
   }
 
-  if (
-    params.currentUser.role === "CITY_ADMIN" &&
-    assignedUser.cityId !== params.currentUser.cityId
-  ) {
-    return {
-      error: NextResponse.json(
-        { error: "You can assign reminders only to users in your city" },
-        { status: 403 },
-      ),
-    };
+  // if (
+  //   params.currentUser.role === "CITY_ADMIN" &&
+  //   assignedUser.cityId !== params.currentUser.cityId
+  // ) {
+  //   return {
+  //     error: NextResponse.json(
+  //       { error: "You can assign reminders only to users in your city" },
+  //       { status: 403 },
+  //     ),
+  //   };
+  // }
+  if (params.currentUser.role === UserRole.CITY_ADMIN) {
+    const isSelf = assignedUser.id === params.currentUser.id;
+    const isSameCitySiteEngineer =
+      assignedUser.role === UserRole.SITE_ENGINEER &&
+      assignedUser.cityId === params.currentUser.cityId;
+
+    if (!isSelf && !isSameCitySiteEngineer) {
+      return {
+        error: NextResponse.json(
+          {
+            error:
+              "City admin can assign reminders only to self or same-city site engineers",
+          },
+          { status: 403 },
+        ),
+      };
+    }
   }
 
   if (
@@ -313,6 +382,13 @@ export async function PATCH(
       return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
     }
 
+    const actionType = getActionType(body.actionType);
+    const actionNote = getOptionalString(body.actionNote);
+
+    if ((actionType === "SNOOZE" || actionType === "CANCEL") && !actionNote) {
+      return NextResponse.json({ error: "Reason note is required" }, { status: 400 });
+    }
+
     const existingReminder = await prisma.reminder.findFirst({
       where: {
         id,
@@ -434,8 +510,8 @@ export async function PATCH(
     }
 
     let assignedUserCityId: string | null | undefined;
-    let finalCustomerId: string | null | undefined;
-    let finalProjectId: string | null | undefined;
+    // let finalCustomerId: string | null | undefined;
+    // let finalProjectId: string | null | undefined;
     let finalCityId: string | null | undefined;
 
     if ("assignedToId" in body) {
@@ -471,7 +547,7 @@ export async function PATCH(
 
       if (customerResult.error) return customerResult.error;
 
-      finalCustomerId = customerId ?? null;
+      // finalCustomerId = customerId ?? null;
       finalCityId = customerResult.customer?.cityId ?? finalCityId;
 
       data.customer = customerId
@@ -495,8 +571,6 @@ export async function PATCH(
 
       if (projectResult.error) return projectResult.error;
 
-      finalProjectId = projectId ?? null;
-      finalCustomerId = projectResult.project?.customerId ?? finalCustomerId;
       finalCityId = projectResult.project?.customer.cityId ?? finalCityId;
 
       data.project = projectId
@@ -517,7 +591,6 @@ export async function PATCH(
         };
       }
     }
-
     if ("cityId" in body) {
       finalCityId = getOptionalString(body.cityId) ?? null;
     }
@@ -559,12 +632,51 @@ export async function PATCH(
           };
     }
 
-    const reminder = await prisma.reminder.update({
-      where: {
-        id,
-      },
-      data,
-      include: reminderInclude,
+    // const reminder = await prisma.reminder.update({
+    //   where: {
+    //     id,
+    //   },
+    //   data,
+    //   include: reminderInclude,
+    // });
+
+    // return NextResponse.json({ reminder });
+
+    const reminder = await prisma.$transaction(async (tx) => {
+      const updatedReminder = await tx.reminder.update({
+        where: {
+          id,
+        },
+        data,
+        include: reminderInclude,
+      });
+
+      await tx.activityLog.create({
+        data: {
+          userId: currentUser.id,
+          entityType: "REMINDER",
+          entityId: id,
+          action: ActivityAction.UPDATE,
+          oldData: {
+            status: existingReminder.status,
+            dueAt: existingReminder.dueAt.toISOString(),
+            assignedToId: existingReminder.assignedToId,
+            cityId: existingReminder.cityId,
+          },
+          newData: {
+            status: updatedReminder.status,
+            dueAt: updatedReminder.dueAt.toISOString(),
+            assignedToId: updatedReminder.assignedToId,
+            cityId: updatedReminder.cityId,
+          },
+          metadata: {
+            actionType,
+            actionNote: actionNote ?? null,
+          },
+        },
+      });
+
+      return updatedReminder;
     });
 
     return NextResponse.json({ reminder });
