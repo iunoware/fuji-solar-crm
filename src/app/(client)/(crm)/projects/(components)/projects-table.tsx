@@ -64,6 +64,7 @@ interface ProjectsTableProps {
   onRefresh: () => void;
   isRefreshing: boolean;
   onExport: () => void;
+  onNewProjectClick: () => void;
 }
 
 function FilterSelect({
@@ -126,6 +127,7 @@ export default function ProjectsTable({
   onRefresh,
   isRefreshing,
   onExport,
+  onNewProjectClick,
 }: ProjectsTableProps) {
 
   // Map cities list to options format
@@ -240,10 +242,6 @@ export default function ProjectsTable({
     return uniqueCities.size;
   }, [allProjects]);
 
-  const handleCreateProjectMock = () => {
-    toast.success("Create Project workflow initialized. Form will link to operations database.");
-  };
-
   const handleReportsMock = () => {
     toast.info("Opening operational reports. Data exported to pipeline logger.");
   };
@@ -293,7 +291,7 @@ export default function ProjectsTable({
 
             <button
               type="button"
-              onClick={handleCreateProjectMock}
+              onClick={onNewProjectClick}
               className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#1d6fa4] hover:bg-[#15537c] px-4 py-2 text-xs font-bold text-white transition-all shadow-sm hover:shadow active:scale-[0.98] border-none"
             >
               <Plus size={14} />
@@ -350,6 +348,7 @@ export default function ProjectsTable({
               { value: "All", label: "All Statuses" },
               { value: "ACTIVE", label: "Active" },
               { value: "ON_HOLD", label: "On Hold" },
+              { value: "DELAYED", label: "Delayed" },
               { value: "COMPLETED", label: "Completed" },
               { value: "CANCELLED", label: "Cancelled" },
             ]}
@@ -475,7 +474,7 @@ export default function ProjectsTable({
             </p>
             <button
               type="button"
-              onClick={handleCreateProjectMock}
+              onClick={onNewProjectClick}
               className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#1d6fa4] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#15537c] border-none"
             >
               Create Project
@@ -529,69 +528,78 @@ export default function ProjectsTable({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 bg-white">
-              {projects.map((project) => (
-                <tr
-                  key={project.id}
-                  onClick={() => onSelectProject(project)}
-                  className="hover:bg-gray-55/30 transition-colors duration-150 cursor-pointer"
-                >
-                  <td className="whitespace-nowrap px-4 py-3.5 text-xs font-bold text-gray-900">
-                    {project.projectCode}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3.5 text-xs font-bold text-gray-900">
-                    {project.customer.name}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3.5 text-xs font-extrabold text-[#1d6fa4]">
-                    {Number(project.systemKw)} kW
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3.5 text-xs text-gray-500 font-semibold">
-                    <div className="flex items-center gap-1">
-                      <MapPin size={11} className="text-gray-400 shrink-0" />
-                      {project.customer.city?.name || "Tamil Nadu"}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3.5 text-xs">
-                    <span
-                      className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold tracking-wide leading-none uppercase ${getStageBadgeColor(
-                        project
-                      )}`}
-                    >
-                      {getStageLabel(project)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3.5 text-xs text-gray-700 font-semibold">
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-5.5 h-5.5 rounded-full bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-400 text-[10px] font-bold shrink-0">
-                        <User size={10} />
+              {projects.map((project) => {
+                const isDelayed = project.status !== "COMPLETED" && project.expectedCompletionDate && new Date(project.expectedCompletionDate).getTime() < Date.now();
+                return (
+                  <tr
+                    key={project.id}
+                    onClick={() => onSelectProject(project)}
+                    className="hover:bg-gray-55/30 transition-colors duration-150 cursor-pointer"
+                  >
+                    <td className="whitespace-nowrap px-4 py-3.5 text-xs font-bold text-gray-900">
+                      {project.projectCode}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3.5 text-xs font-bold text-gray-900">
+                      {project.customer.name}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3.5 text-xs font-extrabold text-[#1d6fa4]">
+                      {Number(project.systemKw)} kW
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3.5 text-xs text-gray-500 font-semibold">
+                      <div className="flex items-center gap-1">
+                        <MapPin size={11} className="text-gray-400 shrink-0" />
+                        {project.customer.city?.name || "Tamil Nadu"}
                       </div>
-                      <span className="truncate max-w-[120px] text-gray-600 font-medium">
-                        {project.assignedEngineer?.name || "Unassigned"}
+                    </td>
+                    <td className="px-4 py-3.5 text-xs">
+                      <span
+                        className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold tracking-wide leading-none uppercase ${getStageBadgeColor(
+                          project
+                        )}`}
+                      >
+                        {getStageLabel(project)}
                       </span>
-                    </div>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3.5 text-xs text-gray-400 font-semibold">
-                    {formatDate(project.createdAt)}
-                  </td>
-                  <td className="px-4 py-3.5 text-xs">
-                    <span
-                      className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold tracking-wide leading-none uppercase ${getStatusBadgeColor(
-                        project.status
-                      )}`}
-                    >
-                      {project.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3.5 text-xs text-center" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      onClick={() => onSelectProject(project)}
-                      className="p-1.5 rounded-lg border border-gray-200 text-gray-400 hover:text-[#1d6fa4] hover:bg-blue-50/30 hover:border-[#1d6fa4]/20 transition-all cursor-pointer bg-white active:scale-90 flex items-center justify-center mx-auto"
-                      title="View Details"
-                    >
-                      <Eye size={13} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-gray-700 font-semibold">
+                      <div className="flex items-center gap-1.5">
+                        <div className="w-5.5 h-5.5 rounded-full bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-400 text-[10px] font-bold shrink-0">
+                          <User size={10} />
+                        </div>
+                        <span className="truncate max-w-[120px] text-gray-600 font-medium">
+                          {project.assignedEngineer?.name || "Unassigned"}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3.5 text-xs text-gray-400 font-semibold">
+                      {formatDate(project.createdAt)}
+                    </td>
+                    <td className="px-4 py-3.5 text-xs">
+                      {isDelayed ? (
+                        <span className="inline-block rounded-full border border-rose-200 bg-rose-50 text-rose-700 px-2.5 py-0.5 text-[10px] font-bold tracking-wide leading-none uppercase animate-pulse">
+                          Delayed
+                        </span>
+                      ) : (
+                        <span
+                          className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold tracking-wide leading-none uppercase ${getStatusBadgeColor(
+                            project.status
+                          )}`}
+                        >
+                          {project.status}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-center" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        onClick={() => onSelectProject(project)}
+                        className="p-1.5 rounded-lg border border-gray-200 text-gray-400 hover:text-[#1d6fa4] hover:bg-blue-50/30 hover:border-[#1d6fa4]/20 transition-all cursor-pointer bg-white active:scale-90 flex items-center justify-center mx-auto"
+                        title="View Details"
+                      >
+                        <Eye size={13} />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}

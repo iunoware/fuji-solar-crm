@@ -409,6 +409,12 @@ model Project {
 
   deletedAt DateTime?
 
+  expectedStartDate      DateTime?
+  expectedCompletionDate DateTime?
+  notes                  String?
+  priority               String?
+  installationType       String?
+
   statusHistory ProjectStatusHistory[]
 
   siteVisits SiteVisit[]

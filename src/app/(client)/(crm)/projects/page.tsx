@@ -10,6 +10,7 @@ import ProjectsTable from "./(components)/projects-table";
 import ProjectDetailsDrawer from "./(components)/project-details-drawer";
 import ProjectsBottomAnalytics from "./(components)/projects-bottom-analytics";
 import ProjectsPeriodFilter from "./(components)/projects-period-filter";
+import NewProjectModal from "./(components)/new-project-modal";
 import { isDateInPeriod } from "@/lib/payments-date-utils";
 
 // Declarations of database relation structures for TS safety
@@ -21,6 +22,11 @@ export interface ProjectItem {
   status: "ACTIVE" | "ON_HOLD" | "COMPLETED" | "CANCELLED";
   createdAt: string;
   updatedAt: string;
+  expectedStartDate?: string | null;
+  expectedCompletionDate?: string | null;
+  notes?: string | null;
+  priority?: string | null;
+  installationType?: string | null;
   customerId: string;
   assignedEngineerId?: string | null;
   customer: {
@@ -126,6 +132,7 @@ export default function ProjectsPage() {
   const [cities, setCities] = useState<Array<{ id: string; name: string }>>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
 
   // Filter and selection states lifted from ProjectsTable
   const [searchQuery, setSearchQuery] = useState("");
@@ -366,7 +373,9 @@ export default function ProjectsPage() {
       allProjects
         .map((p) => {
           const en = p.assignedEngineer?.name || "Unassigned";
-          return `"${p.projectCode}","${p.customer.name}",${p.systemKw},"${p.customer.city?.name}","${p.customer.currentStage}","${en}","${p.createdAt.split("T")[0]}","${p.status}"`;
+          const isDelayed = p.status !== "COMPLETED" && p.expectedCompletionDate && new Date(p.expectedCompletionDate).getTime() < Date.now();
+          const displayStatus = isDelayed ? "DELAYED" : p.status;
+          return `"${p.projectCode}","${p.customer.name}",${p.systemKw},"${p.customer.city?.name}","${p.customer.currentStage}","${en}","${p.createdAt.split("T")[0]}","${displayStatus}"`;
         })
         .join("\n");
 
@@ -449,6 +458,7 @@ export default function ProjectsPage() {
         isRefreshing={isRefreshing}
         onExport={handleExport}
         onSelectProject={handleSelectProject}
+        onNewProjectClick={() => setIsNewProjectModalOpen(true)}
       />
 
       {/* BOTTOM OPERATIONAL ANALYTICS */}
@@ -463,6 +473,15 @@ export default function ProjectsPage() {
         engineers={engineers}
         onClose={() => setActiveDetailProject(null)}
         onProjectUpdated={handleProjectUpdated}
+      />
+
+      {/* NEW PROJECT MODAL */}
+      <NewProjectModal
+        isOpen={isNewProjectModalOpen}
+        onClose={() => setIsNewProjectModalOpen(false)}
+        onSuccess={() => fetchData(true)}
+        engineers={engineers}
+        cities={cities}
       />
     </div>
   );
