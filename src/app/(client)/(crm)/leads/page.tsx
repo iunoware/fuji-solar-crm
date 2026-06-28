@@ -1074,7 +1074,7 @@ export default function Leads() {
                 />
               </th>
               {/* Lead Header */}
-              <th className="w-[220px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+              <th className="w-[250px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                 Lead
               </th>
               {/* Location Header */}
@@ -1090,11 +1090,11 @@ export default function Leads() {
                 Status
               </th>
               {/* Assigned To Header */}
-              <th className="w-[160px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+              {/* <th className="w-[160px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                 Assigned To
-              </th>
+              </th> */}
               {/* Follow-up Header */}
-              <th className="w-[140px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+              <th className="w-[100px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                 Follow-up
               </th>
               {/* Actions Header */}
@@ -1232,7 +1232,7 @@ export default function Leads() {
                     </td>
 
                     {/* Assigned Agent Cell */}
-                    <td className="py-2.5 px-3">
+                    {/* <td className="py-2.5 px-3">
                       <div className="flex items-center gap-2">
                         <div
                           style={{
@@ -1247,7 +1247,7 @@ export default function Leads() {
                           {lead.assignedUser?.name || "Unassigned"}
                         </span>
                       </div>
-                    </td>
+                    </td> */}
 
                     {/* Follow-up Cell */}
                     <td className="py-2.5 px-3">

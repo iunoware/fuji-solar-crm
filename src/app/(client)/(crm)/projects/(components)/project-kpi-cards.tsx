@@ -71,7 +71,7 @@ export default function ProjectKpiCards({ projects, periodLabel }: KpiCardsProps
   const currentPeriod = periodLabel || "This Month";
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
       <SummaryCard
         title="Total Projects"
         value={String(totalProjects)}
@@ -91,13 +91,6 @@ export default function ProjectKpiCards({ projects, periodLabel }: KpiCardsProps
         value={String(completedProjects)}
         icon={CheckCircle2}
         iconClassName="bg-emerald-50 text-emerald-600"
-        desc={`For ${currentPeriod}`}
-      />
-      <SummaryCard
-        title="Delayed Projects"
-        value={String(delayedProjects)}
-        icon={Clock}
-        iconClassName="bg-rose-50 text-rose-600"
         desc={`For ${currentPeriod}`}
       />
     </div>

@@ -51,7 +51,9 @@ async function ensureSeedData() {
   const projectCount = await prisma.project.count();
   if (projectCount > 0) return;
 
-  console.log("🌱 Database is empty of projects. Auto-seeding projects and site engineers...");
+  console.log(
+    "🌱 Database is empty of projects. Auto-seeding projects and site engineers...",
+  );
 
   // 1. Find or create a City
   let city = await prisma.city.findFirst();
@@ -77,7 +79,8 @@ async function ensureSeedData() {
       data: {
         name: "Super Admin",
         email: "admin@fujisolar.in",
-        passwordHash: "$2a$10$Qj2wXq.kRzH63Jkly08B3eJ.jL2t4sQ4o9h4a.6oZ1O1o1o1o1o1o",
+        passwordHash:
+          "$2a$10$Qj2wXq.kRzH63Jkly08B3eJ.jL2t4sQ4o9h4a.6oZ1O1o1o1o1o1o",
         role: UserRole.SUPER_ADMIN,
         isActive: true,
       },
@@ -103,7 +106,8 @@ async function ensureSeedData() {
           name: engineerNames[i],
           email: engineerEmails[i],
           phone: `900002000${i + 1}`,
-          passwordHash: "$2a$10$Qj2wXq.kRzH63Jkly08B3eJ.jL2t4sQ4o9h4a.6oZ1O1o1o1o1o1o",
+          passwordHash:
+            "$2a$10$Qj2wXq.kRzH63Jkly08B3eJ.jL2t4sQ4o9h4a.6oZ1O1o1o1o1o1o",
           role: UserRole.SITE_ENGINEER,
           cityId: city.id,
           isActive: true,
@@ -179,11 +183,36 @@ async function ensureSeedData() {
     }
 
     const matData = [
-      { name: "Fuji Monocrystalline Solar Panel 550W", unit: "Nos", categoryId: category.id, brandId: brand.id },
-      { name: "Fuji On-Grid Inverter 5kW", unit: "Nos", categoryId: inverterCategory.id, brandId: brand.id },
-      { name: "Fuji On-Grid Inverter 10kW", unit: "Nos", categoryId: inverterCategory.id, brandId: brand.id },
-      { name: "Solar DC Cable 4mm (Red)", unit: "Metres", categoryId: cableCategory.id, brandId: brand.id },
-      { name: "Solar DC Cable 4mm (Black)", unit: "Metres", categoryId: cableCategory.id, brandId: brand.id },
+      {
+        name: "Fuji Monocrystalline Solar Panel 550W",
+        unit: "Nos",
+        categoryId: category.id,
+        brandId: brand.id,
+      },
+      {
+        name: "Fuji On-Grid Inverter 5kW",
+        unit: "Nos",
+        categoryId: inverterCategory.id,
+        brandId: brand.id,
+      },
+      {
+        name: "Fuji On-Grid Inverter 10kW",
+        unit: "Nos",
+        categoryId: inverterCategory.id,
+        brandId: brand.id,
+      },
+      {
+        name: "Solar DC Cable 4mm (Red)",
+        unit: "Metres",
+        categoryId: cableCategory.id,
+        brandId: brand.id,
+      },
+      {
+        name: "Solar DC Cable 4mm (Black)",
+        unit: "Metres",
+        categoryId: cableCategory.id,
+        brandId: brand.id,
+      },
     ];
 
     for (const m of matData) {
@@ -332,7 +361,9 @@ async function ensureSeedData() {
           customerId: customer.id,
           documentId: doc.id,
           documentValue: docVal,
-          remarks: docVal.startsWith("Uploaded") ? "Verified by city admin" : undefined,
+          remarks: docVal.startsWith("Uploaded")
+            ? "Verified by city admin"
+            : undefined,
         },
       });
     }
@@ -361,7 +392,12 @@ async function ensureSeedData() {
           quotationId: quotation.id,
           invoiceNumber: `INV-2026-00${i + 1}`,
           amount: finalAmount,
-          status: i === 1 ? InvoiceStatus.PAID : i === 0 || i === 3 ? InvoiceStatus.PARTIALLY_PAID : InvoiceStatus.PENDING,
+          status:
+            i === 1
+              ? InvoiceStatus.PAID
+              : i === 0 || i === 3
+                ? InvoiceStatus.PARTIALLY_PAID
+                : InvoiceStatus.PENDING,
           createdAt: project.createdAt,
         },
       });
@@ -374,7 +410,9 @@ async function ensureSeedData() {
             amount: finalAmount,
             paymentMode: PaymentMode.BANK_TRANSFER,
             transactionId: `TXN-FULL-00${i}`,
-            paidAt: new Date(project.createdAt.getTime() + 2 * 24 * 60 * 60 * 1000),
+            paidAt: new Date(
+              project.createdAt.getTime() + 2 * 24 * 60 * 60 * 1000,
+            ),
           },
         });
       } else if (i === 0 || i === 3) {
@@ -385,7 +423,9 @@ async function ensureSeedData() {
             amount: finalAmount * 0.6,
             paymentMode: PaymentMode.UPI,
             transactionId: `TXN-PART-00${i}`,
-            paidAt: new Date(project.createdAt.getTime() + 3 * 24 * 60 * 60 * 1000),
+            paidAt: new Date(
+              project.createdAt.getTime() + 3 * 24 * 60 * 60 * 1000,
+            ),
           },
         });
       }
@@ -396,9 +436,13 @@ async function ensureSeedData() {
       data: {
         projectId: project.id,
         assignedToId: project.assignedEngineerId || admin.id,
-        visitDate: new Date(project.createdAt.getTime() - 2 * 24 * 60 * 60 * 1000),
+        visitDate: new Date(
+          project.createdAt.getTime() - 2 * 24 * 60 * 60 * 1000,
+        ),
         status: VisitStatus.COMPLETED,
-        completedAt: new Date(project.createdAt.getTime() - 2 * 24 * 60 * 60 * 1000),
+        completedAt: new Date(
+          project.createdAt.getTime() - 2 * 24 * 60 * 60 * 1000,
+        ),
         remarks: "Site clear, structural integrity checked.",
       },
     });
@@ -419,9 +463,13 @@ async function ensureSeedData() {
       await prisma.installation.create({
         data: {
           projectId: project.id,
-          installationDate: new Date(project.createdAt.getTime() + 7 * 24 * 60 * 60 * 1000),
+          installationDate: new Date(
+            project.createdAt.getTime() + 7 * 24 * 60 * 60 * 1000,
+          ),
           status: InstallationStatus.COMPLETED,
-          completedAt: new Date(project.createdAt.getTime() + 9 * 24 * 60 * 60 * 1000),
+          completedAt: new Date(
+            project.createdAt.getTime() + 9 * 24 * 60 * 60 * 1000,
+          ),
           remarks: "Modules connected and commissioned successfully.",
         },
       });
@@ -429,9 +477,9 @@ async function ensureSeedData() {
 
     // Seed Material Reconciliations
     if (materials.length > 0) {
-      const panel = materials.find(m => m.name.includes("Panel"));
-      const inv = materials.find(m => m.name.includes("Inverter"));
-      const redCable = materials.find(m => m.name.includes("Red"));
+      const panel = materials.find((m) => m.name.includes("Panel"));
+      const inv = materials.find((m) => m.name.includes("Inverter"));
+      const redCable = materials.find((m) => m.name.includes("Red"));
 
       if (panel) {
         let panelReq = i === 1 ? 20 : i === 3 ? 50 : 10;
@@ -511,10 +559,15 @@ export async function GET(request: Request) {
     const projectsTo = searchParams.get("projectsTo") || undefined;
 
     // Pagination/sorting
-    const page = searchParams.get("page") ? parseInt(searchParams.get("page")!) : 1;
-    const limit = searchParams.get("limit") ? parseInt(searchParams.get("limit")!) : 8;
+    const page = searchParams.get("page")
+      ? parseInt(searchParams.get("page")!)
+      : 1;
+    const limit = searchParams.get("limit")
+      ? parseInt(searchParams.get("limit")!)
+      : 8;
     const sortBy = searchParams.get("sortBy") || "createdAt";
-    const sortOrder = (searchParams.get("sortOrder") as "asc" | "desc") || "desc";
+    const sortOrder =
+      (searchParams.get("sortOrder") as "asc" | "desc") || "desc";
 
     const hasParams =
       searchParams.has("backend") ||
@@ -537,6 +590,7 @@ export async function GET(request: Request) {
         name: true,
         email: true,
         phone: true,
+        cityId: true,
       },
       orderBy: {
         name: "asc",
@@ -606,7 +660,14 @@ export async function GET(request: Request) {
     }
 
     if (status !== "All") {
-      conditions.push({ status: status as ProjectStatus });
+      if (status === "DELAYED") {
+        conditions.push({
+          status: { in: [ProjectStatus.ACTIVE, ProjectStatus.ON_HOLD] },
+          expectedCompletionDate: { lt: new Date() },
+        });
+      } else {
+        conditions.push({ status: status as ProjectStatus });
+      }
     }
 
     if (stage !== "All") {
@@ -621,11 +682,18 @@ export async function GET(request: Request) {
         let dbStages: string[] = [];
         if (stage === "QUOTATION_APPROVED") dbStages = ["QUOTATION_APPROVED"];
         else if (stage === "INVOICE_ISSUED") dbStages = ["INVOICE_GENERATED"];
-        else if (stage === "PAYMENT_RECEIVED" || stage === "INSTALLATION_SCHEDULED" || stage === "INSTALLATION_STARTED") {
+        else if (
+          stage === "PAYMENT_RECEIVED" ||
+          stage === "INSTALLATION_SCHEDULED" ||
+          stage === "INSTALLATION_STARTED"
+        ) {
           dbStages = ["INSTALLATION_IN_PROGRESS"];
         } else if (stage === "INSTALLATION_COMPLETED") {
           dbStages = ["INSTALLATION_COMPLETED"];
-        } else if (stage === "MATERIAL_RECONCILIATION" || stage === "NET_METERING") {
+        } else if (
+          stage === "MATERIAL_RECONCILIATION" ||
+          stage === "NET_METERING"
+        ) {
           dbStages = ["RECONCILIATION_PENDING"];
         } else {
           dbStages = [stage];
@@ -665,7 +733,7 @@ export async function GET(request: Request) {
     // Apply date period filter to projects list
     const dateRange = getPeriodRange(
       datePeriod,
-      from && to ? { from, to } : undefined
+      from && to ? { from, to } : undefined,
     );
     conditions.push({
       createdAt: {
@@ -681,7 +749,11 @@ export async function GET(request: Request) {
 
     // 3. Construct sorting logic
     let orderBy: any = {};
-    if (sortBy === "createdAt" || sortBy === "systemKw" || sortBy === "projectCode") {
+    if (
+      sortBy === "createdAt" ||
+      sortBy === "systemKw" ||
+      sortBy === "projectCode"
+    ) {
       orderBy[sortBy] = sortOrder;
     } else if (sortBy === "customerName") {
       orderBy = {
@@ -786,7 +858,9 @@ export async function GET(request: Request) {
     // 5. Calculate KPIs based on projectsPeriod
     const kpiDateRange = getPeriodRange(
       projectsPeriod,
-      projectsFrom && projectsTo ? { from: projectsFrom, to: projectsTo } : undefined
+      projectsFrom && projectsTo
+        ? { from: projectsFrom, to: projectsTo }
+        : undefined,
     );
 
     const kpiProjects = await prisma.project.findMany({
@@ -823,19 +897,20 @@ export async function GET(request: Request) {
           "INSTALLATION_IN_PROGRESS",
           "INSTALLATION_COMPLETED",
           "RECONCILIATION_PENDING",
-        ].includes(p.customer.currentStage)
+        ].includes(p.customer.currentStage),
     ).length;
 
     const completedProjects = kpiProjects.filter(
-      (p) => p.status === "COMPLETED" || p.customer.currentStage === "SERVICE_MAINTENANCE"
+      (p) =>
+        p.status === "COMPLETED" ||
+        p.customer.currentStage === "SERVICE_MAINTENANCE",
     ).length;
 
-    const delayedProjects = kpiProjects.filter((p) => {
+    const delayedProjects = kpiProjects.filter((p: any) => {
       if (p.status !== "ACTIVE" && p.status !== "ON_HOLD") return false;
       if (p.customer.currentStage === "SERVICE_MAINTENANCE") return false;
-      const lastUpdate = new Date(p.updatedAt || p.createdAt).getTime();
-      const diffDays = (Date.now() - lastUpdate) / (1000 * 60 * 60 * 24);
-      return diffDays > 14;
+      if (!p.expectedCompletionDate) return false;
+      return new Date(p.expectedCompletionDate).getTime() < Date.now();
     }).length;
 
     // Fetch active cities to populate city selection dropdown
@@ -864,13 +939,236 @@ export async function GET(request: Request) {
           completed: completedProjects,
           delayed: delayedProjects,
         },
-      })
+      }),
     );
   } catch (error: any) {
     console.error("❌ Error fetching projects data:", error);
     return NextResponse.json(
       { error: error.message || "Failed to fetch projects data" },
-      { status: 500 }
+      { status: 500 },
+    );
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const body = await request.json();
+    const {
+      customerId,
+      systemKw,
+      projectLocation,
+      cityId,
+      installationType,
+      priority,
+      expectedStartDate,
+      expectedCompletionDate,
+      assignedEngineerId,
+      notes,
+    } = body;
+
+    // Validate required inputs
+    if (!customerId) {
+      return NextResponse.json(
+        { error: "Customer is required" },
+        { status: 400 },
+      );
+    }
+    if (
+      systemKw === undefined ||
+      systemKw === null ||
+      isNaN(Number(systemKw)) ||
+      Number(systemKw) <= 0
+    ) {
+      return NextResponse.json(
+        { error: "Valid Installation Capacity (kW) is required" },
+        { status: 400 },
+      );
+    }
+    if (!projectLocation || !projectLocation.trim()) {
+      return NextResponse.json(
+        { error: "Project Location is required" },
+        { status: 400 },
+      );
+    }
+    if (!cityId) {
+      return NextResponse.json({ error: "City is required" }, { status: 400 });
+    }
+    if (!expectedStartDate) {
+      return NextResponse.json(
+        { error: "Expected Start Date is required" },
+        { status: 400 },
+      );
+    }
+    if (!expectedCompletionDate) {
+      return NextResponse.json(
+        { error: "Expected Completion Date is required" },
+        { status: 400 },
+      );
+    }
+
+    // Verify customer exists
+    const customer = await prisma.customer.findUnique({
+      where: { id: customerId },
+    });
+    if (!customer) {
+      return NextResponse.json(
+        { error: "Customer not found" },
+        { status: 400 },
+      );
+    }
+
+    // Duplication Check: Check if customer already has an active project
+    const activeProject = await prisma.project.findFirst({
+      where: {
+        customerId,
+        status: "ACTIVE",
+        deletedAt: null,
+      },
+    });
+    if (activeProject) {
+      return NextResponse.json(
+        { error: "This customer already has an active project." },
+        { status: 400 },
+      );
+    }
+
+    // Auto-generate project code: PROJ-XXXX (e.g. PROJ-0001)
+    const projects = await prisma.project.findMany({
+      select: { projectCode: true },
+    });
+    let nextNum = projects.length + 1;
+    let projectCode = `PROJ-${String(nextNum).padStart(4, "0")}`;
+    const existingCodes = new Set(projects.map((p) => p.projectCode));
+    while (existingCodes.has(projectCode)) {
+      nextNum++;
+      projectCode = `PROJ-${String(nextNum).padStart(4, "0")}`;
+    }
+
+    // Auto-generate project name
+    const projectName =
+      `${customer.name} ${systemKw}kW ${installationType || ""}`.trim();
+
+    // Create project and perform updates inside a transaction
+    const newProject = await prisma.$transaction(async (tx) => {
+      // 1. Create the project record
+      const proj = await tx.project.create({
+        data: {
+          projectCode,
+          projectName,
+          systemKw: Number(systemKw),
+          status: "ACTIVE",
+          customerId,
+          assignedEngineerId: assignedEngineerId || null,
+          expectedStartDate: new Date(expectedStartDate),
+          expectedCompletionDate: new Date(expectedCompletionDate),
+          priority: priority || "NORMAL",
+          installationType: installationType || null,
+          notes: notes || null,
+        },
+      });
+
+      // 2. Update Customer stage, address and cityId
+      await tx.customer.update({
+        where: { id: customerId },
+        data: {
+          currentStage: PipelineStage.LEAD_REGISTRATION, // maps to "Initiated"
+          address: projectLocation.trim(),
+          cityId: cityId,
+        },
+      });
+
+      // 3. Log pipeline changes in history
+      if (customer.currentStage !== PipelineStage.LEAD_REGISTRATION) {
+        await tx.pipelineHistory.create({
+          data: {
+            customerId: customerId,
+            fromStage: customer.currentStage,
+            toStage: PipelineStage.LEAD_REGISTRATION,
+            changedById: user.id,
+            note: `Project created. Stage automatically reset to Initiated.`,
+          },
+        });
+      }
+
+      // 4. Create ProjectStatusHistory entry
+      await tx.projectStatusHistory.create({
+        data: {
+          projectId: proj.id,
+          oldStatus: null,
+          newStatus: "ACTIVE",
+          changedById: user.id,
+        },
+      });
+
+      // 5. Create ActivityLog entry
+      await tx.activityLog.create({
+        data: {
+          userId: user.id,
+          entityType: "Project",
+          entityId: proj.id,
+          action: "CREATE",
+          newData: {
+            projectCode,
+            projectName,
+            systemKw,
+            status: "ACTIVE",
+            customerId,
+            assignedEngineerId,
+          },
+        },
+      });
+
+      return proj;
+    });
+
+    // Query full project with relational data to return
+    const fullProject = await prisma.project.findUnique({
+      where: { id: newProject.id },
+      include: {
+        customer: {
+          include: {
+            city: true,
+            channelPartner: true,
+            customerDocuments: {
+              include: {
+                document: true,
+              },
+            },
+          },
+        },
+        assignedEngineer: true,
+        siteVisits: true,
+        installations: true,
+        quotations: {
+          include: {
+            items: true,
+          },
+        },
+        invoices: {
+          include: {
+            payments: true,
+          },
+        },
+        materialReconciliations: {
+          include: {
+            material: {
+              include: {
+                category: true,
+                brand: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return NextResponse.json(serialize(fullProject));
+  } catch (error: any) {
+    console.error("❌ Error creating project:", error);
+    return NextResponse.json(
+      { error: error.message || "Failed to create project" },
+      { status: 500 },
     );
   }
 }
@@ -882,7 +1180,10 @@ export async function PATCH(request: Request) {
     const { projectId, assignedEngineerId, status, currentStage } = body;
 
     if (!projectId) {
-      return NextResponse.json({ error: "Project ID is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Project ID is required" },
+        { status: 400 },
+      );
     }
 
     // Load project to confirm existence
@@ -920,11 +1221,16 @@ export async function PATCH(request: Request) {
         // Map UI stage to database PipelineStage enum value
         let dbStage = currentStage;
         if (currentStage === "INVOICE_ISSUED") dbStage = "INVOICE_GENERATED";
-        else if (currentStage === "INSTALLATION_STARTED") dbStage = "INSTALLATION_IN_PROGRESS";
-        else if (currentStage === "PAYMENT_RECEIVED") dbStage = "INSTALLATION_IN_PROGRESS";
-        else if (currentStage === "INSTALLATION_SCHEDULED") dbStage = "INSTALLATION_IN_PROGRESS";
-        else if (currentStage === "MATERIAL_RECONCILIATION") dbStage = "RECONCILIATION_PENDING";
-        else if (currentStage === "NET_METERING") dbStage = "RECONCILIATION_PENDING";
+        else if (currentStage === "INSTALLATION_STARTED")
+          dbStage = "INSTALLATION_IN_PROGRESS";
+        else if (currentStage === "PAYMENT_RECEIVED")
+          dbStage = "INSTALLATION_IN_PROGRESS";
+        else if (currentStage === "INSTALLATION_SCHEDULED")
+          dbStage = "INSTALLATION_IN_PROGRESS";
+        else if (currentStage === "MATERIAL_RECONCILIATION")
+          dbStage = "RECONCILIATION_PENDING";
+        else if (currentStage === "NET_METERING")
+          dbStage = "RECONCILIATION_PENDING";
 
         await tx.customer.update({
           where: { id: project.customerId },
@@ -963,7 +1269,8 @@ export async function PATCH(request: Request) {
           action: "UPDATE",
           newData: {
             status: status || project.status,
-            assignedEngineerId: assignedEngineerId || project.assignedEngineerId,
+            assignedEngineerId:
+              assignedEngineerId || project.assignedEngineerId,
             currentStage: currentStage || project.customer.currentStage,
           },
         },
@@ -1018,7 +1325,7 @@ export async function PATCH(request: Request) {
     console.error("❌ Error updating project parameters:", error);
     return NextResponse.json(
       { error: error.message || "Failed to update project" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

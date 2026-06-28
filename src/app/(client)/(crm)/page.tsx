@@ -27,12 +27,17 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
+import SuperAdminDashboard from "./SuperAdminDashboard";
+import CityAdminDashboard from "./CityAdminDashboard";
+import SiteEngineerDashboard from "./SiteEngineerDashboard";
+
 
 interface ProfileUser {
   id: string;
   name: string;
   email: string;
   role: "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER";
+  cityId?: string | null;
 }
 
 interface LeadItem {
@@ -66,15 +71,34 @@ interface ProjectItem {
     id: string;
     name: string;
     phone: string;
+    cityId?: string | null;
+    city?: {
+      id: string;
+      name: string;
+    };
   };
   assignedEngineer?: {
+    id?: string;
     name: string;
   } | null;
+  assignedEngineerId?: string | null;
   siteVisits?: Array<{
     id: string;
     visitDate: string;
     status: string;
     remarks?: string | null;
+  }>;
+  installations?: Array<{
+    id: string;
+    installationDate: string;
+    status: string;
+    remarks?: string | null;
+  }>;
+  quotations?: Array<{
+    id: string;
+    quotationNumber: string;
+    status: string;
+    finalAmount: number;
   }>;
 }
 
@@ -126,6 +150,10 @@ export default function HomePage() {
 
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
 
+  // Super Admin / City Admin specific state
+  const [paymentsData, setPaymentsData] = useState<any>(null);
+  const [allTasksState, setAllTasksState] = useState<any[]>([]);
+
   // Time ticks
   useEffect(() => {
     setCurrentTime(new Date());
@@ -136,30 +164,26 @@ export default function HomePage() {
   const fetchDashboardData = async () => {
     try {
       setIsLoading(true);
-      const [profileRes, projectsRes, convRes, citiesRes] = await Promise.all([
-        axios.get<ProfileUser>("/api/profile"),
-        axios
-          .get<{ projects: ProjectItem[]; engineers: any[] }>("/api/projects")
-          .catch(() => ({ data: { projects: [], engineers: [] } })),
-        axios
-          .get<ConversationItem[]>("/api/conversations")
-          .catch(() => ({ data: [] })),
-        axios.get<CityItem[]>("/api/cities").catch(() => ({ data: [] })),
-      ]);
+      const response = await axios.get("/api/home");
+      const {
+        profile: userProfile,
+        leads: homeLeads,
+        projects: homeProjects,
+        engineers: homeEngineers,
+        conversations: homeConversations,
+        cities: homeCities,
+        paymentsData: homePaymentsData,
+        allTasks: homeTasks,
+      } = response.data;
 
-      setProfile(profileRes.data);
-      setProjects(projectsRes.data.projects || []);
-      setEngineers(projectsRes.data.engineers || []);
-      setConversations(convRes.data || []);
-      setCities(citiesRes.data || []);
-
-      // Only fetch leads if authorized (Super Admin or City Admin)
-      if (profileRes.data.role !== "SITE_ENGINEER") {
-        const leadsRes = await axios
-          .get<LeadItem[]>("/api/leads")
-          .catch(() => ({ data: [] }));
-        setLeads(leadsRes.data || []);
-      }
+      setProfile(userProfile);
+      setLeads(homeLeads || []);
+      setProjects(homeProjects || []);
+      setEngineers(homeEngineers || []);
+      setConversations(homeConversations || []);
+      setCities(homeCities || []);
+      setPaymentsData(homePaymentsData || null);
+      setAllTasksState(homeTasks || []);
     } catch (error) {
       console.error("Error fetching workspace dashboard data:", error);
       toast.error("Failed to load workspace data");
@@ -253,6 +277,9 @@ export default function HomePage() {
 
   // Task list compiler
   const allTasks = useMemo(() => {
+    if (allTasksState.length > 0) {
+      return allTasksState;
+    }
     const list: any[] = [];
     leads.forEach((l) => {
       if (l.reminders) {
@@ -275,7 +302,7 @@ export default function HomePage() {
         new Date(a.reminderDate).getTime() - new Date(b.reminderDate).getTime()
       );
     });
-  }, [leads]);
+  }, [leads, allTasksState]);
 
   // Pending follow-ups compiler (leads with overdue/today followups)
   const pendingFollowupLeads = useMemo(() => {
@@ -566,6 +593,84 @@ export default function HomePage() {
           </div>
         </div>
       </div>
+    );
+  }
+
+  if (profile?.role === "SUPER_ADMIN") {
+    return (
+      <SuperAdminDashboard
+        profile={profile}
+        leads={leads}
+        projects={projects}
+        engineers={engineers}
+        conversations={conversations}
+        cities={cities}
+        paymentsData={paymentsData}
+        allTasks={allTasks}
+        pendingFollowupLeads={pendingFollowupLeads}
+        recentLeads={recentLeads}
+        upcomingSiteVisits={upcomingSiteVisits}
+        unreadConversations={unreadConversations}
+        recentActivity={recentActivity}
+        setIsAddLeadOpen={setIsAddLeadOpen}
+        setIsAddTaskOpen={setIsAddTaskOpen}
+        setTaskCustomer={setTaskCustomer}
+        setSelectedLeadForCall={setSelectedLeadForCall}
+        setIsLogCallOpen={setIsLogCallOpen}
+        handleToggleTask={handleToggleTask}
+      />
+    );
+  }
+
+  if (profile?.role === "CITY_ADMIN") {
+    return (
+      <CityAdminDashboard
+        profile={profile}
+        leads={leads}
+        projects={projects}
+        engineers={engineers}
+        conversations={conversations}
+        cities={cities}
+        paymentsData={paymentsData}
+        allTasks={allTasks}
+        pendingFollowupLeads={pendingFollowupLeads}
+        recentLeads={recentLeads}
+        upcomingSiteVisits={upcomingSiteVisits}
+        unreadConversations={unreadConversations}
+        recentActivity={recentActivity}
+        setIsAddLeadOpen={setIsAddLeadOpen}
+        setIsAddTaskOpen={setIsAddTaskOpen}
+        setTaskCustomer={setTaskCustomer}
+        setSelectedLeadForCall={setSelectedLeadForCall}
+        setIsLogCallOpen={setIsLogCallOpen}
+        handleToggleTask={handleToggleTask}
+      />
+    );
+  }
+
+  if (profile?.role === "SITE_ENGINEER") {
+    return (
+      <SiteEngineerDashboard
+        profile={profile}
+        leads={leads}
+        projects={projects}
+        engineers={engineers}
+        conversations={conversations}
+        cities={cities}
+        paymentsData={paymentsData}
+        allTasks={allTasks}
+        pendingFollowupLeads={pendingFollowupLeads}
+        recentLeads={recentLeads}
+        upcomingSiteVisits={upcomingSiteVisits}
+        unreadConversations={unreadConversations}
+        recentActivity={recentActivity}
+        setIsAddLeadOpen={setIsAddLeadOpen}
+        setIsAddTaskOpen={setIsAddTaskOpen}
+        setTaskCustomer={setTaskCustomer}
+        setSelectedLeadForCall={setSelectedLeadForCall}
+        setIsLogCallOpen={setIsLogCallOpen}
+        handleToggleTask={handleToggleTask}
+      />
     );
   }
 
