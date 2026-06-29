@@ -269,7 +269,7 @@ export default function SuperAdminHome({
       { key: "INSTALLATION_COMPLETED", label: "Installation Completed", color: "bg-emerald-500", text: "text-emerald-500" },
       { key: "RECONCILIATION_PENDING", altKeys: ["MATERIAL_RECONCILIATION", "RECONCILIATION_PENDING"], label: "Material Reconciliation", color: "bg-cyan-500", text: "text-cyan-500" },
       { key: "SERVICE_MAINTENANCE", label: "Service & Maintenance", color: "bg-rose-500", text: "text-rose-500" },
-      { key: "LOST", label: "Lost", color: "bg-gray-500", text: "text-gray-500" },
+      { key: "LOST", label: "Lost", color: "bg-[#f5f7fb]0", text: "text-slate-500" },
     ];
 
     const total = allCustomersList.length;
@@ -631,23 +631,23 @@ export default function SuperAdminHome({
   }, [collectionsTrendList]);
 
   return (
-    <div className="relative min-h-screen bg-gray-50/50 dark:bg-zinc-950 text-gray-800 dark:text-zinc-100 p-4 lg:p-6 pb-24 select-none animate-in fade-in duration-200">
+    <div className="relative min-h-screen bg-[#f5f7fb] text-slate-700 p-4 lg:p-6 pb-24 select-none animate-in fade-in duration-200">
       
       {/* 1. TOP HEADER & GREETING */}
-      <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800/80 rounded-2xl p-5 md:p-6 shadow-xs">
+      <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 bg-white border border-slate-200 rounded-2xl p-5 md:p-6 shadow-xs">
         <div>
-          <h1 className="text-xl md:text-2xl font-extrabold text-gray-900 dark:text-zinc-50 tracking-tight flex items-center gap-2 leading-none">
+          <h1 className="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 leading-none">
             {greeting}, <span className="text-[#1d6fa4]">{profile?.name}</span>!
           </h1>
-          <p className="text-xs text-gray-400 dark:text-zinc-500 font-medium mt-2.5">
-            Role: <span className="text-gray-600 dark:text-zinc-400 font-bold uppercase tracking-wider text-[10px]">Super Admin</span> • Overviewing solar enterprise workspace
+          <p className="text-xs text-slate-500 font-medium mt-2.5">
+            Role: <span className="text-slate-600 font-bold uppercase tracking-wider text-[10px]">Super Admin</span> • Overviewing solar enterprise workspace
           </p>
         </div>
-        <div className="flex items-center gap-2 bg-gray-50 dark:bg-zinc-850 border border-gray-150 dark:border-zinc-700/60 rounded-xl px-4 py-2.5 text-xs font-bold text-gray-700 dark:text-zinc-350 shadow-2xs">
+        <div className="flex items-center gap-2 bg-[#f5f7fb] border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-700 shadow-2xs">
           <Calendar size={14} className="text-[#1d6fa4]" />
           <span>{formattedDate}</span>
-          <span className="text-gray-300 dark:text-zinc-700">|</span>
-          <Clock size={14} className="text-gray-400 dark:text-zinc-500" />
+          <span className="text-gray-300">|</span>
+          <Clock size={14} className="text-slate-500" />
           <span>{formattedTime}</span>
         </div>
       </header>
@@ -656,15 +656,15 @@ export default function SuperAdminHome({
       <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
         
         {/* KPI 1: Total Leads */}
-        <div className="group bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
+        <div className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
           <div className="flex justify-between items-start">
-            <span className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-wider leading-none">Total Leads</span>
-            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-500/10 text-[#1d6fa4] dark:text-blue-400 shrink-0">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-none">Total Leads</span>
+            <div className="p-2 rounded-xl bg-blue-50 text-[#1d6fa4] shrink-0">
               <UserPlus size={16} />
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-extrabold text-gray-900 dark:text-zinc-50 leading-none">{leads.length}</div>
+            <div className="text-2xl font-extrabold text-slate-900 leading-none">{leads.length}</div>
             <div className="flex items-center gap-1 mt-1 text-[10px] font-bold">
               {leadsTrend.up ? (
                 <TrendingUp size={10} className="text-emerald-500" />
@@ -672,43 +672,43 @@ export default function SuperAdminHome({
                 <TrendingDown size={10} className="text-rose-500" />
               )}
               <span className={leadsTrend.up ? "text-emerald-500" : "text-rose-500"}>{leadsTrend.pct}%</span>
-              <span className="text-gray-400 dark:text-zinc-600 font-normal">this week</span>
+              <span className="text-slate-500 font-normal">this week</span>
             </div>
           </div>
-          <div className="w-full h-1 bg-gray-50 dark:bg-zinc-800 rounded-full mt-2.5 overflow-hidden">
+          <div className="w-full h-1 bg-[#f5f7fb] rounded-full mt-2.5 overflow-hidden">
             <div className="h-full bg-blue-500 rounded-full" style={{ width: "65%" }}></div>
           </div>
         </div>
 
         {/* KPI 2: Active Projects */}
-        <div className="group bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
+        <div className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
           <div className="flex justify-between items-start">
-            <span className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-wider leading-none">Active Projects</span>
-            <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-none">Active Projects</span>
+            <div className="p-2 rounded-xl bg-amber-50 text-amber-600 shrink-0">
               <FolderKanban size={16} />
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-extrabold text-gray-900 dark:text-zinc-50 leading-none">{activeProjectsCount}</div>
-            <div className="flex items-center gap-1 mt-1 text-[10px] font-semibold text-gray-400 dark:text-zinc-550">
+            <div className="text-2xl font-extrabold text-slate-900 leading-none">{activeProjectsCount}</div>
+            <div className="flex items-center gap-1 mt-1 text-[10px] font-semibold text-slate-500">
               <span>{projects.length - activeProjectsCount} completed</span>
             </div>
           </div>
-          <div className="w-full h-1 bg-gray-50 dark:bg-zinc-800 rounded-full mt-2.5 overflow-hidden">
+          <div className="w-full h-1 bg-[#f5f7fb] rounded-full mt-2.5 overflow-hidden">
             <div className="h-full bg-amber-500 rounded-full" style={{ width: `${Math.round((activeProjectsCount / (projects.length || 1)) * 100)}%` }}></div>
           </div>
         </div>
 
         {/* KPI 3: Monthly Revenue */}
-        <div className="group bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
+        <div className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
           <div className="flex justify-between items-start">
-            <span className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-wider leading-none">Monthly Rev</span>
-            <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-none">Monthly Rev</span>
+            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600 shrink-0">
               <Landmark size={16} />
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-extrabold text-gray-900 dark:text-zinc-50 leading-none truncate">{formatCurrency(monthlyRevenue)}</div>
+            <div className="text-2xl font-extrabold text-slate-900 leading-none truncate">{formatCurrency(monthlyRevenue)}</div>
             <div className="flex items-center gap-1 mt-1 text-[10px] font-bold">
               {revenueTrend.up ? (
                 <TrendingUp size={10} className="text-emerald-500" />
@@ -716,67 +716,67 @@ export default function SuperAdminHome({
                 <TrendingDown size={10} className="text-rose-500" />
               )}
               <span className={revenueTrend.up ? "text-emerald-500" : "text-rose-500"}>{revenueTrend.pct}%</span>
-              <span className="text-gray-400 dark:text-zinc-600 font-normal">vs last month</span>
+              <span className="text-slate-500 font-normal">vs last month</span>
             </div>
           </div>
-          <div className="w-full h-1 bg-gray-50 dark:bg-zinc-800 rounded-full mt-2.5 overflow-hidden">
+          <div className="w-full h-1 bg-[#f5f7fb] rounded-full mt-2.5 overflow-hidden">
             <div className="h-full bg-emerald-500 rounded-full" style={{ width: "70%" }}></div>
           </div>
         </div>
 
         {/* KPI 4: Pending Payments */}
-        <div className="group bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
+        <div className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
           <div className="flex justify-between items-start">
-            <span className="text-[10px] font-bold text-gray-400 dark:text-zinc-550 uppercase tracking-wider leading-none">Pending Collection</span>
-            <div className="p-2 rounded-xl bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 shrink-0">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-none">Pending Collection</span>
+            <div className="p-2 rounded-xl bg-purple-50 text-purple-600 shrink-0">
               <FileText size={16} />
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-extrabold text-gray-900 dark:text-zinc-50 leading-none truncate">{formatCurrency(pendingPayments)}</div>
-            <div className="flex items-center gap-1 mt-1 text-[10px] font-semibold text-gray-400 dark:text-zinc-550">
+            <div className="text-2xl font-extrabold text-slate-900 leading-none truncate">{formatCurrency(pendingPayments)}</div>
+            <div className="flex items-center gap-1 mt-1 text-[10px] font-semibold text-slate-500">
               <span>{paymentsData?.invoices?.length || 0} invoices total</span>
             </div>
           </div>
-          <div className="w-full h-1 bg-gray-50 dark:bg-zinc-800 rounded-full mt-2.5 overflow-hidden">
+          <div className="w-full h-1 bg-[#f5f7fb] rounded-full mt-2.5 overflow-hidden">
             <div className="h-full bg-purple-500 rounded-full" style={{ width: `${collectionRate}%` }}></div>
           </div>
         </div>
 
         {/* KPI 5: Installations This Month */}
-        <div className="group bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
+        <div className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
           <div className="flex justify-between items-start">
-            <span className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-wider leading-none">Installs/Month</span>
-            <div className="p-2 rounded-xl bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 shrink-0">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-none">Installs/Month</span>
+            <div className="p-2 rounded-xl bg-sky-50 text-sky-600 shrink-0">
               <Settings size={16} />
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-extrabold text-gray-900 dark:text-zinc-50 leading-none">{installationsThisMonth}</div>
-            <div className="flex items-center gap-1 mt-1 text-[10px] font-semibold text-gray-400 dark:text-zinc-550">
+            <div className="text-2xl font-extrabold text-slate-900 leading-none">{installationsThisMonth}</div>
+            <div className="flex items-center gap-1 mt-1 text-[10px] font-semibold text-slate-500">
               <span>Scheduled & Active</span>
             </div>
           </div>
-          <div className="w-full h-1 bg-gray-50 dark:bg-zinc-800 rounded-full mt-2.5 overflow-hidden">
+          <div className="w-full h-1 bg-[#f5f7fb] rounded-full mt-2.5 overflow-hidden">
             <div className="h-full bg-sky-500 rounded-full" style={{ width: "50%" }}></div>
           </div>
         </div>
 
         {/* KPI 6: Completed Installations */}
-        <div className="group bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
+        <div className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
           <div className="flex justify-between items-start">
-            <span className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-wider leading-none">Completed Installs</span>
-            <div className="p-2 rounded-xl bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400 shrink-0">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-none">Completed Installs</span>
+            <div className="p-2 rounded-xl bg-teal-50 text-teal-600 shrink-0">
               <CheckCircle2 size={16} />
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-extrabold text-gray-900 dark:text-zinc-50 leading-none">{completedInstallationsCount}</div>
-            <div className="flex items-center gap-1 mt-1 text-[10px] font-semibold text-gray-400 dark:text-zinc-550">
+            <div className="text-2xl font-extrabold text-slate-900 leading-none">{completedInstallationsCount}</div>
+            <div className="flex items-center gap-1 mt-1 text-[10px] font-semibold text-slate-500">
               <span>Commissioned to grid</span>
             </div>
           </div>
-          <div className="w-full h-1 bg-gray-50 dark:bg-zinc-800 rounded-full mt-2.5 overflow-hidden">
+          <div className="w-full h-1 bg-[#f5f7fb] rounded-full mt-2.5 overflow-hidden">
             <div className="h-full bg-teal-500 rounded-full" style={{ width: "80%" }}></div>
           </div>
         </div>
@@ -786,25 +786,21 @@ export default function SuperAdminHome({
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         
         {/* Sales Performance Chart (Span 2) */}
-        <div className="lg:col-span-2 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800/80 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[360px]">
+        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[360px]">
           <div>
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-50 dark:border-zinc-800 pb-3">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-50 pb-3">
               <div className="flex items-center gap-2">
                 <span className="p-1 rounded-lg bg-[#1d6fa4]/10 text-[#1d6fa4]">
                   <Activity size={16} />
                 </span>
-                <h2 className="text-sm font-bold text-gray-900 dark:text-zinc-100">Sales Performance</h2>
+                <h2 className="text-sm font-bold text-slate-900">Sales Performance</h2>
               </div>
-              <div className="flex flex-wrap items-center gap-2 bg-gray-50 dark:bg-zinc-800/80 border border-gray-150 dark:border-zinc-700/60 p-0.5 rounded-lg text-[10px] font-bold">
+              <div className="flex flex-wrap items-center gap-2 bg-[#f5f7fb] border border-slate-200 p-0.5 rounded-lg text-[10px] font-bold">
                 {(["Revenue", "Projects", "Leads", "Conversion"] as const).map((tab) => (
                   <button
                     key={tab}
                     onClick={() => setActiveSalesTab(tab)}
-                    className={`px-3 py-1.5 rounded-md cursor-pointer transition-all border-none ${
-                      activeSalesTab === tab
-                        ? "bg-[#1d6fa4] text-white shadow-2xs"
-                        : "text-gray-500 hover:text-gray-700 dark:hover:text-zinc-300 bg-transparent"
-                    }`}
+                    className={`px-3 py-1.5 rounded-md cursor-pointer transition-all border-none ${ activeSalesTab === tab ? "bg-[#1d6fa4] text-white shadow-2xs" : "text-slate-500 hover:text-slate-700 bg-transparent" }`}
                   >
                     {tab === "Conversion" ? "Quotation Conv." : tab}
                   </button>
@@ -813,19 +809,15 @@ export default function SuperAdminHome({
             </div>
             
             <div className="flex justify-between items-center mt-3">
-              <p className="text-[10px] text-gray-400 dark:text-zinc-550 font-semibold uppercase">
-                Active metric trend: <span className="text-gray-700 dark:text-zinc-300 font-bold">{activeSalesTab}</span>
+              <p className="text-[10px] text-slate-500 font-semibold uppercase">
+                Active metric trend: <span className="text-slate-700 font-bold">{activeSalesTab}</span>
               </p>
-              <div className="flex items-center gap-1.5 bg-gray-100/50 dark:bg-zinc-800 px-2 py-1 rounded-md text-[9px] font-bold">
+              <div className="flex items-center gap-1.5 bg-gray-100/50 px-2 py-1 rounded-md text-[9px] font-bold">
                 {(["Today", "Week", "Month", "Year"] as const).map((interval) => (
                   <button
                     key={interval}
                     onClick={() => setSalesTimeInterval(interval)}
-                    className={`px-2.5 py-1 rounded-md cursor-pointer transition-all border-none ${
-                      salesTimeInterval === interval
-                        ? "bg-white dark:bg-zinc-700 text-gray-800 dark:text-zinc-100 shadow-2xs font-extrabold"
-                        : "text-gray-400 dark:text-zinc-550 bg-transparent hover:text-gray-600"
-                    }`}
+                    className={`px-2.5 py-1 rounded-md cursor-pointer transition-all border-none ${ salesTimeInterval === interval ? "bg-white text-slate-700 shadow-2xs font-extrabold" : "text-slate-500 bg-transparent hover:text-slate-600" }`}
                   >
                     {interval}
                   </button>
@@ -860,7 +852,7 @@ export default function SuperAdminHome({
                     x2="575"
                     y2={y}
                     stroke="rgba(0,0,0,0.04)"
-                    className="dark:stroke-zinc-800/60"
+                    className=""
                     strokeDasharray="4 4"
                   />
                 );
@@ -906,7 +898,7 @@ export default function SuperAdminHome({
                   x={pt.x}
                   y="205"
                   textAnchor="middle"
-                  className="text-[9px] font-bold tracking-tight select-none fill-gray-400 dark:fill-zinc-550"
+                  className="text-[9px] font-bold tracking-tight select-none fill-gray-400"
                 >
                   {salesChartData.labels[idx]}
                 </text>
@@ -917,7 +909,7 @@ export default function SuperAdminHome({
                 x="50"
                 y="30"
                 textAnchor="end"
-                className="text-[9px] font-bold fill-gray-400 dark:fill-zinc-550"
+                className="text-[9px] font-bold fill-gray-400"
               >
                 {activeSalesTab === "Revenue" ? formatCurrency(Math.max(...salesChartData.values, 10)) : Math.max(...salesChartData.values, 10)}
               </text>
@@ -925,7 +917,7 @@ export default function SuperAdminHome({
                 x="50"
                 y="185"
                 textAnchor="end"
-                className="text-[9px] font-bold fill-gray-400 dark:fill-zinc-550"
+                className="text-[9px] font-bold fill-gray-400"
               >
                 0
               </text>
@@ -934,7 +926,7 @@ export default function SuperAdminHome({
             {/* Custom Tooltip Card absolute on hovered dot */}
             {hoveredPoint && (
               <div
-                className="absolute bg-zinc-900/95 dark:bg-zinc-800 border border-zinc-700 rounded-lg p-2.5 shadow-md text-white text-[10px] pointer-events-none z-10 animate-in fade-in zoom-in-95 duration-100"
+                className="absolute bg-zinc-900/95 border border-zinc-700 rounded-lg p-2.5 shadow-md text-white text-[10px] pointer-events-none z-10 animate-in fade-in zoom-in-95 duration-100"
                 style={{
                   left: `${(hoveredPoint.x / 600) * 100}%`,
                   bottom: `${((220 - hoveredPoint.y) / 220) * 100 + 4}%`,
@@ -952,15 +944,15 @@ export default function SuperAdminHome({
         </div>
 
         {/* Pipeline stage tracker (Right) */}
-        <div className="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800/80 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[360px]">
-          <div className="flex items-center justify-between border-b border-gray-50 dark:border-zinc-800 pb-3 mb-2.5">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[360px]">
+          <div className="flex items-center justify-between border-b border-gray-50 pb-3 mb-2.5">
             <div className="flex items-center gap-2">
-              <span className="p-1 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+              <span className="p-1 rounded-lg bg-indigo-50 text-indigo-600">
                 <Layers size={16} />
               </span>
-              <h2 className="text-sm font-bold text-gray-900 dark:text-zinc-100">Pipeline Stages</h2>
+              <h2 className="text-sm font-bold text-slate-900">Pipeline Stages</h2>
             </div>
-            <span className="text-[10px] bg-zinc-50 dark:bg-zinc-800 text-gray-400 dark:text-zinc-500 font-bold px-2 py-1 rounded-md">
+            <span className="text-[10px] bg-zinc-50 text-slate-500 font-bold px-2 py-1 rounded-md">
               {allCustomersList.length} leads
             </span>
           </div>
@@ -968,17 +960,17 @@ export default function SuperAdminHome({
           <div className="flex-1 overflow-y-auto scrollbar-thin space-y-3.5 pr-1.5">
             {pipelineStagesOverview.map((stage) => (
               <div key={stage.key} className="text-xs">
-                <div className="flex justify-between items-center font-bold text-gray-700 dark:text-zinc-350 mb-1.5">
+                <div className="flex justify-between items-center font-bold text-slate-700 mb-1.5">
                   <span className="flex items-center gap-1.5 truncate pr-2">
                     <span className={`h-2 w-2 rounded-full ${stage.color}`} />
                     {stage.label}
                   </span>
-                  <span className="font-extrabold flex items-center gap-1.5 text-gray-900 dark:text-zinc-150">
+                  <span className="font-extrabold flex items-center gap-1.5 text-slate-900">
                     <span>{stage.count}</span>
-                    <span className="text-[10px] text-gray-400 dark:text-zinc-650">({stage.percentage}%)</span>
+                    <span className="text-[10px] text-slate-500">({stage.percentage}%)</span>
                   </span>
                 </div>
-                <div className="w-full h-1.5 bg-gray-50 dark:bg-zinc-800/60 rounded-full overflow-hidden">
+                <div className="w-full h-1.5 bg-[#f5f7fb] rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${stage.color}`}
                     style={{ width: `${stage.percentage}%` }}
@@ -994,17 +986,17 @@ export default function SuperAdminHome({
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         
         {/* Recent Leads Table (Span 2) */}
-        <div className="lg:col-span-2 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800/80 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[360px]">
-          <div className="flex items-center justify-between border-b border-gray-50 dark:border-zinc-800 pb-3">
+        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[360px]">
+          <div className="flex items-center justify-between border-b border-gray-50 pb-3">
             <div className="flex items-center gap-2">
-              <span className="p-1 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-[#1d6fa4] dark:text-blue-400">
+              <span className="p-1 rounded-lg bg-blue-50 text-[#1d6fa4]">
                 <User size={16} />
               </span>
-              <h2 className="text-sm font-bold text-gray-900 dark:text-zinc-100">Recent Customer Leads</h2>
+              <h2 className="text-sm font-bold text-slate-900">Recent Customer Leads</h2>
             </div>
             <Link
               href="/leads"
-              className="text-[10px] uppercase font-bold text-gray-400 dark:text-zinc-500 hover:text-[#1d6fa4] flex items-center gap-0.5 border border-transparent transition-all"
+              className="text-[10px] uppercase font-bold text-slate-500 hover:text-[#1d6fa4] flex items-center gap-0.5 border border-transparent transition-all"
             >
               Leads panel
               <ChevronRight size={12} />
@@ -1014,7 +1006,7 @@ export default function SuperAdminHome({
           <div className="flex-1 overflow-auto mt-3.5 scrollbar-thin">
             <table className="w-full text-[11px] text-left border-collapse">
               <thead>
-                <tr className="border-b border-gray-100 dark:border-zinc-800/60 text-gray-400 dark:text-zinc-550 font-bold uppercase tracking-wider">
+                <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider">
                   <th className="py-2.5 pr-2">Customer</th>
                   <th className="py-2.5 px-2">City</th>
                   <th className="py-2.5 px-2">Source</th>
@@ -1023,42 +1015,42 @@ export default function SuperAdminHome({
                   <th className="py-2.5 pl-2 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50 dark:divide-zinc-800/40">
+              <tbody className="divide-y divide-gray-50">
                 {recentLeads.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-12 text-gray-400 dark:text-zinc-550 font-semibold">
+                    <td colSpan={6} className="text-center py-12 text-slate-500 font-semibold">
                       No leads registered yet.
                     </td>
                   </tr>
                 ) : (
                   recentLeads.map((lead) => (
-                    <tr key={lead.id} className="hover:bg-gray-50/50 dark:hover:bg-zinc-800/20 transition-all font-semibold">
+                    <tr key={lead.id} className="hover:bg-[#f5f7fb] transition-all font-semibold">
                       <td className="py-3 pr-2">
                         <div className="flex flex-col">
-                          <span className="font-bold text-gray-955 dark:text-zinc-100 text-[11.5px] leading-tight">{lead.name}</span>
-                          <span className="text-[10px] text-gray-400 dark:text-zinc-500 font-medium mt-0.5">{lead.phone}</span>
+                          <span className="font-bold text-gray-955 text-[11.5px] leading-tight">{lead.name}</span>
+                          <span className="text-[10px] text-slate-500 font-medium mt-0.5">{lead.phone}</span>
                         </div>
                       </td>
-                      <td className="py-3 px-2 text-gray-600 dark:text-zinc-400">
+                      <td className="py-3 px-2 text-slate-600">
                         {lead.city?.name || "Tamil Nadu"}
                       </td>
                       <td className="py-3 px-2">
-                        <span className="bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 px-2 py-0.5 rounded text-[9px] font-extrabold uppercase">
+                        <span className="bg-gray-100 text-slate-500 px-2 py-0.5 rounded text-[9px] font-extrabold uppercase">
                           {lead.source}
                         </span>
                       </td>
                       <td className="py-3 px-2">
-                        <span className="inline-block rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 px-2 py-0.5 text-[9px] font-bold tracking-wide leading-none uppercase">
+                        <span className="inline-block rounded-full bg-blue-500/10 text-blue-600 border border-blue-500/20 px-2 py-0.5 text-[9px] font-bold tracking-wide leading-none uppercase">
                           {lead.currentStage.replace("_", " ")}
                         </span>
                       </td>
-                      <td className="py-3 px-2 text-gray-500 dark:text-zinc-450 truncate max-w-[100px]">
+                      <td className="py-3 px-2 text-slate-500 truncate max-w-[100px]">
                         {lead.assignedUser?.name || "System"}
                       </td>
                       <td className="py-3 pl-2 text-right">
                         <Link
                           href={`/leads?id=${lead.id}`}
-                          className="inline-flex cursor-pointer items-center justify-center rounded-lg bg-white dark:bg-zinc-850 border border-gray-200 dark:border-zinc-700/80 text-[#1d6fa4] hover:bg-blue-50/20 hover:border-[#1d6fa4]/20 p-1.5 shadow-2xs transition-all border-none outline-none"
+                          className="inline-flex cursor-pointer items-center justify-center rounded-lg bg-white border border-slate-200 text-[#1d6fa4] hover:bg-blue-50/20 hover:border-[#1d6fa4]/20 p-1.5 shadow-2xs transition-all border-none outline-none"
                         >
                           <ExternalLink size={12} />
                         </Link>
@@ -1072,13 +1064,13 @@ export default function SuperAdminHome({
         </div>
 
         {/* Task checklist (Right) */}
-        <div className="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800/80 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[360px]">
-          <div className="flex items-center justify-between border-b border-gray-50 dark:border-zinc-800 pb-3 mb-2">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[360px]">
+          <div className="flex items-center justify-between border-b border-gray-50 pb-3 mb-2">
             <div className="flex items-center gap-2">
               <span className="p-1 rounded-lg bg-[#1d6fa4]/10 text-[#1d6fa4]">
                 <ClipboardList size={16} />
               </span>
-              <h2 className="text-sm font-bold text-gray-900 dark:text-zinc-100">Tasks Checklist</h2>
+              <h2 className="text-sm font-bold text-slate-900">Tasks Checklist</h2>
             </div>
             <button
               onClick={() => {
@@ -1097,18 +1089,14 @@ export default function SuperAdminHome({
           </div>
 
           {/* Task tabs filters */}
-          <div className="flex items-center bg-gray-50 dark:bg-zinc-805 border border-gray-150 dark:border-zinc-700/50 p-0.5 rounded-lg text-[9px] font-bold mb-3">
+          <div className="flex items-center bg-[#f5f7fb] border border-slate-200 p-0.5 rounded-lg text-[9px] font-bold mb-3">
             {(["Today", "Upcoming", "Overdue"] as const).map((tab) => {
               const listCount = tab === "Today" ? categorizedTasks.todayTasks.length : tab === "Upcoming" ? categorizedTasks.upcoming.length : categorizedTasks.overdue.length;
               return (
                 <button
                   key={tab}
                   onClick={() => setActiveTaskTab(tab)}
-                  className={`flex-1 py-1.5 rounded-md cursor-pointer transition-all border-none ${
-                    activeTaskTab === tab
-                      ? "bg-white dark:bg-zinc-700 text-gray-800 dark:text-zinc-150 shadow-2xs font-extrabold"
-                      : "text-gray-400 dark:text-zinc-550 bg-transparent hover:text-gray-600"
-                  }`}
+                  className={`flex-1 py-1.5 rounded-md cursor-pointer transition-all border-none ${ activeTaskTab === tab ? "bg-white text-slate-700 shadow-2xs font-extrabold" : "text-slate-500 bg-transparent hover:text-slate-600" }`}
                 >
                   {tab} ({listCount})
                 </button>
@@ -1119,27 +1107,27 @@ export default function SuperAdminHome({
           {/* Task items list scroll */}
           <div className="flex-1 overflow-y-auto scrollbar-thin space-y-2.5 pr-1 font-semibold">
             {activeTasksList.length === 0 ? (
-              <div className="text-center py-10 text-gray-400 dark:text-zinc-550 text-xs flex flex-col items-center justify-center gap-1">
+              <div className="text-center py-10 text-slate-500 text-xs flex flex-col items-center justify-center gap-1">
                 <span>No active tasks in this tab.</span>
-                <span className="text-[10px] text-gray-300 dark:text-zinc-650 font-normal">Everything's clean!</span>
+                <span className="text-[10px] text-gray-300 font-normal">Everything's clean!</span>
               </div>
             ) : (
               activeTasksList.map((task) => (
                 <div
                   key={task.id}
-                  className="flex items-start gap-2.5 p-2 bg-gray-50/45 dark:bg-zinc-800/10 border border-gray-100/50 dark:border-zinc-800/40 rounded-xl"
+                  className="flex items-start gap-2.5 p-2 bg-[#f5f7fb]/45 border border-slate-200/50 rounded-xl"
                 >
                   <button
                     onClick={() => handleToggleTask(task)}
-                    className="mt-0.5 cursor-pointer flex h-4 w-4 shrink-0 items-center justify-center rounded border border-gray-300 bg-white hover:border-[#1d6fa4] transition-colors"
+                    className="mt-0.5 cursor-pointer flex h-4 w-4 shrink-0 items-center justify-center rounded border border-slate-200 bg-white hover:border-[#1d6fa4] transition-colors"
                   >
                     <Check size={11} className="stroke-[3] opacity-0" />
                   </button>
                   <div className="flex flex-col min-w-0 flex-1">
-                    <span className="text-xs font-bold text-gray-800 dark:text-zinc-100 truncate leading-snug">
+                    <span className="text-xs font-bold text-slate-700 truncate leading-snug">
                       {task.title}
                     </span>
-                    <div className="flex items-center gap-1.5 mt-1 text-[9px] text-gray-400 dark:text-zinc-550 font-bold">
+                    <div className="flex items-center gap-1.5 mt-1 text-[9px] text-slate-500 font-bold">
                       <span className="truncate max-w-[80px]">{task.customerName}</span>
                       <span>•</span>
                       <span className="flex items-center gap-0.5 shrink-0">
@@ -1161,17 +1149,17 @@ export default function SuperAdminHome({
       </section>
 
       {/* 5. ROW 4: PROJECTS PIPELINE OVERVIEW CARDS */}
-      <section className="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800/80 rounded-2xl p-5 shadow-xs mb-6">
-        <div className="flex items-center justify-between border-b border-gray-50 dark:border-zinc-800 pb-3 mb-4.5">
+      <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs mb-6">
+        <div className="flex items-center justify-between border-b border-gray-50 pb-3 mb-4.5">
           <div className="flex items-center gap-2">
-            <span className="p-1 rounded-lg bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <span className="p-1 rounded-lg bg-amber-50 text-amber-600">
               <FolderKanban size={16} />
             </span>
-            <h2 className="text-sm font-bold text-gray-900 dark:text-zinc-100">Projects Overview</h2>
+            <h2 className="text-sm font-bold text-slate-900">Projects Overview</h2>
           </div>
           <Link
             href="/projects"
-            className="text-[10px] uppercase font-bold text-gray-400 dark:text-zinc-500 hover:text-[#1d6fa4] flex items-center gap-0.5 transition-all"
+            className="text-[10px] uppercase font-bold text-slate-500 hover:text-[#1d6fa4] flex items-center gap-0.5 transition-all"
           >
             All projects
             <ChevronRight size={12} />
@@ -1180,7 +1168,7 @@ export default function SuperAdminHome({
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           {projects.length === 0 ? (
-            <div className="col-span-full text-center py-12 text-gray-400 dark:text-zinc-550 font-semibold">
+            <div className="col-span-full text-center py-12 text-slate-500 font-semibold">
               No active projects in the system.
             </div>
           ) : (
@@ -1192,28 +1180,28 @@ export default function SuperAdminHome({
               return (
                 <div
                   key={project.id}
-                  className="bg-gray-50/30 dark:bg-zinc-900/50 border border-gray-150/60 dark:border-zinc-800 rounded-xl p-4 flex flex-col justify-between h-44 hover:shadow-sm transition-all duration-300 relative group"
+                  className="bg-[#f5f7fb]/30 border border-slate-200/60 rounded-xl p-4 flex flex-col justify-between h-44 hover:shadow-sm transition-all duration-300 relative group"
                 >
                   <div>
                     <div className="flex justify-between items-start gap-1">
-                      <h3 className="font-extrabold text-[12px] text-gray-950 dark:text-zinc-100 truncate pr-2 group-hover:text-[#1d6fa4] transition-colors leading-snug">
+                      <h3 className="font-extrabold text-[12px] text-gray-950 truncate pr-2 group-hover:text-[#1d6fa4] transition-colors leading-snug">
                         {project.customer.name}
                       </h3>
-                      <span className="text-[9px] uppercase font-extrabold text-gray-400 dark:text-zinc-550 shrink-0 select-all tracking-wider">
+                      <span className="text-[9px] uppercase font-extrabold text-slate-500 shrink-0 select-all tracking-wider">
                         {project.projectCode}
                       </span>
                     </div>
-                    <p className="text-[10px] text-gray-400 dark:text-zinc-500 font-medium truncate mt-1 leading-none">
+                    <p className="text-[10px] text-slate-500 font-medium truncate mt-1 leading-none">
                       {project.projectName}
                     </p>
                   </div>
 
                   <div className="my-3">
-                    <div className="flex justify-between text-[9px] font-bold text-gray-500 dark:text-zinc-455 mb-1">
+                    <div className="flex justify-between text-[9px] font-bold text-slate-500 mb-1">
                       <span>{project.customer.currentStage.replace("_", " ")}</span>
                       <span>{progress}%</span>
                     </div>
-                    <div className="w-full h-1.5 bg-gray-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                    <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-emerald-500 rounded-full transition-all duration-500"
                         style={{ width: `${progress}%` }}
@@ -1221,21 +1209,13 @@ export default function SuperAdminHome({
                     </div>
                   </div>
 
-                  <div className="flex justify-between items-center border-t border-gray-100 dark:border-zinc-800/80 pt-2.5 text-[9.5px] font-bold">
+                  <div className="flex justify-between items-center border-t border-slate-200 pt-2.5 text-[9.5px] font-bold">
                     <div className="flex flex-col">
-                      <span className="text-gray-400 dark:text-zinc-500 text-[8.5px] font-semibold leading-none uppercase">Engineer</span>
-                      <span className="text-gray-650 dark:text-zinc-350 truncate max-w-[80px] mt-0.5 font-extrabold">{project.assignedEngineer?.name || "Unassigned"}</span>
+                      <span className="text-slate-500 text-[8.5px] font-semibold leading-none uppercase">Engineer</span>
+                      <span className="text-gray-650 truncate max-w-[80px] mt-0.5 font-extrabold">{project.assignedEngineer?.name || "Unassigned"}</span>
                     </div>
                     
-                    <span className={`px-2 py-0.5 rounded text-[8.5px] font-bold tracking-wider uppercase leading-none border ${
-                      paymentStatus === "PAID"
-                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                        : paymentStatus === "PARTIALLY_PAID"
-                          ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
-                          : paymentStatus === "PENDING"
-                            ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20"
-                            : "bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 border-transparent"
-                    }`}>
+                    <span className={`px-2 py-0.5 rounded text-[8.5px] font-bold tracking-wider uppercase leading-none border ${ paymentStatus === "PAID" ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" : paymentStatus === "PARTIALLY_PAID" ? "bg-amber-500/10 text-amber-600 border-amber-500/20" : paymentStatus === "PENDING" ? "bg-rose-500/10 text-rose-600 border-rose-500/20" : "bg-gray-100 text-slate-500 border-transparent" }`}>
                       {paymentStatus.replace("_", " ")}
                     </span>
                   </div>
@@ -1250,42 +1230,42 @@ export default function SuperAdminHome({
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         
         {/* Collections Overview KPI Cards */}
-        <div className="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800/80 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[340px]">
-          <div className="flex items-center gap-2 border-b border-gray-50 dark:border-zinc-800 pb-3 mb-4">
-            <span className="p-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[340px]">
+          <div className="flex items-center gap-2 border-b border-gray-50 pb-3 mb-4">
+            <span className="p-1 rounded-lg bg-emerald-50 text-emerald-600">
               <PieChart size={16} />
             </span>
-            <h2 className="text-sm font-bold text-gray-900 dark:text-zinc-100">Collections Summary</h2>
+            <h2 className="text-sm font-bold text-slate-900">Collections Summary</h2>
           </div>
 
           <div className="flex-1 grid grid-cols-2 gap-4">
             
             {/* Total Collected */}
-            <div className="bg-gray-50/50 dark:bg-zinc-800/10 border border-gray-100/60 dark:border-zinc-850 p-3.5 rounded-xl flex flex-col justify-between h-[95px] relative">
-              <span className="text-[9px] font-bold text-gray-400 dark:text-zinc-550 uppercase tracking-wider leading-none">Collected</span>
-              <div className="text-base font-extrabold text-emerald-600 dark:text-emerald-400 leading-none truncate mt-2">{formatCurrency(totalCollected)}</div>
-              <span className="text-[8px] text-gray-400 dark:text-zinc-600 font-semibold mt-1">All time total</span>
+            <div className="bg-[#f5f7fb] border border-slate-200/60 p-3.5 rounded-xl flex flex-col justify-between h-[95px] relative">
+              <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider leading-none">Collected</span>
+              <div className="text-base font-extrabold text-emerald-600 leading-none truncate mt-2">{formatCurrency(totalCollected)}</div>
+              <span className="text-[8px] text-slate-500 font-semibold mt-1">All time total</span>
             </div>
 
             {/* Pending Collection */}
-            <div className="bg-gray-50/50 dark:bg-zinc-800/10 border border-gray-100/60 dark:border-zinc-850 p-3.5 rounded-xl flex flex-col justify-between h-[95px] relative">
-              <span className="text-[9px] font-bold text-gray-400 dark:text-zinc-550 uppercase tracking-wider leading-none">Pending Balance</span>
-              <div className="text-base font-extrabold text-[#1d6fa4] dark:text-blue-400 leading-none truncate mt-2">{formatCurrency(pendingPayments)}</div>
-              <span className="text-[8px] text-gray-400 dark:text-zinc-600 font-semibold mt-1">From active bills</span>
+            <div className="bg-[#f5f7fb] border border-slate-200/60 p-3.5 rounded-xl flex flex-col justify-between h-[95px] relative">
+              <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider leading-none">Pending Balance</span>
+              <div className="text-base font-extrabold text-[#1d6fa4] leading-none truncate mt-2">{formatCurrency(pendingPayments)}</div>
+              <span className="text-[8px] text-slate-500 font-semibold mt-1">From active bills</span>
             </div>
 
             {/* Overdue Amount */}
-            <div className="bg-gray-50/50 dark:bg-zinc-800/10 border border-gray-100/60 dark:border-zinc-850 p-3.5 rounded-xl flex flex-col justify-between h-[95px] relative">
-              <span className="text-[9px] font-bold text-gray-400 dark:text-zinc-550 uppercase tracking-wider leading-none">Overdue Amount</span>
+            <div className="bg-[#f5f7fb] border border-slate-200/60 p-3.5 rounded-xl flex flex-col justify-between h-[95px] relative">
+              <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider leading-none">Overdue Amount</span>
               <div className="text-base font-extrabold text-rose-500 leading-none truncate mt-2">{formatCurrency(overdueAmount)}</div>
               <span className="text-[8px] text-rose-500/80 font-semibold mt-1">Older than 14d</span>
             </div>
 
             {/* Collection Rate */}
-            <div className="bg-gray-50/50 dark:bg-zinc-800/10 border border-gray-100/60 dark:border-zinc-850 p-3.5 rounded-xl flex flex-col justify-between h-[95px] relative">
-              <span className="text-[9px] font-bold text-gray-400 dark:text-zinc-550 uppercase tracking-wider leading-none">Collection Rate</span>
-              <div className="text-xl font-extrabold text-purple-600 dark:text-purple-400 leading-none mt-2">{collectionRate}%</div>
-              <div className="w-full h-1 bg-gray-100 dark:bg-zinc-800 rounded-full mt-1.5 overflow-hidden">
+            <div className="bg-[#f5f7fb] border border-slate-200/60 p-3.5 rounded-xl flex flex-col justify-between h-[95px] relative">
+              <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider leading-none">Collection Rate</span>
+              <div className="text-xl font-extrabold text-purple-600 leading-none mt-2">{collectionRate}%</div>
+              <div className="w-full h-1 bg-gray-100 rounded-full mt-1.5 overflow-hidden">
                 <div className="h-full bg-purple-500 rounded-full" style={{ width: `${collectionRate}%` }}></div>
               </div>
             </div>
@@ -1294,12 +1274,12 @@ export default function SuperAdminHome({
         </div>
 
         {/* Collections Bar Chart (Span 2) */}
-        <div className="lg:col-span-2 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800/80 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[340px]">
-          <div className="flex items-center gap-2 border-b border-gray-50 dark:border-zinc-800 pb-3 mb-2">
-            <span className="p-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[340px]">
+          <div className="flex items-center gap-2 border-b border-gray-50 pb-3 mb-2">
+            <span className="p-1 rounded-lg bg-emerald-50 text-emerald-600">
               <BarChart3 size={16} />
             </span>
-            <h2 className="text-sm font-bold text-gray-900 dark:text-zinc-100">Monthly Collections Trend</h2>
+            <h2 className="text-sm font-bold text-slate-900">Monthly Collections Trend</h2>
           </div>
 
           <div className="flex-1 w-full relative flex items-end justify-center select-none min-h-0 mt-4">
@@ -1320,7 +1300,7 @@ export default function SuperAdminHome({
                     x2="480"
                     y2={y}
                     stroke="rgba(0,0,0,0.04)"
-                    className="dark:stroke-zinc-800/40"
+                    className=""
                     strokeDasharray="4 4"
                   />
                 );
@@ -1345,7 +1325,7 @@ export default function SuperAdminHome({
                     x={bar.x + bar.w / 2}
                     y={bar.y - 6}
                     textAnchor="middle"
-                    className="text-[8px] font-extrabold tracking-tight opacity-0 group-hover/bar:opacity-100 transition-opacity fill-gray-500 dark:fill-zinc-400"
+                    className="text-[8px] font-extrabold tracking-tight opacity-0 group-hover/bar:opacity-100 transition-opacity fill-gray-500"
                   >
                     {formatCurrency(bar.amount)}
                   </text>
@@ -1354,14 +1334,14 @@ export default function SuperAdminHome({
                     x={bar.x + bar.w / 2}
                     y="142"
                     textAnchor="middle"
-                    className="text-[9px] font-bold tracking-tight fill-gray-400 dark:fill-zinc-555"
+                    className="text-[9px] font-bold tracking-tight fill-gray-400"
                   >
                     {bar.label}
                   </text>
                 </g>
               ))}
 
-              <line x1="60" y1="125" x2="480" y2="125" stroke="#e2e8f0" className="dark:stroke-zinc-800" strokeWidth="1.5" />
+              <line x1="60" y1="125" x2="480" y2="125" stroke="#e2e8f0" className="" strokeWidth="1.5" />
             </svg>
           </div>
         </div>
@@ -1371,17 +1351,17 @@ export default function SuperAdminHome({
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* Timeline Log (Span 2) */}
-        <div className="lg:col-span-2 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800/80 rounded-2xl p-5 shadow-xs h-[390px] flex flex-col justify-between">
-          <div className="flex items-center gap-2 border-b border-gray-50 dark:border-zinc-800 pb-3 mb-4">
+        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs h-[390px] flex flex-col justify-between">
+          <div className="flex items-center gap-2 border-b border-gray-50 pb-3 mb-4">
             <span className="p-1 rounded-lg bg-[#1d6fa4]/10 text-[#1d6fa4]">
               <Activity size={16} />
             </span>
-            <h2 className="text-sm font-bold text-gray-900 dark:text-zinc-100">Live Activity Feed</h2>
+            <h2 className="text-sm font-bold text-slate-900">Live Activity Feed</h2>
           </div>
 
           <div className="flex-1 overflow-y-auto scrollbar-thin space-y-4 pr-1">
             {recentActivity.length === 0 ? (
-              <div className="text-center py-16 text-gray-400 dark:text-zinc-555 font-semibold">
+              <div className="text-center py-16 text-slate-500 font-semibold">
                 No system activity logs found.
               </div>
             ) : (
@@ -1389,18 +1369,10 @@ export default function SuperAdminHome({
                 <div key={item.id} className="relative pl-7 pb-2 last:pb-0 flex items-start gap-4">
                   {/* Vertical Timeline Thread */}
                   {idx < recentActivity.length - 1 && (
-                    <span className="absolute left-[9px] top-4 bottom-0 w-0.5 bg-gray-100 dark:bg-zinc-800/60" />
+                    <span className="absolute left-[9px] top-4 bottom-0 w-0.5 bg-gray-100" />
                   )}
                   {/* Timeline Node dot */}
-                  <span className={`absolute left-0 top-1 h-5 w-5 rounded-full flex items-center justify-center border-2 border-white dark:border-zinc-905 shadow-2xs ${
-                    item.type === "lead"
-                      ? "bg-blue-500 text-white"
-                      : item.type === "project"
-                        ? "bg-amber-500 text-white"
-                        : item.type === "payment"
-                          ? "bg-emerald-500 text-white"
-                          : "bg-purple-500 text-white"
-                  }`}>
+                  <span className={`absolute left-0 top-1 h-5 w-5 rounded-full flex items-center justify-center border-2 border-white shadow-2xs ${ item.type === "lead" ? "bg-blue-500 text-white" : item.type === "project" ? "bg-amber-500 text-white" : item.type === "payment" ? "bg-emerald-500 text-white" : "bg-purple-500 text-white" }`}>
                     {item.type === "lead" && <User size={9} />}
                     {item.type === "project" && <FolderKanban size={9} />}
                     {item.type === "payment" && <DollarSign size={9} />}
@@ -1409,16 +1381,16 @@ export default function SuperAdminHome({
                   
                   <div className="flex-1 flex flex-col sm:flex-row sm:justify-between sm:items-start gap-1 font-semibold text-xs leading-snug">
                     <div>
-                      <h4 className="font-extrabold text-gray-900 dark:text-zinc-100 leading-tight">
+                      <h4 className="font-extrabold text-slate-900 leading-tight">
                         {item.title}
                       </h4>
-                      <p className="text-[10px] text-gray-400 dark:text-zinc-500 font-medium mt-1">
+                      <p className="text-[10px] text-slate-500 font-medium mt-1">
                         {item.desc}
                       </p>
                     </div>
                     
-                    <div className="flex items-center gap-1.5 text-[9px] text-gray-400 dark:text-zinc-600 shrink-0 font-bold">
-                      <span className="truncate max-w-[65px] bg-gray-100 dark:bg-zinc-850 px-1.5 py-0.5 rounded leading-none">By {item.user || "System"}</span>
+                    <div className="flex items-center gap-1.5 text-[9px] text-slate-500 shrink-0 font-bold">
+                      <span className="truncate max-w-[65px] bg-gray-100 px-1.5 py-0.5 rounded leading-none">By {item.user || "System"}</span>
                       <span>•</span>
                       <span>
                         {item.time.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}{" "}
@@ -1433,36 +1405,36 @@ export default function SuperAdminHome({
         </div>
 
         {/* Sidebar panel (Right) */}
-        <div className="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800/80 rounded-2xl p-5 shadow-xs h-[390px] flex flex-col justify-between">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs h-[390px] flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between border-b border-gray-50 dark:border-zinc-800 pb-3 mb-4">
+            <div className="flex items-center justify-between border-b border-gray-50 pb-3 mb-4">
               <div className="flex items-center gap-2">
                 <span className="p-1 rounded-lg bg-[#1d6fa4]/10 text-[#1d6fa4]">
                   <Bell size={16} />
                 </span>
-                <h2 className="text-sm font-bold text-gray-900 dark:text-zinc-100">Live Workspace Sidebar</h2>
+                <h2 className="text-sm font-bold text-slate-900">Live Workspace Sidebar</h2>
               </div>
             </div>
 
             {/* Upcoming visits list */}
             <div className="mb-4">
-              <h3 className="text-[9.5px] uppercase font-extrabold text-gray-400 dark:text-zinc-550 tracking-wider mb-2.5 flex justify-between">
+              <h3 className="text-[9.5px] uppercase font-extrabold text-slate-500 tracking-wider mb-2.5 flex justify-between">
                 <span>Site Visits (Upcoming)</span>
-                <span className="text-[8.5px] bg-zinc-50 dark:bg-zinc-800 px-1.5 py-0.5 rounded font-bold">{upcomingSiteVisits.length}</span>
+                <span className="text-[8.5px] bg-zinc-50 px-1.5 py-0.5 rounded font-bold">{upcomingSiteVisits.length}</span>
               </h3>
               <div className="space-y-2 max-h-36 overflow-y-auto scrollbar-thin pr-0.5">
                 {upcomingSiteVisits.length === 0 ? (
-                  <div className="text-[10px] text-gray-400 dark:text-zinc-500 font-medium py-3 text-center">
+                  <div className="text-[10px] text-slate-500 font-medium py-3 text-center">
                     No site surveys scheduled.
                   </div>
                 ) : (
                   upcomingSiteVisits.map((visit) => (
-                    <div key={visit.id} className="p-2.5 bg-gray-50/50 dark:bg-zinc-850 border border-gray-100/60 dark:border-zinc-800/40 rounded-xl flex flex-col gap-1 text-[10px] font-semibold">
+                    <div key={visit.id} className="p-2.5 bg-[#f5f7fb] border border-slate-200/60 rounded-xl flex flex-col gap-1 text-[10px] font-semibold">
                       <div className="flex justify-between items-start font-bold">
-                        <span className="text-gray-900 dark:text-zinc-150 truncate max-w-[100px]">{visit.customerName}</span>
-                        <span className="text-gray-400 dark:text-zinc-550 shrink-0 font-bold">{visit.projectCode}</span>
+                        <span className="text-slate-900 truncate max-w-[100px]">{visit.customerName}</span>
+                        <span className="text-slate-500 shrink-0 font-bold">{visit.projectCode}</span>
                       </div>
-                      <div className="text-gray-450 dark:text-zinc-450 flex items-center gap-1 mt-0.5 font-bold">
+                      <div className="text-gray-450 flex items-center gap-1 mt-0.5 font-bold">
                         <Calendar size={10} className="text-[#1d6fa4]" />
                         <span>
                           {new Date(visit.visitDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}{" "}
@@ -1477,24 +1449,24 @@ export default function SuperAdminHome({
 
             {/* Unread conversations list */}
             <div>
-              <h3 className="text-[9.5px] uppercase font-extrabold text-gray-400 dark:text-zinc-550 tracking-wider mb-2.5 flex justify-between">
+              <h3 className="text-[9.5px] uppercase font-extrabold text-slate-500 tracking-wider mb-2.5 flex justify-between">
                 <span>Customer Chats</span>
-                <span className="text-[8.5px] bg-[#1d6fa4]/10 text-[#1d6fa4] dark:text-blue-400 px-1.5 py-0.5 rounded font-extrabold">{unreadConversations.length} new</span>
+                <span className="text-[8.5px] bg-[#1d6fa4]/10 text-[#1d6fa4] px-1.5 py-0.5 rounded font-extrabold">{unreadConversations.length} new</span>
               </h3>
               <div className="space-y-2 max-h-36 overflow-y-auto scrollbar-thin pr-0.5">
                 {unreadConversations.length === 0 ? (
-                  <div className="text-[10px] text-gray-400 dark:text-zinc-500 font-medium py-3 text-center">
+                  <div className="text-[10px] text-slate-500 font-medium py-3 text-center">
                     No unread customer messages.
                   </div>
                 ) : (
                   unreadConversations.map((chat) => (
-                    <Link key={chat.id} href="/conversations" className="p-2.5 bg-gray-50/50 dark:bg-zinc-800/10 border border-gray-100/60 dark:border-zinc-800/40 rounded-xl flex items-center justify-between hover:border-blue-300 dark:hover:border-zinc-700 transition-all text-[10px] font-semibold text-gray-800 dark:text-zinc-200 text-decoration-none">
+                    <Link key={chat.id} href="/conversations" className="p-2.5 bg-[#f5f7fb] border border-slate-200/60 rounded-xl flex items-center justify-between hover:border-blue-300 transition-all text-[10px] font-semibold text-slate-700 text-decoration-none">
                       <div className="min-w-0 pr-2">
                         <div className="font-bold flex items-center gap-1">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#1d6fa4] shrink-0" />
                           <span className="truncate leading-none">{chat.customerName}</span>
                         </div>
-                        <p className="text-[9px] text-gray-400 dark:text-zinc-500 truncate mt-1 leading-none font-medium">{chat.lastMessage}</p>
+                        <p className="text-[9px] text-slate-500 truncate mt-1 leading-none font-medium">{chat.lastMessage}</p>
                       </div>
                       <span className="bg-[#1d6fa4] text-white text-[8px] font-extrabold h-4 w-4 rounded-full flex items-center justify-center shrink-0">
                         {chat.unreadCount}
@@ -1514,7 +1486,7 @@ export default function SuperAdminHome({
         
         {/* Expanded actions list popup */}
         {showQuickActions && (
-          <div className="bg-zinc-900 dark:bg-zinc-800 border border-zinc-800 dark:border-zinc-700/80 rounded-2xl p-4 shadow-xl flex flex-col gap-2.5 text-xs text-white min-w-[200px] animate-in slide-in-from-bottom-6 duration-205">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 shadow-xl flex flex-col gap-2.5 text-xs text-white min-w-[200px] animate-in slide-in-from-bottom-6 duration-205">
             <h4 className="font-extrabold border-b border-zinc-800 pb-2 mb-1.5 text-[9px] text-zinc-400 uppercase tracking-wider">Quick Actions</h4>
             
             <button
@@ -1576,9 +1548,7 @@ export default function SuperAdminHome({
         {/* Master floating circle button */}
         <button
           onClick={() => setShowQuickActions(!showQuickActions)}
-          className={`h-12 w-12 rounded-full cursor-pointer flex items-center justify-center text-white shadow-xl hover:-translate-y-[2px] transition-all border-none outline-none ${
-            showQuickActions ? "bg-zinc-950 dark:bg-zinc-850" : "bg-[#1d6fa4] hover:bg-[#15537c]"
-          }`}
+          className={`h-12 w-12 rounded-full cursor-pointer flex items-center justify-center text-white shadow-xl hover:-translate-y-[2px] transition-all border-none outline-none ${ showQuickActions ? "bg-zinc-950 " : "bg-[#1d6fa4] hover:bg-[#15537c]" }`}
         >
           {showQuickActions ? <X size={20} className="animate-in spin-in-90 duration-200" /> : <Plus size={20} className="animate-in zoom-in duration-200" />}
         </button>

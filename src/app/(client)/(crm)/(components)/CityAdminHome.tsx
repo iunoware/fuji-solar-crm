@@ -436,7 +436,7 @@ export default function CityAdminHome({
       { key: "INSTALLATION_COMPLETED", label: "Installation Completed", color: "bg-emerald-500", text: "text-emerald-500" },
       { key: "RECONCILIATION_PENDING", altKeys: ["MATERIAL_RECONCILIATION", "RECONCILIATION_PENDING"], label: "Material Reconciliation", color: "bg-cyan-500", text: "text-cyan-500" },
       { key: "SERVICE_MAINTENANCE", label: "Service & Maintenance", color: "bg-rose-500", text: "text-rose-500" },
-      { key: "LOST", label: "Lost", color: "bg-gray-500", text: "text-gray-500" },
+      { key: "LOST", label: "Lost", color: "bg-[#f5f7fb]0", text: "text-slate-500" },
     ];
 
     const total = allCityCustomers.length;
@@ -714,29 +714,29 @@ export default function CityAdminHome({
   const maxVal = Math.max(...chartData.values, 10);
 
   return (
-    <div className="flex min-h-full flex-col gap-6 bg-gray-50 dark:bg-slate-950 p-4 pb-20 pt-15 md:pt-4 select-none animate-in fade-in duration-200">
+    <div className="flex min-h-full flex-col gap-6 bg-[#f5f7fb] p-4 pb-20 pt-15 md:pt-4 select-none animate-in fade-in duration-200">
       
       {/* HEADER SECTION */}
       <header
-        className="bg-white dark:bg-slate-900 border border-gray-150 dark:border-slate-800 rounded-[20px] p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xs"
+        className="bg-white border border-slate-200 rounded-[20px] p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xs"
       >
         <div>
-          <span className="text-xs font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
             {greeting},
           </span>
-          <h1 className="text-xl font-extrabold text-gray-900 dark:text-slate-100 mt-0.5 tracking-tight">
+          <h1 className="text-xl font-extrabold text-slate-900 mt-0.5 tracking-tight">
             {profile?.name}
           </h1>
-          <p className="text-xs text-gray-450 dark:text-slate-400 font-semibold mt-1">
+          <p className="text-xs text-gray-450 font-semibold mt-1">
             Welcome back. Managing: <span className="text-[#1d6fa4] font-bold">{myCityName}</span>
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 bg-gray-50 dark:bg-slate-950 border border-gray-150 dark:border-slate-800 rounded-xl px-4 py-2 text-xs font-bold text-gray-700 dark:text-slate-300">
+        <div className="flex items-center gap-2.5 bg-[#f5f7fb] border border-slate-200 rounded-xl px-4 py-2 text-xs font-bold text-slate-700">
           <Calendar size={14} className="text-[#1d6fa4]" />
           <span>{formattedDate}</span>
-          <span className="text-gray-300 dark:text-slate-700">|</span>
-          <Clock size={14} className="text-gray-455 dark:text-slate-500" />
+          <span className="text-gray-300">|</span>
+          <Clock size={14} className="text-gray-455" />
           <span className="font-mono">{formattedTime}</span>
         </div>
       </header>
@@ -745,12 +745,12 @@ export default function CityAdminHome({
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         
         {/* New Leads Today */}
-        <div className="group flex items-center justify-between rounded-2xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
           <div className="flex flex-col min-w-0">
-            <span className="text-[10px] font-bold text-gray-450 dark:text-slate-500 uppercase tracking-wider truncate">
+            <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               New Leads Today
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-gray-900 dark:text-slate-100 leading-none">
+            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
               {kpis.leadsToday}
             </span>
             <span className="flex items-center gap-1 text-[9px] font-bold mt-2">
@@ -763,100 +763,100 @@ export default function CityAdminHome({
                   <TrendingDown size={10} /> {kpis.leadsTrend.val}%
                 </span>
               )}
-              <span className="text-gray-400 dark:text-slate-500">vs yesterday</span>
+              <span className="text-slate-500">vs yesterday</span>
             </span>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/30 text-[#1d6fa4] transition-transform duration-300 group-hover:scale-105 shrink-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-[#1d6fa4] transition-transform duration-300 group-hover:scale-105 shrink-0">
             <UserPlus size={16} />
           </div>
         </div>
 
         {/* Active Projects */}
-        <div className="group flex items-center justify-between rounded-2xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
           <div className="flex flex-col min-w-0">
-            <span className="text-[10px] font-bold text-gray-455 dark:text-slate-500 uppercase tracking-wider truncate">
+            <span className="text-[10px] font-bold text-gray-455 uppercase tracking-wider truncate">
               Active Projects
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-gray-900 dark:text-slate-100 leading-none">
+            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
               {kpis.activeProj}
             </span>
-            <span className="text-[9px] text-gray-400 dark:text-slate-500 font-bold mt-2.5">
+            <span className="text-[9px] text-slate-500 font-bold mt-2.5">
               Live installations
             </span>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <FolderKanban size={16} />
           </div>
         </div>
 
         {/* Pending Quotations */}
-        <div className="group flex items-center justify-between rounded-2xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
           <div className="flex flex-col min-w-0">
-            <span className="text-[10px] font-bold text-gray-450 dark:text-slate-500 uppercase tracking-wider truncate">
+            <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Pending Quotations
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-gray-900 dark:text-slate-100 leading-none">
+            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
               {kpis.pendingQuotes}
             </span>
-            <span className="text-[9px] text-gray-400 dark:text-slate-500 font-bold mt-2.5">
+            <span className="text-[9px] text-slate-500 font-bold mt-2.5">
               Draft / Issued status
             </span>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <FileText size={16} />
           </div>
         </div>
 
         {/* Pending Payments */}
-        <div className="group flex items-center justify-between rounded-2xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
           <div className="flex flex-col min-w-0">
-            <span className="text-[10px] font-bold text-gray-450 dark:text-slate-500 uppercase tracking-wider truncate">
+            <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Pending Payments
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-gray-900 dark:text-slate-100 leading-none">
+            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
               {kpis.pendingPay}
             </span>
-            <span className="text-[9px] text-gray-400 dark:text-slate-500 font-bold mt-2.5">
+            <span className="text-[9px] text-slate-500 font-bold mt-2.5">
               Unpaid branch invoices
             </span>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 dark:bg-purple-950/30 text-purple-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-purple-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <Landmark size={16} />
           </div>
         </div>
 
         {/* Scheduled Today */}
-        <div className="group flex items-center justify-between rounded-2xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
           <div className="flex flex-col min-w-0">
-            <span className="text-[10px] font-bold text-gray-450 dark:text-slate-500 uppercase tracking-wider truncate">
+            <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Scheduled Today
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-gray-900 dark:text-slate-100 leading-none">
+            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
               {kpis.installationsToday}
             </span>
-            <span className="text-[9px] text-gray-400 dark:text-slate-500 font-bold mt-2.5">
+            <span className="text-[9px] text-slate-500 font-bold mt-2.5">
               Installations today
             </span>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-50 dark:bg-pink-950/30 text-pink-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-50 text-pink-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <ClipboardList size={16} />
           </div>
         </div>
 
         {/* Tasks Due Today */}
-        <div className="group flex items-center justify-between rounded-2xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
           <div className="flex flex-col min-w-0">
-            <span className="text-[10px] font-bold text-gray-455 dark:text-slate-500 uppercase tracking-wider truncate">
+            <span className="text-[10px] font-bold text-gray-455 uppercase tracking-wider truncate">
               Tasks Due Today
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-gray-900 dark:text-slate-100 leading-none">
+            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
               {kpis.tasksToday}
             </span>
-            <span className="text-[9px] text-gray-400 dark:text-slate-500 font-bold mt-2.5">
+            <span className="text-[9px] text-slate-500 font-bold mt-2.5">
               Callbacks & reviews
             </span>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-950/30 text-rose-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <CheckCircle2 size={16} />
           </div>
         </div>
@@ -867,20 +867,20 @@ export default function CityAdminHome({
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* LEFT COLUMN: City Performance Chart */}
-        <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
+        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-extrabold text-gray-900 dark:text-slate-100">
+                <h3 className="text-sm font-extrabold text-slate-900">
                   Branch Performance Trends
                 </h3>
-                <p className="text-[11px] text-gray-400 dark:text-slate-500 font-semibold mt-0.5">
+                <p className="text-[11px] text-slate-500 font-semibold mt-0.5">
                   Operations performance analytics for {myCity?.name}
                 </p>
               </div>
 
               {/* Chart Interval Selectors */}
-              <div className="flex items-center gap-1 bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-800 p-1 rounded-xl">
+              <div className="flex items-center gap-1 bg-[#f5f7fb] border border-slate-200 p-1 rounded-xl">
                 {(["Week", "Month", "Year"] as const).map((interval) => (
                   <button
                     key={interval}
@@ -888,11 +888,7 @@ export default function CityAdminHome({
                       setChartInterval(interval);
                       setHoveredPoint(null);
                     }}
-                    className={`px-3 py-1 text-[10px] font-bold rounded-lg transition-all border-none cursor-pointer ${
-                      chartInterval === interval
-                        ? "bg-white dark:bg-slate-850 text-gray-900 dark:text-white shadow-xs"
-                        : "text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 bg-transparent"
-                    }`}
+                    className={`px-3 py-1 text-[10px] font-bold rounded-lg transition-all border-none cursor-pointer ${ chartInterval === interval ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-600 bg-transparent" }`}
                   >
                     {interval}
                   </button>
@@ -901,7 +897,7 @@ export default function CityAdminHome({
             </div>
 
             {/* Metrics sub tabs */}
-            <div className="flex flex-wrap gap-2 mt-4 border-b border-gray-100 dark:border-slate-800/80 pb-3">
+            <div className="flex flex-wrap gap-2 mt-4 border-b border-slate-200 pb-3">
               {(["Leads", "Projects", "Revenue", "Installations"] as const).map((tab) => (
                 <button
                   key={tab}
@@ -909,11 +905,7 @@ export default function CityAdminHome({
                     setActiveChartTab(tab);
                     setHoveredPoint(null);
                   }}
-                  className={`px-3.5 py-1.5 text-xs font-bold rounded-xl transition-all border cursor-pointer ${
-                    activeChartTab === tab
-                      ? "bg-[#1d6fa4]/10 text-[#1d6fa4] border-[#1d6fa4]/20"
-                      : "bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-800 text-gray-500 dark:text-slate-400 hover:bg-gray-55 dark:hover:bg-slate-850"
-                  }`}
+                  className={`px-3.5 py-1.5 text-xs font-bold rounded-xl transition-all border cursor-pointer ${ activeChartTab === tab ? "bg-[#1d6fa4]/10 text-[#1d6fa4] border-[#1d6fa4]/20" : "bg-white border-slate-200 text-slate-500 hover:bg-gray-55 " }`}
                 >
                   {tab}
                 </button>
@@ -940,7 +932,7 @@ export default function CityAdminHome({
                   x2="500"
                   y2={40 * v}
                   stroke="rgba(0,0,0,0.03)"
-                  className="dark:stroke-slate-800/40"
+                  className=""
                   strokeWidth="1"
                 />
               ))}
@@ -981,7 +973,7 @@ export default function CityAdminHome({
                         fill={hoveredPoint?.idx === idx ? "#1d6fa4" : "#ffffff"}
                         stroke="#1d6fa4"
                         strokeWidth="2"
-                        className="transition-all duration-100 cursor-pointer dark:fill-slate-900"
+                        className="transition-all duration-100 cursor-pointer"
                         onMouseEnter={() => setHoveredPoint({ ...p, idx })}
                         onMouseLeave={() => setHoveredPoint(null)}
                       />
@@ -994,13 +986,13 @@ export default function CityAdminHome({
             {/* Custom Tooltip */}
             {hoveredPoint && (
               <div
-                className="absolute z-10 bg-gray-900 dark:bg-slate-800 text-white rounded-lg p-2 text-[10px] font-bold shadow-lg pointer-events-none -translate-x-1/2 -translate-y-full"
+                className="absolute z-10 bg-gray-900 text-white rounded-lg p-2 text-[10px] font-bold shadow-lg pointer-events-none -translate-x-1/2 -translate-y-full"
                 style={{
                   left: `${(hoveredPoint.idx / (chartData.values.length - 1)) * 100}%`,
                   top: `${180 - (hoveredPoint.value / maxVal) * 160 - 10}px`,
                 }}
               >
-                <div className="text-gray-400">{hoveredPoint.label}</div>
+                <div className="text-slate-500">{hoveredPoint.label}</div>
                 <div className="mt-0.5 text-xs">
                   {activeChartTab === "Revenue" ? formatCurrency(hoveredPoint.value) : `${hoveredPoint.value} ${activeChartTab}`}
                 </div>
@@ -1009,7 +1001,7 @@ export default function CityAdminHome({
           </div>
 
           {/* X Axis Labels */}
-          <div className="flex justify-between mt-2 px-1 text-[10px] font-bold text-gray-400 dark:text-slate-500">
+          <div className="flex justify-between mt-2 px-1 text-[10px] font-bold text-slate-500">
             {chartData.labels.map((l, i) => (
               <span key={i}>{l}</span>
             ))}
@@ -1017,12 +1009,12 @@ export default function CityAdminHome({
         </div>
 
         {/* RIGHT COLUMN: Pipeline Summary */}
-        <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
+        <div className="bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
-            <h3 className="text-sm font-extrabold text-gray-900 dark:text-slate-100">
+            <h3 className="text-sm font-extrabold text-slate-900">
               Pipeline Stage Summary
             </h3>
-            <p className="text-[11px] text-gray-450 dark:text-slate-500 font-semibold mt-0.5">
+            <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
               Active clients distribution in {myCity?.name}
             </p>
           </div>
@@ -1030,15 +1022,15 @@ export default function CityAdminHome({
           <div className="space-y-3 mt-5 flex-1 max-h-72 overflow-y-auto scrollbar-thin">
             {pipelineStagesOverview.map((stage) => (
               <div key={stage.key} className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] font-bold text-gray-700 dark:text-slate-300">
+                <div className="flex items-center justify-between text-[11px] font-bold text-slate-700">
                   <span className="truncate pr-2">{stage.label}</span>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span className="text-gray-455">{stage.count} leads</span>
-                    <span className="text-gray-300 dark:text-slate-700">•</span>
-                    <span className="text-gray-900 dark:text-slate-100 font-extrabold">{stage.percentage}%</span>
+                    <span className="text-gray-300">•</span>
+                    <span className="text-slate-900 font-extrabold">{stage.percentage}%</span>
                   </div>
                 </div>
-                <div className="h-1.5 w-full bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-300 ${stage.color}`}
                     style={{ width: `${stage.percentage}%` }}
@@ -1053,14 +1045,14 @@ export default function CityAdminHome({
 
       {/* THIRD ROW: Recent Leads */}
       <section
-        className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-[20px] overflow-hidden shadow-xs"
+        className="bg-white border border-slate-200 rounded-[20px] overflow-hidden shadow-xs"
       >
-        <div className="p-5 border-b border-gray-100 dark:border-slate-800/80 flex items-center justify-between">
+        <div className="p-5 border-b border-slate-200 flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-extrabold text-gray-900 dark:text-slate-100">
+            <h3 className="text-sm font-extrabold text-slate-900">
               Recent Leads Registered
             </h3>
-            <p className="text-[11px] text-gray-450 dark:text-slate-500 font-semibold mt-0.5">
+            <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
               Newly onboarded customer profiles in this city
             </p>
           </div>
@@ -1075,7 +1067,7 @@ export default function CityAdminHome({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-gray-50/50 dark:bg-slate-950/40 border-b border-gray-100 dark:border-slate-800 text-[10px] font-bold text-gray-455 dark:text-slate-500 uppercase tracking-wider">
+              <tr className="bg-[#f5f7fb] border-b border-slate-200 text-[10px] font-bold text-gray-455 uppercase tracking-wider">
                 <th className="py-3.5 px-5">Customer</th>
                 <th className="py-3.5 px-4">Contact</th>
                 <th className="py-3.5 px-4">Location / Area</th>
@@ -1086,28 +1078,28 @@ export default function CityAdminHome({
                 <th className="py-3.5 px-5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-slate-800/60">
+            <tbody className="divide-y divide-gray-100">
               {cityLeads.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="text-center py-10 text-gray-400 dark:text-slate-500 font-semibold">
+                  <td colSpan={8} className="text-center py-10 text-slate-500 font-semibold">
                     No leads registered in this city yet.
                   </td>
                 </tr>
               ) : (
                 cityLeads.slice(0, 6).map((lead) => (
-                  <tr key={lead.id} className="hover:bg-gray-50/30 dark:hover:bg-slate-850/20 text-gray-700 dark:text-slate-350 transition-colors">
-                    <td className="py-3.5 px-5 font-bold text-gray-900 dark:text-slate-100">
+                  <tr key={lead.id} className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors">
+                    <td className="py-3.5 px-5 font-bold text-slate-900">
                       {lead.name}
                     </td>
                     <td className="py-3.5 px-4 font-mono font-medium">{lead.phone}</td>
                     <td className="py-3.5 px-4 max-w-[150px] truncate">{lead.address || "Tamil Nadu"}</td>
                     <td className="py-3.5 px-4">
-                      <span className="inline-block rounded-md bg-gray-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-extrabold uppercase text-gray-600 dark:text-slate-400">
+                      <span className="inline-block rounded-md bg-gray-100 px-2 py-0.5 text-[9px] font-extrabold uppercase text-slate-600">
                         {lead.source}
                       </span>
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="inline-block rounded-full bg-blue-50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900 px-2.5 py-0.5 text-[9px] font-bold text-[#1d6fa4] uppercase tracking-wide">
+                      <span className="inline-block rounded-full bg-blue-50 border border-blue-100 px-2.5 py-0.5 text-[9px] font-bold text-[#1d6fa4] uppercase tracking-wide">
                         {getNormalizedStageLabel(lead.currentStage)}
                       </span>
                     </td>
@@ -1115,7 +1107,7 @@ export default function CityAdminHome({
                     <td className="py-3.5 px-4">
                       <span className="inline-flex items-center gap-1">
                         <span className={`h-1.5 w-1.5 rounded-full ${lead.currentStage === "LOST" ? "bg-rose-500" : "bg-emerald-500"}`} />
-                        <span className="text-[10px] font-bold text-gray-600 dark:text-slate-400">
+                        <span className="text-[10px] font-bold text-slate-600">
                           {lead.currentStage === "LOST" ? "Inactive" : "Active"}
                         </span>
                       </span>
@@ -1123,7 +1115,7 @@ export default function CityAdminHome({
                     <td className="py-3.5 px-5 text-right">
                       <Link
                         href={`/leads?id=${lead.id}`}
-                        className="inline-flex items-center gap-0.5 rounded-lg border border-gray-200 dark:border-slate-800 hover:border-[#1d6fa4] dark:hover:border-[#1d6fa4] bg-white dark:bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-gray-600 dark:text-slate-300 hover:text-[#1d6fa4] dark:hover:text-[#1d6fa4] transition-all"
+                        className="inline-flex items-center gap-0.5 rounded-lg border border-slate-200 hover:border-[#1d6fa4] [#1d6fa4] bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600 hover:text-[#1d6fa4] [#1d6fa4] transition-all"
                       >
                         Details
                         <ExternalLink size={10} />
@@ -1140,16 +1132,16 @@ export default function CityAdminHome({
       {/* FOURTH ROW: Active Projects Grid */}
       <section className="space-y-4">
         <div>
-          <h3 className="text-sm font-extrabold text-gray-900 dark:text-slate-100">
+          <h3 className="text-sm font-extrabold text-slate-900">
             Active Projects Pipeline
           </h3>
-          <p className="text-[11px] text-gray-450 dark:text-slate-500 font-semibold mt-0.5">
+          <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
             Operational installation projects in this city
           </p>
         </div>
 
         {cityProjects.length === 0 ? (
-          <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-10 text-center text-gray-400 dark:text-slate-500 font-semibold text-xs shadow-xs">
+          <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 font-semibold text-xs shadow-xs">
             No active project pipelines found for this city.
           </div>
         ) : (
@@ -1159,43 +1151,43 @@ export default function CityAdminHome({
               return (
                 <div
                   key={proj.id}
-                  className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
+                  className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
                 >
                   <div className="space-y-3.5">
                     {/* Code & capacity */}
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] font-bold text-gray-400 dark:text-slate-500">
+                      <span className="font-mono text-[10px] font-bold text-slate-500">
                         {proj.projectCode}
                       </span>
-                      <span className="inline-block rounded-md bg-[#1d6fa4]/10 dark:bg-[#1d6fa4]/20 border border-[#1d6fa4]/20 px-2 py-0.5 text-[9px] font-extrabold text-[#1d6fa4]">
+                      <span className="inline-block rounded-md bg-[#1d6fa4]/10 [#1d6fa4]/20 border border-[#1d6fa4]/20 px-2 py-0.5 text-[9px] font-extrabold text-[#1d6fa4]">
                         {proj.systemKw} kW
                       </span>
                     </div>
 
                     {/* Customer */}
                     <div>
-                      <h4 className="text-xs font-extrabold text-gray-900 dark:text-slate-100 truncate">
+                      <h4 className="text-xs font-extrabold text-slate-900 truncate">
                         {proj.customer?.name}
                       </h4>
-                      <p className="text-[10px] font-bold text-gray-450 dark:text-slate-500 truncate mt-0.5">
+                      <p className="text-[10px] font-bold text-gray-450 truncate mt-0.5">
                         Engineer: {proj.assignedEngineer?.name || "Unassigned"}
                       </p>
                     </div>
 
                     {/* Progress */}
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[9px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wide">
+                      <div className="flex items-center justify-between text-[9px] font-bold text-slate-500 uppercase tracking-wide">
                         <span>Stage Progress</span>
                         <span>{progress}%</span>
                       </div>
-                      <div className="h-1 w-full bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                      <div className="h-1 w-full bg-gray-100 rounded-full overflow-hidden">
                         <div className="h-full bg-[#1d6fa4] rounded-full" style={{ width: `${progress}%` }} />
                       </div>
                     </div>
                   </div>
 
-                  <div className="border-t border-gray-100 dark:border-slate-800/80 pt-3 mt-4 flex items-center justify-between">
-                    <span className="inline-block rounded-full bg-gray-50 dark:bg-slate-950 px-2.5 py-0.5 border border-gray-200 dark:border-slate-800 text-[9px] font-bold text-gray-600 dark:text-slate-400 uppercase">
+                  <div className="border-t border-slate-200 pt-3 mt-4 flex items-center justify-between">
+                    <span className="inline-block rounded-full bg-[#f5f7fb] px-2.5 py-0.5 border border-slate-200 text-[9px] font-bold text-slate-600 uppercase">
                       {proj.status}
                     </span>
                     <Link
@@ -1217,12 +1209,12 @@ export default function CityAdminHome({
       <section className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         
         {/* Today's Installations */}
-        <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-[20px] overflow-hidden shadow-xs flex flex-col justify-between">
-          <div className="p-5 border-b border-gray-100 dark:border-slate-800/80">
-            <h3 className="text-sm font-extrabold text-gray-900 dark:text-slate-100">
+        <div className="bg-white border border-slate-200 rounded-[20px] overflow-hidden shadow-xs flex flex-col justify-between">
+          <div className="p-5 border-b border-slate-200">
+            <h3 className="text-sm font-extrabold text-slate-900">
               Today's Scheduled Installations
             </h3>
-            <p className="text-[11px] text-gray-455 dark:text-slate-500 font-semibold mt-0.5">
+            <p className="text-[11px] text-gray-455 font-semibold mt-0.5">
               Installation site dispatches scheduled for today
             </p>
           </div>
@@ -1230,7 +1222,7 @@ export default function CityAdminHome({
           <div className="overflow-x-auto flex-1">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-gray-50/50 dark:bg-slate-950/40 border-b border-gray-100 dark:border-slate-800 text-[10px] font-bold text-gray-455 dark:text-slate-500 uppercase tracking-wider">
+                <tr className="bg-[#f5f7fb] border-b border-slate-200 text-[10px] font-bold text-gray-455 uppercase tracking-wider">
                   <th className="py-3.5 px-5">Customer</th>
                   <th className="py-3.5 px-4">Location</th>
                   <th className="py-3.5 px-4">Engineer</th>
@@ -1239,17 +1231,17 @@ export default function CityAdminHome({
                   <th className="py-3.5 px-5 text-right">Contact</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-slate-800/60">
+              <tbody className="divide-y divide-gray-100">
                 {todayInstallations.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-12 text-gray-400 dark:text-slate-500 font-semibold">
+                    <td colSpan={6} className="text-center py-12 text-slate-500 font-semibold">
                       No installation tasks scheduled for today.
                     </td>
                   </tr>
                 ) : (
                   todayInstallations.map((inst: any) => (
-                    <tr key={inst.id} className="hover:bg-gray-50/30 dark:hover:bg-slate-850/20 text-gray-700 dark:text-slate-350 transition-colors">
-                      <td className="py-3 px-5 font-bold text-gray-900 dark:text-slate-100">
+                    <tr key={inst.id} className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors">
+                      <td className="py-3 px-5 font-bold text-slate-900">
                         {inst.customerName}
                       </td>
                       <td className="py-3 px-4 truncate max-w-[120px]">{inst.location}</td>
@@ -1261,7 +1253,7 @@ export default function CityAdminHome({
                         })}
                       </td>
                       <td className="py-3 px-4">
-                        <span className="inline-block rounded-full bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900 px-2 py-0.5 text-[9px] font-bold text-amber-600">
+                        <span className="inline-block rounded-full bg-amber-50 border border-amber-100 px-2 py-0.5 text-[9px] font-bold text-amber-600">
                           {inst.status}
                         </span>
                       </td>
@@ -1277,12 +1269,12 @@ export default function CityAdminHome({
         </div>
 
         {/* Pending Inbound Payments */}
-        <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-[20px] overflow-hidden shadow-xs flex flex-col justify-between">
-          <div className="p-5 border-b border-gray-100 dark:border-slate-800/80">
-            <h3 className="text-sm font-extrabold text-gray-900 dark:text-slate-100">
+        <div className="bg-white border border-slate-200 rounded-[20px] overflow-hidden shadow-xs flex flex-col justify-between">
+          <div className="p-5 border-b border-slate-200">
+            <h3 className="text-sm font-extrabold text-slate-900">
               Pending Branch Invoices
             </h3>
-            <p className="text-[11px] text-gray-455 dark:text-slate-500 font-semibold mt-0.5">
+            <p className="text-[11px] text-gray-455 font-semibold mt-0.5">
               Outstanding invoices waiting for inbound payment
             </p>
           </div>
@@ -1290,7 +1282,7 @@ export default function CityAdminHome({
           <div className="overflow-x-auto flex-1">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-gray-50/50 dark:bg-slate-950/40 border-b border-gray-100 dark:border-slate-800 text-[10px] font-bold text-gray-455 dark:text-slate-500 uppercase tracking-wider">
+                <tr className="bg-[#f5f7fb] border-b border-slate-200 text-[10px] font-bold text-gray-455 uppercase tracking-wider">
                   <th className="py-3.5 px-5">Customer</th>
                   <th className="py-3.5 px-4">Invoice #</th>
                   <th className="py-3.5 px-4">Amount Due</th>
@@ -1299,35 +1291,31 @@ export default function CityAdminHome({
                   <th className="py-3.5 px-5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-slate-800/60">
+              <tbody className="divide-y divide-gray-100">
                 {pendingPaymentsList.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-12 text-gray-400 dark:text-slate-500 font-semibold">
+                    <td colSpan={6} className="text-center py-12 text-slate-500 font-semibold">
                       All invoices for this branch have been paid.
                     </td>
                   </tr>
                 ) : (
                   pendingPaymentsList.slice(0, 5).map((inv: any) => (
-                    <tr key={inv.id} className="hover:bg-gray-50/30 dark:hover:bg-slate-850/20 text-gray-700 dark:text-slate-350 transition-colors">
-                      <td className="py-3 px-5 font-bold text-gray-900 dark:text-slate-100">
+                    <tr key={inv.id} className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors">
+                      <td className="py-3 px-5 font-bold text-slate-900">
                         {inv.customerName}
                       </td>
                       <td className="py-3 px-4 font-mono font-medium">{inv.invoiceNumber}</td>
-                      <td className="py-3 px-4 font-bold text-gray-900 dark:text-slate-100">
+                      <td className="py-3 px-4 font-bold text-slate-900">
                         {formatCurrency(Number(inv.amount))}
                       </td>
-                      <td className="py-3 px-4 font-medium text-gray-500 dark:text-slate-400">
+                      <td className="py-3 px-4 font-medium text-slate-500">
                         {new Date(inv.createdAt).toLocaleDateString("en-IN", {
                           day: "2-digit",
                           month: "short",
                         })}
                       </td>
                       <td className="py-3 px-4">
-                        <span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase ${
-                          inv.status === "PARTIALLY_PAID"
-                            ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-150 dark:border-blue-900 text-blue-600"
-                            : "bg-amber-50 dark:bg-amber-950/20 border border-amber-150 dark:border-amber-900 text-amber-600"
-                        }`}>
+                        <span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase ${ inv.status === "PARTIALLY_PAID" ? "bg-blue-50 border border-blue-150 text-blue-600" : "bg-amber-50 border border-amber-150 text-amber-600" }`}>
                           {inv.status}
                         </span>
                       </td>
@@ -1352,16 +1340,16 @@ export default function CityAdminHome({
       {/* SEVENTH ROW: Engineers Overview */}
       <section className="space-y-4">
         <div>
-          <h3 className="text-sm font-extrabold text-gray-900 dark:text-slate-100">
+          <h3 className="text-sm font-extrabold text-slate-900">
             Site Engineers Work Status
           </h3>
-          <p className="text-[11px] text-gray-450 dark:text-slate-500 font-semibold mt-0.5">
+          <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
             Active staff status and dispatches in {myCity?.name}
           </p>
         </div>
 
         {engineersStatusList.length === 0 ? (
-          <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-10 text-center text-gray-400 dark:text-slate-500 font-semibold text-xs shadow-xs">
+          <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 font-semibold text-xs shadow-xs">
             No Site Engineers registered for this branch.
           </div>
         ) : (
@@ -1369,54 +1357,48 @@ export default function CityAdminHome({
             {engineersStatusList.map((eng: any) => (
               <div
                 key={eng.id}
-                className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs hover:shadow-md transition-all duration-200"
+                className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs hover:shadow-md transition-all duration-200"
               >
                 <div className="flex items-center gap-4">
-                  <div className="h-10 w-10 rounded-full bg-[#1d6fa4]/10 dark:bg-[#1d6fa4]/20 text-[#1d6fa4] font-extrabold flex items-center justify-center text-sm">
+                  <div className="h-10 w-10 rounded-full bg-[#1d6fa4]/10 [#1d6fa4]/20 text-[#1d6fa4] font-extrabold flex items-center justify-center text-sm">
                     {eng.name.split(" ").map((n: string) => n[0]).join("")}
                   </div>
                   <div className="min-w-0">
-                    <h4 className="text-xs font-extrabold text-gray-900 dark:text-slate-100 truncate">
+                    <h4 className="text-xs font-extrabold text-slate-900 truncate">
                       {eng.name}
                     </h4>
-                    <p className="text-[10px] font-mono text-gray-400 dark:text-slate-500 mt-0.5">
+                    <p className="text-[10px] font-mono text-slate-500 mt-0.5">
                       {eng.phone}
                     </p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 border-t border-b border-gray-100 dark:border-slate-800/80 py-3.5 my-3.5">
+                <div className="grid grid-cols-2 gap-4 border-t border-b border-slate-200 py-3.5 my-3.5">
                   <div>
-                    <span className="text-[9px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wide">
+                    <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wide">
                       Active Projects
                     </span>
-                    <p className="text-sm font-extrabold text-gray-900 dark:text-slate-100 mt-0.5">
+                    <p className="text-sm font-extrabold text-slate-900 mt-0.5">
                       {eng.assignedProjectsCount}
                     </p>
                   </div>
                   <div>
-                    <span className="text-[9px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wide">
+                    <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wide">
                       Today's Tasks
                     </span>
-                    <p className="text-sm font-extrabold text-gray-900 dark:text-slate-100 mt-0.5">
+                    <p className="text-sm font-extrabold text-slate-900 mt-0.5">
                       {eng.todayTasksCount}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className={`inline-block rounded-full px-2.5 py-0.5 text-[9px] font-bold ${
-                    eng.status === "On Site"
-                      ? "bg-purple-50 dark:bg-purple-950/20 text-purple-600 border border-purple-100 dark:border-purple-900"
-                      : eng.status === "Busy"
-                        ? "bg-rose-50 dark:bg-rose-950/20 text-rose-600 border border-rose-100 dark:border-rose-900"
-                        : "bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 border border-emerald-100 dark:border-emerald-900"
-                  }`}>
+                  <span className={`inline-block rounded-full px-2.5 py-0.5 text-[9px] font-bold ${ eng.status === "On Site" ? "bg-purple-50 text-purple-600 border border-purple-100 " : eng.status === "Busy" ? "bg-rose-50 text-rose-600 border border-rose-100 " : "bg-emerald-50 text-emerald-600 border border-emerald-100 " }`}>
                     {eng.status}
                   </span>
-                  <div className="flex items-center gap-1 text-[9px] font-bold text-gray-400 dark:text-slate-500 uppercase">
+                  <div className="flex items-center gap-1 text-[9px] font-bold text-slate-500 uppercase">
                     <span>Performance</span>
-                    <span className="text-gray-900 dark:text-white font-extrabold">{eng.completionPct}%</span>
+                    <span className="text-slate-900 font-extrabold">{eng.completionPct}%</span>
                   </div>
                 </div>
               </div>
@@ -1429,13 +1411,13 @@ export default function CityAdminHome({
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* Tasks Checklist */}
-        <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-[20px] overflow-hidden shadow-xs flex flex-col justify-between">
-          <div className="p-4 border-b border-gray-100 dark:border-slate-800/80 flex items-center justify-between">
+        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-[20px] overflow-hidden shadow-xs flex flex-col justify-between">
+          <div className="p-4 border-b border-slate-200 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="p-1 rounded-lg bg-[#1d6fa4]/10 text-[#1d6fa4]">
                 <CheckSquare size={15} />
               </span>
-              <h2 className="text-sm font-bold text-gray-900 dark:text-gray-100">
+              <h2 className="text-sm font-bold text-slate-900">
                 Tasks & Reminders Checklist
               </h2>
             </div>
@@ -1459,25 +1441,21 @@ export default function CityAdminHome({
           </div>
 
           {/* Sub tabs for Today, Upcoming, Overdue */}
-          <div className="px-4 py-2 border-b border-gray-50 dark:border-slate-800/40 flex gap-2">
+          <div className="px-4 py-2 border-b border-gray-50 flex gap-2">
             {(["Today", "Upcoming", "Overdue"] as const).map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTaskTab(tab)}
-                className={`px-3 py-1 text-[10px] font-bold rounded-lg transition-all border cursor-pointer ${
-                  activeTaskTab === tab
-                    ? "bg-[#1d6fa4] text-white border-[#1d6fa4]"
-                    : "bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-800 text-gray-500 dark:text-slate-400 hover:bg-gray-55 dark:hover:bg-slate-850"
-                }`}
+                className={`px-3 py-1 text-[10px] font-bold rounded-lg transition-all border cursor-pointer ${ activeTaskTab === tab ? "bg-[#1d6fa4] text-white border-[#1d6fa4]" : "bg-white border-slate-200 text-slate-500 hover:bg-gray-55 " }`}
               >
                 {tab}
               </button>
             ))}
           </div>
 
-          <div className="p-4 divide-y divide-gray-100 dark:divide-slate-800/60 flex-1 max-h-72 overflow-y-auto scrollbar-thin">
+          <div className="p-4 divide-y divide-gray-100 flex-1 max-h-72 overflow-y-auto scrollbar-thin">
             {activeTasksList.length === 0 ? (
-              <div className="text-center py-12 text-gray-400 dark:text-slate-500 font-semibold text-xs">
+              <div className="text-center py-12 text-slate-500 font-semibold text-xs">
                 No active tasks found in this tab.
               </div>
             ) : (
@@ -1486,15 +1464,15 @@ export default function CityAdminHome({
                   <div className="flex items-start gap-3">
                     <button
                       onClick={() => handleToggleTask(task)}
-                      className="mt-0.5 cursor-pointer flex h-4 w-4 items-center justify-center rounded border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[#1d6fa4] text-white"
+                      className="mt-0.5 cursor-pointer flex h-4 w-4 items-center justify-center rounded border border-slate-200 bg-white hover:border-[#1d6fa4] text-white"
                     >
                       {task.isCompleted && <Check size={11} className="stroke-[3] text-emerald-500" />}
                     </button>
                     <div>
-                      <span className="text-xs font-bold text-gray-800 dark:text-slate-200">
+                      <span className="text-xs font-bold text-slate-700">
                         {task.title}
                       </span>
-                      <div className="flex items-center gap-2 mt-1 text-[10px] text-gray-400 dark:text-slate-500 font-semibold">
+                      <div className="flex items-center gap-2 mt-1 text-[10px] text-slate-500 font-semibold">
                         <span>{task.customerName}</span>
                         <span>•</span>
                         <span>{new Date(task.reminderDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}</span>
@@ -1508,25 +1486,25 @@ export default function CityAdminHome({
         </div>
 
         {/* Activity Timeline & Notifications */}
-        <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
+        <div className="bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
-            <h3 className="text-sm font-extrabold text-gray-900 dark:text-slate-100">
+            <h3 className="text-sm font-extrabold text-slate-900">
               Branch Activity Timeline
             </h3>
-            <p className="text-[11px] text-gray-450 dark:text-slate-500 font-semibold mt-0.5">
+            <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
               Live updates recorded in {myCity?.name}
             </p>
           </div>
 
           <div className="space-y-4 mt-5 flex-1 max-h-80 overflow-y-auto scrollbar-thin">
             {cityActivities.length === 0 ? (
-              <div className="text-center py-10 text-gray-455 dark:text-slate-500 font-semibold text-xs">
+              <div className="text-center py-10 text-gray-455 font-semibold text-xs">
                 No recent operations recorded today.
               </div>
             ) : (
               cityActivities.map((act) => (
                 <div key={act.id} className="flex items-start gap-3 text-xs">
-                  <span className="mt-0.5 p-1 rounded-lg bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-850 shrink-0">
+                  <span className="mt-0.5 p-1 rounded-lg bg-[#f5f7fb] border border-slate-200 shrink-0">
                     {act.type === "lead" ? (
                       <UserPlus size={11} className="text-[#1d6fa4]" />
                     ) : act.type === "payment" ? (
@@ -1536,10 +1514,10 @@ export default function CityAdminHome({
                     )}
                   </span>
                   <div className="min-w-0">
-                    <span className="font-bold text-gray-800 dark:text-slate-200">
+                    <span className="font-bold text-slate-700">
                       {act.title}
                     </span>
-                    <p className="text-[10px] text-gray-400 dark:text-slate-500 mt-0.5 leading-normal">
+                    <p className="text-[10px] text-slate-500 mt-0.5 leading-normal">
                       {act.desc}
                     </p>
                   </div>
@@ -1561,13 +1539,13 @@ export default function CityAdminHome({
         </button>
 
         {showQuickActions && (
-          <div className="absolute bottom-14 right-0 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-4 shadow-2xl flex flex-col gap-2 min-w-56 animate-in slide-in-from-bottom-5 duration-200">
+          <div className="absolute bottom-14 right-0 bg-white border border-slate-200 rounded-2xl p-4 shadow-2xl flex flex-col gap-2 min-w-56 animate-in slide-in-from-bottom-5 duration-200">
             <button
               onClick={() => {
                 setIsAddLeadOpen(true);
                 setShowQuickActions(false);
               }}
-              className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-750 dark:text-slate-350 hover:bg-gray-50 dark:hover:bg-slate-850 rounded-xl cursor-pointer border-none bg-transparent text-left w-full"
+              className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-750 hover:bg-[#f5f7fb] rounded-xl cursor-pointer border-none bg-transparent text-left w-full"
             >
               <UserPlus size={14} className="text-[#1d6fa4]" />
               Add Lead
@@ -1577,7 +1555,7 @@ export default function CityAdminHome({
                 setIsAddTaskOpen(true);
                 setShowQuickActions(false);
               }}
-              className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-750 dark:text-slate-350 hover:bg-gray-50 dark:hover:bg-slate-850 rounded-xl cursor-pointer border-none bg-transparent text-left w-full"
+              className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-750 hover:bg-[#f5f7fb] rounded-xl cursor-pointer border-none bg-transparent text-left w-full"
             >
               <CheckCircle2 size={14} className="text-amber-500" />
               Assign Task
@@ -1585,7 +1563,7 @@ export default function CityAdminHome({
             <Link
               href="/pipeline"
               onClick={() => setShowQuickActions(false)}
-              className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-750 dark:text-slate-350 hover:bg-gray-50 dark:hover:bg-slate-850 rounded-xl cursor-pointer border-none bg-transparent text-left w-full"
+              className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-750 hover:bg-[#f5f7fb] rounded-xl cursor-pointer border-none bg-transparent text-left w-full"
             >
               <FolderKanban size={14} className="text-emerald-500" />
               View Projects Pipeline
@@ -1593,7 +1571,7 @@ export default function CityAdminHome({
             <Link
               href="/payments"
               onClick={() => setShowQuickActions(false)}
-              className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-750 dark:text-slate-350 hover:bg-gray-50 dark:hover:bg-slate-850 rounded-xl cursor-pointer border-none bg-transparent text-left w-full"
+              className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-750 hover:bg-[#f5f7fb] rounded-xl cursor-pointer border-none bg-transparent text-left w-full"
             >
               <Landmark size={14} className="text-purple-500" />
               Record Inbound Payment
@@ -1604,8 +1582,8 @@ export default function CityAdminHome({
 
       {/* NOTIFICATIONS PANEL */}
       {notificationsList.length > 0 && (
-        <aside className="bg-amber-50/50 dark:bg-amber-950/10 border border-amber-200 dark:border-amber-900/60 rounded-2xl p-5 shadow-xs">
-          <div className="flex items-center gap-2 text-amber-800 dark:text-amber-400 font-extrabold text-sm mb-3">
+        <aside className="bg-amber-50/50 border border-amber-200 rounded-2xl p-5 shadow-xs">
+          <div className="flex items-center gap-2 text-amber-800 font-extrabold text-sm mb-3">
             <AlertCircle size={16} />
             <h4>Branch Follow-up Alerts & Notifications</h4>
           </div>
@@ -1613,13 +1591,13 @@ export default function CityAdminHome({
             {notificationsList.map((notif, idx) => (
               <div
                 key={idx}
-                className="bg-white dark:bg-slate-900 border border-gray-150 dark:border-slate-800 rounded-xl p-3 shadow-xs"
+                className="bg-white border border-slate-200 rounded-xl p-3 shadow-xs"
               >
-                <h5 className="text-[11px] font-extrabold text-gray-900 dark:text-slate-100 flex items-center gap-1.5">
+                <h5 className="text-[11px] font-extrabold text-slate-900 flex items-center gap-1.5">
                   <span className={`h-1.5 w-1.5 rounded-full ${notif.type === "alert" ? "bg-rose-500" : notif.type === "warning" ? "bg-amber-500" : "bg-blue-500"}`} />
                   {notif.title}
                 </h5>
-                <p className="text-[10px] text-gray-500 dark:text-slate-400 font-semibold mt-1 leading-relaxed">
+                <p className="text-[10px] text-slate-500 font-semibold mt-1 leading-relaxed">
                   {notif.desc}
                 </p>
               </div>
