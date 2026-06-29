@@ -385,9 +385,9 @@ export async function PATCH(
     const actionType = getActionType(body.actionType);
     const actionNote = getOptionalString(body.actionNote);
 
-    if ((actionType === "SNOOZE" || actionType === "CANCEL") && !actionNote) {
-      return NextResponse.json({ error: "Reason note is required" }, { status: 400 });
-    }
+    // if ((actionType === "SNOOZE" || actionType === "CANCEL") && !actionNote) {
+    //   return NextResponse.json({ error: "Reason note is required" }, { status: 400 });
+    // }
 
     const existingReminder = await prisma.reminder.findFirst({
       where: {

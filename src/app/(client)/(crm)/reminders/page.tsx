@@ -8,6 +8,7 @@ import {
   BellRing,
   CalendarClock,
   CheckCircle2,
+  Eye,
   CircleAlert,
   ClipboardList,
   Clock3,
@@ -110,6 +111,20 @@ interface Reminder {
   updatedAt?: string;
 }
 
+interface ReminderActivity {
+  id: string;
+  action: string;
+  actionType: string | null;
+  actionNote: string | null;
+  createdAt: string;
+  user?: {
+    id: string;
+    name: string;
+    email?: string;
+    role: UserRole;
+  } | null;
+}
+
 type CurrentUserResponse = unknown;
 
 interface ReminderFormState {
@@ -133,10 +148,12 @@ interface ReminderFormState {
 //   projects: "/api/projects",
 //   cities: "/api/cities",
 // };
+
 const API = {
   me: "/api/auth/me",
   reminders: "/api/reminders",
   reminderById: (id: string) => `/api/reminders/${id}`,
+  activityById: (id: string) => `/api/reminders/${id}/activity`,
   options: "/api/reminders/options",
 };
 
@@ -688,7 +705,11 @@ export default function RemindersPage() {
   const [actionModalOpen, setActionModalOpen] = useState(false);
   const [actionReminder, setActionReminder] = useState<Reminder | null>(null);
   const [actionType, setActionType] = useState<ReminderActionType | null>(null);
-  const [actionNote, setActionNote] = useState("");
+  // const [actionNote, setActionNote] = useState("");
+
+  const [detailsReminder, setDetailsReminder] = useState<Reminder | null>(null);
+  const [detailsActivities, setDetailsActivities] = useState<ReminderActivity[]>([]);
+  const [detailsLoading, setDetailsLoading] = useState(false);
 
   function getMinDateTime() {
     const now = new Date();
@@ -702,15 +723,6 @@ export default function RemindersPage() {
     return `${year}-${month}-${day}T${hours}:${minutes}`;
   }
 
-  // const fetchReminders = useCallback(async () => {
-  //   const payload = await apiRequest<unknown>(API.reminders);
-
-  //   const records = extractArray<unknown>(payload, ["reminders", "items", "data"])
-  //     .map(normalizeReminder)
-  //     .filter((reminder) => reminder.id && reminder.title && reminder.dueAt);
-
-  //   setReminders(records);
-  // }, []);
   const fetchReminders = useCallback(async () => {
     try {
       const payload = await apiRequest<unknown>(API.reminders);
@@ -726,77 +738,6 @@ export default function RemindersPage() {
       console.error("Failed to fetch reminders:", error);
     }
   }, []);
-
-  // const loadInitialData = useCallback(async () => {
-  //   setIsLoading(true);
-
-  //   try {
-  //     const [
-  //       mePayload,
-  //       remindersPayload,
-  //       usersPayload,
-  //       customersPayload,
-  //       projectsPayload,
-  //       citiesPayload,
-  //     ] = await Promise.all([
-  //       apiRequest<CurrentUserResponse>(API.me),
-  //       apiRequest<unknown>(API.reminders),
-  //       apiRequest<unknown>(API.users),
-  //       apiRequest<unknown>(API.customers),
-  //       apiRequest<unknown>(API.projects),
-  //       apiRequest<unknown>(API.cities),
-  //     ]);
-
-  //     const user = mePayload.user ? normalizeUser(mePayload.user) : null;
-
-  //     const reminderRecords = extractArray<unknown>(remindersPayload, [
-  //       "reminders",
-  //       "items",
-  //       "data",
-  //     ])
-  //       .map(normalizeReminder)
-  //       .filter((reminder) => reminder.id && reminder.title && reminder.dueAt);
-
-  //     const userRecords = extractArray<unknown>(usersPayload, ["users", "items", "data"])
-  //       .map(normalizeUser)
-  //       .filter((item) => item.id);
-
-  //     const customerRecords = extractArray<unknown>(customersPayload, [
-  //       "customers",
-  //       "items",
-  //       "data",
-  //     ])
-  //       .map(normalizeCustomer)
-  //       .filter((item) => item.id);
-
-  //     const projectRecords = extractArray<unknown>(projectsPayload, [
-  //       "projects",
-  //       "items",
-  //       "data",
-  //     ])
-  //       .map(normalizeProject)
-  //       .filter((item) => item.id);
-
-  //     const cityRecords = extractArray<unknown>(citiesPayload, [
-  //       "cities",
-  //       "items",
-  //       "data",
-  //     ])
-  //       .map(normalizeCity)
-  //       .filter((city) => city.id && city.isActive !== false);
-
-  //     setCurrentUser(user);
-  //     setReminders(reminderRecords);
-  //     setUsers(userRecords);
-  //     setCustomers(customerRecords);
-  //     setProjects(projectRecords);
-  //     setCities(cityRecords);
-  //   } catch (error) {
-  //     toast.error(getErrorMessage(error));
-  //   } finally {
-  //     setIsLoading(false);
-  //   }
-  // }, []);
 
   const loadInitialData = useCallback(async () => {
     setIsLoading(true);
@@ -874,15 +815,6 @@ export default function RemindersPage() {
     void loadInitialData();
   }, [loadInitialData]);
 
-  // useEffect(() => {
-  //   if (currentUser?.role === "SITE_ENGINEER" && activeTab !== "my") {
-  //     setActiveTab("my");
-  //   }
-
-  //   if (currentUser?.role !== "SUPER_ADMIN" && activeTab === "all") {
-  //     setActiveTab("my");
-  //   }
-  // }, [currentUser, activeTab]);
   useEffect(() => {
     if (currentUser?.role !== "SUPER_ADMIN" && activeTab === "all") {
       setActiveTab("my");
@@ -955,41 +887,6 @@ export default function RemindersPage() {
       },
     );
   }, [reminders]);
-
-  // const tabCounts = useMemo(() => {
-  //   const now = new Date();
-
-  //   return reminders.reduce(
-  //     (result, reminder) => {
-  //       if (currentUser && reminder.assignedToId === currentUser.id) {
-  //         result.my += 1;
-  //       }
-
-  //       if (currentUser && reminder.assignedToId !== currentUser.id) {
-  //         result.team += 1;
-  //       }
-
-  //       if (reminder.status === "PENDING" && new Date(reminder.dueAt) < now) {
-  //         result.overdue += 1;
-  //       }
-
-  //       if (reminder.status === "COMPLETED") {
-  //         result.completed += 1;
-  //       }
-
-  //       result.all += 1;
-
-  //       return result;
-  //     },
-  //     {
-  //       my: 0,
-  //       team: 0,
-  //       overdue: 0,
-  //       completed: 0,
-  //       all: 0,
-  //     },
-  //   );
-  // }, [reminders, currentUser]);
 
   const tabCounts = useMemo(() => {
     const now = new Date();
@@ -1115,6 +1012,24 @@ export default function RemindersPage() {
       return true;
     });
   }, [projects, form.customerId, form.cityId]);
+
+  async function openDetailsModal(reminder: Reminder) {
+    setDetailsReminder(reminder);
+    setDetailsActivities([]);
+    setDetailsLoading(true);
+
+    try {
+      const payload = await apiRequest<{ activities: ReminderActivity[] }>(
+        API.activityById(reminder.id),
+      );
+
+      setDetailsActivities(payload.activities ?? []);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setDetailsLoading(false);
+    }
+  }
 
   function clearFilters() {
     setSearchQuery("");
@@ -1281,51 +1196,27 @@ export default function RemindersPage() {
     }
   }
 
-  // async function snoozeReminder(reminder: Reminder) {
-  //   const nextDueDate = new Date(reminder.dueAt);
-  //   nextDueDate.setDate(nextDueDate.getDate() + 1);
-
-  //   setIsSubmitting(true);
-
-  //   try {
-  //     await apiRequest(API.reminderById(reminder.id), {
-  //       method: "PATCH",
-  //       body: JSON.stringify({
-  //         dueAt: nextDueDate.toISOString(),
-  //         status: "PENDING",
-  //       }),
-  //     });
-
-  //     await fetchReminders();
-  //     toast.success("Reminder snoozed by 1 day");
-  //   } catch (error) {
-  //     toast.error(getErrorMessage(error));
-  //   } finally {
-  //     setIsSubmitting(false);
-  //   }
-  // }
-
   function openActionModal(reminder: Reminder, type: ReminderActionType) {
     setActionReminder(reminder);
     setActionType(type);
-    setActionNote("");
     setActionModalOpen(true);
+    // setActionNote("");
   }
 
   function closeActionModal() {
     setActionModalOpen(false);
     setActionReminder(null);
     setActionType(null);
-    setActionNote("");
+    // setActionNote("");
   }
 
   async function handleActionSubmit() {
     if (!actionReminder || !actionType) return;
 
-    if (!actionNote.trim()) {
-      toast.error("Reason note is required");
-      return;
-    }
+    // if (!actionNote.trim()) {
+    //   toast.error("Reason note is required");
+    //   return;
+    // }
 
     setIsSubmitting(true);
 
@@ -1340,7 +1231,7 @@ export default function RemindersPage() {
             dueAt: nextDueDate.toISOString(),
             status: "PENDING",
             actionType: "SNOOZE",
-            actionNote: actionNote.trim(),
+            // actionNote: actionNote.trim(),
           }),
         });
 
@@ -1353,7 +1244,7 @@ export default function RemindersPage() {
           body: JSON.stringify({
             status: "CANCELLED",
             actionType: "CANCEL",
-            actionNote: actionNote.trim(),
+            // actionNote: actionNote.trim(),
           }),
         });
 
@@ -1385,21 +1276,6 @@ export default function RemindersPage() {
   const canCreateReminder =
     currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "CITY_ADMIN";
 
-  // const reminderTabs = [
-  //   { value: "my", label: "My Reminders", count: tabCounts.my },
-
-  //   ...(currentUser?.role !== "SITE_ENGINEER"
-  //     ? [{ value: "team", label: "Team Reminders", count: tabCounts.team }]
-  //     : []),
-
-  //   { value: "overdue", label: "Overdue", count: tabCounts.overdue },
-  //   { value: "completed", label: "Completed", count: tabCounts.completed },
-
-  //   ...(currentUser?.role === "SUPER_ADMIN"
-  //     ? [{ value: "all", label: "All Reminders", count: tabCounts.all }]
-  //     : []),
-  // ];
-
   const reminderTabs = [
     { value: "my", label: "My Reminders", count: tabCounts.my },
 
@@ -1422,35 +1298,37 @@ export default function RemindersPage() {
   return (
     <div className="flex min-h-full flex-col gap-6 bg-gray-50 p-1 pb-10 pt-15 md:pt-4">
       <section className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <SummaryCard
-            title="Due Today"
-            value={String(summary.today)}
-            icon={BellRing}
-            iconClassName="bg-amber-50 text-amber-700"
-          />
+        {(currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "CITY_ADMIN") && (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <SummaryCard
+              title="Due Today"
+              value={String(summary.today)}
+              icon={BellRing}
+              iconClassName="bg-amber-50 text-amber-700"
+            />
 
-          <SummaryCard
-            title="Overdue"
-            value={String(summary.overdue)}
-            icon={CircleAlert}
-            iconClassName="bg-red-50 text-red-700"
-          />
+            <SummaryCard
+              title="Overdue"
+              value={String(summary.overdue)}
+              icon={CircleAlert}
+              iconClassName="bg-red-50 text-red-700"
+            />
 
-          <SummaryCard
-            title="Upcoming"
-            value={String(summary.upcoming)}
-            icon={Clock3}
-            iconClassName="bg-blue-50 text-blue-700"
-          />
+            <SummaryCard
+              title="Upcoming"
+              value={String(summary.upcoming)}
+              icon={Clock3}
+              iconClassName="bg-blue-50 text-blue-700"
+            />
 
-          <SummaryCard
-            title="Completed"
-            value={String(summary.completed)}
-            icon={CheckCircle2}
-            iconClassName="bg-emerald-50 text-emerald-700"
-          />
-        </div>
+            <SummaryCard
+              title="Completed"
+              value={String(summary.completed)}
+              icon={CheckCircle2}
+              iconClassName="bg-emerald-50 text-emerald-700"
+            />
+          </div>
+        )}
 
         <div className="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white">
           <div className="flex flex-col gap-4 p-4">
@@ -1803,6 +1681,15 @@ export default function RemindersPage() {
                               </button>
                             )} */}
 
+                            <button
+                              type="button"
+                              onClick={() => void openDetailsModal(reminder)}
+                              title="View Details"
+                              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-100"
+                            >
+                              <Eye size={16} />
+                            </button>
+
                             {reminder.status === "PENDING" && (
                               <>
                                 <button
@@ -2089,6 +1976,117 @@ export default function RemindersPage() {
         </Modal>
       )}
 
+      {detailsReminder && (
+        <Modal
+          title="Reminder Details"
+          maxWidthClass="max-w-2xl"
+          onClose={() => setDetailsReminder(null)}
+        >
+          <div className="space-y-4">
+            <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-bold text-gray-900">
+                    {detailsReminder.title}
+                  </p>
+
+                  <p className="mt-2 text-xs leading-6 text-gray-500">
+                    {detailsReminder.description || "No description"}
+                  </p>
+                </div>
+
+                <span
+                  className={`inline-block rounded-full border px-3 py-1 text-[10px] font-bold leading-none tracking-wide ${getStatusBadgeClasses(
+                    detailsReminder.status,
+                  )}`}
+                >
+                  {detailsReminder.status}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {[
+                ["Type", getTypeLabel(detailsReminder.type)],
+                ["Related To", getRelatedText(detailsReminder)],
+                ["City", detailsReminder.city?.name ?? "—"],
+                ["Assigned To", detailsReminder.assignedTo?.name ?? "—"],
+                ["Created By", detailsReminder.createdBy?.name ?? "—"],
+                ["Due Date", formatDateTime(detailsReminder.dueAt)],
+                ["Priority", detailsReminder.priority],
+                ["Status", detailsReminder.status],
+                ["Customer", detailsReminder.customer?.name ?? "—"],
+                ["Customer Phone", detailsReminder.customer?.phone ?? "—"],
+                ["Project", detailsReminder.project?.projectName ?? "—"],
+                ["Project Code", detailsReminder.project?.projectCode ?? "—"],
+                ["Customer Stage", detailsReminder.customer?.currentStage ?? "—"],
+                ["Project Status", detailsReminder.project?.status ?? "—"],
+                ["Completed By", detailsReminder.completedBy?.name ?? "—"],
+                [
+                  "Completed At",
+                  detailsReminder.completedAt
+                    ? formatDateTime(detailsReminder.completedAt)
+                    : "—",
+                ],
+                [
+                  "Cancelled At",
+                  detailsReminder.cancelledAt
+                    ? formatDateTime(detailsReminder.cancelledAt)
+                    : "—",
+                ],
+                [
+                  "Cancelled By",
+                  detailsActivities.find((activity) => activity.actionType === "CANCEL")
+                    ?.user?.name ?? "—",
+                ],
+                [
+                  "Created At",
+                  detailsReminder.createdAt
+                    ? formatDateTime(detailsReminder.createdAt)
+                    : "—",
+                ],
+                [
+                  "Updated At",
+                  detailsReminder.updatedAt
+                    ? formatDateTime(detailsReminder.updatedAt)
+                    : "—",
+                ],
+                [
+                  "Last Activity",
+                  detailsLoading
+                    ? "Loading..."
+                    : (detailsActivities[0]?.actionType ?? "—"),
+                ],
+              ].map(([label, value]) => (
+                <div
+                  key={label}
+                  className="rounded-lg border border-gray-200 bg-white p-3"
+                >
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                    {label}
+                  </p>
+
+                  <p className="mt-1 wrap-break-words text-xs font-semibold text-gray-900">
+                    {value}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex justify-end">
+              <SecondaryButton
+                onClick={() => {
+                  setDetailsReminder(null);
+                  setDetailsActivities([]);
+                }}
+              >
+                Close
+              </SecondaryButton>
+            </div>
+          </div>
+        </Modal>
+      )}
+
       {actionModalOpen && actionReminder && actionType && (
         <Modal
           title={actionType === "SNOOZE" ? "Snooze Reminder" : "Cancel Reminder"}
@@ -2106,7 +2104,7 @@ export default function RemindersPage() {
               {actionType === "SNOOZE" ? "Snooze Reason" : "Cancellation Reason"}
             </Label>
 
-            <textarea
+            {/* <textarea
               value={actionNote}
               onChange={(event) => setActionNote(event.target.value)}
               placeholder={
@@ -2116,7 +2114,19 @@ export default function RemindersPage() {
               }
               rows={4}
               className={`${INPUT_CLASS} resize-none`}
-            />
+            /> */}
+            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <p className="text-xs font-semibold text-amber-800">
+                {actionType === "SNOOZE"
+                  ? "This reminder will be moved to tomorrow."
+                  : "This reminder will be cancelled and moved out of active reminders."}
+              </p>
+
+              <p className="mt-1 text-[11px] leading-5 text-amber-700">
+                Please confirm this action. This step is shown to avoid accidental
+                changes.
+              </p>
+            </div>
 
             <p className="mt-2 text-[11px] leading-5 text-gray-500">
               This note is required and will be saved in activity history.
