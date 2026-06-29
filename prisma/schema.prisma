@@ -31,6 +31,7 @@ enum PipelineStage {
   QUOTATION_DRAFTED
   QUOTATION_APPROVED
   INVOICE_GENERATED
+  PAYMENT_RECEIVED
   INSTALLATION_IN_PROGRESS
   INSTALLATION_COMPLETED
   RECONCILIATION_PENDING
@@ -176,6 +177,8 @@ model City {
 
   reminders Reminder[]
 
+  tasks Task[]
+
   @@map("cities")
 }
 
@@ -213,6 +216,10 @@ model User {
   materialIssues        MaterialIssue[]
   deletedInventories    Inventory[]            @relation("InventoryDeletedBy")
   passwordResetCodes    PasswordResetCode[]
+
+  createdTasks   Task[] @relation("TaskCreatedBy")
+  assignedTasks  Task[] @relation("TaskAssignedTo")
+  completedTasks Task[] @relation("TaskCompletedBy")
 
   @@index([cityId])
   @@index([role])
@@ -431,6 +438,8 @@ model Project {
   serviceRequests ServiceRequest[]
 
   reminders Reminder[]
+
+  tasks Task[]
 
   @@index([customerId])
   @@index([assignedEngineerId])
@@ -1036,4 +1045,45 @@ model PasswordResetCode {
   @@index([email])
   @@index([expiresAt])
   @@map("password_reset_codes")
+}
+
+model Task {
+  id String @id @default(uuid()) @db.Uuid
+
+  cityId String @db.Uuid
+  city   City   @relation(fields: [cityId], references: [id])
+
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id])
+
+  createdById String @db.Uuid
+  createdBy   User   @relation("TaskCreatedBy", fields: [createdById], references: [id])
+
+  assignedToId String @db.Uuid
+  assignedTo   User   @relation("TaskAssignedTo", fields: [assignedToId], references: [id])
+
+  completedById String? @db.Uuid
+  completedBy   User?   @relation("TaskCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+
+  title       String  @db.VarChar(255)
+  description String?
+
+  priority ReminderPriority @default(NORMAL)
+  status   ReminderStatus   @default(PENDING)
+
+  dueAt DateTime?
+
+  completedAt DateTime?
+  cancelledAt DateTime?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([cityId])
+  @@index([projectId])
+  @@index([createdById])
+  @@index([assignedToId])
+  @@index([status])
+  @@map("tasks")
 }
