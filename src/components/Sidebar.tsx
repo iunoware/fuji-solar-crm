@@ -13,7 +13,7 @@ import {
   Users,
   MessageSquare,
   GitBranch,
-  FileText,
+  // FileText,
   CreditCard,
   FolderKanban,
   CheckSquare,
@@ -388,6 +388,11 @@ export default function Sidebar() {
       title: "MAIN",
       items: [
         {
+          link: "/",
+          title: "Home",
+          icon: <Home size={18} className="shrink-0" />,
+        },
+        {
           link: "/dashboard",
           title: "Dashboard",
           icon: <Grid size={18} className="shrink-0" />,
@@ -416,6 +421,16 @@ export default function Sidebar() {
           link: "/documents",
           title: "Documents",
           icon: <Files size={18} className="shrink-0" />,
+        },
+      ],
+    },
+    {
+      title: "OPERATIONS",
+      items: [
+        {
+          link: "/tasks",
+          title: "Tasks",
+          icon: <CheckSquare size={18} className="shrink-0" />,
         },
       ],
     },

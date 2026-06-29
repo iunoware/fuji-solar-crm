@@ -1,3 +1,4 @@
+import ChannelPartners from "./(components)/ChannelPartners";
 import City from "./(components)/City";
 import Users from "./(components)/Users";
 import { getRequiredCurrentUser } from "@/lib/current-user";
@@ -23,6 +24,7 @@ export default async function Settings() {
     <section className="min-h-full bg-white">
       <City />
       <Users />
+      <ChannelPartners />
     </section>
   );
 }

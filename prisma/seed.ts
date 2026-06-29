@@ -11,7 +11,11 @@ if (fs.existsSync(".env")) {
     const parts = line.split("=");
     if (parts.length >= 2) {
       const key = parts[0].trim();
-      const val = parts.slice(1).join("=").trim().replace(/^['"]|['"]$/g, "");
+      const val = parts
+        .slice(1)
+        .join("=")
+        .trim()
+        .replace(/^['"]|['"]$/g, "");
       process.env[key] = val;
     }
   }
