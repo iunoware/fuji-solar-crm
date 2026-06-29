@@ -523,29 +523,29 @@ export default function SiteEngineerHome({
   };
 
   return (
-    <div className="flex min-h-full flex-col gap-6 bg-gray-50 dark:bg-slate-950 p-4 pb-20 pt-15 md:pt-4 select-none animate-in fade-in duration-200">
+    <div className="flex min-h-full flex-col gap-6 bg-[#f5f7fb] p-4 pb-20 pt-15 md:pt-4 select-none animate-in fade-in duration-200">
       
       {/* HEADER */}
       <header
-        className="bg-white dark:bg-slate-900 border border-gray-150 dark:border-slate-800 rounded-[20px] p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xs"
+        className="bg-white border border-slate-200 rounded-[20px] p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xs"
       >
         <div>
-          <span className="text-xs font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
             {greeting},
           </span>
-          <h1 className="text-xl font-extrabold text-gray-900 dark:text-slate-100 mt-0.5 tracking-tight">
+          <h1 className="text-xl font-extrabold text-slate-900 mt-0.5 tracking-tight">
             {profile?.name}
           </h1>
-          <p className="text-xs text-gray-450 dark:text-slate-400 font-semibold mt-1">
+          <p className="text-xs text-gray-450 font-semibold mt-1">
             Today's Schedule & Assigned Work
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 bg-gray-50 dark:bg-slate-950 border border-gray-155 dark:border-slate-800 rounded-xl px-4 py-2 text-xs font-bold text-gray-700 dark:text-slate-350">
+        <div className="flex items-center gap-2.5 bg-[#f5f7fb] border border-gray-155 rounded-xl px-4 py-2 text-xs font-bold text-slate-700">
           <Calendar size={14} className="text-[#1d6fa4]" />
           <span>{formattedDate}</span>
-          <span className="text-gray-300 dark:text-slate-700">|</span>
-          <Clock size={14} className="text-gray-450 dark:text-slate-500" />
+          <span className="text-gray-300">|</span>
+          <Clock size={14} className="text-gray-450" />
           <span className="font-mono">{formattedTime}</span>
         </div>
       </header>
@@ -554,109 +554,109 @@ export default function SiteEngineerHome({
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         
         {/* Assigned Projects */}
-        <div className="group flex items-center justify-between rounded-2xl border border-gray-200 dark:border-slate-850 bg-white dark:bg-slate-900 p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
           <div className="flex flex-col min-w-0">
-            <span className="text-[10px] font-bold text-gray-450 dark:text-slate-500 uppercase tracking-wider truncate">
+            <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Assigned Projects
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-gray-900 dark:text-slate-100 leading-none">
+            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
               {kpis.assignedCount}
             </span>
-            <span className="text-[9px] text-gray-400 dark:text-slate-500 font-bold mt-2.5">
+            <span className="text-[9px] text-slate-500 font-bold mt-2.5">
               Active installations
             </span>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/30 text-[#1d6fa4] transition-transform duration-300 group-hover:scale-105 shrink-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-[#1d6fa4] transition-transform duration-300 group-hover:scale-105 shrink-0">
             <Briefcase size={16} />
           </div>
         </div>
 
         {/* Today's Site Visits */}
-        <div className="group flex items-center justify-between rounded-2xl border border-gray-200 dark:border-slate-850 bg-white dark:bg-slate-900 p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
           <div className="flex flex-col min-w-0">
-            <span className="text-[10px] font-bold text-gray-455 dark:text-slate-500 uppercase tracking-wider truncate">
+            <span className="text-[10px] font-bold text-gray-455 uppercase tracking-wider truncate">
               Today's Site Visits
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-gray-900 dark:text-slate-100 leading-none">
+            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
               {kpis.todayVisits}
             </span>
-            <span className="text-[9px] text-gray-400 dark:text-slate-500 font-bold mt-2.5">
+            <span className="text-[9px] text-slate-500 font-bold mt-2.5">
               Scheduled dispatches
             </span>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 dark:bg-purple-950/30 text-purple-650 transition-transform duration-300 group-hover:scale-105 shrink-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-purple-650 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <MapPin size={16} />
           </div>
         </div>
 
         {/* Pending Tasks */}
-        <div className="group flex items-center justify-between rounded-2xl border border-gray-200 dark:border-slate-855 bg-white dark:bg-slate-900 p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
           <div className="flex flex-col min-w-0">
-            <span className="text-[10px] font-bold text-gray-450 dark:text-slate-500 uppercase tracking-wider truncate">
+            <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Pending Tasks
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-gray-900 dark:text-slate-100 leading-none">
+            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
               {kpis.pendingTasksCount}
             </span>
-            <span className="text-[9px] text-gray-400 dark:text-slate-500 font-bold mt-2.5">
+            <span className="text-[9px] text-slate-500 font-bold mt-2.5">
               Assigned checklist
             </span>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <CheckSquare size={16} />
           </div>
         </div>
 
         {/* Installations In Progress */}
-        <div className="group flex items-center justify-between rounded-2xl border border-gray-200 dark:border-slate-850 bg-white dark:bg-slate-900 p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
           <div className="flex flex-col min-w-0">
-            <span className="text-[10px] font-bold text-gray-450 dark:text-slate-500 uppercase tracking-wider truncate">
+            <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Installations IP
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-gray-900 dark:text-slate-100 leading-none">
+            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
               {kpis.installationsInProgress}
             </span>
-            <span className="text-[9px] text-gray-400 dark:text-slate-500 font-bold mt-2.5">
+            <span className="text-[9px] text-slate-500 font-bold mt-2.5">
               Active structural phases
             </span>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <Wrench size={16} />
           </div>
         </div>
 
         {/* Completed This Month */}
-        <div className="group flex items-center justify-between rounded-2xl border border-gray-200 dark:border-slate-850 bg-white dark:bg-slate-900 p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
           <div className="flex flex-col min-w-0">
-            <span className="text-[10px] font-bold text-gray-450 dark:text-slate-500 uppercase tracking-wider truncate">
+            <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Completed Month
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-gray-900 dark:text-slate-100 leading-none">
+            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
               {kpis.completedThisMonth}
             </span>
-            <span className="text-[9px] text-gray-400 dark:text-slate-500 font-bold mt-2.5">
+            <span className="text-[9px] text-slate-500 font-bold mt-2.5">
               Delivered panels
             </span>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-50 dark:bg-pink-950/30 text-pink-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-50 text-pink-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <UserCheck size={16} />
           </div>
         </div>
 
         {/* Material Requests Pending */}
-        <div className="group flex items-center justify-between rounded-2xl border border-gray-200 dark:border-slate-850 bg-white dark:bg-slate-900 p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
           <div className="flex flex-col min-w-0">
-            <span className="text-[10px] font-bold text-gray-450 dark:text-slate-500 uppercase tracking-wider truncate">
+            <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Materials Pending
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-gray-900 dark:text-slate-100 leading-none">
+            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
               {kpis.pendingMaterialRequests}
             </span>
-            <span className="text-[9px] text-gray-400 dark:text-slate-500 font-bold mt-2.5">
+            <span className="text-[9px] text-slate-500 font-bold mt-2.5">
               Awaiting office dispatch
             </span>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-950/30 text-rose-650 transition-transform duration-300 group-hover:scale-105 shrink-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-650 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <ClipboardList size={16} />
           </div>
         </div>
@@ -667,43 +667,43 @@ export default function SiteEngineerHome({
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* Today's Schedule Timeline */}
-        <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
+        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
-            <h3 className="text-sm font-extrabold text-gray-900 dark:text-slate-100">
+            <h3 className="text-sm font-extrabold text-slate-900">
               Today's Field Schedule
             </h3>
-            <p className="text-[11px] text-gray-450 dark:text-slate-500 font-semibold mt-0.5">
+            <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
               Assigned dispatches, surveys, and panel operations scheduled for today
             </p>
           </div>
 
           <div className="space-y-4 mt-5 flex-1 max-h-72 overflow-y-auto scrollbar-thin pr-1">
             {todaySchedule.length === 0 ? (
-              <div className="text-center py-14 text-gray-400 dark:text-slate-500 font-semibold text-xs">
+              <div className="text-center py-14 text-slate-500 font-semibold text-xs">
                 No site dispatches scheduled for today. Take a quick rest or update pending tasks!
               </div>
             ) : (
               todaySchedule.map((item, idx) => (
                 <div
                   key={idx}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between border border-gray-100 dark:border-slate-800/80 rounded-xl p-3.5 gap-4"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between border border-slate-200 rounded-xl p-3.5 gap-4"
                 >
                   <div className="flex items-start gap-3">
-                    <span className="mt-0.5 p-2 rounded-lg bg-blue-50 dark:bg-blue-950/20 text-[#1d6fa4] shrink-0 font-mono font-bold text-[10px]">
+                    <span className="mt-0.5 p-2 rounded-lg bg-blue-50 text-[#1d6fa4] shrink-0 font-mono font-bold text-[10px]">
                       {item.time.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
                     </span>
                     <div className="min-w-0">
-                      <span className="font-extrabold text-gray-900 dark:text-slate-100 block text-xs">
+                      <span className="font-extrabold text-slate-900 block text-xs">
                         {item.customerName}
                       </span>
-                      <span className="text-[10px] text-gray-450 dark:text-slate-500 font-bold block mt-0.5">
+                      <span className="text-[10px] text-gray-450 font-bold block mt-0.5">
                         {item.type} • {item.location}
                       </span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
-                    <span className="inline-block rounded-full bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/60 px-2 py-0.5 text-[9px] font-bold text-amber-600 uppercase">
+                    <span className="inline-block rounded-full bg-amber-50 border border-amber-100 px-2 py-0.5 text-[9px] font-bold text-amber-600 uppercase">
                       {item.status}
                     </span>
                     <button
@@ -714,7 +714,7 @@ export default function SiteEngineerHome({
                     </button>
                     <a
                       href={`tel:${item.phone}`}
-                      className="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-gray-200 dark:border-slate-800 hover:border-gray-300 hover:bg-gray-50 dark:hover:bg-slate-850 text-gray-550 dark:text-slate-400"
+                      className="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-slate-200 hover:border-slate-200 hover:bg-[#f5f7fb] text-gray-550"
                     >
                       <Phone size={12} />
                     </a>
@@ -726,10 +726,10 @@ export default function SiteEngineerHome({
         </div>
 
         {/* Today's Tasks */}
-        <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
+        <div className="bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-gray-900 dark:text-slate-100">
+              <h3 className="text-sm font-extrabold text-slate-900">
                 Checklist Reminders
               </h3>
               <button
@@ -741,27 +741,23 @@ export default function SiteEngineerHome({
                   setTaskCustomer(myProjects[0]?.customer?.id || "");
                   setIsAddTaskOpen(true);
                 }}
-                className="cursor-pointer border-none rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 text-gray-700 dark:text-slate-300 font-bold px-2 py-1 text-[10px] transition-all"
+                className="cursor-pointer border-none rounded-lg bg-gray-100 hover:bg-gray-200 text-slate-700 font-bold px-2 py-1 text-[10px] transition-all"
               >
                 + Add Task
               </button>
             </div>
-            <p className="text-[11px] text-gray-450 dark:text-slate-500 font-semibold mt-0.5">
+            <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
               Action items assigned to you
             </p>
           </div>
 
           {/* Sub tabs */}
-          <div className="flex gap-1.5 mt-4 border-b border-gray-100 dark:border-slate-800/80 pb-2">
+          <div className="flex gap-1.5 mt-4 border-b border-slate-200 pb-2">
             {(["Pending", "In Progress", "Completed"] as const).map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTaskTab(tab)}
-                className={`px-3 py-1 text-[10px] font-bold rounded-lg transition-all border cursor-pointer ${
-                  activeTaskTab === tab
-                    ? "bg-[#1d6fa4] text-white border-[#1d6fa4]"
-                    : "bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-800 text-gray-500 dark:text-slate-400 hover:bg-gray-55 dark:hover:bg-slate-850"
-                }`}
+                className={`px-3 py-1 text-[10px] font-bold rounded-lg transition-all border cursor-pointer ${ activeTaskTab === tab ? "bg-[#1d6fa4] text-white border-[#1d6fa4]" : "bg-white border-slate-200 text-slate-500 hover:bg-gray-55 " }`}
               >
                 {tab}
               </button>
@@ -770,33 +766,33 @@ export default function SiteEngineerHome({
 
           <div className="space-y-3 mt-4 flex-1 max-h-56 overflow-y-auto scrollbar-thin pr-1">
             {activeTaskListRender.length === 0 ? (
-              <div className="text-center py-10 text-gray-400 dark:text-slate-500 font-semibold text-xs">
+              <div className="text-center py-10 text-slate-500 font-semibold text-xs">
                 No tasks in this category.
               </div>
             ) : (
               activeTaskListRender.map((task) => (
-                <div key={task.id} className="flex items-start justify-between border-b border-gray-50 dark:border-slate-800/40 pb-2.5 gap-3">
+                <div key={task.id} className="flex items-start justify-between border-b border-gray-50 pb-2.5 gap-3">
                   <div className="flex items-start gap-2.5">
                     <button
                       onClick={() => {
                         handleToggleTask(task);
                         toast.success(`Task status toggled for "${task.title}"`);
                       }}
-                      className="mt-0.5 cursor-pointer flex h-4 w-4 items-center justify-center rounded border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[#1d6fa4] text-white shrink-0"
+                      className="mt-0.5 cursor-pointer flex h-4 w-4 items-center justify-center rounded border border-slate-200 bg-white hover:border-[#1d6fa4] text-white shrink-0"
                     >
                       {task.isCompleted && <Check size={11} className="stroke-[3] text-emerald-500" />}
                     </button>
                     <div className="min-w-0">
-                      <span className={`text-xs font-bold block ${task.isCompleted ? "line-through text-gray-400 dark:text-slate-550" : "text-gray-800 dark:text-slate-200"}`}>
+                      <span className={`text-xs font-bold block ${task.isCompleted ? "line-through text-slate-500 " : "text-slate-700 "}`}>
                         {task.title}
                       </span>
-                      <span className="text-[10px] text-gray-450 dark:text-slate-500 font-semibold block mt-0.5 truncate">
+                      <span className="text-[10px] text-gray-450 font-semibold block mt-0.5 truncate">
                         {task.customerName || "Solar Task"} • Due {new Date(task.reminderDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
                       </span>
                     </div>
                   </div>
                   {task.priority === "URGENT" && !task.isCompleted && (
-                    <span className="shrink-0 rounded bg-rose-50 dark:bg-rose-950/20 text-rose-600 text-[9px] font-extrabold px-1.5 py-0.5 border border-rose-100 dark:border-rose-900">
+                    <span className="shrink-0 rounded bg-rose-50 text-rose-600 text-[9px] font-extrabold px-1.5 py-0.5 border border-rose-100">
                       URGENT
                     </span>
                   )}
@@ -811,16 +807,16 @@ export default function SiteEngineerHome({
       {/* THIRD ROW: Assigned Projects Cards */}
       <section className="space-y-4">
         <div>
-          <h3 className="text-sm font-extrabold text-gray-900 dark:text-slate-100">
+          <h3 className="text-sm font-extrabold text-slate-900">
             My Assigned Installation Projects
           </h3>
-          <p className="text-[11px] text-gray-450 dark:text-slate-500 font-semibold mt-0.5">
+          <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
             Active solar grids currently assigned to your execution roster
           </p>
         </div>
 
         {myProjects.length === 0 ? (
-          <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-10 text-center text-gray-400 dark:text-slate-500 font-semibold text-xs shadow-xs">
+          <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 font-semibold text-xs shadow-xs">
             No projects currently assigned to you. Contact the Branch Office to request dispatches.
           </div>
         ) : (
@@ -830,39 +826,39 @@ export default function SiteEngineerHome({
               return (
                 <div
                   key={proj.id}
-                  className="bg-white dark:bg-slate-900 border border-gray-250 dark:border-slate-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
+                  className="bg-white border border-gray-250 rounded-2xl p-5 shadow-xs flex flex-col justify-between hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
                 >
                   <div className="space-y-3.5">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[9px] font-bold text-gray-400 dark:text-slate-500">
+                      <span className="font-mono text-[9px] font-bold text-slate-500">
                         {proj.projectCode}
                       </span>
-                      <span className="inline-block rounded bg-blue-50 dark:bg-blue-950/20 text-[#1d6fa4] px-2 py-0.5 text-[9px] font-extrabold border border-blue-100 dark:border-blue-900">
+                      <span className="inline-block rounded bg-blue-50 text-[#1d6fa4] px-2 py-0.5 text-[9px] font-extrabold border border-blue-100">
                         {proj.systemKw} kW
                       </span>
                     </div>
 
                     <div>
-                      <h4 className="text-xs font-extrabold text-gray-900 dark:text-slate-100 truncate">
+                      <h4 className="text-xs font-extrabold text-slate-900 truncate">
                         {proj.customer?.name}
                       </h4>
-                      <p className="text-[10px] font-bold text-gray-450 dark:text-slate-500 truncate mt-0.5">
+                      <p className="text-[10px] font-bold text-gray-450 truncate mt-0.5">
                         Stage: {getStageLabel(proj.customer?.currentStage || "")}
                       </p>
                     </div>
 
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[9px] font-bold text-gray-400 dark:text-slate-500">
+                      <div className="flex items-center justify-between text-[9px] font-bold text-slate-500">
                         <span>Workflow Progress</span>
-                        <span className="text-gray-900 dark:text-white font-extrabold">{pct}%</span>
+                        <span className="text-slate-900 font-extrabold">{pct}%</span>
                       </div>
-                      <div className="h-1.5 w-full bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                      <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
                         <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   </div>
 
-                  <div className="border-t border-gray-100 dark:border-slate-800/80 pt-3 mt-4 flex items-center justify-between gap-2">
+                  <div className="border-t border-slate-200 pt-3 mt-4 flex items-center justify-between gap-2">
                     <button
                       onClick={() => {
                         setSelectedProjectForUpdate(proj);
@@ -875,7 +871,7 @@ export default function SiteEngineerHome({
                     </button>
                     <Link
                       href={`/my-projects?id=${proj.id}`}
-                      className="border border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-gray-600 dark:text-slate-350 font-bold text-[10px] px-2.5 py-1.5 transition-all w-1/2 text-center"
+                      className="border border-slate-200 hover:border-slate-200 rounded-lg bg-white text-slate-600 font-bold text-[10px] px-2.5 py-1.5 transition-all w-1/2 text-center"
                     >
                       Open Link
                     </Link>
@@ -891,14 +887,14 @@ export default function SiteEngineerHome({
       <section className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         
         {/* checklist widget */}
-        <div className="xl:col-span-2 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
+        <div className="xl:col-span-2 bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-extrabold text-gray-900 dark:text-slate-100">
+                <h3 className="text-sm font-extrabold text-slate-900">
                   Project Installation Workflow Checklist
                 </h3>
-                <p className="text-[11px] text-gray-450 dark:text-slate-500 font-semibold mt-0.5">
+                <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
                   Track structural checkpoints for your ongoing panels
                 </p>
               </div>
@@ -908,7 +904,7 @@ export default function SiteEngineerHome({
                 <select
                   value={selectedProjectIdForChecklist}
                   onChange={(e) => setSelectedProjectIdForChecklist(e.target.value)}
-                  className="rounded-xl border border-gray-200 bg-gray-50 dark:bg-slate-950 text-xs px-3 py-2 text-gray-700 dark:text-slate-300 outline-none focus:border-[#1d6fa4]"
+                  className="rounded-xl border border-slate-200 bg-[#f5f7fb] text-xs px-3 py-2 text-slate-700 outline-none focus:border-[#1d6fa4]"
                 >
                   {myProjects.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -922,24 +918,16 @@ export default function SiteEngineerHome({
             {/* Steps Checklist */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
               {checklistSteps.length === 0 ? (
-                <div className="col-span-2 text-center py-10 text-gray-400 dark:text-slate-500 text-xs font-semibold">
+                <div className="col-span-2 text-center py-10 text-slate-500 text-xs font-semibold">
                   No active project selected.
                 </div>
               ) : (
                 checklistSteps.map((step, idx) => (
                   <div
                     key={idx}
-                    className={`flex items-center gap-3 p-3.5 rounded-xl border ${
-                      step.done
-                        ? "bg-emerald-50/45 dark:bg-emerald-950/10 border-emerald-100 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-400"
-                        : "bg-gray-50/50 dark:bg-slate-950/20 border-gray-150 dark:border-slate-850 text-gray-500 dark:text-slate-450"
-                    }`}
+                    className={`flex items-center gap-3 p-3.5 rounded-xl border ${ step.done ? "bg-emerald-50/45 border-emerald-100 text-emerald-800 " : "bg-[#f5f7fb] border-slate-200 text-slate-500 " }`}
                   >
-                    <span className={`flex h-5 w-5 items-center justify-center rounded-full shrink-0 ${
-                      step.done
-                        ? "bg-emerald-500 text-white"
-                        : "border-2 border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900"
-                    }`}>
+                    <span className={`flex h-5 w-5 items-center justify-center rounded-full shrink-0 ${ step.done ? "bg-emerald-500 text-white" : "border-2 border-slate-200 bg-white " }`}>
                       {step.done && <Check size={12} className="stroke-[3.5]" />}
                     </span>
                     <span className="text-xs font-bold">{step.label}</span>
@@ -951,39 +939,33 @@ export default function SiteEngineerHome({
         </div>
 
         {/* Sidebar/Context Notifications */}
-        <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
+        <div className="bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
-            <h3 className="text-sm font-extrabold text-gray-900 dark:text-slate-100">
+            <h3 className="text-sm font-extrabold text-slate-900">
               Operations Notifications
             </h3>
-            <p className="text-[11px] text-gray-450 dark:text-slate-500 font-semibold mt-0.5">
+            <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
               Critical updates from the branch operations center
             </p>
           </div>
 
           <div className="space-y-3.5 mt-5 flex-1 max-h-64 overflow-y-auto scrollbar-thin">
             {notificationsList.length === 0 ? (
-              <div className="text-center py-14 text-gray-400 dark:text-slate-500 text-xs font-semibold">
+              <div className="text-center py-14 text-slate-500 text-xs font-semibold">
                 No new notifications. Roster clear!
               </div>
             ) : (
               notificationsList.map((notif, idx) => (
                 <div
                   key={idx}
-                  className={`p-3 rounded-xl border flex gap-3 ${
-                    notif.type === "danger"
-                      ? "bg-rose-50/55 dark:bg-rose-950/10 border-rose-100 dark:border-rose-900/60"
-                      : notif.type === "warning"
-                        ? "bg-amber-50/55 dark:bg-amber-950/10 border-amber-100 dark:border-amber-900/60"
-                        : "bg-blue-50/55 dark:bg-blue-950/10 border-blue-100 dark:border-blue-900/60"
-                  }`}
+                  className={`p-3 rounded-xl border flex gap-3 ${ notif.type === "danger" ? "bg-rose-50/55 border-rose-100 " : notif.type === "warning" ? "bg-amber-50/55 border-amber-100 " : "bg-blue-50/55 border-blue-100 " }`}
                 >
                   <AlertCircle size={15} className={`mt-0.5 shrink-0 ${notif.type === "danger" ? "text-rose-500" : notif.type === "warning" ? "text-amber-500" : "text-blue-500"}`} />
                   <div>
-                    <span className="text-[11px] font-extrabold text-gray-900 dark:text-slate-100 block">
+                    <span className="text-[11px] font-extrabold text-slate-900 block">
                       {notif.title}
                     </span>
-                    <p className="text-[10px] text-gray-500 dark:text-slate-400 font-semibold mt-0.5 leading-normal">
+                    <p className="text-[10px] text-slate-500 font-semibold mt-0.5 leading-normal">
                       {notif.desc}
                     </p>
                   </div>
@@ -997,14 +979,14 @@ export default function SiteEngineerHome({
 
       {/* FIFTH ROW: Material Requests */}
       <section
-        className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-[20px] overflow-hidden shadow-xs"
+        className="bg-white border border-slate-200 rounded-[20px] overflow-hidden shadow-xs"
       >
-        <div className="p-5 border-b border-gray-100 dark:border-slate-800/80 flex items-center justify-between gap-4">
+        <div className="p-5 border-b border-slate-200 flex items-center justify-between gap-4">
           <div>
-            <h3 className="text-sm font-extrabold text-gray-900 dark:text-slate-100">
+            <h3 className="text-sm font-extrabold text-slate-900">
               Material Issues & Reconciliations
             </h3>
-            <p className="text-[11px] text-gray-455 dark:text-slate-500 font-semibold mt-0.5">
+            <p className="text-[11px] text-gray-455 font-semibold mt-0.5">
               Material reconciliations and stock requests assigned to your branch projects
             </p>
           </div>
@@ -1026,7 +1008,7 @@ export default function SiteEngineerHome({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-gray-50/50 dark:bg-slate-950/40 border-b border-gray-100 dark:border-slate-800 text-[10px] font-bold text-gray-455 dark:text-slate-500 uppercase tracking-wider">
+              <tr className="bg-[#f5f7fb] border-b border-slate-200 text-[10px] font-bold text-gray-455 uppercase tracking-wider">
                 <th className="py-3.5 px-5">Material Description</th>
                 <th className="py-3.5 px-4">Associated Project</th>
                 <th className="py-3.5 px-4">Qty Required</th>
@@ -1036,18 +1018,18 @@ export default function SiteEngineerHome({
                 <th className="py-3.5 px-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-slate-800/60">
+            <tbody className="divide-y divide-gray-100">
               {myMaterialReconciliations.length === 0 && mockMaterialRequests.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-12 text-gray-400 dark:text-slate-500 font-semibold">
+                  <td colSpan={7} className="text-center py-12 text-slate-500 font-semibold">
                     No active materials requested for your projects yet.
                   </td>
                 </tr>
               ) : (
                 <>
                   {mockMaterialRequests.map((req) => (
-                    <tr key={req.id} className="hover:bg-gray-50/30 dark:hover:bg-slate-850/20 text-gray-700 dark:text-slate-350 transition-colors">
-                      <td className="py-3.5 px-5 font-bold text-gray-900 dark:text-slate-100">
+                    <tr key={req.id} className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors">
+                      <td className="py-3.5 px-5 font-bold text-slate-900">
                         {req.materialName}
                       </td>
                       <td className="py-3.5 px-4 font-mono font-medium">{req.projectCode}</td>
@@ -1055,7 +1037,7 @@ export default function SiteEngineerHome({
                       <td className="py-3.5 px-4">0</td>
                       <td className="py-3.5 px-4">{req.quantity}</td>
                       <td className="py-3.5 px-4">
-                        <span className="inline-block rounded-full bg-blue-50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900 px-2.5 py-0.5 text-[9px] font-extrabold text-[#1d6fa4] uppercase">
+                        <span className="inline-block rounded-full bg-blue-50 border border-blue-100 px-2.5 py-0.5 text-[9px] font-extrabold text-[#1d6fa4] uppercase">
                           Pending Approval
                         </span>
                       </td>
@@ -1076,8 +1058,8 @@ export default function SiteEngineerHome({
                         ? "Partially Issued"
                         : "Awaiting Dispatch";
                     return (
-                      <tr key={mr.id} className="hover:bg-gray-50/30 dark:hover:bg-slate-850/20 text-gray-700 dark:text-slate-350 transition-colors">
-                        <td className="py-3.5 px-5 font-bold text-gray-900 dark:text-slate-100">
+                      <tr key={mr.id} className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors">
+                        <td className="py-3.5 px-5 font-bold text-slate-900">
                           {mr.material?.name || "Solar Material"}
                         </td>
                         <td className="py-3.5 px-4 font-mono font-medium">
@@ -1085,17 +1067,11 @@ export default function SiteEngineerHome({
                         </td>
                         <td className="py-3.5 px-4">{Number(mr.requiredQty)}</td>
                         <td className="py-3.5 px-4">{Number(mr.issuedQty)}</td>
-                        <td className="py-3.5 px-4 font-bold text-gray-900 dark:text-slate-100">
+                        <td className="py-3.5 px-4 font-bold text-slate-900">
                           {Number(mr.remainingQty)}
                         </td>
                         <td className="py-3.5 px-4">
-                          <span className={`inline-block rounded-full px-2.5 py-0.5 text-[9px] font-extrabold uppercase ${
-                            status === "Fully Issued"
-                              ? "bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900 text-emerald-600"
-                              : status === "Partially Issued"
-                                ? "bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900 text-amber-600"
-                                : "bg-gray-100 dark:bg-slate-800 text-gray-500"
-                          }`}>
+                          <span className={`inline-block rounded-full px-2.5 py-0.5 text-[9px] font-extrabold uppercase ${ status === "Fully Issued" ? "bg-emerald-50 border border-emerald-100 text-emerald-600" : status === "Partially Issued" ? "bg-amber-50 border border-amber-100 text-amber-600" : "bg-gray-100 text-slate-500" }`}>
                             {status}
                           </span>
                         </td>
@@ -1121,50 +1097,46 @@ export default function SiteEngineerHome({
       <section className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         
         {/* Recent notes from Admin / Office */}
-        <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
+        <div className="bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
-            <h3 className="text-sm font-extrabold text-gray-900 dark:text-slate-100">
+            <h3 className="text-sm font-extrabold text-slate-900">
               Admin Office Remarks & Notes
             </h3>
-            <p className="text-[11px] text-gray-450 dark:text-slate-500 font-semibold mt-0.5">
+            <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
               Direct notifications, updates, and feedback remarks left by the branch team
             </p>
           </div>
 
           <div className="space-y-4 mt-5 flex-1 max-h-72 overflow-y-auto scrollbar-thin pr-1">
             {officeNotes.length === 0 ? (
-              <div className="text-center py-12 text-gray-400 dark:text-slate-500 font-semibold text-xs">
+              <div className="text-center py-12 text-slate-500 font-semibold text-xs">
                 No recent comments or notes from the office team.
               </div>
             ) : (
               officeNotes.map((note) => (
                 <div
                   key={note.id}
-                  className={`border rounded-xl p-3.5 space-y-2 relative transition-all ${
-                    readNotes[note.id]
-                      ? "bg-gray-50/45 dark:bg-slate-950/20 border-gray-150 dark:border-slate-850 opacity-60"
-                      : "bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-800 shadow-sm"
-                  }`}
+                  className={`border rounded-xl p-3.5 space-y-2 relative transition-all ${ readNotes[note.id] ? "bg-[#f5f7fb]/45 border-slate-200 opacity-60" : "bg-white border-slate-200 shadow-sm" }`}
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="font-extrabold text-gray-900 dark:text-slate-100 text-xs">
+                      <span className="font-extrabold text-slate-900 text-xs">
                         {note.sender}
                       </span>
-                      <span className="text-[10px] text-gray-450 dark:text-slate-550 block mt-0.5">
+                      <span className="text-[10px] text-gray-450 block mt-0.5">
                         Project: {note.projectCode} • {note.date.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
                       </span>
                     </div>
                     {!readNotes[note.id] && (
                       <button
                         onClick={() => handleMarkNoteRead(note.id)}
-                        className="cursor-pointer border-none rounded-lg bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 text-gray-500 hover:text-gray-700 px-2.5 py-1 text-[9px] font-bold"
+                        className="cursor-pointer border-none rounded-lg bg-[#f5f7fb] hover:bg-gray-100 text-slate-500 hover:text-slate-700 px-2.5 py-1 text-[9px] font-bold"
                       >
                         Mark Read
                       </button>
                     )}
                   </div>
-                  <p className="text-xs text-gray-650 dark:text-slate-350 leading-relaxed font-semibold">
+                  <p className="text-xs text-gray-650 leading-relaxed font-semibold">
                     {note.message}
                   </p>
                 </div>
@@ -1174,12 +1146,12 @@ export default function SiteEngineerHome({
         </div>
 
         {/* Upcoming site visits */}
-        <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-[20px] overflow-hidden shadow-xs flex flex-col justify-between">
-          <div className="p-5 border-b border-gray-100 dark:border-slate-800/80">
-            <h3 className="text-sm font-extrabold text-gray-900 dark:text-slate-100">
+        <div className="bg-white border border-slate-200 rounded-[20px] overflow-hidden shadow-xs flex flex-col justify-between">
+          <div className="p-5 border-b border-slate-200">
+            <h3 className="text-sm font-extrabold text-slate-900">
               Upcoming Site Surveys & Visits
             </h3>
-            <p className="text-[11px] text-gray-455 dark:text-slate-500 font-semibold mt-0.5">
+            <p className="text-[11px] text-gray-455 font-semibold mt-0.5">
               Scheduled surveys and layouts dispatches in future dates
             </p>
           </div>
@@ -1187,7 +1159,7 @@ export default function SiteEngineerHome({
           <div className="overflow-x-auto flex-1">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-gray-50/50 dark:bg-slate-950/40 border-b border-gray-100 dark:border-slate-800 text-[10px] font-bold text-gray-455 dark:text-slate-500 uppercase tracking-wider">
+                <tr className="bg-[#f5f7fb] border-b border-slate-200 text-[10px] font-bold text-gray-455 uppercase tracking-wider">
                   <th className="py-3.5 px-5">Customer</th>
                   <th className="py-3.5 px-4">Location</th>
                   <th className="py-3.5 px-4">Scheduled Date</th>
@@ -1195,17 +1167,17 @@ export default function SiteEngineerHome({
                   <th className="py-3.5 px-5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-slate-800/60">
+              <tbody className="divide-y divide-gray-100">
                 {upcomingScheduleList.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="text-center py-12 text-gray-400 dark:text-slate-500 font-semibold">
+                    <td colSpan={5} className="text-center py-12 text-slate-500 font-semibold">
                       No future site surveys scheduled.
                     </td>
                   </tr>
                 ) : (
                   upcomingScheduleList.map((sv) => (
-                    <tr key={sv.id} className="hover:bg-gray-50/30 dark:hover:bg-slate-850/20 text-gray-700 dark:text-slate-350 transition-colors">
-                      <td className="py-3 px-5 font-bold text-gray-900 dark:text-slate-100">
+                    <tr key={sv.id} className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors">
+                      <td className="py-3 px-5 font-bold text-slate-900">
                         {sv.customerName}
                       </td>
                       <td className="py-3 px-4 truncate max-w-[120px]">{sv.location}</td>
@@ -1218,7 +1190,7 @@ export default function SiteEngineerHome({
                         })}
                       </td>
                       <td className="py-3 px-4">
-                        <span className="inline-block rounded-full bg-blue-50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900 px-2 py-0.5 text-[9px] font-bold text-[#1d6fa4]">
+                        <span className="inline-block rounded-full bg-blue-50 border border-blue-100 px-2 py-0.5 text-[9px] font-bold text-[#1d6fa4]">
                           {sv.status}
                         </span>
                       </td>
@@ -1242,26 +1214,26 @@ export default function SiteEngineerHome({
 
       {/* EIGHTH ROW: Activity Timeline */}
       <section
-        className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-[20px] p-5 shadow-xs flex flex-col justify-between"
+        className="bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between"
       >
         <div>
-          <h3 className="text-sm font-extrabold text-gray-900 dark:text-slate-100">
+          <h3 className="text-sm font-extrabold text-slate-900">
             My Operational Activity Feed
           </h3>
-          <p className="text-[11px] text-gray-450 dark:text-slate-500 font-semibold mt-0.5">
+          <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
             Log history of dispatches, survey completions, and material requests completed by you
           </p>
         </div>
 
         <div className="space-y-4 mt-5 flex-1 max-h-72 overflow-y-auto scrollbar-thin">
           {engineerActivityLog.length === 0 ? (
-            <div className="text-center py-10 text-gray-450 dark:text-slate-500 font-semibold text-xs">
+            <div className="text-center py-10 text-gray-450 font-semibold text-xs">
               No recent activity recorded. Run field dispatches to populate this log!
             </div>
           ) : (
             engineerActivityLog.map((act) => (
               <div key={act.id} className="flex items-start gap-3.5 text-xs">
-                <span className="mt-0.5 p-1 rounded-lg bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-850 shrink-0">
+                <span className="mt-0.5 p-1 rounded-lg bg-[#f5f7fb] border border-slate-200 shrink-0">
                   {act.type === "completed" ? (
                     <CheckCircle2 size={11} className="text-emerald-500" />
                   ) : act.type === "material" ? (
@@ -1273,10 +1245,10 @@ export default function SiteEngineerHome({
                   )}
                 </span>
                 <div className="min-w-0">
-                  <span className="font-bold text-gray-800 dark:text-slate-200">
+                  <span className="font-bold text-slate-700">
                     {act.title}
                   </span>
-                  <p className="text-[10px] text-gray-400 dark:text-slate-500 mt-0.5 leading-normal">
+                  <p className="text-[10px] text-slate-500 mt-0.5 leading-normal">
                     {act.desc}
                   </p>
                 </div>
@@ -1296,7 +1268,7 @@ export default function SiteEngineerHome({
         </button>
 
         {showQuickActions && (
-          <div className="absolute bottom-14 right-0 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-4 shadow-2xl flex flex-col gap-2 min-w-56 animate-in slide-in-from-bottom-5 duration-200">
+          <div className="absolute bottom-14 right-0 bg-white border border-slate-200 rounded-2xl p-4 shadow-2xl flex flex-col gap-2 min-w-56 animate-in slide-in-from-bottom-5 duration-200">
             <button
               onClick={() => {
                 if (myProjects.length === 0) {
@@ -1308,7 +1280,7 @@ export default function SiteEngineerHome({
                 setIsUpdateProgressOpen(true);
                 setShowQuickActions(false);
               }}
-              className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-750 dark:text-slate-350 hover:bg-gray-50 dark:hover:bg-slate-850 rounded-xl cursor-pointer border-none bg-transparent text-left w-full"
+              className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-750 hover:bg-[#f5f7fb] rounded-xl cursor-pointer border-none bg-transparent text-left w-full"
             >
               <Wrench size={14} className="text-[#1d6fa4]" />
               Update Project Status
@@ -1323,7 +1295,7 @@ export default function SiteEngineerHome({
                 setIsRequestMaterialOpen(true);
                 setShowQuickActions(false);
               }}
-              className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-755 dark:text-slate-355 hover:bg-gray-55 dark:hover:bg-slate-850 rounded-xl cursor-pointer border-none bg-transparent text-left w-full"
+              className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-755 hover:bg-gray-55 rounded-xl cursor-pointer border-none bg-transparent text-left w-full"
             >
               <ClipboardList size={14} className="text-amber-500" />
               Request Materials
@@ -1331,7 +1303,7 @@ export default function SiteEngineerHome({
             <Link
               href="/my-projects"
               onClick={() => setShowQuickActions(false)}
-              className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-755 dark:text-slate-355 hover:bg-gray-50 dark:hover:bg-slate-855 rounded-xl cursor-pointer border-none bg-transparent text-left w-full"
+              className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-755 hover:bg-[#f5f7fb] rounded-xl cursor-pointer border-none bg-transparent text-left w-full"
             >
               <FolderKanban size={14} className="text-emerald-500" />
               View Assigned Projects
@@ -1339,7 +1311,7 @@ export default function SiteEngineerHome({
             <Link
               href="/tasks"
               onClick={() => setShowQuickActions(false)}
-              className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-755 dark:text-slate-355 hover:bg-gray-50 dark:hover:bg-slate-855 rounded-xl cursor-pointer border-none bg-transparent text-left w-full"
+              className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-755 hover:bg-[#f5f7fb] rounded-xl cursor-pointer border-none bg-transparent text-left w-full"
             >
               <CheckSquare size={14} className="text-purple-500" />
               View All Checklist Tasks
@@ -1353,14 +1325,14 @@ export default function SiteEngineerHome({
       {/* 1. Update progress stage Modal */}
       {isUpdateProgressOpen && selectedProjectForUpdate && (
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs select-none">
-          <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-xl animate-in zoom-in-95 duration-150 border border-gray-100 dark:border-slate-800">
-            <div className="mb-5 flex items-center justify-between border-b border-gray-100 dark:border-slate-800 pb-3">
-              <h2 className="text-sm font-extrabold text-gray-900 dark:text-gray-105">
+          <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150 border border-slate-200">
+            <div className="mb-5 flex items-center justify-between border-b border-slate-200 pb-3">
+              <h2 className="text-sm font-extrabold text-slate-900">
                 Update Installation Stage Progress
               </h2>
               <button
                 onClick={() => setIsUpdateProgressOpen(false)}
-                className="text-gray-400 dark:text-gray-555 hover:text-gray-600 bg-transparent border-none cursor-pointer p-0.5 outline-none"
+                className="text-slate-500 hover:text-slate-600 bg-transparent border-none cursor-pointer p-0.5 outline-none"
               >
                 <X size={16} />
               </button>
@@ -1368,23 +1340,23 @@ export default function SiteEngineerHome({
 
             <form onSubmit={handleUpdateProgressSubmit} className="space-y-4">
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-gray-750 dark:text-gray-300">
+                <label className="text-xs font-semibold text-gray-750">
                   Customer Project
                 </label>
-                <div className="bg-gray-50 dark:bg-slate-950 p-3 rounded-lg border border-gray-200 dark:border-slate-800 font-bold text-xs text-gray-800 dark:text-slate-200">
+                <div className="bg-[#f5f7fb] p-3 rounded-lg border border-slate-200 font-bold text-xs text-slate-700">
                   {selectedProjectForUpdate.customer?.name} ({selectedProjectForUpdate.projectCode})
                 </div>
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                <label className="text-xs font-semibold text-slate-700">
                   Select Workflow Stage *
                 </label>
                 <select
                   required
                   value={updateStageId}
                   onChange={(e) => setUpdateStageId(e.target.value)}
-                  className="rounded-lg border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 px-3 py-2.5 text-xs text-gray-755 dark:text-gray-300 outline-none cursor-pointer"
+                  className="rounded-lg border border-slate-200 bg-[#f5f7fb] px-3 py-2.5 text-xs text-gray-755 outline-none cursor-pointer"
                 >
                   {WORKFLOW_STAGES.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -1395,7 +1367,7 @@ export default function SiteEngineerHome({
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-gray-700 dark:text-gray-305">
+                <label className="text-xs font-semibold text-slate-700">
                   Update Remarks / Log notes
                 </label>
                 <textarea
@@ -1403,15 +1375,15 @@ export default function SiteEngineerHome({
                   value={updateRemarks}
                   onChange={(e) => setUpdateRemarks(e.target.value)}
                   placeholder="e.g. Structure erection is complete. Mounting solar plates next."
-                  className="rounded-lg border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 px-3 py-2 text-xs text-gray-808 dark:text-gray-202 outline-none focus:border-[#1d6fa4] transition-all resize-none"
+                  className="rounded-lg border border-slate-200 bg-[#f5f7fb] px-3 py-2 text-xs text-gray-808 outline-none focus:border-[#1d6fa4] transition-all resize-none"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 border-t border-gray-100 dark:border-slate-800 pt-4 mt-5">
+              <div className="flex justify-end gap-2 border-t border-slate-200 pt-4 mt-5">
                 <button
                   type="button"
                   onClick={() => setIsUpdateProgressOpen(false)}
-                  className="rounded-lg border border-gray-200 bg-white dark:bg-slate-900 hover:bg-gray-50 dark:hover:bg-slate-850 px-4 py-2 text-xs font-bold text-gray-755 dark:text-gray-300 cursor-pointer"
+                  className="rounded-lg border border-slate-200 bg-white hover:bg-[#f5f7fb] px-4 py-2 text-xs font-bold text-gray-755 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1430,14 +1402,14 @@ export default function SiteEngineerHome({
       {/* 2. Request Material Modal */}
       {isRequestMaterialOpen && (
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs select-none">
-          <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-xl animate-in zoom-in-95 duration-150 border border-gray-100 dark:border-slate-800">
-            <div className="mb-5 flex items-center justify-between border-b border-gray-100 dark:border-slate-800 pb-3">
-              <h2 className="text-sm font-extrabold text-gray-900 dark:text-gray-105">
+          <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150 border border-slate-200">
+            <div className="mb-5 flex items-center justify-between border-b border-slate-200 pb-3">
+              <h2 className="text-sm font-extrabold text-slate-900">
                 Request Solar Materials From Warehouse
               </h2>
               <button
                 onClick={() => setIsRequestMaterialOpen(false)}
-                className="text-gray-400 dark:text-gray-555 hover:text-gray-600 bg-transparent border-none cursor-pointer p-0.5 outline-none"
+                className="text-slate-500 hover:text-slate-600 bg-transparent border-none cursor-pointer p-0.5 outline-none"
               >
                 <X size={16} />
               </button>
@@ -1445,14 +1417,14 @@ export default function SiteEngineerHome({
 
             <form onSubmit={handleRequestMaterialSubmit} className="space-y-4">
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-gray-750 dark:text-gray-300">
+                <label className="text-xs font-semibold text-gray-750">
                   Select Project *
                 </label>
                 <select
                   required
                   value={reqProject}
                   onChange={(e) => setReqProject(e.target.value)}
-                  className="rounded-lg border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 px-3 py-2.5 text-xs text-gray-755 dark:text-gray-300 outline-none cursor-pointer"
+                  className="rounded-lg border border-slate-200 bg-[#f5f7fb] px-3 py-2.5 text-xs text-gray-755 outline-none cursor-pointer"
                 >
                   {myProjects.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -1463,7 +1435,7 @@ export default function SiteEngineerHome({
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                <label className="text-xs font-semibold text-slate-700">
                   Material item description *
                 </label>
                 <input
@@ -1472,12 +1444,12 @@ export default function SiteEngineerHome({
                   value={reqMaterialName}
                   onChange={(e) => setReqMaterialName(e.target.value)}
                   placeholder="e.g. 4mm DC Solar Cable (Meters)"
-                  className="rounded-lg border border-gray-205 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 px-3 py-2 text-xs text-gray-805 dark:text-gray-202 outline-none focus:border-[#1d6fa4] transition-all"
+                  className="rounded-lg border border-gray-205 bg-[#f5f7fb] px-3 py-2 text-xs text-gray-805 outline-none focus:border-[#1d6fa4] transition-all"
                 />
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                <label className="text-xs font-semibold text-slate-700">
                   Quantity Required *
                 </label>
                 <input
@@ -1487,15 +1459,15 @@ export default function SiteEngineerHome({
                   value={reqQty}
                   onChange={(e) => setReqQty(e.target.value)}
                   placeholder="e.g. 100"
-                  className="rounded-lg border border-gray-205 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 px-3 py-2 text-xs text-gray-805 dark:text-gray-202 outline-none focus:border-[#1d6fa4] transition-all"
+                  className="rounded-lg border border-gray-205 bg-[#f5f7fb] px-3 py-2 text-xs text-gray-805 outline-none focus:border-[#1d6fa4] transition-all"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 border-t border-gray-100 dark:border-slate-800 pt-4 mt-5">
+              <div className="flex justify-end gap-2 border-t border-slate-200 pt-4 mt-5">
                 <button
                   type="button"
                   onClick={() => setIsRequestMaterialOpen(false)}
-                  className="rounded-lg border border-gray-200 bg-white dark:bg-slate-900 hover:bg-gray-55 dark:hover:bg-slate-850 px-4 py-2 text-xs font-bold text-gray-755 dark:text-gray-300 cursor-pointer"
+                  className="rounded-lg border border-slate-200 bg-white hover:bg-gray-55 px-4 py-2 text-xs font-bold text-gray-755 cursor-pointer"
                 >
                   Cancel
                 </button>

@@ -3,9 +3,9 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { toast } from "sonner";
-import SuperAdminDashboard from "../(components)/SuperAdminDashboard";
-import CityAdminDashboard from "../(components)/CityAdminDashboard";
-import SiteEngineerDashboard from "../(components)/SiteEngineerDashboard";
+import SuperAdminDashboard from "./(components)/SuperAdminDashboard";
+import CityAdminDashboard from "./(components)/CityAdminDashboard";
+import SiteEngineerDashboard from "./(components)/SiteEngineerDashboard";
 
 interface ProfileUser {
   id: string;
@@ -14,43 +14,23 @@ interface ProfileUser {
   role: "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER";
 }
 
+type DateRange = "Today" | "Week" | "Month" | "Quarter" | "Year" | "Custom";
+
 export default function DashboardPage() {
   const [profile, setProfile] = useState<ProfileUser | null>(null);
-  const [leads, setLeads] = useState<any[]>([]);
-  const [projects, setProjects] = useState<any[]>([]);
-  const [paymentsData, setPaymentsData] = useState<{
-    invoices: any[];
-    channelPartners: any[];
-    payments: any[];
-  }>({ invoices: [], channelPartners: [], payments: [] });
-  const [cities, setCities] = useState<any[]>([]);
-  const [users, setUsers] = useState<any[]>([]);
+  const [dashboardData, setDashboardData] = useState<any>(null);
+  const [dateRange, setDateRange] = useState<DateRange>("Month");
   const [isLoading, setIsLoading] = useState(true);
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = async (range: DateRange) => {
     try {
       setIsLoading(true);
       const profileRes = await axios.get<ProfileUser>("/api/profile");
       const userProfile = profileRes.data;
       setProfile(userProfile);
 
-      if (userProfile.role === "SITE_ENGINEER") {
-        setIsLoading(false);
-        return;
-      }
-
-      const [leadsRes, projectsRes, paymentsRes, citiesRes] = await Promise.all([
-        axios.get("/api/leads").catch(() => ({ data: [] })),
-        axios.get("/api/projects").catch(() => ({ data: { projects: [], engineers: [] } })),
-        axios.get("/api/payments").catch(() => ({ data: { invoices: [], channelPartners: [], payments: [] } })),
-        axios.get("/api/cities").catch(() => ({ data: [] })),
-      ]);
-
-      setLeads(leadsRes.data || []);
-      setProjects(projectsRes.data.projects || []);
-      setUsers(projectsRes.data.engineers || []);
-      setPaymentsData(paymentsRes.data || { invoices: [], channelPartners: [], payments: [] });
-      setCities(citiesRes.data || []);
+      const res = await axios.get(`/api/dashboard?range=${range}`);
+      setDashboardData(res.data);
     } catch (err) {
       console.error("Error fetching dashboard data", err);
       toast.error("Failed to load dashboard metrics");
@@ -60,8 +40,8 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
-    fetchDashboardData();
-  }, []);
+    fetchDashboardData(dateRange);
+  }, [dateRange]);
 
   if (isLoading) {
     return (
@@ -71,28 +51,44 @@ export default function DashboardPage() {
     );
   }
 
+  if (!dashboardData) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh] bg-[#f8fafc]">
+        <p className="text-slate-500 font-medium">Failed to load dashboard payload.</p>
+      </div>
+    );
+  }
+
   if (profile?.role === "SUPER_ADMIN") {
     return (
       <SuperAdminDashboard
-        profile={profile}
-        leads={leads}
-        projects={projects}
-        paymentsData={paymentsData}
-        cities={cities}
-        users={users}
+        data={dashboardData}
+        dateRange={dateRange}
+        setDateRange={setDateRange}
+        onRefresh={() => fetchDashboardData(dateRange)}
       />
     );
   }
 
   if (profile?.role === "CITY_ADMIN") {
     return (
-      <CityAdminDashboard />
+      <CityAdminDashboard
+        data={dashboardData}
+        dateRange={dateRange}
+        setDateRange={setDateRange}
+        onRefresh={() => fetchDashboardData(dateRange)}
+      />
     );
   }
 
   if (profile?.role === "SITE_ENGINEER") {
     return (
-      <SiteEngineerDashboard profile={profile} />
+      <SiteEngineerDashboard
+        data={dashboardData}
+        dateRange={dateRange}
+        setDateRange={setDateRange}
+        onRefresh={() => fetchDashboardData(dateRange)}
+      />
     );
   }
 
