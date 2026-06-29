@@ -90,7 +90,10 @@ function parseCommissionPercentage(value: unknown) {
 }
 
 function uniqueErrorMessage(error: unknown) {
-  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2002"
+  ) {
     const target = Array.isArray(error.meta?.target)
       ? error.meta.target.join(",")
       : String(error.meta?.target ?? "");
@@ -178,7 +181,10 @@ export async function GET(request: Request) {
     if (authResponse) return authResponse;
 
     if (error instanceof ApiError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
     }
 
     console.error("GET /api/channel-partners error:", error);
@@ -199,7 +205,9 @@ export async function POST(request: Request) {
     const phone = optionalString(body.phone);
     const email = optionalEmail(body.email);
     const address = optionalString(body.address);
-    const commissionPercentage = parseCommissionPercentage(body.commissionPercentage);
+    const commissionPercentage = parseCommissionPercentage(
+      body.commissionPercentage,
+    );
 
     const isActive = typeof body.isActive === "boolean" ? body.isActive : true;
 
@@ -227,7 +235,10 @@ export async function POST(request: Request) {
     if (authResponse) return authResponse;
 
     if (error instanceof ApiError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
     }
 
     const uniqueMessage = uniqueErrorMessage(error);

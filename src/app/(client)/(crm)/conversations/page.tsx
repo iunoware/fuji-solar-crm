@@ -522,12 +522,32 @@ export default function Conversations() {
   const [convPhone, setConvPhone] = useState("");
   const [convEmail, setConvEmail] = useState("");
   const [convCity, setConvCity] = useState("");
-  const [convAgent, setConvAgent] = useState("");
   const [cities, setCities] = useState<Array<{ id: string; name: string }>>([]);
-  const [agents, setAgents] = useState<Array<{ id: string; name: string }>>([]);
   const [isConverting, setIsConverting] = useState(false);
 
+  const [channelPartners, setChannelPartners] = useState<any[]>([]);
+  const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(null);
+  const [partnerSearch, setPartnerSearch] = useState("");
+  const [isPartnerDropdownOpen, setIsPartnerDropdownOpen] = useState(false);
+  const [convAddress, setConvAddress] = useState("");
+
   useEffect(() => {
+    // Fetch profile to verify role and block SITE_ENGINEER
+    fetch("/api/profile")
+      .then((res) => {
+        if (res.status === 403 || res.status === 401) {
+          router.replace("/dashboard");
+          return null;
+        }
+        return res.json();
+      })
+      .then((data) => {
+        if (data && data.role === "SITE_ENGINEER") {
+          router.replace("/dashboard");
+        }
+      })
+      .catch((err) => console.error("Error fetching profile:", err));
+
     // Fetch active cities
     fetch("/api/cities")
       .then((res) => res.json())
@@ -538,15 +558,15 @@ export default function Conversations() {
       })
       .catch((err) => console.error("Error fetching cities:", err));
 
-    // Fetch active agents
-    fetch("/api/users")
+    // Fetch active channel partners
+    fetch("/api/channel-partners")
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data)) {
-          setAgents(data);
+          setChannelPartners(data);
         }
       })
-      .catch((err) => console.error("Error fetching agents:", err));
+      .catch((err) => console.error("Error fetching channel partners:", err));
   }, []);
 
   useEffect(() => {
@@ -565,7 +585,8 @@ export default function Conversations() {
     setConvPhone(activeConv.phone || "");
     setConvEmail("");
     setConvCity(cities[0]?.id || "");
-    setConvAgent(agents[0]?.id || "");
+    setConvAddress("");
+    setSelectedPartnerId(null);
     setIsConvertModalOpen(true);
   };
 
@@ -573,7 +594,7 @@ export default function Conversations() {
     e.preventDefault();
     if (!activeConv?.dbId || isConverting) return;
 
-    if (!convName.trim() || !convPhone.trim() || !convCity || !convAgent) {
+    if (!convName.trim() || !convPhone.trim() || !convCity) {
       toast.error("Please fill in all required fields.");
       return;
     }
@@ -590,7 +611,8 @@ export default function Conversations() {
             phone: convPhone,
             email: convEmail || null,
             cityId: convCity,
-            assignedUserId: convAgent,
+            address: convAddress || null,
+            channelPartnerId: selectedPartnerId,
           }),
         },
       );
@@ -1310,7 +1332,7 @@ export default function Conversations() {
   return (
     <div className="flex h-full w-full bg-white relative overflow-hidden select-none">
       {/* LEFT PANEL: 320px wide */}
-      <div className="w-[320px] shrink-0 border-r border-gray-150 flex flex-col h-full bg-white z-10">
+      <div className="w-[320px] shrink-0 border-r border-gray-200 flex flex-col h-full bg-white z-10">
         {/* Left header */}
         <div className="p-4 border-b border-gray-100 flex items-center justify-between">
           <h2 className="text-base font-semibold text-gray-800 m-0">
@@ -1643,7 +1665,7 @@ export default function Conversations() {
                   </button>
 
                   {isMoreMenuOpen && (
-                    <div className="absolute right-0 mt-1.5 w-44 bg-white rounded-lg shadow-lg border border-gray-150 py-1.5 z-50 animate-[zoomIn_0.15s_ease-out]">
+                    <div className="absolute right-0 mt-1.5 w-44 bg-white rounded-lg shadow-lg border border-gray-200 py-1.5 z-50 animate-[zoomIn_0.15s_ease-out]">
                       <button
                         onClick={() => {
                           alert("Lead added to pipeline!");
@@ -1754,7 +1776,7 @@ export default function Conversations() {
                             Today
                           </div>
                         )}
-                        <div className="w-full max-w-md bg-white border border-gray-150 rounded-lg p-3 flex flex-col gap-2.5 shadow-xs relative">
+                        <div className="w-full max-w-md bg-white border border-gray-200 rounded-lg p-3 flex flex-col gap-2.5 shadow-xs relative">
                           <div className="flex items-center gap-3">
                             <div
                               className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
@@ -1860,7 +1882,7 @@ export default function Conversations() {
 
             {/* 4. Bottom Input Box container */}
             <div
-              className={`border-t border-gray-150 p-4 shrink-0 transition-colors ${
+              className={`border-t border-gray-200 p-4 shrink-0 transition-colors ${
                 isNoteMode ? "bg-[#FFFBEA]" : "bg-white"
               }`}
             >
@@ -2172,7 +2194,7 @@ export default function Conversations() {
                     required
                     value={convCity}
                     onChange={(e) => setConvCity(e.target.value)}
-                    className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-850 focus:border-[#1d6fa4] cursor-pointer"
+                    className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 focus:border-[#1d6fa4] cursor-pointer"
                   >
                     <option value="" disabled>
                       Select a city
@@ -2205,26 +2227,80 @@ export default function Conversations() {
                 </div>
               </div>
 
-              {/* Assigned Agent */}
+              {/* Address */}
               <div className="flex flex-col gap-1">
                 <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                  Assigned Agent *
+                  Address
                 </label>
-                <select
-                  required
-                  value={convAgent}
-                  onChange={(e) => setConvAgent(e.target.value)}
-                  className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-850 focus:border-[#1d6fa4] cursor-pointer"
-                >
-                  <option value="" disabled>
-                    Select an agent
-                  </option>
-                  {agents.map((agent) => (
-                    <option key={agent.id} value={agent.id}>
-                      {agent.name}
-                    </option>
-                  ))}
-                </select>
+                <textarea
+                  value={convAddress}
+                  onChange={(e) => setConvAddress(e.target.value)}
+                  placeholder="e.g. 123 Street, City Admin"
+                  rows={2}
+                  className="px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] resize-none"
+                />
+              </div>
+
+              {/* Channel Partner Dropdown */}
+              <div className="flex flex-col gap-1 relative">
+                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                  Channel Partner (Optional)
+                </label>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setIsPartnerDropdownOpen(!isPartnerDropdownOpen)}
+                    className="w-full text-left px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 flex items-center justify-between cursor-pointer"
+                  >
+                    <span>
+                      {selectedPartnerId
+                        ? channelPartners.find(cp => cp.id === selectedPartnerId)?.name
+                        : "None (Direct)"}
+                    </span>
+                    <span className="text-gray-400">▼</span>
+                  </button>
+
+                  {isPartnerDropdownOpen && (
+                    <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 p-2 flex flex-col gap-2 max-h-52 overflow-y-auto">
+                      <input
+                        type="text"
+                        placeholder="Search channel partner..."
+                        value={partnerSearch}
+                        onChange={(e) => setPartnerSearch(e.target.value)}
+                        className="w-full px-2 py-1.5 border border-gray-200 rounded-md text-xs outline-none focus:border-[#1d6fa4]"
+                      />
+                      <div className="flex flex-col max-h-40 overflow-y-auto divide-y divide-gray-50">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedPartnerId(null);
+                            setIsPartnerDropdownOpen(false);
+                            setPartnerSearch("");
+                          }}
+                          className="text-left px-2.5 py-2 text-xs text-gray-700 hover:bg-gray-50 cursor-pointer border-none bg-transparent"
+                        >
+                          None (Direct)
+                        </button>
+                        {channelPartners
+                          .filter(cp => cp.name.toLowerCase().includes(partnerSearch.toLowerCase()))
+                          .map((cp) => (
+                            <button
+                              key={cp.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedPartnerId(cp.id);
+                                setIsPartnerDropdownOpen(false);
+                                setPartnerSearch("");
+                              }}
+                              className="text-left px-2.5 py-2 text-xs text-gray-700 hover:bg-gray-50 cursor-pointer border-none bg-transparent"
+                            >
+                              {cp.name}
+                            </button>
+                          ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Actions footer */}
