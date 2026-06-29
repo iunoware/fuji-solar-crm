@@ -38,7 +38,7 @@ import {
   Bell,
 } from "lucide-react";
 
-interface SuperAdminDashboardProps {
+interface SuperAdminHomeProps {
   profile: any;
   leads: any[];
   projects: any[];
@@ -60,7 +60,7 @@ interface SuperAdminDashboardProps {
   handleToggleTask: (task: any) => void;
 }
 
-export default function SuperAdminDashboard({
+export default function SuperAdminHome({
   profile,
   leads,
   projects,
@@ -80,7 +80,7 @@ export default function SuperAdminDashboard({
   setSelectedLeadForCall,
   setIsLogCallOpen,
   handleToggleTask,
-}: SuperAdminDashboardProps) {
+}: SuperAdminHomeProps) {
   // State for Sales Performance Chart filters
   const [activeSalesTab, setActiveSalesTab] = useState<"Revenue" | "Projects" | "Leads" | "Conversion">("Revenue");
   const [salesTimeInterval, setSalesTimeInterval] = useState<"Today" | "Week" | "Month" | "Year">("Year");

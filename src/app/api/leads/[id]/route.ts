@@ -132,6 +132,7 @@ export async function GET(request: Request, { params }: RouteParams) {
       include: {
         city: true,
         assignedUser: true,
+        channelPartner: true,
         conversations: {
           orderBy: { lastMessageAt: "desc" },
           include: {
@@ -197,7 +198,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     }
 
     const body = await request.json();
-    const { currentStage, assignedUserId, lostAt, followUpDate } = body;
+    const { currentStage, assignedUserId, lostAt, followUpDate, address, channelPartnerId } = body;
 
     const updateData: any = {};
     let shouldLogPipeline = false;
@@ -226,6 +227,10 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     }
     if (assignedUserId !== undefined)
       updateData.assignedUserId = assignedUserId;
+    if (address !== undefined)
+      updateData.address = address ? address.trim() : null;
+    if (channelPartnerId !== undefined)
+      updateData.channelPartnerId = channelPartnerId || null;
 
     const updated = await prisma.customer.update({
       where: { id },
@@ -233,6 +238,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       include: {
         city: true,
         assignedUser: true,
+        channelPartner: true,
         conversations: true,
         projects: true,
         reminders: true,
@@ -294,6 +300,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       include: {
         city: true,
         assignedUser: true,
+        channelPartner: true,
         conversations: true,
         projects: true,
         reminders: { orderBy: { dueAt: "asc" } },

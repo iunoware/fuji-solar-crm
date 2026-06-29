@@ -37,7 +37,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-interface SiteEngineerDashboardProps {
+interface SiteEngineerHomeProps {
   profile: any;
   leads: any[];
   projects: any[];
@@ -73,7 +73,7 @@ const WORKFLOW_STAGES = [
   { id: "COMPLETED", label: "Project Completed", percent: 100 },
 ];
 
-export default function SiteEngineerDashboard({
+export default function SiteEngineerHome({
   profile,
   leads,
   projects,
@@ -93,7 +93,7 @@ export default function SiteEngineerDashboard({
   setSelectedLeadForCall,
   setIsLogCallOpen,
   handleToggleTask,
-}: SiteEngineerDashboardProps) {
+}: SiteEngineerHomeProps) {
   // Active states
   const [activeTaskTab, setActiveTaskTab] = useState<"Pending" | "In Progress" | "Completed">("Pending");
   const [selectedProjectIdForChecklist, setSelectedProjectIdForChecklist] = useState<string>("");

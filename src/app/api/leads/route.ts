@@ -44,6 +44,7 @@ export async function GET() {
       include: {
         city: true,
         assignedUser: true,
+        channelPartner: true,
         conversations: { orderBy: { lastMessageAt: "desc" } },
         projects: { select: { systemKw: true } },
         reminders: true,
@@ -132,7 +133,7 @@ export async function POST(request: Request) {
     const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const body = await request.json();
-    const { name, phone, email, cityId, assignedUserId, source, currentStage } =
+    const { name, phone, email, cityId, assignedUserId, source, currentStage, address, channelPartnerId } =
       body;
 
     // CITY_ADMIN cannot create leads outside their city
@@ -152,16 +153,13 @@ export async function POST(request: Request) {
       );
     if (!cityId)
       return NextResponse.json({ error: "City is required" }, { status: 400 });
-    if (!assignedUserId)
-      return NextResponse.json(
-        { error: "Assigned agent is required" },
-        { status: 400 },
-      );
     if (!source)
       return NextResponse.json(
         { error: "Source is required" },
         { status: 400 },
       );
+
+    const finalAssignedUserId = assignedUserId || user.id;
 
     const existing = await prisma.customer.findFirst({
       where: { phone: phone.trim(), deletedAt: null },
@@ -176,7 +174,7 @@ export async function POST(request: Request) {
 
     const stage = mapLegacyStageToDbStage(currentStage);
 
-    if (user.role === "CITY_ADMIN" && assignedUserId === user.id) {
+    if (user.role === "CITY_ADMIN" && finalAssignedUserId === user.id) {
       const allowedSalesStages: PipelineStage[] = [
         PipelineStage.LEAD_REGISTRATION,
         PipelineStage.QUALIFIED,
@@ -199,13 +197,16 @@ export async function POST(request: Request) {
         phone: phone.trim(),
         email: email ? email.trim() : null,
         cityId,
-        assignedUserId,
+        assignedUserId: finalAssignedUserId,
         source: source as LeadSource,
         currentStage: stage,
+        address: address ? address.trim() : null,
+        channelPartnerId: channelPartnerId || null,
       },
       include: {
         city: true,
         assignedUser: true,
+        channelPartner: true,
         conversations: true,
         projects: true,
         reminders: true,
@@ -228,7 +229,7 @@ export async function POST(request: Request) {
       data: {
         customerId: lead.id,
         createdById: user.id,
-        assignedToId: assignedUserId,
+        assignedToId: finalAssignedUserId,
         title: `Follow up with new lead ${lead.name}`,
         dueAt,
         status: "PENDING",

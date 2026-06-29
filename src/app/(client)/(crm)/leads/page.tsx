@@ -5,14 +5,10 @@ import { useRouter } from "next/navigation";
 import {
   Search,
   Filter,
-  ArrowUpDown,
-  Download,
   Plus,
-  Table,
-  Grid,
   Phone,
   MessageCircle,
-  MoreHorizontal,
+  Pin,
   X,
   Calendar,
   MapPin,
@@ -20,7 +16,7 @@ import {
   Clock,
   Trash2,
   MessageSquare,
-  Mail,
+  Ruler,
   Edit3,
   Send,
 } from "lucide-react";
@@ -84,6 +80,7 @@ interface DBConversation {
 }
 
 interface DBCustomer {
+  channelPartner: any;
   id: string;
   assignedUserId: string;
   assignedUser: DBUser;
@@ -341,7 +338,7 @@ export default function Leads() {
 
   // Collapsible filter panel states
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-  const [filterAgent, setFilterAgent] = useState("all");
+  const [filterPartner, setFilterPartner] = useState("all");
   const [filterSource, setFilterSource] = useState("all");
 
   // Drawer remarks states
@@ -356,9 +353,17 @@ export default function Leads() {
   const [newPhone, setNewPhone] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newCityId, setNewCityId] = useState("");
-  const [newAgentId, setNewAgentId] = useState("");
   const [newSource, setNewSource] = useState("OFFICE");
   const [newStatusStage, setNewStatusStage] = useState("LEAD_REGISTRATION");
+  const [newAddress, setNewAddress] = useState("");
+
+  // Channel Partner states
+  const [channelPartners, setChannelPartners] = useState<any[]>([]);
+  const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(
+    null,
+  );
+  const [partnerSearch, setPartnerSearch] = useState("");
+  const [isPartnerDropdownOpen, setIsPartnerDropdownOpen] = useState(false);
 
   // Load URL parameters on mount
   useEffect(() => {
@@ -394,11 +399,18 @@ export default function Leads() {
     setIsLoadingLeads(true);
     Promise.all([
       fetch("/api/leads"),
-      fetch("/api/users").then((res) => res.json()),
       fetch("/api/cities").then((res) => res.json()),
       fetch("/api/profile").then((res) => res.json()),
+      fetch("/api/channel-partners").then((res) => res.json()),
     ])
-      .then(async ([leadsRes, agentsData, citiesData, profileData]) => {
+      .then(async ([leadsRes, citiesData, profileData, partnersData]) => {
+        if (profileData) {
+          setCurrentUser(profileData);
+          if (profileData.role === "SITE_ENGINEER") {
+            router.replace("/dashboard");
+            return;
+          }
+        }
         if (leadsRes.ok) {
           const leadsData = await leadsRes.json();
           setLeads(leadsData);
@@ -409,9 +421,8 @@ export default function Leads() {
           if (headerWonCount) setWonCount(Number(headerWonCount));
           if (headerWonValue) setWonValueLakhs(headerWonValue);
         }
-        if (Array.isArray(agentsData)) setAgents(agentsData);
         if (Array.isArray(citiesData)) setCities(citiesData);
-        if (profileData) setCurrentUser(profileData);
+        if (Array.isArray(partnersData)) setChannelPartners(partnersData);
       })
       .catch((err) => console.error("Error loading data in Leads mount:", err))
       .finally(() => setIsLoadingLeads(false));
@@ -496,7 +507,7 @@ export default function Leads() {
   // Add Lead Modal submit handler
   const handleAddLeadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newName.trim() || !newPhone.trim() || !newCityId || !newAgentId) {
+    if (!newName.trim() || !newPhone.trim() || !newCityId) {
       alert("Please fill in all required fields.");
       return;
     }
@@ -510,9 +521,10 @@ export default function Leads() {
           phone: newPhone.trim(),
           email: newEmail.trim() || null,
           cityId: newCityId,
-          assignedUserId: newAgentId,
           source: newSource,
           currentStage: newStatusStage,
+          address: newAddress || null,
+          channelPartnerId: selectedPartnerId,
         }),
       });
 
@@ -522,9 +534,10 @@ export default function Leads() {
         setNewPhone("");
         setNewEmail("");
         setNewCityId("");
-        setNewAgentId("");
         setNewSource("OFFICE");
-        setNewStatusStage("LEAD");
+        setNewStatusStage("LEAD_REGISTRATION");
+        setNewAddress("");
+        setSelectedPartnerId(null);
         setIsAddModalOpen(false);
         refreshLeadsList();
       } else {
@@ -573,15 +586,15 @@ export default function Leads() {
         selectedStatusTab === "all" ||
         getLeadStatus(lead) === selectedStatusTab;
 
-      const matchesAgent =
-        filterAgent === "all" || lead.assignedUserId === filterAgent;
+      const matchesPartner =
+        filterPartner === "all" || lead.channelPartnerId === filterPartner;
 
       const matchesSource =
         filterSource === "all" || lead.source === filterSource;
 
-      return matchesSearch && matchesStatus && matchesAgent && matchesSource;
+      return matchesSearch && matchesStatus && matchesPartner && matchesSource;
     });
-  }, [leads, searchQuery, selectedStatusTab, filterAgent, filterSource]);
+  }, [leads, searchQuery, selectedStatusTab, filterPartner, filterSource]);
 
   // Initials generator
   const getInitials = (name: string) => {
@@ -798,7 +811,7 @@ export default function Leads() {
           </div>
 
           {/* Search bar inside input */}
-          <div className="flex-1 max-w-[280px] relative">
+          <div className="flex-1 max-w-70 relative">
             <Search
               size={14}
               className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
@@ -824,13 +837,12 @@ export default function Leads() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
-              className={`p-2 border rounded-lg transition-colors flex items-center justify-center shrink-0 cursor-pointer ${
-                isFilterPanelOpen ||
-                filterAgent !== "all" ||
+              className={`p-2 border rounded-lg transition-colors flex items-center justify-center shrink-0 cursor-pointer ${isFilterPanelOpen ||
+                filterPartner !== "all" ||
                 filterSource !== "all"
-                  ? "bg-blue-50 border-blue-200 text-[#1d6fa4] hover:bg-blue-100"
-                  : "border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-gray-700"
-              }`}
+                ? "bg-blue-50 border-blue-200 text-[#1d6fa4] hover:bg-blue-100"
+                : "border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-gray-700"
+                }`}
             >
               <Filter size={15} />
             </button>
@@ -854,21 +866,21 @@ export default function Leads() {
 
         {/* COLLAPSIBLE FILTER PANEL */}
         {isFilterPanelOpen && (
-          <div className="bg-gray-50/50 p-3 rounded-lg border border-gray-150 flex items-center flex-wrap gap-4 animate-in fade-in duration-200">
-            {/* Filter Assigned Agent */}
+          <div className="bg-gray-50/50 p-3 rounded-lg border border-gray-200 flex items-center flex-wrap gap-4 animate-in fade-in duration-200">
+            {/* Filter Channel Partner */}
             <div className="flex flex-col gap-1">
               <span className="text-[9px] uppercase font-bold tracking-wider text-gray-400">
-                Assigned Agent
+                Channel Partner
               </span>
               <select
-                value={filterAgent}
-                onChange={(e) => setFilterAgent(e.target.value)}
-                className="bg-white border border-gray-200 rounded-md px-2.5 py-1.5 text-xs text-gray-750 outline-none focus:border-[#1d6fa4]"
+                value={filterPartner}
+                onChange={(e) => setFilterPartner(e.target.value)}
+                className="bg-white text-gray-600 border border-gray-200 rounded-md px-2.5 py-1.5 text-xs outline-none focus:border-[#1d6fa4] cursor-pointer"
               >
-                <option value="all">All Agents</option>
-                {agents.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
+                <option value="all">All Channel Partners</option>
+                {channelPartners.map((cp) => (
+                  <option key={cp.id} value={cp.id}>
+                    {cp.name}
                   </option>
                 ))}
               </select>
@@ -882,7 +894,7 @@ export default function Leads() {
               <select
                 value={filterSource}
                 onChange={(e) => setFilterSource(e.target.value)}
-                className="bg-white border border-gray-200 rounded-md px-2.5 py-1.5 text-xs text-gray-750 outline-none focus:border-[#1d6fa4]"
+                className="bg-white text-gray-600 border border-gray-200 rounded-md px-2.5 py-1.5 text-xs text-gray-600 outline-none focus:border-[#1d6fa4]"
               >
                 <option value="all">All Sources</option>
                 {Object.entries(SOURCE_MAP).map(([val, label]) => (
@@ -901,7 +913,7 @@ export default function Leads() {
               <select
                 value={selectedStatusTab}
                 onChange={(e) => setSelectedStatusTab(e.target.value)}
-                className="bg-white border border-gray-200 rounded-md px-2.5 py-1.5 text-xs text-gray-750 outline-none focus:border-[#1d6fa4]"
+                className="bg-white text-gray-600 border border-gray-200 rounded-md px-2.5 py-1.5 text-xs text-gray-600 outline-none focus:border-[#1d6fa4]"
               >
                 <option value="all">All Statuses</option>
                 <option value="new">New</option>
@@ -913,20 +925,20 @@ export default function Leads() {
             </div>
 
             {/* Clear filters button if any active */}
-            {(filterAgent !== "all" ||
+            {(filterPartner !== "all" ||
               filterSource !== "all" ||
               selectedStatusTab !== "all") && (
-              <button
-                onClick={() => {
-                  setFilterAgent("all");
-                  setFilterSource("all");
-                  setSelectedStatusTab("all");
-                }}
-                className="self-end text-xs text-red-500 hover:text-red-700 bg-transparent border-none cursor-pointer font-semibold py-1.5 px-2"
-              >
-                Clear Filters
-              </button>
-            )}
+                <button
+                  onClick={() => {
+                    setFilterPartner("all");
+                    setFilterSource("all");
+                    setSelectedStatusTab("all");
+                  }}
+                  className="self-end text-xs text-red-500 hover:text-red-700 bg-transparent border-none cursor-pointer font-semibold py-1.5 px-2"
+                >
+                  Clear Filters
+                </button>
+              )}
           </div>
         )}
 
@@ -961,11 +973,10 @@ export default function Leads() {
                   <button
                     key={tab}
                     onClick={() => setSelectedStatusTab(tab)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium border-none cursor-pointer transition-colors whitespace-nowrap ${
-                      isActive
-                        ? "bg-gray-100 text-gray-900 font-semibold"
-                        : "text-gray-500 hover:bg-gray-50 hover:text-gray-800 bg-transparent"
-                    }`}
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium border-none cursor-pointer transition-colors whitespace-nowrap ${isActive
+                      ? "bg-gray-100 text-gray-900 font-semibold"
+                      : "text-gray-500 hover:bg-gray-50 hover:text-gray-800 bg-transparent"
+                      }`}
                   >
                     {labelMap[tab]}{" "}
                     <span className="text-gray-400 font-normal ml-0.5">
@@ -1062,7 +1073,7 @@ export default function Leads() {
           <thead className="sticky top-0 bg-white border-b border-gray-200 z-10">
             <tr className="bg-gray-50/75 backdrop-blur-[2px]">
               {/* Checkbox Header */}
-              <th className="w-[40px] py-3 pl-4">
+              <th className="w-10 py-3 pl-4">
                 <input
                   type="checkbox"
                   checked={
@@ -1074,31 +1085,31 @@ export default function Leads() {
                 />
               </th>
               {/* Lead Header */}
-              <th className="w-[250px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+              <th className="w-62.5 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                 Lead
               </th>
               {/* Location Header */}
-              <th className="w-[130px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+              <th className="w-32.5 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                 Location
               </th>
               {/* Source Header */}
-              <th className="w-[130px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+              <th className="w-32.5 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                 Source
               </th>
               {/* Status Header */}
-              <th className="w-[140px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+              <th className="w-35 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                 Status
               </th>
-              {/* Assigned To Header */}
-              {/* <th className="w-[160px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
-                Assigned To
-              </th> */}
+              {/* Channel Partner Header */}
+              <th className="w-[160px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+                Channel Partner
+              </th>
               {/* Follow-up Header */}
-              <th className="w-[100px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+              <th className="w-25 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                 Follow-up
               </th>
               {/* Actions Header */}
-              <th className="w-[100px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400 text-center">
+              <th className="w-25 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400 text-center">
                 Actions
               </th>
             </tr>
@@ -1109,7 +1120,7 @@ export default function Leads() {
               <tr>
                 <td
                   colSpan={8}
-                  className="py-20 text-center text-xs text-gray-450 bg-white font-medium"
+                  className="py-20 text-center text-xs text-gray-400 bg-white font-medium"
                 >
                   <div className="flex flex-col items-center justify-center gap-2">
                     <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-[#1d6fa4]"></div>
@@ -1121,9 +1132,9 @@ export default function Leads() {
               <tr>
                 <td colSpan={8} className="py-20 text-center bg-white">
                   <div className="flex flex-col items-center justify-center gap-3.5 max-w-sm mx-auto p-4">
-                    <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center text-gray-400 border border-gray-100">
+                    {/* <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center text-gray-400 border border-gray-100">
                       💼
-                    </div>
+                    </div> */}
                     <div className="flex flex-col gap-1">
                       <h4 className="text-xs font-bold text-gray-800">
                         No leads found
@@ -1150,22 +1161,15 @@ export default function Leads() {
                 const followUpDateVal = getCustomerFollowUpDate(lead);
                 const followUp = getFollowUpBadge(followUpDateVal);
                 const initials = getInitials(lead.name);
-                const agentInitials = getInitials(
-                  lead.assignedUser?.name || "Unassigned",
-                );
                 const avatarStyle = getAvatarStyle(lead.name);
-                const agentAvatar = getAvatarStyle(
-                  lead.assignedUser?.name || "Unassigned",
-                );
 
                 return (
                   <tr
                     key={lead.id}
-                    className={`transition-colors duration-150 cursor-pointer ${
-                      isSelected
-                        ? "bg-blue-50/70 hover:bg-blue-50/90"
-                        : "bg-white hover:bg-gray-50"
-                    }`}
+                    className={`transition-colors duration-150 cursor-pointer ${isSelected
+                      ? "bg-blue-50/70 hover:bg-blue-50/90"
+                      : "bg-white hover:bg-gray-50"
+                      }`}
                     onClick={() => setActiveDetailLead(lead)}
                   >
                     {/* Checkbox Cell */}
@@ -1179,7 +1183,7 @@ export default function Leads() {
                       <input
                         type="checkbox"
                         checked={isSelected}
-                        onChange={() => {}} // Controlled by cell click container
+                        onChange={() => { }} // Controlled by cell click container
                         className="rounded border-gray-300 text-[#1d6fa4] focus:ring-[#1d6fa4] w-3.5 h-3.5 cursor-pointer"
                       />
                     </td>
@@ -1208,7 +1212,7 @@ export default function Leads() {
                     </td>
 
                     {/* Location Cell */}
-                    <td className="py-2.5 px-3 text-xs text-gray-750 font-medium truncate">
+                    <td className="py-2.5 px-3 text-xs text-gray-700 font-medium truncate">
                       {lead.city?.name || "N/A"}
                     </td>
 
@@ -1231,23 +1235,10 @@ export default function Leads() {
                       </span>
                     </td>
 
-                    {/* Assigned Agent Cell */}
-                    {/* <td className="py-2.5 px-3">
-                      <div className="flex items-center gap-2">
-                        <div
-                          style={{
-                            backgroundColor: agentAvatar.bg,
-                            color: agentAvatar.text,
-                          }}
-                          className="w-5.5 h-5.5 rounded-full flex items-center justify-center font-bold text-[9px] shrink-0"
-                        >
-                          {agentInitials}
-                        </div>
-                        <span className="text-[12px] text-gray-700 font-medium truncate">
-                          {lead.assignedUser?.name || "Unassigned"}
-                        </span>
-                      </div>
-                    </td> */}
+                    {/* Channel Partner Cell */}
+                    <td className="py-2.5 px-3 text-xs text-gray-700 font-medium truncate">
+                      {lead.channelPartner?.name || "Direct (None)"}
+                    </td>
 
                     {/* Follow-up Cell */}
                     <td className="py-2.5 px-3">
@@ -1263,7 +1254,7 @@ export default function Leads() {
                         <a
                           href={`tel:${lead.phone}`}
                           title="Call Lead"
-                          className="w-6.5 h-6.5 border border-gray-200 bg-white hover:bg-gray-150 rounded-lg text-blue-500 transition-colors flex items-center justify-center shrink-0"
+                          className="w-6.5 h-6.5 border border-gray-200 bg-white hover:bg-gray-100 rounded-lg text-blue-500 transition-colors flex items-center justify-center shrink-0"
                         >
                           <Phone size={13} />
                         </a>
@@ -1272,16 +1263,39 @@ export default function Leads() {
                           target="_blank"
                           rel="noopener noreferrer"
                           title="Message on WhatsApp"
-                          className="w-6.5 h-6.5 border border-gray-200 bg-white hover:bg-gray-150 rounded-lg text-[#25D366] transition-colors flex items-center justify-center shrink-0"
+                          className="w-6.5 h-6.5 border border-gray-200 bg-white hover:bg-gray-100 rounded-lg text-gray-400 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+                        >
+                          {/* <MoreHorizontal size={13} /> */}
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="fill-green-400 "
+                          >
+                            <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+                            <g
+                              id="SVGRepo_tracerCarrier"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            ></g>
+                            <g id="SVGRepo_iconCarrier">
+                              {" "}
+                              <path
+                                d="M17.6 6.31999C16.8669 5.58141 15.9943 4.99596 15.033 4.59767C14.0716 4.19938 13.0406 3.99622 12 3.99999C10.6089 4.00135 9.24248 4.36819 8.03771 5.06377C6.83294 5.75935 5.83208 6.75926 5.13534 7.96335C4.4386 9.16745 4.07046 10.5335 4.06776 11.9246C4.06507 13.3158 4.42793 14.6832 5.12 15.89L4 20L8.2 18.9C9.35975 19.5452 10.6629 19.8891 11.99 19.9C14.0997 19.9001 16.124 19.0668 17.6222 17.5816C19.1205 16.0965 19.9715 14.0796 19.99 11.97C19.983 10.9173 19.7682 9.87634 19.3581 8.9068C18.948 7.93725 18.3505 7.05819 17.6 6.31999ZM12 18.53C10.8177 18.5308 9.65701 18.213 8.64 17.61L8.4 17.46L5.91 18.12L6.57 15.69L6.41 15.44C5.55925 14.0667 5.24174 12.429 5.51762 10.8372C5.7935 9.24545 6.64361 7.81015 7.9069 6.80322C9.1702 5.79628 10.7589 5.28765 12.3721 5.37368C13.9853 5.4597 15.511 6.13441 16.66 7.26999C17.916 8.49818 18.635 10.1735 18.66 11.93C18.6442 13.6859 17.9355 15.3645 16.6882 16.6006C15.441 17.8366 13.756 18.5301 12 18.53ZM15.61 13.59C15.41 13.49 14.44 13.01 14.26 12.95C14.08 12.89 13.94 12.85 13.81 13.05C13.6144 13.3181 13.404 13.5751 13.18 13.82C13.07 13.96 12.95 13.97 12.75 13.82C11.6097 13.3694 10.6597 12.5394 10.06 11.47C9.85 11.12 10.26 11.14 10.64 10.39C10.6681 10.3359 10.6827 10.2759 10.6827 10.215C10.6827 10.1541 10.6681 10.0941 10.64 10.04C10.64 9.93999 10.19 8.95999 10.03 8.56999C9.87 8.17999 9.71 8.23999 9.58 8.22999H9.19C9.08895 8.23154 8.9894 8.25465 8.898 8.29776C8.8066 8.34087 8.72546 8.403 8.66 8.47999C8.43562 8.69817 8.26061 8.96191 8.14676 9.25343C8.03291 9.54495 7.98287 9.85749 8 10.17C8.0627 10.9181 8.34443 11.6311 8.81 12.22C9.6622 13.4958 10.8301 14.5293 12.2 15.22C12.9185 15.6394 13.7535 15.8148 14.58 15.72C14.8552 15.6654 15.1159 15.5535 15.345 15.3915C15.5742 15.2296 15.7667 15.0212 15.91 14.78C16.0428 14.4856 16.0846 14.1583 16.03 13.84C15.94 13.74 15.81 13.69 15.61 13.59Z"
+                                fill=""
+                              ></path>{" "}
+                            </g>
+                          </svg>
+                        </a>
+                        {/* <a
+                          href={`https://wa.me/${lead.phone.replace(/[^0-9]/g, "")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          
+                          className="w-6.5 h-6.5 border text-blue-600 hover:text-blue-700 border-gray-200 bg-white hover:bg-gray-100 rounded-lg text-[#25D366] transition-colors flex items-center justify-center shrink-0"
                         >
                           <MessageCircle size={13} />
-                        </a>
-                        <button
-                          onClick={() => alert(`More actions for ${lead.name}`)}
-                          className="w-6.5 h-6.5 border border-gray-200 bg-white hover:bg-gray-150 rounded-lg text-gray-400 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
-                        >
-                          <MoreHorizontal size={13} />
-                        </button>
+                        </a> */}
                       </div>
                     </td>
                   </tr>
@@ -1294,15 +1308,15 @@ export default function Leads() {
 
       {/* MODAL — ADD LEAD */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center z-9999 animate-[fadeIn_0.2s_ease-out]">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden border border-gray-200 animate-[zoomIn_0.25s_ease-out]">
-            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center z-9999 animate-[fadeIn_0.2s_ease-out] p-4 sm:p-6">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md sm:max-w-lg md:max-w-xl max-h-[90vh] overflow-hidden border border-gray-200 animate-[zoomIn_0.25s_ease-out] flex flex-col">
+            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50 shrink-0">
               <h3 className="text-sm font-semibold text-gray-900 m-0">
                 Add New Lead
               </h3>
               <button
                 onClick={() => setIsAddModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-1"
+                className="text-gray-600 hover:text-gray-800 bg-transparent border-none cursor-pointer p-1"
               >
                 <X size={16} />
               </button>
@@ -1310,122 +1324,189 @@ export default function Leads() {
 
             <form
               onSubmit={handleAddLeadSubmit}
-              className="p-5 flex flex-col gap-4"
+              className="flex-1 flex flex-col min-h-0 overflow-hidden"
             >
-              <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                  Lead Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="e.g. John Doe"
-                  className="px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4]"
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                  Phone Number *
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={newPhone}
-                  onChange={(e) => setNewPhone(e.target.value)}
-                  placeholder="e.g. +91 99999 88888"
-                  className="px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4]"
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="e.g. name@example.com"
-                  className="px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4]"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3.5">
+              <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4 scrollbar-thin">
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                    City *
+                  <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
+                    Lead Name *
                   </label>
-                  <select
+                  <input
+                    type="text"
                     required
-                    value={newCityId}
-                    onChange={(e) => setNewCityId(e.target.value)}
-                    className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-850 focus:border-[#1d6fa4]"
-                  >
-                    <option value="">Select City</option>
-                    {cities.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    placeholder="e.g. John Doe"
+                    className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] transition-all"
+                  />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                    Source *
+                  <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
+                    Phone Number *
                   </label>
-                  <select
+                  <input
+                    type="tel"
                     required
-                    value={newSource}
-                    onChange={(e) => setNewSource(e.target.value)}
-                    className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-850 focus:border-[#1d6fa4]"
-                  >
-                    {Object.entries(SOURCE_MAP).map(([val, label]) => (
-                      <option key={val} value={val}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
+                    value={newPhone}
+                    onChange={(e) => setNewPhone(e.target.value)}
+                    placeholder="e.g. +91 99999 88888"
+                    className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] transition-all"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    value={newEmail}
+                    onChange={(e) => setNewEmail(e.target.value)}
+                    placeholder="e.g. name@example.com"
+                    className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] transition-all"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3.5">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
+                      City *
+                    </label>
+                    <select
+                      required
+                      value={newCityId}
+                      onChange={(e) => setNewCityId(e.target.value)}
+                      className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 focus:border-[#1d6fa4] cursor-pointer"
+                    >
+                      <option value="">Select City</option>
+                      {cities.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
+                      Source *
+                    </label>
+                    <select
+                      required
+                      value={newSource}
+                      onChange={(e) => setNewSource(e.target.value)}
+                      className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 focus:border-[#1d6fa4] cursor-pointer"
+                    >
+                      {Object.entries(SOURCE_MAP).map(([val, label]) => (
+                        <option key={val} value={val}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3.5">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
+                      Initial Status
+                    </label>
+                    <select
+                      value={newStatusStage}
+                      onChange={(e) => setNewStatusStage(e.target.value)}
+                      className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 focus:border-[#1d6fa4] cursor-pointer"
+                    >
+                      <option value="LEAD_REGISTRATION">New</option>
+                      <option value="QUALIFIED">Contacted</option>
+                      <option value="SITE_VISIT_SCHEDULED">Site Visit</option>
+                      <option value="QUOTATION_DRAFTED">Quoted</option>
+                      <option value="QUOTATION_APPROVED">Won</option>
+                    </select>
+                  </div>
+                  {/* Address */}
+                  <div className="flex flex-col gap-1 col-span-2">
+                    <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
+                      Address
+                    </label>
+                    <textarea
+                      value={newAddress}
+                      onChange={(e) => setNewAddress(e.target.value)}
+                      placeholder="e.g. 123 Street Address"
+                      rows={2}
+                      className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] resize-none"
+                    />
+                  </div>
+
+                  {/* Channel Partner Dropdown */}
+                  <div className="flex flex-col gap-1 relative col-span-2">
+                    <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
+                      Channel Partner (Optional)
+                    </label>
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setIsPartnerDropdownOpen(!isPartnerDropdownOpen)
+                        }
+                        className="w-full text-left px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 flex items-center justify-between cursor-pointer focus:border-[#1d6fa4]"
+                      >
+                        <span>
+                          {selectedPartnerId
+                            ? channelPartners.find(
+                                (cp) => cp.id === selectedPartnerId,
+                              )?.name
+                            : "None (Direct)"}
+                        </span>
+                        <span className="text-gray-400">▼</span>
+                      </button>
+
+                      {isPartnerDropdownOpen && (
+                        <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 p-2 flex flex-col gap-2 max-h-52 overflow-y-auto">
+                          <input
+                            type="text"
+                            placeholder="Search channel partner..."
+                            value={partnerSearch}
+                            onChange={(e) => setPartnerSearch(e.target.value)}
+                            className="w-full px-2 py-1.5 border border-gray-200 bg-white rounded-md text-xs outline-none focus:border-[#1d6fa4] text-gray-800 placeholder-gray-400"
+                          />
+                          <div className="flex flex-col max-h-40 overflow-y-auto divide-y divide-gray-50">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedPartnerId(null);
+                                setIsPartnerDropdownOpen(false);
+                                setPartnerSearch("");
+                              }}
+                              className="text-left px-2.5 py-2 text-xs text-gray-600 hover:bg-gray-50 cursor-pointer border-none bg-transparent"
+                            >
+                              None (Direct)
+                            </button>
+                            {channelPartners
+                              .filter((cp) =>
+                                cp.name
+                                  .toLowerCase()
+                                  .includes(partnerSearch.toLowerCase()),
+                              )
+                              .map((cp) => (
+                                <button
+                                  key={cp.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedPartnerId(cp.id);
+                                    setIsPartnerDropdownOpen(false);
+                                    setPartnerSearch("");
+                                  }}
+                                  className="text-left px-2.5 py-2 text-xs text-gray-600 hover:bg-gray-50 cursor-pointer border-none bg-transparent"
+                                >
+                                  {cp.name}
+                                </button>
+                              ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3.5">
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                    Initial Status
-                  </label>
-                  <select
-                    value={newStatusStage}
-                    onChange={(e) => setNewStatusStage(e.target.value)}
-                    className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-850 focus:border-[#1d6fa4]"
-                  >
-                    <option value="LEAD_REGISTRATION">New</option>
-                    <option value="QUALIFIED">Contacted</option>
-                    <option value="SITE_VISIT_SCHEDULED">Site Visit</option>
-                    <option value="QUOTATION_DRAFTED">Quoted</option>
-                    <option value="QUOTATION_APPROVED">Won</option>
-                  </select>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                    Assign Agent *
-                  </label>
-                  <select
-                    required
-                    value={newAgentId}
-                    onChange={(e) => setNewAgentId(e.target.value)}
-                    className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-850 focus:border-[#1d6fa4]"
-                  >
-                    <option value="">Select Agent</option>
-                    {agents.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 mt-4">
+              <div className="px-5 py-4 border-t border-gray-100 flex items-center justify-end gap-3 bg-gray-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
@@ -1496,12 +1577,12 @@ export default function Leads() {
               <div className="relative w-full max-w-sm h-full bg-white border-l border-gray-200 shadow-2xl flex flex-col z-9995 animate-[slideLeft_0.25s_ease-out]">
                 {/* Drawer Header */}
                 <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50 shrink-0">
-                  <span className="text-[10px] font-bold tracking-wider uppercase text-gray-400">
+                  <span className="text-[10px] font-bold tracking-wider uppercase text-gray-600">
                     Lead Detail Panel
                   </span>
                   <button
                     onClick={() => setActiveDetailLead(null)}
-                    className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-1 flex items-center justify-center rounded-lg hover:bg-gray-150"
+                    className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-1 flex items-center justify-center rounded-lg hover:bg-gray-100"
                   >
                     <X size={16} />
                   </button>
@@ -1531,7 +1612,7 @@ export default function Leads() {
                   </div>
 
                   {isLoadingDetail ? (
-                    <div className="flex-1 flex flex-col items-center justify-center gap-2 py-20 text-xs text-gray-450 font-medium">
+                    <div className="flex-1 flex flex-col items-center justify-center gap-2 py-20 text-xs text-gray-400 font-medium">
                       <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-[#1d6fa4]"></div>
                       <span>Loading lead details...</span>
                     </div>
@@ -1565,7 +1646,7 @@ export default function Leads() {
                             WhatsApp
                           </span>
                         </a>
-                        <a
+                        {/* <a
                           href={
                             detailedLead.email
                               ? `mailto:${detailedLead.email}`
@@ -1578,7 +1659,7 @@ export default function Leads() {
                           <span className="text-[10px] font-semibold">
                             Email
                           </span>
-                        </a>
+                        </a> */}
                       </div>
 
                       {/* Open Conversation Button */}
@@ -1589,11 +1670,10 @@ export default function Leads() {
                             router.push(`/conversations?id=${firstConvId}`);
                           }
                         }}
-                        className={`w-full text-white text-xs font-semibold py-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors border-none shrink-0 ${
-                          hasConversation
-                            ? "bg-[#1d6fa4] hover:bg-[#15537c] cursor-pointer"
-                            : "bg-gray-300 cursor-not-allowed opacity-60"
-                        }`}
+                        className={`w-full text-white text-xs font-semibold py-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors border-none shrink-0 ${hasConversation
+                          ? "bg-[#1d6fa4] hover:bg-[#15537c] cursor-pointer"
+                          : "bg-gray-300 cursor-not-allowed opacity-60"
+                          }`}
                       >
                         <MessageSquare size={13} />
                         Open Conversation
@@ -1680,19 +1760,62 @@ export default function Leads() {
                         </select>
                       </div>
 
+                      {/* Channel Partner Update Select */}
+                      <div className="flex flex-col gap-1.5 mt-2">
+                        <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                          Update Channel Partner
+                        </label>
+                        <select
+                          value={detailedLead.channelPartnerId || ""}
+                          onChange={async (e) => {
+                            const newPartnerId = e.target.value || null;
+                            try {
+                              const res = await fetch(`/api/leads/${detailedLead.id}`, {
+                                method: "PATCH",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                  channelPartnerId: newPartnerId,
+                                }),
+                              });
+                              if (res.ok) {
+                                alert("Channel Partner updated successfully.");
+                                await refreshLeadsList();
+                                fetchLeadDetail(detailedLead.id);
+                              } else {
+                                const data = await res.json();
+                                alert(data.error || "Failed to update Channel Partner.");
+                              }
+                            } catch (err: any) {
+                              alert(err.message || "Error updating Channel Partner.");
+                            }
+                          }}
+                          className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 font-semibold cursor-pointer focus:border-[#1d6fa4] transition-colors"
+                        >
+                          <option value="">None (Direct)</option>
+                          {channelPartners.map((cp) => (
+                            <option key={cp.id} value={cp.id}>
+                              {cp.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
                       {/* Lead Origin Information & kW system size */}
                       <div className="flex flex-col gap-4 border-b border-gray-100 pb-5">
-                        <h4 className="text-[10px] font-bold tracking-wider text-gray-400 uppercase m-0">
+                        <h4 className="text-[10px] font-bold tracking-wider text-gray-800 uppercase m-0">
                           Lead Origin & Information
                         </h4>
 
                         {/* Lead Source */}
                         <div className="flex items-start gap-3 text-xs">
-                          <div className="text-gray-400 shrink-0 font-bold w-4 text-center select-none">
-                            📌
+                          <div className="flex items-start gap-3 text-xs">
+                            <Pin
+                              size={15}
+                              className="text-gray-600 shrink-0 mt-0.5"
+                            />
                           </div>
                           <div className="flex flex-col">
-                            <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                            <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
                               Lead Source
                             </span>
                             <span
@@ -1707,10 +1830,10 @@ export default function Leads() {
                         <div className="flex items-start gap-3 text-xs">
                           <Calendar
                             size={15}
-                            className="text-gray-400 shrink-0 mt-0.5"
+                            className="text-gray-600 shrink-0 mt-0.5"
                           />
                           <div className="flex flex-col">
-                            <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                            <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
                               Conversation Started
                             </span>
                             <span className="text-gray-700 font-medium">
@@ -1723,13 +1846,13 @@ export default function Leads() {
                         <div className="flex items-start gap-3 text-xs">
                           <MessageSquare
                             size={15}
-                            className="text-gray-400 shrink-0 mt-0.5"
+                            className="text-gray-600 shrink-0 mt-0.5"
                           />
                           <div className="flex flex-col min-w-0">
-                            <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                            <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
                               Last Message
                             </span>
-                            <span className="text-gray-600 italic font-medium truncate max-w-[280px]">
+                            <span className="text-gray-600 pt-1 italic font-medium truncate max-w-70">
                               "{lastMessage}"
                             </span>
                           </div>
@@ -1737,11 +1860,14 @@ export default function Leads() {
 
                         {/* System Size (Moved from Table) */}
                         <div className="flex items-start gap-3 text-xs">
-                          <div className="text-gray-400 shrink-0 font-bold w-4 text-center select-none">
-                            ⚡
+                          <div className="flex items-start gap-3 text-xs">
+                            <Ruler
+                              size={15}
+                              className="text-gray-600 shrink-0 mt-0.5"
+                            />
                           </div>
                           <div className="flex flex-col">
-                            <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                            <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
                               System Size
                             </span>
                             <span className="text-gray-900 font-bold text-xs">
@@ -1750,18 +1876,35 @@ export default function Leads() {
                           </div>
                         </div>
 
-                        {/* Assigned Agent */}
+                        {/* Channel Partner */}
                         <div className="flex items-start gap-3 text-xs">
                           <User
                             size={15}
-                            className="text-gray-400 shrink-0 mt-0.5"
+                            className="text-gray-500 shrink-0 mt-0.5"
                           />
                           <div className="flex flex-col">
-                            <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
-                              Assigned Agent
+                            <span className="text-gray-500 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                              Channel Partner
                             </span>
                             <span className="text-gray-700 font-semibold">
-                              {detailedLead.assignedUser?.name || "Unassigned"}
+                              {detailedLead.channelPartner?.name ||
+                                "Direct (None)"}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Address */}
+                        <div className="flex items-start gap-3 text-xs">
+                          <MapPin
+                            size={15}
+                            className="text-gray-500 shrink-0 mt-0.5"
+                          />
+                          <div className="flex flex-col">
+                            <span className="text-gray-500 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                              Address
+                            </span>
+                            <span className="text-gray-700 font-medium">
+                              {detailedLead.address || "N/A"}
                             </span>
                           </div>
                         </div>
@@ -1770,10 +1913,10 @@ export default function Leads() {
                         <div className="flex items-start gap-3 text-xs">
                           <MapPin
                             size={15}
-                            className="text-gray-400 shrink-0 mt-0.5"
+                            className="text-gray-600 shrink-0 mt-0.5"
                           />
                           <div className="flex flex-col">
-                            <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                            <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
                               Location
                             </span>
                             <span className="text-gray-700 font-semibold">
@@ -1786,10 +1929,10 @@ export default function Leads() {
                         <div className="flex items-start gap-3 text-xs">
                           <Calendar
                             size={15}
-                            className="text-gray-400 shrink-0 mt-0.5"
+                            className="text-gray-600 shrink-0 mt-0.5"
                           />
                           <div className="flex flex-col">
-                            <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                            <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
                               Created Date
                             </span>
                             <span className="text-gray-700 font-medium">
@@ -1804,10 +1947,10 @@ export default function Leads() {
                         <div className="flex items-start gap-3 text-xs">
                           <Calendar
                             size={15}
-                            className="text-gray-400 shrink-0 mt-0.5"
+                            className="text-gray-600 shrink-0 mt-0.5"
                           />
                           <div className="flex flex-col">
-                            <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                            <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
                               Follow-Up Date
                             </span>
                             <input
@@ -1843,7 +1986,7 @@ export default function Leads() {
                                   );
                                 }
                               }}
-                              className="px-2 py-1 rounded border border-gray-200 outline-none text-xs text-gray-750 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5"
+                              className="px-2 py-1 rounded border border-gray-500 outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5"
                             />
                           </div>
                         </div>
@@ -1851,9 +1994,9 @@ export default function Leads() {
 
                       {/* NOTES SECTION */}
                       <div className="flex flex-col gap-4 border-b border-gray-100 pb-5">
-                        <h4 className="text-[10px] font-bold tracking-wider text-gray-400 uppercase m-0 flex items-center justify-between">
+                        <h4 className="text-[10px] font-bold tracking-wider text-gray-800 uppercase m-0 flex items-center justify-between">
                           <span>Notes</span>
-                          <span className="text-gray-400 font-normal">
+                          <span className="text-gray-600 font-normal">
                             ({(detailedLead.remarks || []).length})
                           </span>
                         </h4>
@@ -1914,7 +2057,7 @@ export default function Leads() {
 
                       {/* FOLLOW UPS / REMINDERS */}
                       <div className="flex flex-col gap-4 border-b border-gray-100 pb-5">
-                        <h4 className="text-[10px] font-bold tracking-wider text-gray-400 uppercase m-0 flex items-center justify-between">
+                        <h4 className="text-[10px] font-bold tracking-wider text-gray-800 uppercase m-0 flex items-center justify-between">
                           <span>Follow-Ups & Reminders</span>
                           <span className="text-gray-400 font-normal">
                             ({(detailedLead.reminders || []).length})
@@ -1976,7 +2119,7 @@ export default function Leads() {
                         </div>
 
                         {/* Reminders list by category */}
-                        <div className="flex flex-col gap-3 max-h-[250px] overflow-y-auto pr-1 scrollbar-none">
+                        <div className="flex flex-col gap-3 max-h-62.5 overflow-y-auto pr-1 scrollbar-none">
                           {Object.entries(remindersByCategory).map(
                             ([category, items]) => {
                               if (items.length === 0) return null;
@@ -1985,18 +2128,17 @@ export default function Leads() {
                                   key={category}
                                   className="flex flex-col gap-1.5"
                                 >
-                                  <span className="text-[9px] uppercase font-extrabold tracking-wider text-gray-400">
+                                  <span className="text-[9px] uppercase font-extrabold tracking-wider text-gray-700">
                                     {category}
                                   </span>
                                   <div className="flex flex-col gap-1.5">
                                     {items.map((reminder) => (
                                       <div
                                         key={reminder.id}
-                                        className={`flex items-start justify-between border p-2.5 rounded-lg shadow-sm transition-shadow ${
-                                          reminder.isCompleted
-                                            ? "bg-gray-50/50 border-gray-100 opacity-70"
-                                            : "bg-white border-gray-100"
-                                        }`}
+                                        className={`flex items-start justify-between border p-2.5 rounded-lg shadow-sm transition-shadow ${reminder.isCompleted
+                                          ? "bg-gray-50/50 border-gray-100 opacity-70"
+                                          : "bg-white border-gray-100"
+                                          }`}
                                       >
                                         <div className="flex items-start gap-2.5">
                                           <input
@@ -2036,11 +2178,11 @@ export default function Leads() {
                                           />
                                           <div className="flex flex-col min-w-0">
                                             <span
-                                              className={`text-xs font-semibold text-gray-805 ${reminder.isCompleted ? "line-through text-gray-400" : ""}`}
+                                              className={`text-xs font-semibold text-gray-800 ${reminder.isCompleted ? "line-through text-gray-600" : ""}`}
                                             >
                                               {reminder.title}
                                             </span>
-                                            <span className="text-[10px] text-gray-400 mt-0.5 font-medium">
+                                            <span className="text-[10px] text-gray-600 mt-0.5 font-medium">
                                               {new Date(
                                                 reminder.reminderDate,
                                               ).toLocaleString()}
@@ -2059,7 +2201,7 @@ export default function Leads() {
 
                       {/* TIMELINE SECTION */}
                       <div className="flex flex-col gap-4">
-                        <h4 className="text-[10px] font-bold tracking-wider text-gray-400 uppercase m-0 flex items-center gap-1.5">
+                        <h4 className="text-[10px] font-bold tracking-wider text-gray-600 uppercase m-0 flex items-center gap-1.5">
                           <Clock size={12} />
                           Lead Timeline
                         </h4>
@@ -2077,7 +2219,7 @@ export default function Leads() {
                               return (
                                 <div key={event.id} className="relative">
                                   {/* Dot indicator */}
-                                  <div className="absolute -left-[23px] top-0.5 w-[16px] h-[16px] rounded-full flex items-center justify-center text-[8px] bg-purple-400 text-white shadow-sm font-bold">
+                                  <div className="absolute -left-5.75 top-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[8px] bg-purple-400 text-white shadow-sm font-bold">
                                     ⚙️
                                   </div>
 
@@ -2092,7 +2234,7 @@ export default function Leads() {
                                         {getStageLabel(event.toStage)}
                                       </span>
                                     </span>
-                                    <span className="text-[10px] text-gray-450 mt-0.5 font-semibold">
+                                    <span className="text-[10px] text-gray-400 mt-0.5 font-semibold">
                                       {new Date(
                                         event.changedAt,
                                       ).toLocaleString()}{" "}
@@ -2182,10 +2324,10 @@ export default function Leads() {
               </div>
 
               <div className="flex items-center justify-center gap-3 py-3 px-4 bg-slate-50 border border-gray-200 rounded-lg">
-                <span className="text-xs font-bold text-gray-605">
+                <span className="text-xs font-bold text-gray-600">
                   {getStageLabel(pendingTransition.fromStage)}
                 </span>
-                <span className="text-gray-450 font-bold">→</span>
+                <span className="text-gray-400 font-bold">→</span>
                 <span className="text-xs font-bold text-emerald-700">
                   {getStageLabel(pendingTransition.toStage)}
                 </span>

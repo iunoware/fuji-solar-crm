@@ -5,6 +5,7 @@ import {
   PipelineStage,
   ConversationStatus,
 } from "@prisma/client";
+import { requireRole } from "@/lib/auth-guard";
 
 interface RouteParams {
   params: Promise<{
@@ -14,9 +15,10 @@ interface RouteParams {
 
 export async function POST(request: Request, { params }: RouteParams) {
   try {
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
     const { id } = await params;
     const body = await request.json();
-    const { name, phone, email, cityId, assignedUserId } = body;
+    const { name, phone, email, cityId, address, channelPartnerId } = body;
 
     // 1. Validate inputs
     if (!name || !name.trim()) {
@@ -28,9 +30,16 @@ export async function POST(request: Request, { params }: RouteParams) {
     if (!cityId) {
       return NextResponse.json({ error: "City is required" }, { status: 400 });
     }
-    if (!assignedUserId) {
-      return NextResponse.json({ error: "Assigned agent is required" }, { status: 400 });
+
+    // CITY_ADMIN cannot create leads outside their city
+    if (user.role === "CITY_ADMIN" && cityId !== user.cityId) {
+      return NextResponse.json(
+        { error: "You can only create leads in your assigned city" },
+        { status: 403 },
+      );
     }
+
+    const assignedUserId = user.id;
 
     // 2. Validate conversation exists
     const conversation = await prisma.conversation.findUnique({
@@ -78,6 +87,8 @@ export async function POST(request: Request, { params }: RouteParams) {
           assignedUserId,
           source,
           currentStage: PipelineStage.LEAD_REGISTRATION,
+          address: address ? address.trim() : null,
+          channelPartnerId: channelPartnerId || null,
         },
       });
 

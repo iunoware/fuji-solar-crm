@@ -37,7 +37,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-interface CityAdminDashboardProps {
+interface CityAdminHomeProps {
   profile: any;
   leads: any[];
   projects: any[];
@@ -59,7 +59,7 @@ interface CityAdminDashboardProps {
   handleToggleTask: (task: any) => void;
 }
 
-export default function CityAdminDashboard({
+export default function CityAdminHome({
   profile,
   leads,
   projects,
@@ -79,7 +79,7 @@ export default function CityAdminDashboard({
   setSelectedLeadForCall,
   setIsLogCallOpen,
   handleToggleTask,
-}: CityAdminDashboardProps) {
+}: CityAdminHomeProps) {
   // State for City Performance Chart filters
   const [activeChartTab, setActiveChartTab] = useState<"Leads" | "Projects" | "Revenue" | "Installations">("Leads");
   const [chartInterval, setChartInterval] = useState<"Week" | "Month" | "Year">("Month");
