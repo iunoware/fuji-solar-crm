@@ -90,10 +90,7 @@ function parseCommissionPercentage(value: unknown) {
 }
 
 function uniqueErrorMessage(error: unknown) {
-  if (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === "P2002"
-  ) {
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
     const target = Array.isArray(error.meta?.target)
       ? error.meta.target.join(",")
       : String(error.meta?.target ?? "");
@@ -110,6 +107,26 @@ function uniqueErrorMessage(error: unknown) {
   }
 
   return null;
+}
+
+function requiredPhone(value: unknown) {
+  const rawPhone = requiredString(value, "Phone number");
+
+  const cleanedPhone = rawPhone.replace(/[\s\-()]/g, "");
+
+  const phone = cleanedPhone.startsWith("+91")
+    ? cleanedPhone.slice(3)
+    : cleanedPhone.startsWith("91") && cleanedPhone.length === 12
+      ? cleanedPhone.slice(2)
+      : cleanedPhone;
+
+  const indianMobileRegex = /^[6-9]\d{9}$/;
+
+  if (!indianMobileRegex.test(phone)) {
+    throw new ApiError(400, "Phone number must be a valid 10-digit Indian mobile number");
+  }
+
+  return phone;
 }
 
 export async function GET(request: Request) {
@@ -181,10 +198,7 @@ export async function GET(request: Request) {
     if (authResponse) return authResponse;
 
     if (error instanceof ApiError) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: error.status },
-      );
+      return NextResponse.json({ error: error.message }, { status: error.status });
     }
 
     console.error("GET /api/channel-partners error:", error);
@@ -202,12 +216,10 @@ export async function POST(request: Request) {
     const body = readJsonObject(await request.json());
 
     const name = requiredString(body.name, "Channel partner name");
-    const phone = optionalString(body.phone);
+    const phone = requiredPhone(body.phone);
     const email = optionalEmail(body.email);
     const address = optionalString(body.address);
-    const commissionPercentage = parseCommissionPercentage(
-      body.commissionPercentage,
-    );
+    const commissionPercentage = parseCommissionPercentage(body.commissionPercentage);
 
     const isActive = typeof body.isActive === "boolean" ? body.isActive : true;
 
@@ -235,10 +247,7 @@ export async function POST(request: Request) {
     if (authResponse) return authResponse;
 
     if (error instanceof ApiError) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: error.status },
-      );
+      return NextResponse.json({ error: error.message }, { status: error.status });
     }
 
     const uniqueMessage = uniqueErrorMessage(error);

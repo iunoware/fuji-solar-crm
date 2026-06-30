@@ -600,15 +600,6 @@ export default function InventoryPage() {
   const [deletedModalOpen, setDeletedModalOpen] = useState(false);
   const [isDeletedLoading, setIsDeletedLoading] = useState(false);
 
-  // const fetchInventory = useCallback(async () => {
-  //   const payload = await apiRequest<unknown>(API.inventory);
-  //   const records = extractArray<unknown>(payload, ["inventory", "items", "data"])
-  //     .map(normalizeInventoryItem)
-  //     .filter((item) => item.id && item.city.id && item.material.id);
-
-  //   setInventory(records);
-  // }, []);
-
   const fetchInventory = useCallback(async () => {
     const response = await apiRequest<InventoryListResponse>(API.inventory);
 
@@ -619,61 +610,103 @@ export default function InventoryPage() {
     setInventory(records);
   }, []);
 
-  const loadInitialData = useCallback(async () => {
-    setIsLoading(true);
+  // const loadInitialData = useCallback(async () => {
+  //   setIsLoading(true);
 
-    try {
-      // const [inventoryPayload, materialsPayload, citiesPayload] = await Promise.all([
-      //   apiRequest<unknown>(API.inventory),
-      //   apiRequest<unknown>(API.materials),
-      //   apiRequest<unknown>(API.cities),
-      // ]);
-      const [inventoryResponse, materialsPayload, citiesPayload] = await Promise.all([
-        apiRequest<InventoryListResponse>(API.inventory),
-        apiRequest<unknown>(API.materials),
-        apiRequest<unknown>(API.cities),
-      ]);
+  //   try {
+  //     const [inventoryResponse, materialsPayload, citiesPayload] = await Promise.all([
+  //       apiRequest<InventoryListResponse>(API.inventory),
+  //       apiRequest<unknown>(API.materials),
+  //       apiRequest<unknown>(API.cities),
+  //     ]);
 
-      // const inventoryRecords = extractArray<unknown>(inventoryPayload, [
-      //   "inventory",
-      //   "items",
-      //   "data",
-      // ])
-      //   .map(normalizeInventoryItem)
-      //   .filter((item) => item.id && item.city.id && item.material.id);
-      const inventoryRecords = inventoryResponse.inventory
-        .map(normalizeInventoryItem)
-        .filter((item) => item.id && item.city.id && item.material.id);
+  //     const inventoryRecords = inventoryResponse.inventory
+  //       .map(normalizeInventoryItem)
+  //       .filter((item) => item.id && item.city.id && item.material.id);
 
-      const materialRecords = extractArray<unknown>(materialsPayload, [
-        "materials",
-        "items",
-        "data",
-      ])
-        .map(normalizeMaterial)
-        .filter((material) => material.id && material.isActive);
+  //     const materialRecords = extractArray<unknown>(materialsPayload, [
+  //       "materials",
+  //       "items",
+  //       "data",
+  //     ])
+  //       .map(normalizeMaterial)
+  //       .filter((material) => material.id && material.isActive);
 
-      const cityRecords = extractArray<unknown>(citiesPayload, [
-        "cities",
-        "items",
-        "data",
-      ])
-        .map(normalizeCity)
-        .filter((city) => city.id && city.isActive);
+  //     const cityRecords = extractArray<unknown>(citiesPayload, [
+  //       "cities",
+  //       "items",
+  //       "data",
+  //     ])
+  //       .map(normalizeCity)
+  //       .filter((city) => city.id && city.isActive);
 
-      setInventory(inventoryRecords);
-      setMaterials(materialRecords);
-      setCities(cityRecords);
-    } catch (error) {
-      toast.error(getErrorMessage(error));
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  //     setInventory(inventoryRecords);
+  //     setMaterials(materialRecords);
+  //     setCities(cityRecords);
+  //   } catch (error) {
+  //     toast.error(getErrorMessage(error));
+  //   } finally {
+  //     setIsLoading(false);
+  //   }
+  // }, []);
+
+  // useEffect(() => {
+  //   void loadInitialData();
+  // }, [loadInitialData]);
 
   useEffect(() => {
+    let isMounted = true;
+
+    async function loadInitialData() {
+      try {
+        const [inventoryResponse, materialsPayload, citiesPayload] = await Promise.all([
+          apiRequest<InventoryListResponse>(API.inventory),
+          apiRequest<unknown>(API.materials),
+          apiRequest<unknown>(API.cities),
+        ]);
+
+        const inventoryRecords = inventoryResponse.inventory
+          .map(normalizeInventoryItem)
+          .filter((item) => item.id && item.city.id && item.material.id);
+
+        const materialRecords = extractArray<unknown>(materialsPayload, [
+          "materials",
+          "items",
+          "data",
+        ])
+          .map(normalizeMaterial)
+          .filter((material) => material.id && material.isActive);
+
+        const cityRecords = extractArray<unknown>(citiesPayload, [
+          "cities",
+          "items",
+          "data",
+        ])
+          .map(normalizeCity)
+          .filter((city) => city.id && city.isActive);
+
+        if (!isMounted) return;
+
+        setInventory(inventoryRecords);
+        setMaterials(materialRecords);
+        setCities(cityRecords);
+      } catch (error) {
+        if (!isMounted) return;
+
+        toast.error(getErrorMessage(error));
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
     void loadInitialData();
-  }, [loadInitialData]);
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const categories = useMemo(() => {
     const values = inventory.map((item) => item.material.category.name).filter(Boolean);
