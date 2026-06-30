@@ -13,7 +13,7 @@ export async function GET(
     await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
 
     const resolvedParams = await context.params;
-    const projectId = resolvedParams.id;
+    const projectId = resolvedParams.id;  
 
     if (!projectId) {
       return NextResponse.json(

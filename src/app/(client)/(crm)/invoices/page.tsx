@@ -11,6 +11,7 @@ import {
   ReceiptText,
   RotateCcw,
   Search,
+  ShieldAlert,
   TriangleAlert,
   X,
   type LucideIcon,
@@ -344,6 +345,7 @@ export default function InvoicesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [accessDenied, setAccessDenied] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [cityFilter, setCityFilter] = useState("All");
@@ -382,12 +384,37 @@ export default function InvoicesPage() {
     pagination.limit,
   ]);
 
+  // const loadInitialData = useCallback(async () => {
+  //   setIsLoading(true);
+
+  //   try {
+  //     await fetchInvoices();
+  //   } catch (error) {
+  //     toast.error(getErrorMessage(error));
+  //   } finally {
+  //     setIsLoading(false);
+  //   }
+  // }, [fetchInvoices]);
+
   const loadInitialData = useCallback(async () => {
     setIsLoading(true);
 
     try {
       await fetchInvoices();
+      setAccessDenied(false);
     } catch (error) {
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 401) {
+          window.location.href = "/login";
+          return;
+        }
+
+        if (error.response?.status === 403) {
+          setAccessDenied(true);
+          return;
+        }
+      }
+
       toast.error(getErrorMessage(error));
     } finally {
       setIsLoading(false);
@@ -414,13 +441,39 @@ export default function InvoicesPage() {
     setStatusFilter("All");
   }
 
+  // async function handleRefresh() {
+  //   setIsRefreshing(true);
+
+  //   try {
+  //     await fetchInvoices();
+  //     toast.success("Invoices refreshed");
+  //   } catch (error) {
+  //     toast.error(getErrorMessage(error));
+  //   } finally {
+  //     setIsRefreshing(false);
+  //   }
+  // }
+
   async function handleRefresh() {
     setIsRefreshing(true);
 
     try {
       await fetchInvoices();
+      setAccessDenied(false);
       toast.success("Invoices refreshed");
     } catch (error) {
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 401) {
+          window.location.href = "/login";
+          return;
+        }
+
+        if (error.response?.status === 403) {
+          setAccessDenied(true);
+          return;
+        }
+      }
+
       toast.error(getErrorMessage(error));
     } finally {
       setIsRefreshing(false);
@@ -486,6 +539,24 @@ export default function InvoicesPage() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  if (accessDenied) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-slate-50 px-6 py-10 text-slate-900 scheme:light">
+        <div className="mx-auto max-w-xl rounded-2xl border border-red-100 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
+            <ShieldAlert size={24} />
+          </div>
+
+          <h1 className="text-lg font-bold text-slate-950">Access denied</h1>
+
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            You don&apos;t have permission to access the Invoices page.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   return (

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import {
@@ -10,6 +11,7 @@ import {
   InvoiceStatus,
   PaymentMode,
   LeadSource,
+  InventoryTransactionType,
 } from "@prisma/client";
 import { requireRole } from "@/lib/auth-guard";
 import { getPeriodRange } from "@/lib/payments-date-utils";
@@ -45,494 +47,6 @@ const serialize = (data: any) => {
   }
   return json;
 };
-
-// Seeding function to create realistic project and engineer data
-// async function ensureSeedData() {
-//   const projectCount = await prisma.project.count();
-//   if (projectCount > 0) return;
-
-//   console.log(
-//     "🌱 Database is empty of projects. Auto-seeding projects and site engineers...",
-//   );
-
-//   // 1. Find or create a City
-//   let city = await prisma.city.findFirst();
-//   if (!city) {
-//     city = await prisma.city.create({
-//       data: { name: "Chennai", isActive: true },
-//     });
-//   }
-
-//   let madurai = await prisma.city.findUnique({ where: { name: "Madurai" } });
-//   if (!madurai) {
-//     madurai = await prisma.city.create({
-//       data: { name: "Madurai", isActive: true },
-//     });
-//   }
-
-//   // 2. Find or create a City Admin or Super Admin
-//   let admin = await prisma.user.findFirst({
-//     where: { role: UserRole.SUPER_ADMIN },
-//   });
-//   if (!admin) {
-//     admin = await prisma.user.create({
-//       data: {
-//         name: "Super Admin",
-//         email: "admin@fujisolar.in",
-//         passwordHash:
-//           "$2a$10$Qj2wXq.kRzH63Jkly08B3eJ.jL2t4sQ4o9h4a.6oZ1O1o1o1o1o1o",
-//         role: UserRole.SUPER_ADMIN,
-//         isActive: true,
-//       },
-//     });
-//   }
-
-//   // 3. Create Site Engineers
-//   const engineerEmails = [
-//     "vijay.kumar@fujisolar.in",
-//     "anand.selvam@fujisolar.in",
-//     "sanjay.ram@fujisolar.in",
-//   ];
-//   const engineerNames = ["Vijay Kumar", "Anand Selvam", "Sanjay Ram"];
-
-//   const engineers = [];
-//   for (let i = 0; i < engineerEmails.length; i++) {
-//     let eng = await prisma.user.findUnique({
-//       where: { email: engineerEmails[i] },
-//     });
-//     if (!eng) {
-//       eng = await prisma.user.create({
-//         data: {
-//           name: engineerNames[i],
-//           email: engineerEmails[i],
-//           phone: `900002000${i + 1}`,
-//           passwordHash:
-//             "$2a$10$Qj2wXq.kRzH63Jkly08B3eJ.jL2t4sQ4o9h4a.6oZ1O1o1o1o1o1o",
-//           role: UserRole.SITE_ENGINEER,
-//           cityId: city.id,
-//           isActive: true,
-//         },
-//       });
-//     }
-//     engineers.push(eng);
-//   }
-
-//   // Find or create Channel Partners
-//   let partner = await prisma.channelPartner.findFirst();
-//   if (!partner) {
-//     partner = await prisma.channelPartner.create({
-//       data: {
-//         name: "Apex Solar Solutions",
-//         phone: "9876543210",
-//         email: "contact@apexsolar.in",
-//         address: "Anna Nagar, Chennai",
-//         commissionPercentage: 5.0,
-//         isActive: true,
-//       },
-//     });
-//   }
-
-//   // Find or create Document Masters
-//   let docMasters = await prisma.documentMaster.findMany();
-//   if (docMasters.length === 0) {
-//     const docs = [
-//       { name: "Aadhaar Card", inputType: "TEXT", isRequired: true },
-//       { name: "EB Bill", inputType: "TEXT", isRequired: true },
-//       { name: "Site Photo", inputType: "TEXT", isRequired: true },
-//       { name: "Net Metering Form", inputType: "TEXT", isRequired: false },
-//       { name: "Subsidy Application", inputType: "TEXT", isRequired: false },
-//     ];
-//     for (const doc of docs) {
-//       await prisma.documentMaster.create({ data: doc as any });
-//     }
-//     docMasters = await prisma.documentMaster.findMany();
-//   }
-
-//   // Create Materials if none exist
-//   let materials = await prisma.material.findMany();
-//   if (materials.length === 0) {
-//     // We need MaterialCategory and Brand first
-//     let category = await prisma.materialCategory.findFirst();
-//     if (!category) {
-//       category = await prisma.materialCategory.create({
-//         data: { name: "Solar Modules" },
-//       });
-//     }
-//     let inverterCategory = await prisma.materialCategory.findUnique({
-//       where: { name: "Inverters" },
-//     });
-//     if (!inverterCategory) {
-//       inverterCategory = await prisma.materialCategory.create({
-//         data: { name: "Inverters" },
-//       });
-//     }
-//     let cableCategory = await prisma.materialCategory.findUnique({
-//       where: { name: "Cables" },
-//     });
-//     if (!cableCategory) {
-//       cableCategory = await prisma.materialCategory.create({
-//         data: { name: "Cables" },
-//       });
-//     }
-
-//     let brand = await prisma.brand.findFirst();
-//     if (!brand) {
-//       brand = await prisma.brand.create({
-//         data: { name: "Fuji Solar" },
-//       });
-//     }
-
-//     const matData = [
-//       {
-//         name: "Fuji Monocrystalline Solar Panel 550W",
-//         unit: "Nos",
-//         categoryId: category.id,
-//         brandId: brand.id,
-//       },
-//       {
-//         name: "Fuji On-Grid Inverter 5kW",
-//         unit: "Nos",
-//         categoryId: inverterCategory.id,
-//         brandId: brand.id,
-//       },
-//       {
-//         name: "Fuji On-Grid Inverter 10kW",
-//         unit: "Nos",
-//         categoryId: inverterCategory.id,
-//         brandId: brand.id,
-//       },
-//       {
-//         name: "Solar DC Cable 4mm (Red)",
-//         unit: "Metres",
-//         categoryId: cableCategory.id,
-//         brandId: brand.id,
-//       },
-//       {
-//         name: "Solar DC Cable 4mm (Black)",
-//         unit: "Metres",
-//         categoryId: cableCategory.id,
-//         brandId: brand.id,
-//       },
-//     ];
-
-//     for (const m of matData) {
-//       await prisma.material.create({ data: m });
-//     }
-//     materials = await prisma.material.findMany();
-//   }
-
-//   // 4. Create Customers and Projects
-//   const customerData = [
-//     {
-//       name: "Vikram Sharma",
-//       phone: "9000030001",
-//       email: "vikram@gmail.com",
-//       address: "12, Kasturi Rangan Road",
-//       cityId: city.id,
-//       assignedUserId: admin.id,
-//       channelPartnerId: partner.id,
-//       source: LeadSource.CHANNEL_PARTNER,
-//       currentStage: PipelineStage.INSTALLATION_IN_PROGRESS,
-//     },
-//     {
-//       name: "Meera Krishnan",
-//       phone: "9000030002",
-//       email: "meera@gmail.com",
-//       address: "45, Luz Church Road",
-//       cityId: city.id,
-//       assignedUserId: admin.id,
-//       channelPartnerId: partner.id,
-//       source: LeadSource.CHANNEL_PARTNER,
-//       currentStage: PipelineStage.INSTALLATION_COMPLETED,
-//     },
-//     {
-//       name: "Ramesh Sundar",
-//       phone: "9000030003",
-//       email: "ramesh@gmail.com",
-//       address: "88, West Mada Street",
-//       cityId: city.id,
-//       assignedUserId: admin.id,
-//       channelPartnerId: partner.id,
-//       source: LeadSource.CHANNEL_PARTNER,
-//       currentStage: PipelineStage.QUOTATION_APPROVED,
-//     },
-//     {
-//       name: "Aravind Swamy",
-//       phone: "9000030004",
-//       email: "aravind@gmail.com",
-//       address: "101, Harrington Road",
-//       cityId: madurai.id,
-//       assignedUserId: admin.id,
-//       channelPartnerId: partner.id,
-//       source: LeadSource.CHANNEL_PARTNER,
-//       currentStage: PipelineStage.RECONCILIATION_PENDING,
-//     },
-//     {
-//       name: "Hari Prasad",
-//       phone: "9000030005",
-//       email: "prasad@gmail.com",
-//       address: "32, Bypass Road",
-//       cityId: madurai.id,
-//       assignedUserId: admin.id,
-//       channelPartnerId: partner.id,
-//       source: LeadSource.CHANNEL_PARTNER,
-//       currentStage: PipelineStage.INVOICE_GENERATED,
-//       createdAt: new Date(Date.now() - 25 * 24 * 60 * 60 * 1000), // Created 25 days ago
-//     },
-//   ];
-
-//   const projectData = [
-//     {
-//       projectCode: "PROJ-SHARMA-001",
-//       projectName: "Sharma 5kW Residential Standard",
-//       systemKw: 5.0,
-//       status: ProjectStatus.ACTIVE,
-//       assignedEngineerId: engineers[0].id, // Vijay Kumar
-//       createdAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
-//     },
-//     {
-//       projectCode: "PROJ-KRISHNAN-002",
-//       projectName: "Krishnan 10kW Premium Solar",
-//       systemKw: 10.0,
-//       status: ProjectStatus.COMPLETED,
-//       assignedEngineerId: engineers[1].id, // Anand Selvam
-//       createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
-//     },
-//     {
-//       projectCode: "PROJ-SUNDAR-003",
-//       projectName: "Sundar 3kW Urban Compact",
-//       systemKw: 3.0,
-//       status: ProjectStatus.ACTIVE,
-//       assignedEngineerId: engineers[2].id, // Sanjay Ram
-//       createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-//     },
-//     {
-//       projectCode: "PROJ-SWAMY-004",
-//       projectName: "Swamy 25kW Commercial Warehouse",
-//       systemKw: 25.0,
-//       status: ProjectStatus.ACTIVE,
-//       assignedEngineerId: engineers[0].id, // Vijay Kumar
-//       createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000),
-//     },
-//     {
-//       projectCode: "PROJ-PRASAD-005",
-//       projectName: "Prasad 12kW Agricultural Off-Grid",
-//       systemKw: 12.0,
-//       status: ProjectStatus.ACTIVE, // active, but stage is INVOICE_ISSUED and createdAt is old => delayed!
-//       assignedEngineerId: engineers[2].id, // Sanjay Ram
-//       createdAt: new Date(Date.now() - 25 * 24 * 60 * 60 * 1000),
-//     },
-//   ];
-
-//   for (let i = 0; i < customerData.length; i++) {
-//     // Find or create customer
-//     let customer = await prisma.customer.findUnique({
-//       where: { phone: customerData[i].phone },
-//     });
-//     if (!customer) {
-//       customer = await prisma.customer.create({
-//         data: customerData[i],
-//       });
-//     }
-
-//     // Create project
-//     const project = await prisma.project.create({
-//       data: {
-//         ...projectData[i],
-//         customerId: customer.id,
-//       },
-//     });
-
-//     // Seed child documents checklist
-//     for (const doc of docMasters) {
-//       let docVal = "Pending";
-//       if (doc.name === "Aadhaar Card" || doc.name === "EB Bill") {
-//         docVal = "Uploaded: Doc-ID-99281";
-//       } else if (doc.name === "Site Photo" && i !== 2) {
-//         docVal = "Uploaded: Survey-Photos-Complete";
-//       } else if (doc.name === "Net Metering Form" && i === 1) {
-//         docVal = "Submitted to TANGEDCO";
-//       } else if (doc.name === "Subsidy Application" && i === 1) {
-//         docVal = "Approved: Disbursed";
-//       }
-
-//       await prisma.customerDocument.create({
-//         data: {
-//           customerId: customer.id,
-//           documentId: doc.id,
-//           documentValue: docVal,
-//           remarks: docVal.startsWith("Uploaded")
-//             ? "Verified by city admin"
-//             : undefined,
-//         },
-//       });
-//     }
-
-//     // Seed Quotations & Invoices & Payments
-//     let quoteAmt = Number(project.systemKw) * 60000;
-//     const quotation = await prisma.quotation.create({
-//       data: {
-//         projectId: project.id,
-//         quotationNumber: `QT-2026-00${i + 1}`,
-//         amount: quoteAmt,
-//         discount: quoteAmt * 0.05,
-//         gst: quoteAmt * 0.138,
-//         finalAmount: quoteAmt * 1.088,
-//         status: i === 2 ? QuotationStatus.APPROVED : QuotationStatus.APPROVED,
-//       },
-//     });
-
-//     let finalAmount = Number(quotation.finalAmount);
-
-//     if (i !== 2) {
-//       // Invoice Generated
-//       const invoice = await prisma.invoice.create({
-//         data: {
-//           projectId: project.id,
-//           quotationId: quotation.id,
-//           invoiceNumber: `INV-2026-00${i + 1}`,
-//           amount: finalAmount,
-//           status:
-//             i === 1
-//               ? InvoiceStatus.PAID
-//               : i === 0 || i === 3
-//                 ? InvoiceStatus.PARTIALLY_PAID
-//                 : InvoiceStatus.PENDING,
-//           createdAt: project.createdAt,
-//         },
-//       });
-
-//       if (i === 1) {
-//         // Fully Paid
-//         await prisma.payment.create({
-//           data: {
-//             invoiceId: invoice.id,
-//             amount: finalAmount,
-//             paymentMode: PaymentMode.BANK_TRANSFER,
-//             transactionId: `TXN-FULL-00${i}`,
-//             paidAt: new Date(
-//               project.createdAt.getTime() + 2 * 24 * 60 * 60 * 1000,
-//             ),
-//           },
-//         });
-//       } else if (i === 0 || i === 3) {
-//         // Partially Paid
-//         await prisma.payment.create({
-//           data: {
-//             invoiceId: invoice.id,
-//             amount: finalAmount * 0.6,
-//             paymentMode: PaymentMode.UPI,
-//             transactionId: `TXN-PART-00${i}`,
-//             paidAt: new Date(
-//               project.createdAt.getTime() + 3 * 24 * 60 * 60 * 1000,
-//             ),
-//           },
-//         });
-//       }
-//     }
-
-//     // Seed Site Visits
-//     await prisma.siteVisit.create({
-//       data: {
-//         projectId: project.id,
-//         assignedToId: project.assignedEngineerId || admin.id,
-//         visitDate: new Date(
-//           project.createdAt.getTime() - 2 * 24 * 60 * 60 * 1000,
-//         ),
-//         status: VisitStatus.COMPLETED,
-//         completedAt: new Date(
-//           project.createdAt.getTime() - 2 * 24 * 60 * 60 * 1000,
-//         ),
-//         remarks: "Site clear, structural integrity checked.",
-//       },
-//     });
-
-//     // Seed Installations
-//     if (i === 0) {
-//       // Sharma Scheduled Upcoming
-//       await prisma.installation.create({
-//         data: {
-//           projectId: project.id,
-//           installationDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000), // 3 days from now
-//           status: InstallationStatus.SCHEDULED,
-//           remarks: "Roof mounting starts 9 AM.",
-//         },
-//       });
-//     } else if (i === 1 || i === 3) {
-//       // Krishnan / Swamy Completed
-//       await prisma.installation.create({
-//         data: {
-//           projectId: project.id,
-//           installationDate: new Date(
-//             project.createdAt.getTime() + 7 * 24 * 60 * 60 * 1000,
-//           ),
-//           status: InstallationStatus.COMPLETED,
-//           completedAt: new Date(
-//             project.createdAt.getTime() + 9 * 24 * 60 * 60 * 1000,
-//           ),
-//           remarks: "Modules connected and commissioned successfully.",
-//         },
-//       });
-//     }
-
-//     // Seed Material Reconciliations
-//     if (materials.length > 0) {
-//       const panel = materials.find((m) => m.name.includes("Panel"));
-//       const inv = materials.find((m) => m.name.includes("Inverter"));
-//       const redCable = materials.find((m) => m.name.includes("Red"));
-
-//       if (panel) {
-//         let panelReq = i === 1 ? 20 : i === 3 ? 50 : 10;
-//         let panelIssued = i === 2 || i === 4 ? 0 : panelReq;
-//         let panelUsed = i === 1 ? 20 : i === 3 ? 50 : i === 0 ? 8 : 0;
-//         await prisma.materialReconciliation.create({
-//           data: {
-//             projectId: project.id,
-//             materialId: panel.id,
-//             requiredQty: panelReq,
-//             issuedQty: panelIssued,
-//             usedQty: panelUsed,
-//             remainingQty: panelIssued - panelUsed,
-//           },
-//         });
-//       }
-
-//       if (inv) {
-//         let invReq = i === 3 ? 2 : 1;
-//         let invIssued = i === 2 || i === 4 ? 0 : invReq;
-//         let invUsed = i === 1 ? 1 : i === 3 ? 2 : i === 0 ? 1 : 0;
-//         await prisma.materialReconciliation.create({
-//           data: {
-//             projectId: project.id,
-//             materialId: inv.id,
-//             requiredQty: invReq,
-//             issuedQty: invIssued,
-//             usedQty: invUsed,
-//             remainingQty: invIssued - invUsed,
-//           },
-//         });
-//       }
-
-//       if (redCable) {
-//         let cableReq = i === 1 ? 120 : i === 3 ? 300 : 60;
-//         let cableIssued = i === 2 || i === 4 ? 0 : i === 3 ? 280 : cableReq; // Shortage of 20 for Swamy!
-//         let cableUsed = i === 1 ? 115 : i === 3 ? 280 : i === 0 ? 40 : 0;
-//         await prisma.materialReconciliation.create({
-//           data: {
-//             projectId: project.id,
-//             materialId: redCable.id,
-//             requiredQty: cableReq,
-//             issuedQty: cableIssued,
-//             usedQty: cableUsed,
-//             remainingQty: cableIssued - cableUsed,
-//           },
-//         });
-//       }
-//     }
-//   }
-
-//   console.log("🎉 Seeding projects and site engineers completed!");
-// }
 
 export async function GET(request: Request) {
   try {
@@ -933,9 +447,19 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  class ProjectApiError extends Error {
+    constructor(
+      public status: number,
+      message: string,
+    ) {
+      super(message);
+    }
+  }
+
   try {
     const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
     const body = await request.json();
+
     const {
       customerId,
       systemKw,
@@ -947,12 +471,13 @@ export async function POST(request: Request) {
       expectedCompletionDate,
       assignedEngineerId,
       notes,
+      materials,
     } = body;
 
-    // Validate required inputs
     if (!customerId) {
       return NextResponse.json({ error: "Customer is required" }, { status: 400 });
     }
+
     if (
       systemKw === undefined ||
       systemKw === null ||
@@ -964,21 +489,25 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
+
     if (!projectLocation || !projectLocation.trim()) {
       return NextResponse.json(
         { error: "Project Location is required" },
         { status: 400 },
       );
     }
+
     if (!cityId) {
       return NextResponse.json({ error: "City is required" }, { status: 400 });
     }
+
     if (!expectedStartDate) {
       return NextResponse.json(
         { error: "Expected Start Date is required" },
         { status: 400 },
       );
     }
+
     if (!expectedCompletionDate) {
       return NextResponse.json(
         { error: "Expected Completion Date is required" },
@@ -986,97 +515,323 @@ export async function POST(request: Request) {
       );
     }
 
-    // Verify customer exists
-    const customer = await prisma.customer.findUnique({
-      where: { id: customerId },
-    });
-    if (!customer) {
-      return NextResponse.json({ error: "Customer not found" }, { status: 400 });
+    const startDate = new Date(expectedStartDate);
+    const completionDate = new Date(expectedCompletionDate);
+
+    if (Number.isNaN(startDate.getTime())) {
+      return NextResponse.json({ error: "Invalid Expected Start Date" }, { status: 400 });
     }
 
-    // Duplication Check: Check if customer already has an active project
-    const activeProject = await prisma.project.findFirst({
-      where: {
-        customerId,
-        status: "ACTIVE",
-        deletedAt: null,
-      },
-    });
-    if (activeProject) {
+    if (Number.isNaN(completionDate.getTime())) {
       return NextResponse.json(
-        { error: "This customer already has an active project." },
+        { error: "Invalid Expected Completion Date" },
         { status: 400 },
       );
     }
 
-    // Auto-generate project code: PROJ-XXXX (e.g. PROJ-0001)
+    if (completionDate < startDate) {
+      return NextResponse.json(
+        { error: "Expected Completion Date cannot be before Start Date" },
+        { status: 400 },
+      );
+    }
+
+    if (!Array.isArray(materials) || materials.length === 0) {
+      return NextResponse.json(
+        { error: "Please select at least one inventory material" },
+        { status: 400 },
+      );
+    }
+
+    const materialMap = new Map<
+      string,
+      {
+        inventoryId: string;
+        issuedQty: number;
+        requiredQty: number;
+      }
+    >();
+
+    for (const item of materials) {
+      const inventoryId = String(item?.inventoryId || "");
+      const issuedQty = Number(item?.issuedQty ?? item?.quantity ?? 0);
+      const requiredQty = Number(item?.requiredQty ?? issuedQty);
+
+      if (!inventoryId) {
+        return NextResponse.json(
+          { error: "Invalid inventory material selected" },
+          { status: 400 },
+        );
+      }
+
+      if (!Number.isFinite(issuedQty) || issuedQty <= 0) {
+        return NextResponse.json(
+          { error: "Issued quantity must be greater than 0" },
+          { status: 400 },
+        );
+      }
+
+      if (!Number.isFinite(requiredQty) || requiredQty <= 0) {
+        return NextResponse.json(
+          { error: "Required quantity must be greater than 0" },
+          { status: 400 },
+        );
+      }
+
+      const existing = materialMap.get(inventoryId);
+
+      if (existing) {
+        existing.issuedQty += issuedQty;
+        existing.requiredQty += requiredQty;
+      } else {
+        materialMap.set(inventoryId, {
+          inventoryId,
+          issuedQty,
+          requiredQty,
+        });
+      }
+    }
+
+    const materialItems = Array.from(materialMap.values());
+
+    const customer = await prisma.customer.findUnique({
+      where: { id: customerId },
+    });
+
+    if (!customer) {
+      return NextResponse.json({ error: "Customer not found" }, { status: 400 });
+    }
+
+    if (customer.deletedAt) {
+      return NextResponse.json(
+        { error: "Deleted customers cannot be converted to projects" },
+        { status: 400 },
+      );
+    }
+
+    if (customer.currentStage !== PipelineStage.INVOICE_GENERATED) {
+      return NextResponse.json(
+        {
+          error:
+            "Only customers in the invoice generated stage can be converted to a project.",
+        },
+        { status: 400 },
+      );
+    }
+
+    if (customer.cityId !== cityId) {
+      return NextResponse.json(
+        { error: "Selected city does not match the customer's city" },
+        { status: 400 },
+      );
+    }
+
+    if (user.role !== "SUPER_ADMIN" && user.cityId !== customer.cityId) {
+      return NextResponse.json(
+        { error: "Access denied to this customer's city" },
+        { status: 403 },
+      );
+    }
+
+    if (assignedEngineerId) {
+      const engineer = await prisma.user.findFirst({
+        where: {
+          id: assignedEngineerId,
+          role: UserRole.SITE_ENGINEER,
+          isActive: true,
+          deletedAt: null,
+          ...(user.role !== "SUPER_ADMIN" ? { cityId: user.cityId } : {}),
+        },
+      });
+
+      if (!engineer) {
+        return NextResponse.json(
+          { error: "Selected engineer is invalid or inactive" },
+          { status: 400 },
+        );
+      }
+    }
+
     const projects = await prisma.project.findMany({
       select: { projectCode: true },
     });
+
     let nextNum = projects.length + 1;
     let projectCode = `PROJ-${String(nextNum).padStart(4, "0")}`;
     const existingCodes = new Set(projects.map((p) => p.projectCode));
+
     while (existingCodes.has(projectCode)) {
       nextNum++;
       projectCode = `PROJ-${String(nextNum).padStart(4, "0")}`;
     }
 
-    // Auto-generate project name
-    const projectName = `${customer.name} ${systemKw}kW ${installationType || ""}`.trim();
+    const projectName = `${customer.name} ${Number(systemKw)}kW ${
+      installationType || ""
+    }`.trim();
 
-    // Create project and perform updates inside a transaction
     const newProject = await prisma.$transaction(async (tx) => {
-      // 1. Create the project record
+      const activeProject = await tx.project.findFirst({
+        where: {
+          customerId,
+          status: ProjectStatus.ACTIVE,
+          deletedAt: null,
+        },
+      });
+
+      if (activeProject) {
+        throw new ProjectApiError(400, "This customer already has an active project.");
+      }
+
+      const inventoryIds = materialItems.map((item) => item.inventoryId);
+
+      const inventoryRecords = await tx.inventory.findMany({
+        where: {
+          id: {
+            in: inventoryIds,
+          },
+          cityId,
+          deletedAt: null,
+          isActive: true,
+        },
+        include: {
+          material: {
+            include: {
+              category: true,
+              brand: true,
+            },
+          },
+        },
+      });
+
+      if (inventoryRecords.length !== inventoryIds.length) {
+        throw new ProjectApiError(
+          400,
+          "Some selected inventory materials are not available.",
+        );
+      }
+
+      const inventoryById = new Map(inventoryRecords.map((item) => [item.id, item]));
+
+      for (const item of materialItems) {
+        const inventory = inventoryById.get(item.inventoryId);
+
+        if (!inventory) {
+          throw new ProjectApiError(400, "Selected inventory material was not found.");
+        }
+
+        const availableQty = Number(inventory.quantity);
+
+        if (availableQty < item.issuedQty) {
+          throw new ProjectApiError(
+            400,
+            `${inventory.material.name} has only ${availableQty} ${inventory.material.unit} available.`,
+          );
+        }
+      }
+
       const proj = await tx.project.create({
         data: {
           projectCode,
           projectName,
           systemKw: Number(systemKw),
-          status: "ACTIVE",
+          status: ProjectStatus.ACTIVE,
           customerId,
           assignedEngineerId: assignedEngineerId || null,
-          expectedStartDate: new Date(expectedStartDate),
-          expectedCompletionDate: new Date(expectedCompletionDate),
+          expectedStartDate: startDate,
+          expectedCompletionDate: completionDate,
           priority: priority || "NORMAL",
           installationType: installationType || null,
           notes: notes || null,
         },
       });
 
-      // 2. Update Customer stage, address and cityId
-      await tx.customer.update({
-        where: { id: customerId },
+      const materialIssue = await tx.materialIssue.create({
         data: {
-          currentStage: PipelineStage.LEAD_REGISTRATION, // maps to "Initiated"
-          address: projectLocation.trim(),
-          cityId: cityId,
+          projectId: proj.id,
+          issuedById: user.id,
+          remarks: "Materials issued while creating project",
         },
       });
 
-      // 3. Log pipeline changes in history
-      if (customer.currentStage !== PipelineStage.LEAD_REGISTRATION) {
-        await tx.pipelineHistory.create({
+      for (const item of materialItems) {
+        const inventory = inventoryById.get(item.inventoryId);
+
+        if (!inventory) {
+          throw new ProjectApiError(400, "Selected inventory material was not found.");
+        }
+
+        await tx.inventory.update({
+          where: {
+            id: item.inventoryId,
+          },
           data: {
-            customerId: customerId,
-            fromStage: customer.currentStage,
-            toStage: PipelineStage.LEAD_REGISTRATION,
-            changedById: user.id,
-            note: `Project created. Stage automatically reset to Initiated.`,
+            quantity: {
+              decrement: item.issuedQty,
+            },
+          },
+        });
+
+        await tx.inventoryTransaction.create({
+          data: {
+            inventoryId: item.inventoryId,
+            type: InventoryTransactionType.ISSUE,
+            quantity: item.issuedQty,
+            createdById: user.id,
+            remarks: `Issued to ${projectCode} - ${projectName}`,
+          },
+        });
+
+        await tx.materialIssueItem.create({
+          data: {
+            issueId: materialIssue.id,
+            inventoryId: item.inventoryId,
+            issuedQty: item.issuedQty,
+            usedQty: 0,
+            returnedQty: 0,
+          },
+        });
+
+        await tx.materialReconciliation.create({
+          data: {
+            projectId: proj.id,
+            materialId: inventory.materialId,
+            requiredQty: item.requiredQty,
+            issuedQty: item.issuedQty,
+            usedQty: 0,
+            remainingQty: item.issuedQty,
           },
         });
       }
 
-      // 4. Create ProjectStatusHistory entry
+      await tx.customer.update({
+        where: { id: customerId },
+        data: {
+          currentStage: PipelineStage.INSTALLATION_IN_PROGRESS,
+          address: projectLocation.trim(),
+          cityId,
+          convertedToProjectAt: new Date(),
+        },
+      });
+
+      await tx.pipelineHistory.create({
+        data: {
+          customerId,
+          fromStage: customer.currentStage,
+          toStage: PipelineStage.INSTALLATION_IN_PROGRESS,
+          changedById: user.id,
+          note: `Project ${projectCode} created and materials issued.`,
+        },
+      });
+
       await tx.projectStatusHistory.create({
         data: {
           projectId: proj.id,
           oldStatus: null,
-          newStatus: "ACTIVE",
+          newStatus: ProjectStatus.ACTIVE,
           changedById: user.id,
         },
       });
 
-      // 5. Create ActivityLog entry
       await tx.activityLog.create({
         data: {
           userId: user.id,
@@ -1086,10 +841,11 @@ export async function POST(request: Request) {
           newData: {
             projectCode,
             projectName,
-            systemKw,
-            status: "ACTIVE",
+            systemKw: Number(systemKw),
+            status: ProjectStatus.ACTIVE,
             customerId,
             assignedEngineerId,
+            materialItems,
           },
         },
       });
@@ -1097,7 +853,6 @@ export async function POST(request: Request) {
       return proj;
     });
 
-    // Query full project with relational data to return
     const fullProject = await prisma.project.findUnique({
       where: { id: newProject.id },
       include: {
@@ -1135,12 +890,39 @@ export async function POST(request: Request) {
             },
           },
         },
+        materialIssues: {
+          include: {
+            issuedBy: true,
+            items: {
+              include: {
+                inventory: {
+                  include: {
+                    material: {
+                      include: {
+                        category: true,
+                        brand: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          orderBy: {
+            issuedAt: "desc",
+          },
+        },
       },
     });
 
     return NextResponse.json(serialize(fullProject));
   } catch (error: any) {
     console.error("❌ Error creating project:", error);
+
+    if (error instanceof ProjectApiError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+
     return NextResponse.json(
       { error: error.message || "Failed to create project" },
       { status: 500 },
@@ -1148,100 +930,227 @@ export async function POST(request: Request) {
   }
 }
 
+// export async function PATCH(request: Request) {
+//   try {
+//     const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+//     const body = await request.json();
+//     const { projectId, assignedEngineerId, status, currentStage } = body;
+
+//     if (!projectId) {
+//       return NextResponse.json({ error: "Project ID is required" }, { status: 400 });
+//     }
+
+//     // Load project to confirm existence
+//     const project = await prisma.project.findUnique({
+//       where: { id: projectId },
+//       include: { customer: true },
+//     });
+
+//     if (!project) {
+//       return NextResponse.json({ error: "Project not found" }, { status: 404 });
+//     }
+
+//     // Prepare update parameters
+//     const updateData: any = {};
+//     if (status !== undefined) {
+//       updateData.status = status as ProjectStatus;
+//     }
+//     if (assignedEngineerId !== undefined) {
+//       updateData.assignedEngineerId = assignedEngineerId || null;
+//     }
+
+//     const updatedProject = await prisma.$transaction(async (tx) => {
+//       // 1. Update Project Status / Engineer
+//       const proj = await tx.project.update({
+//         where: { id: projectId },
+//         data: updateData,
+//         include: {
+//           assignedEngineer: true,
+//           customer: true,
+//         },
+//       });
+
+//       // 2. Synchronize Customer pipeline stage if provided
+//       if (currentStage) {
+//         // Map UI stage to database PipelineStage enum value
+//         let dbStage = currentStage;
+//         if (currentStage === "INVOICE_ISSUED") dbStage = "INVOICE_GENERATED";
+//         else if (currentStage === "INSTALLATION_STARTED")
+//           dbStage = "INSTALLATION_IN_PROGRESS";
+//         else if (currentStage === "PAYMENT_RECEIVED")
+//           dbStage = "INSTALLATION_IN_PROGRESS";
+//         else if (currentStage === "INSTALLATION_SCHEDULED")
+//           dbStage = "INSTALLATION_IN_PROGRESS";
+//         else if (currentStage === "MATERIAL_RECONCILIATION")
+//           dbStage = "RECONCILIATION_PENDING";
+//         else if (currentStage === "NET_METERING") dbStage = "RECONCILIATION_PENDING";
+
+//         await tx.customer.update({
+//           where: { id: project.customerId },
+//           data: { currentStage: dbStage as PipelineStage },
+//         });
+
+//         // 3. Log pipeline changes in history
+//         await tx.pipelineHistory.create({
+//           data: {
+//             customerId: project.customerId,
+//             fromStage: project.customer.currentStage,
+//             toStage: dbStage as PipelineStage,
+//             changedById: user.id,
+//           },
+//         });
+//       }
+
+//       // 4. Log status change in project status history if status changed
+//       if (status && status !== project.status) {
+//         await tx.projectStatusHistory.create({
+//           data: {
+//             projectId: project.id,
+//             oldStatus: project.status,
+//             newStatus: status as ProjectStatus,
+//             changedById: user.id,
+//           },
+//         });
+//       }
+
+//       // Log in general activity logs
+//       await tx.activityLog.create({
+//         data: {
+//           userId: user.id,
+//           entityType: "Project",
+//           entityId: projectId,
+//           action: "UPDATE",
+//           newData: {
+//             status: status || project.status,
+//             assignedEngineerId: assignedEngineerId || project.assignedEngineerId,
+//             currentStage: currentStage || project.customer.currentStage,
+//           },
+//         },
+//       });
+
+//       return proj;
+//     });
+
+//     // Re-query the updated project with all relations to send back to client
+//     const fullProject = await prisma.project.findUnique({
+//       where: { id: projectId },
+//       include: {
+//         customer: {
+//           include: {
+//             city: true,
+//             channelPartner: true,
+//             customerDocuments: {
+//               include: {
+//                 document: true,
+//               },
+//             },
+//           },
+//         },
+//         assignedEngineer: true,
+//         siteVisits: true,
+//         installations: true,
+//         quotations: {
+//           include: {
+//             items: true,
+//           },
+//         },
+//         invoices: {
+//           include: {
+//             payments: true,
+//           },
+//         },
+//         materialReconciliations: {
+//           include: {
+//             material: {
+//               include: {
+//                 category: true,
+//                 brand: true,
+//               },
+//             },
+//           },
+//         },
+//       },
+//     });
+
+//     return NextResponse.json(serialize(fullProject));
+//   } catch (error: any) {
+//     console.error("❌ Error updating project parameters:", error);
+//     return NextResponse.json(
+//       { error: error.message || "Failed to update project" },
+//       { status: 500 },
+//     );
+//   }
+// }
 export async function PATCH(request: Request) {
   try {
     const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
     const body = await request.json();
-    const { projectId, assignedEngineerId, status, currentStage } = body;
+
+    const { projectId, assignedEngineerId } = body;
 
     if (!projectId) {
       return NextResponse.json({ error: "Project ID is required" }, { status: 400 });
     }
 
-    // Load project to confirm existence
     const project = await prisma.project.findUnique({
       where: { id: projectId },
-      include: { customer: true },
+      include: {
+        customer: true,
+      },
     });
 
-    if (!project) {
+    if (!project || project.deletedAt) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
 
-    // Prepare update parameters
-    const updateData: any = {};
-    if (status !== undefined) {
-      updateData.status = status as ProjectStatus;
-    }
-    if (assignedEngineerId !== undefined) {
-      updateData.assignedEngineerId = assignedEngineerId || null;
+    if (user.role !== "SUPER_ADMIN" && project.customer.cityId !== user.cityId) {
+      return NextResponse.json(
+        { error: "Access denied to this project" },
+        { status: 403 },
+      );
     }
 
-    const updatedProject = await prisma.$transaction(async (tx) => {
-      // 1. Update Project Status / Engineer
-      const proj = await tx.project.update({
-        where: { id: projectId },
-        data: updateData,
-        include: {
-          assignedEngineer: true,
-          customer: true,
+    if (assignedEngineerId) {
+      const engineer = await prisma.user.findFirst({
+        where: {
+          id: assignedEngineerId,
+          role: UserRole.SITE_ENGINEER,
+          isActive: true,
+          deletedAt: null,
+          OR: [{ cityId: project.customer.cityId }, { cityId: null }],
         },
       });
 
-      // 2. Synchronize Customer pipeline stage if provided
-      if (currentStage) {
-        // Map UI stage to database PipelineStage enum value
-        let dbStage = currentStage;
-        if (currentStage === "INVOICE_ISSUED") dbStage = "INVOICE_GENERATED";
-        else if (currentStage === "INSTALLATION_STARTED")
-          dbStage = "INSTALLATION_IN_PROGRESS";
-        else if (currentStage === "PAYMENT_RECEIVED")
-          dbStage = "INSTALLATION_IN_PROGRESS";
-        else if (currentStage === "INSTALLATION_SCHEDULED")
-          dbStage = "INSTALLATION_IN_PROGRESS";
-        else if (currentStage === "MATERIAL_RECONCILIATION")
-          dbStage = "RECONCILIATION_PENDING";
-        else if (currentStage === "NET_METERING") dbStage = "RECONCILIATION_PENDING";
-
-        await tx.customer.update({
-          where: { id: project.customerId },
-          data: { currentStage: dbStage as PipelineStage },
-        });
-
-        // 3. Log pipeline changes in history
-        await tx.pipelineHistory.create({
-          data: {
-            customerId: project.customerId,
-            fromStage: project.customer.currentStage,
-            toStage: dbStage as PipelineStage,
-            changedById: user.id,
-          },
-        });
+      if (!engineer) {
+        return NextResponse.json(
+          { error: "Selected site engineer is invalid or inactive" },
+          { status: 400 },
+        );
       }
+    }
 
-      // 4. Log status change in project status history if status changed
-      if (status && status !== project.status) {
-        await tx.projectStatusHistory.create({
-          data: {
-            projectId: project.id,
-            oldStatus: project.status,
-            newStatus: status as ProjectStatus,
-            changedById: user.id,
-          },
-        });
-      }
+    const updatedProject = await prisma.$transaction(async (tx) => {
+      const proj = await tx.project.update({
+        where: { id: projectId },
+        data: {
+          assignedEngineerId: assignedEngineerId || null,
+        },
+      });
 
-      // Log in general activity logs
       await tx.activityLog.create({
         data: {
           userId: user.id,
           entityType: "Project",
           entityId: projectId,
           action: "UPDATE",
+          oldData: {
+            assignedEngineerId: project.assignedEngineerId,
+          },
           newData: {
-            status: status || project.status,
-            assignedEngineerId: assignedEngineerId || project.assignedEngineerId,
-            currentStage: currentStage || project.customer.currentStage,
+            assignedEngineerId: assignedEngineerId || null,
+          },
+          metadata: {
+            updateType: "SITE_ENGINEER_ASSIGNMENT",
           },
         },
       });
@@ -1249,9 +1158,8 @@ export async function PATCH(request: Request) {
       return proj;
     });
 
-    // Re-query the updated project with all relations to send back to client
     const fullProject = await prisma.project.findUnique({
-      where: { id: projectId },
+      where: { id: updatedProject.id },
       include: {
         customer: {
           include: {
@@ -1265,16 +1173,41 @@ export async function PATCH(request: Request) {
           },
         },
         assignedEngineer: true,
-        siteVisits: true,
-        installations: true,
+        statusHistory: {
+          include: {
+            changedBy: true,
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+        },
+        siteVisits: {
+          include: {
+            assignedTo: true,
+          },
+          orderBy: {
+            visitDate: "desc",
+          },
+        },
+        installations: {
+          orderBy: {
+            installationDate: "desc",
+          },
+        },
         quotations: {
           include: {
             items: true,
+          },
+          orderBy: {
+            createdAt: "desc",
           },
         },
         invoices: {
           include: {
             payments: true,
+          },
+          orderBy: {
+            createdAt: "desc",
           },
         },
         materialReconciliations: {
@@ -1287,12 +1220,43 @@ export async function PATCH(request: Request) {
             },
           },
         },
+        materialIssues: {
+          include: {
+            issuedBy: true,
+            items: {
+              include: {
+                inventory: {
+                  include: {
+                    material: {
+                      include: {
+                        category: true,
+                        brand: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          orderBy: {
+            issuedAt: "desc",
+          },
+        },
       },
     });
 
     return NextResponse.json(serialize(fullProject));
   } catch (error: any) {
-    console.error("❌ Error updating project parameters:", error);
+    console.error("PATCH /api/projects error:", error);
+
+    if (error.message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (error.message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
     return NextResponse.json(
       { error: error.message || "Failed to update project" },
       { status: 500 },

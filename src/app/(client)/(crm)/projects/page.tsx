@@ -1,17 +1,20 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { RefreshCw, FileText, DownloadCloud, Layers } from "lucide-react";
+import { useState, useEffect, useMemo, useCallback } from "react";
+// import { RefreshCw, FileText, DownloadCloud, Layers } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 import ProjectKpiCards from "./(components)/project-kpi-cards";
-import ProjectPipelineOverview from "./(components)/project-pipeline-overview";
+// import ProjectPipelineOverview from "./(components)/project-pipeline-overview";
 import ProjectsTable from "./(components)/projects-table";
 import ProjectDetailsDrawer from "./(components)/project-details-drawer";
 import ProjectsBottomAnalytics from "./(components)/projects-bottom-analytics";
 import ProjectsPeriodFilter from "./(components)/projects-period-filter";
 import NewProjectModal from "./(components)/new-project-modal";
-import { isDateInPeriod } from "@/lib/payments-date-utils";
+// import { isDateInPeriod } from "@/lib/payments-date-utils";
 
 // Declarations of database relation structures for TS safety
 export interface ProjectItem {
@@ -126,9 +129,7 @@ export default function ProjectsPage() {
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [allProjects, setAllProjects] = useState<ProjectItem[]>([]);
   const [kpiFilteredProjects, setKpiFilteredProjects] = useState<ProjectItem[]>([]);
-  const [engineers, setEngineers] = useState<
-    Array<{ id: string; name: string }>
-  >([]);
+  const [engineers, setEngineers] = useState<Array<{ id: string; name: string }>>([]);
   const [cities, setCities] = useState<Array<{ id: string; name: string }>>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -143,15 +144,18 @@ export default function ProjectsPage() {
   const [cityFilter, setCityFilter] = useState("All");
 
   // Sort states lifted from ProjectsTable
-  const [sortField, setSortField] = useState<"createdAt" | "systemKw" | "projectCode" | "customerName">("createdAt");
+  const [sortField, setSortField] = useState<
+    "createdAt" | "systemKw" | "projectCode" | "customerName"
+  >("createdAt");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
 
   // Pagination states lifted from ProjectsTable
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
 
-  const [activeDetailProject, setActiveDetailProject] =
-    useState<ProjectItem | null>(null);
+  const [activeDetailProject, setActiveDetailProject] = useState<ProjectItem | null>(
+    null,
+  );
 
   // Date Range Filter States
   const [datePeriod, setDatePeriod] = useState("This Month");
@@ -160,14 +164,14 @@ export default function ProjectsPage() {
       .toISOString()
       .split("T")[0],
   );
-  const [customTo, setCustomTo] = useState(
-    new Date().toISOString().split("T")[0],
-  );
+  const [customTo, setCustomTo] = useState(new Date().toISOString().split("T")[0]);
 
   // Global projects period filter states
   const [projectsPeriod, setProjectsPeriod] = useState("This Month");
   const [projectsCustomRange, setProjectsCustomRange] = useState({
-    from: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split("T")[0],
+    from: new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+      .toISOString()
+      .split("T")[0],
     to: new Date().toISOString().split("T")[0],
   });
 
@@ -193,14 +197,24 @@ export default function ProjectsPage() {
       if (savedTo) setCustomTo(savedTo);
 
       // Restore projects analytics period
-      const persistedProjPeriod = sessionStorage.getItem("fuji_projects_analytics_period");
+      const persistedProjPeriod = sessionStorage.getItem(
+        "fuji_projects_analytics_period",
+      );
       if (persistedProjPeriod) {
-        const allowed = ["Today", "This Month", "Last Month", "This Year", "Custom Range"];
+        const allowed = [
+          "Today",
+          "This Month",
+          "Last Month",
+          "This Year",
+          "Custom Range",
+        ];
         if (allowed.includes(persistedProjPeriod)) {
           setProjectsPeriod(persistedProjPeriod);
         }
       }
-      const persistedProjRange = sessionStorage.getItem("fuji_projects_analytics_custom_range");
+      const persistedProjRange = sessionStorage.getItem(
+        "fuji_projects_analytics_custom_range",
+      );
       if (persistedProjRange) {
         try {
           setProjectsCustomRange(JSON.parse(persistedProjRange));
@@ -212,65 +226,68 @@ export default function ProjectsPage() {
   }, []);
 
   // Fetch projects list
-  const fetchData = useCallback(async (isSilent = false) => {
-    try {
-      if (!isSilent) setIsLoading(true);
-      else setIsRefreshing(true);
+  const fetchData = useCallback(
+    async (isSilent = false) => {
+      try {
+        if (!isSilent) setIsLoading(true);
+        else setIsRefreshing(true);
 
-      const params = new URLSearchParams();
-      params.set("backend", "true");
-      params.set("search", searchQuery);
-      params.set("stage", stageFilter);
-      params.set("status", statusFilter);
-      params.set("engineer", engineerFilter);
-      params.set("capacity", capacityFilter);
-      params.set("city", cityFilter);
-      params.set("datePeriod", datePeriod);
-      params.set("from", customFrom);
-      params.set("to", customTo);
+        const params = new URLSearchParams();
+        params.set("backend", "true");
+        params.set("search", searchQuery);
+        params.set("stage", stageFilter);
+        params.set("status", statusFilter);
+        params.set("engineer", engineerFilter);
+        params.set("capacity", capacityFilter);
+        params.set("city", cityFilter);
+        params.set("datePeriod", datePeriod);
+        params.set("from", customFrom);
+        params.set("to", customTo);
 
-      params.set("projectsPeriod", projectsPeriod);
-      params.set("projectsFrom", projectsCustomRange.from);
-      params.set("projectsTo", projectsCustomRange.to);
+        params.set("projectsPeriod", projectsPeriod);
+        params.set("projectsFrom", projectsCustomRange.from);
+        params.set("projectsTo", projectsCustomRange.to);
 
-      params.set("page", String(currentPage));
-      params.set("limit", "8");
-      params.set("sortBy", sortField);
-      params.set("sortOrder", sortDirection);
+        params.set("page", String(currentPage));
+        params.set("limit", "8");
+        params.set("sortBy", sortField);
+        params.set("sortOrder", sortDirection);
 
-      const res = await fetch(`/api/projects?${params.toString()}`);
-      if (!res.ok) throw new Error("Could not load projects data");
+        const res = await fetch(`/api/projects?${params.toString()}`);
+        if (!res.ok) throw new Error("Could not load projects data");
 
-      const data = await res.json();
-      setProjects(data.projects || []);
-      setAllProjects(data.allProjects || []);
-      setKpiFilteredProjects(data.kpiProjects || []);
-      setTotalCount(data.totalCount || 0);
-      setEngineers(data.engineers || []);
-      setCities(data.cities || []);
-    } catch (err: any) {
-      console.error(err);
-      toast.error(err.message || "Failed to query project database");
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, [
-    searchQuery,
-    stageFilter,
-    statusFilter,
-    engineerFilter,
-    capacityFilter,
-    cityFilter,
-    datePeriod,
-    customFrom,
-    customTo,
-    projectsPeriod,
-    projectsCustomRange,
-    currentPage,
-    sortField,
-    sortDirection,
-  ]);
+        const data = await res.json();
+        setProjects(data.projects || []);
+        setAllProjects(data.allProjects || []);
+        setKpiFilteredProjects(data.kpiProjects || []);
+        setTotalCount(data.totalCount || 0);
+        setEngineers(data.engineers || []);
+        setCities(data.cities || []);
+      } catch (err: any) {
+        console.error(err);
+        toast.error(err.message || "Failed to query project database");
+      } finally {
+        setIsLoading(false);
+        setIsRefreshing(false);
+      }
+    },
+    [
+      searchQuery,
+      stageFilter,
+      statusFilter,
+      engineerFilter,
+      capacityFilter,
+      cityFilter,
+      datePeriod,
+      customFrom,
+      customTo,
+      projectsPeriod,
+      projectsCustomRange,
+      currentPage,
+      sortField,
+      sortDirection,
+    ],
+  );
 
   useEffect(() => {
     fetchData();
@@ -301,9 +318,17 @@ export default function ProjectsPage() {
   };
 
   // Handle updates inside child components (like details drawer re-assignments)
+  // const handleProjectUpdated = (updated: ProjectItem) => {
+  //   setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+  //   setAllProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+  // };
   const handleProjectUpdated = (updated: ProjectItem) => {
     setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
     setAllProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    setKpiFilteredProjects((prev) =>
+      prev.map((p) => (p.id === updated.id ? updated : p)),
+    );
+    setActiveDetailProject(updated);
   };
 
   const handlePeriodChange = (val: string) => {
@@ -337,7 +362,10 @@ export default function ProjectsPage() {
   const handleProjectsCustomRangeChange = (range: { from: string; to: string }) => {
     setProjectsCustomRange(range);
     if (typeof window !== "undefined") {
-      sessionStorage.setItem("fuji_projects_analytics_custom_range", JSON.stringify(range));
+      sessionStorage.setItem(
+        "fuji_projects_analytics_custom_range",
+        JSON.stringify(range),
+      );
     }
   };
 
@@ -346,7 +374,20 @@ export default function ProjectsPage() {
     const d = new Date(dateStr);
     if (isNaN(d.getTime())) return "";
     const day = String(d.getDate()).padStart(2, "0");
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const months = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
     const month = months[d.getMonth()];
     const year = d.getFullYear();
     return `${day} ${month} ${year}`;
@@ -373,7 +414,10 @@ export default function ProjectsPage() {
       allProjects
         .map((p) => {
           const en = p.assignedEngineer?.name || "Unassigned";
-          const isDelayed = p.status !== "COMPLETED" && p.expectedCompletionDate && new Date(p.expectedCompletionDate).getTime() < Date.now();
+          const isDelayed =
+            p.status !== "COMPLETED" &&
+            p.expectedCompletionDate &&
+            new Date(p.expectedCompletionDate).getTime() < Date.now();
           const displayStatus = isDelayed ? "DELAYED" : p.status;
           return `"${p.projectCode}","${p.customer.name}",${p.systemKw},"${p.customer.city?.name}","${p.customer.currentStage}","${en}","${p.createdAt.split("T")[0]}","${displayStatus}"`;
         })
@@ -390,14 +434,12 @@ export default function ProjectsPage() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast.success(
-      `Exported ${allProjects.length} projects successfully`,
-    );
+    toast.success(`Exported ${allProjects.length} projects successfully`);
   };
 
   if (isLoading) {
     return (
-      <div className="flex flex-col h-full w-full bg-gray-50 items-center justify-center p-8 select-none animate-in fade-in duration-300">
+      <div className="flex flex-col h-full w-full bg-gray-50 items-center justify-center p-8  animate-in fade-in duration-300">
         <div className="flex flex-col items-center gap-3 bg-white p-6.5 rounded-2xl border border-gray-200 shadow-sm max-w-sm w-full text-center">
           <RefreshCw size={24} className="text-[#1d6fa4] animate-spin" />
           <span className="text-xs font-bold text-gray-800">
@@ -412,7 +454,7 @@ export default function ProjectsPage() {
   }
 
   return (
-    <div className="flex min-h-full flex-col gap-6 bg-gray-50 p-4 pb-10 pt-15 md:pt-4 select-none animate-in fade-in duration-200">
+    <div className="flex min-h-full flex-col gap-6 bg-gray-50 p-4 pb-10 pt-15 md:pt-4  animate-in fade-in duration-200">
       {/* GLOBAL PROJECTS PERIOD FILTER */}
       <ProjectsPeriodFilter
         selectedPeriod={projectsPeriod}
@@ -462,10 +504,7 @@ export default function ProjectsPage() {
       />
 
       {/* BOTTOM OPERATIONAL ANALYTICS */}
-      <ProjectsBottomAnalytics
-        projects={allProjects}
-        engineers={engineers}
-      />
+      <ProjectsBottomAnalytics projects={allProjects} engineers={engineers} />
 
       {/* RIGHT SLIDE SHEET DETAIL DRAWERS */}
       <ProjectDetailsDrawer

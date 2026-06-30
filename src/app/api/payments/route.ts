@@ -1,421 +1,660 @@
+import {
+  ActivityAction,
+  InvoiceStatus,
+  PaymentMode,
+  PipelineStage,
+  Prisma,
+  UserRole,
+} from "@prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
-import { PaymentMode, InvoiceStatus, PipelineStage } from "@prisma/client";
-import { requireRole } from "@/lib/auth-guard";
+import { getRequiredCurrentUser } from "@/lib/current-user";
 
-const serialize = (data: any) => JSON.parse(JSON.stringify(data));
+export const dynamic = "force-dynamic";
 
-// Dynamic auto-seeding logic if DB is empty
-async function ensureSeedData() {
-  const partnerCount = await prisma.channelPartner.count();
-  if (partnerCount > 0) return;
+const serialize = (data: unknown) => JSON.parse(JSON.stringify(data));
 
-  console.log("🌱 Database is empty of channel partners. Auto-seeding Payments module sample data...");
+const PAYMENT_MODES = [
+  PaymentMode.CASH,
+  PaymentMode.BANK_TRANSFER,
+  PaymentMode.UPI,
+  PaymentMode.CHEQUE,
+];
 
-  // Get or create a city
-  let city = await prisma.city.findFirst();
-  if (!city) {
-    city = await prisma.city.create({
-      data: { name: "Chennai", isActive: true },
-    });
+class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+function errorResponse(error: unknown) {
+  if (error instanceof ApiError) {
+    return NextResponse.json({ error: error.message }, { status: error.status });
   }
 
-  // Get or create a user
-  let user = await prisma.user.findFirst();
-  if (!user) {
-    user = await prisma.user.create({
+  if (error instanceof Error) {
+    if (error.message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (error.message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+  }
+
+  return null;
+}
+
+function readJsonObject(body: unknown) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new ApiError(400, "Invalid request body");
+  }
+
+  return body as Record<string, unknown>;
+}
+
+function readRequiredString(value: unknown, fieldName: string) {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new ApiError(400, `${fieldName} is required`);
+  }
+
+  return value.trim();
+}
+
+function readOptionalString(value: unknown, fieldName: string, maxLength = 255) {
+  if (value === undefined || value === null || value === "") return null;
+
+  if (typeof value !== "string") {
+    throw new ApiError(400, `${fieldName} must be a string`);
+  }
+
+  const trimmed = value.trim();
+
+  if (!trimmed) return null;
+
+  if (trimmed.length > maxLength) {
+    throw new ApiError(400, `${fieldName} is too long`);
+  }
+
+  return trimmed;
+}
+
+function readPaymentMode(value: unknown) {
+  if (typeof value !== "string" || !PAYMENT_MODES.includes(value as PaymentMode)) {
+    throw new ApiError(400, "Invalid payment mode");
+  }
+
+  return value as PaymentMode;
+}
+
+function readAmount(value: unknown) {
+  const rawValue =
+    typeof value === "number" || typeof value === "string" ? String(value).trim() : "";
+
+  if (!rawValue) {
+    throw new ApiError(400, "Payment amount is required");
+  }
+
+  const amount = Number(rawValue);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new ApiError(400, "Payment amount must be greater than zero");
+  }
+
+  if (amount > 9999999999.99) {
+    throw new ApiError(400, "Payment amount is too large");
+  }
+
+  return new Prisma.Decimal(amount.toFixed(2));
+}
+
+function readPaidAt(value: unknown) {
+  const paidAtValue = readRequiredString(value, "Paid date");
+  const paidAt = new Date(`${paidAtValue}T00:00:00.000Z`);
+
+  if (Number.isNaN(paidAt.getTime())) {
+    throw new ApiError(400, "Invalid paid date");
+  }
+
+  const today = new Date();
+  today.setHours(23, 59, 59, 999);
+
+  if (paidAt > today) {
+    throw new ApiError(400, "Paid date cannot be in the future");
+  }
+
+  return paidAt;
+}
+
+async function getPaymentsUser() {
+  const currentUser = await getRequiredCurrentUser();
+
+  const user = await prisma.user.findUnique({
+    where: {
+      id: currentUser.id,
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      cityId: true,
+      isActive: true,
+      deletedAt: true,
+      city: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+    },
+  });
+
+  if (!user || !user.isActive || user.deletedAt) {
+    throw new ApiError(401, "Unauthorized");
+  }
+
+  if (user.role !== UserRole.SUPER_ADMIN && user.role !== UserRole.CITY_ADMIN) {
+    throw new ApiError(
+      403,
+      "Payments can be accessed only by Super Admin and City Admin",
+    );
+  }
+
+  if (user.role === UserRole.CITY_ADMIN && !user.cityId) {
+    throw new ApiError(403, "City Admin is not assigned to any city");
+  }
+
+  return user;
+}
+
+function getCityAccessWhere(user: Awaited<ReturnType<typeof getPaymentsUser>>) {
+  if (user.role === UserRole.CITY_ADMIN) {
+    return {
+      cityId: user.cityId!,
+    };
+  }
+
+  return {};
+}
+
+async function findAccessibleInvoice(
+  invoiceId: string,
+  user: Awaited<ReturnType<typeof getPaymentsUser>>,
+) {
+  return prisma.invoice.findFirst({
+    where: {
+      id: invoiceId,
+      isLatestVersion: true,
+      status: {
+        not: InvoiceStatus.CANCELLED,
+      },
+      project: {
+        deletedAt: null,
+        customer: {
+          deletedAt: null,
+          ...getCityAccessWhere(user),
+        },
+      },
+    },
+    include: {
+      payments: {
+        select: {
+          id: true,
+          amount: true,
+        },
+      },
+      project: {
+        include: {
+          customer: true,
+        },
+      },
+    },
+  });
+}
+
+function sumPayments(payments: Array<{ amount: Prisma.Decimal }>) {
+  return payments.reduce(
+    (sum, payment) => sum.plus(payment.amount),
+    new Prisma.Decimal(0),
+  );
+}
+
+function getNextInvoiceStatus(invoiceAmount: Prisma.Decimal, paidAmount: Prisma.Decimal) {
+  if (paidAmount.greaterThanOrEqualTo(invoiceAmount)) {
+    return InvoiceStatus.PAID;
+  }
+
+  if (paidAmount.greaterThan(0)) {
+    return InvoiceStatus.PARTIALLY_PAID;
+  }
+
+  return InvoiceStatus.PENDING;
+}
+
+async function syncInvoiceAfterPayment(
+  tx: Prisma.TransactionClient,
+  invoiceId: string,
+  userId: string,
+) {
+  const invoice = await tx.invoice.findUnique({
+    where: {
+      id: invoiceId,
+    },
+    include: {
+      payments: {
+        select: {
+          amount: true,
+        },
+      },
+      project: {
+        include: {
+          customer: true,
+        },
+      },
+    },
+  });
+
+  if (!invoice) {
+    throw new ApiError(404, "Invoice not found");
+  }
+
+  const paidAmount = sumPayments(invoice.payments);
+  const nextStatus = getNextInvoiceStatus(invoice.amount, paidAmount);
+
+  const updatedInvoice = await tx.invoice.update({
+    where: {
+      id: invoice.id,
+    },
+    data: {
+      status: nextStatus,
+    },
+  });
+
+  const customer = invoice.project.customer;
+
+  if (
+    nextStatus === InvoiceStatus.PAID &&
+    customer.currentStage === PipelineStage.INVOICE_GENERATED
+  ) {
+    await tx.customer.update({
+      where: {
+        id: customer.id,
+      },
       data: {
-        name: "Super Admin",
-        email: "admin@fujisolar.in",
-        passwordHash: "$2a$10$Qj2wXq.kRzH63Jkly08B3eJ.jL2t4sQ4o9h4a.6oZ1O1o1o1o1o1o", // dummy
-        role: "SUPER_ADMIN",
-        isActive: true,
+        currentStage: PipelineStage.PAYMENT_RECEIVED,
+      },
+    });
+
+    await tx.pipelineHistory.create({
+      data: {
+        customerId: customer.id,
+        fromStage: PipelineStage.INVOICE_GENERATED,
+        toStage: PipelineStage.PAYMENT_RECEIVED,
+        changedById: userId,
+        note: "Payment fully received from payments page",
       },
     });
   }
 
-  // 1. Create Channel Partners
-  const cp1 = await prisma.channelPartner.create({
-    data: {
-      name: "Apex Solar Solutions",
-      phone: "9876543210",
-      email: "contact@apexsolar.in",
-      address: "Anna Nagar, Chennai",
-      commissionPercentage: 5.0,
-      isActive: true,
-    },
-  });
-
-  const cp2 = await prisma.channelPartner.create({
-    data: {
-      name: "SunPower Partners",
-      phone: "9876543211",
-      email: "info@sunpower.in",
-      address: "KK Nagar, Madurai",
-      commissionPercentage: 4.5,
-      isActive: true,
-    },
-  });
-
-  const cp3 = await prisma.channelPartner.create({
-    data: {
-      name: "Zenith Energy",
-      phone: "9876543212",
-      email: "deals@zenithenergy.in",
-      address: "Gandhipuram, Coimbatore",
-      commissionPercentage: 6.0,
-      isActive: true,
-    },
-  });
-
-  // 2. Create Customers
-  const cust1 = await prisma.customer.create({
-    data: {
-      name: "Vikram Sharma",
-      phone: "9000010001",
-      email: "vikram@gmail.com",
-      address: "12, Kasturi Rangan Road",
-      cityId: city.id,
-      assignedUserId: user.id,
-      channelPartnerId: cp1.id,
-      source: "CHANNEL_PARTNER",
-      currentStage: PipelineStage.INVOICE_GENERATED,
-    },
-  });
-
-  const cust2 = await prisma.customer.create({
-    data: {
-      name: "Meera Krishnan",
-      phone: "9000010002",
-      email: "meera@gmail.com",
-      address: "45, Luz Church Road",
-      cityId: city.id,
-      assignedUserId: user.id,
-      channelPartnerId: cp2.id,
-      source: "CHANNEL_PARTNER",
-      currentStage: PipelineStage.RECONCILIATION_PENDING,
-    },
-  });
-
-  const cust3 = await prisma.customer.create({
-    data: {
-      name: "Ramesh Sundar",
-      phone: "9000010003",
-      email: "ramesh@gmail.com",
-      address: "88, West Mada Street",
-      cityId: city.id,
-      assignedUserId: user.id,
-      channelPartnerId: cp1.id,
-      source: "CHANNEL_PARTNER",
-      currentStage: PipelineStage.RECONCILIATION_PENDING,
-    },
-  });
-
-  const cust4 = await prisma.customer.create({
-    data: {
-      name: "Aravind Swamy",
-      phone: "9000010004",
-      email: "aravind@gmail.com",
-      address: "101, Harrington Road",
-      cityId: city.id,
-      assignedUserId: user.id,
-      channelPartnerId: cp3.id,
-      source: "CHANNEL_PARTNER",
-      currentStage: PipelineStage.INVOICE_GENERATED,
-    },
-  });
-
-  // 3. Create Projects
-  const proj1 = await prisma.project.create({
-    data: {
-      customerId: cust1.id,
-      projectCode: "PROJ-SHARMA-001",
-      projectName: "Sharma 5kW Residential Standard",
-      systemKw: 5.0,
-      status: "ACTIVE",
-    },
-  });
-
-  const proj2 = await prisma.project.create({
-    data: {
-      customerId: cust2.id,
-      projectCode: "PROJ-KRISHNAN-002",
-      projectName: "Krishnan 10kW Premium Solar",
-      systemKw: 10.0,
-      status: "ACTIVE",
-    },
-  });
-
-  const proj3 = await prisma.project.create({
-    data: {
-      customerId: cust3.id,
-      projectCode: "PROJ-SUNDAR-003",
-      projectName: "Sundar 3kW Urban Compact",
-      systemKw: 3.0,
-      status: "ACTIVE",
-    },
-  });
-
-  const proj4 = await prisma.project.create({
-    data: {
-      customerId: cust4.id,
-      projectCode: "PROJ-SWAMY-004",
-      projectName: "Swamy 25kW Commercial Warehouse",
-      systemKw: 25.0,
-      status: "ACTIVE",
-    },
-  });
-
-  // 4. Create Invoices
-  // We offset dates backward so some are overdue
-  const inv1 = await prisma.invoice.create({
-    data: {
-      projectId: proj1.id,
-      invoiceNumber: "INV-2026-001",
-      amount: 225000.0,
-      status: InvoiceStatus.PENDING,
-      createdAt: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000), // 20 days ago (overdue if 14 day limit)
-    },
-  });
-
-  const inv2 = await prisma.invoice.create({
-    data: {
-      projectId: proj2.id,
-      invoiceNumber: "INV-2026-002",
-      amount: 450000.0,
-      status: InvoiceStatus.PARTIALLY_PAID,
-      createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000), // 5 days ago (pending/partial)
-    },
-  });
-
-  const inv3 = await prisma.invoice.create({
-    data: {
-      projectId: proj3.id,
-      invoiceNumber: "INV-2026-003",
-      amount: 135000.0,
-      status: InvoiceStatus.PAID,
-      createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000), // 15 days ago (paid)
-    },
-  });
-
-  const inv4 = await prisma.invoice.create({
-    data: {
-      projectId: proj4.id,
-      invoiceNumber: "INV-2026-004",
-      amount: 1125000.0,
-      status: InvoiceStatus.PENDING,
-      createdAt: new Date(), // issued today (pending, not overdue)
-    },
-  });
-
-  // 5. Create Payments
-  // Partial payment on invoice 2
-  await prisma.payment.create({
-    data: {
-      invoiceId: inv2.id,
-      amount: 200000.0,
-      paymentMode: PaymentMode.BANK_TRANSFER,
-      transactionId: "TXN98817265",
-      paidAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
-    },
-  });
-
-  // Full payments on invoice 3
-  await prisma.payment.create({
-    data: {
-      invoiceId: inv3.id,
-      amount: 135000.0,
-      paymentMode: PaymentMode.UPI,
-      transactionId: "UPI90228371",
-      paidAt: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
-    },
-  });
-
-  console.log("🎉 Seeding payments module sample data completed!");
+  return updatedInvoice;
 }
 
-export async function GET() {
-  try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
-    await ensureSeedData();
-
-    // Query Invoices with customer, project, partner, and payments
-    const invoices = await prisma.invoice.findMany({
-      include: {
-        project: {
-          include: {
-            customer: {
-              include: {
-                channelPartner: true,
+async function getFullInvoice(invoiceId: string) {
+  return prisma.invoice.findUnique({
+    where: {
+      id: invoiceId,
+    },
+    include: {
+      payments: {
+        orderBy: {
+          paidAt: "desc",
+        },
+      },
+      project: {
+        select: {
+          id: true,
+          projectName: true,
+          projectCode: true,
+          systemKw: true,
+          customer: {
+            select: {
+              id: true,
+              name: true,
+              phone: true,
+              email: true,
+              address: true,
+              currentStage: true,
+              city: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              channelPartner: {
+                select: {
+                  id: true,
+                  name: true,
+                },
               },
             },
           },
         },
-        payments: true,
+      },
+    },
+  });
+}
+
+export async function GET() {
+  try {
+    const user = await getPaymentsUser();
+
+    const invoices = await prisma.invoice.findMany({
+      where: {
+        isLatestVersion: true,
+        status: {
+          not: InvoiceStatus.CANCELLED,
+        },
+        project: {
+          deletedAt: null,
+          customer: {
+            deletedAt: null,
+            ...getCityAccessWhere(user),
+          },
+        },
+      },
+      include: {
+        payments: {
+          orderBy: {
+            paidAt: "desc",
+          },
+        },
+        project: {
+          select: {
+            id: true,
+            projectName: true,
+            projectCode: true,
+            systemKw: true,
+            customer: {
+              select: {
+                id: true,
+                name: true,
+                phone: true,
+                email: true,
+                address: true,
+                currentStage: true,
+                city: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                channelPartner: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+              },
+            },
+          },
+        },
       },
       orderBy: {
         createdAt: "desc",
       },
     });
 
-    // Query all Channel Partners with customers, projects, invoices, and payments
-    const channelPartners = await prisma.channelPartner.findMany({
-      include: {
-        customers: {
-          include: {
-            projects: {
-              include: {
-                invoices: {
-                  include: {
-                    payments: true,
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-      orderBy: {
-        name: "asc",
-      },
-    });
+    const partnerMap = new Map<string, { id: string; name: string }>();
 
-    // Extract list of all individual payment transactions
-    const payments = await prisma.payment.findMany({
-      include: {
-        invoice: {
-          include: {
-            project: {
-              include: {
-                customer: {
-                  include: {
-                    channelPartner: true,
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-      orderBy: {
-        paidAt: "desc",
-      },
+    invoices.forEach((invoice) => {
+      const partner = invoice.project.customer.channelPartner;
+
+      if (partner) {
+        partnerMap.set(partner.id, partner);
+      }
     });
 
     return NextResponse.json(
       serialize({
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          cityId: user.cityId,
+          city: user.city,
+        },
         invoices,
-        channelPartners,
-        payments,
-      })
+        channelPartners: Array.from(partnerMap.values()).sort((a, b) =>
+          a.name.localeCompare(b.name),
+        ),
+      }),
     );
-  } catch (error: any) {
-    console.error("❌ Error fetching payments module data:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to fetch payments data" },
-      { status: 500 }
-    );
+  } catch (error: unknown) {
+    const response = errorResponse(error);
+    if (response) return response;
+
+    console.error("GET /api/payments error:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
-    const body = await request.json();
-    const { invoiceId, amount, paymentMode, transactionId, paidAt, notes } = body;
+    const user = await getPaymentsUser();
+    const body = readJsonObject(await request.json());
 
-    // Validate inputs
-    if (!invoiceId) {
-      return NextResponse.json({ error: "Invoice is required" }, { status: 400 });
-    }
-    if (!amount || Number(amount) <= 0) {
-      return NextResponse.json({ error: "Payment amount must be greater than zero" }, { status: 400 });
-    }
-    if (!paymentMode) {
-      return NextResponse.json({ error: "Payment mode is required" }, { status: 400 });
-    }
-    if (!paidAt) {
-      return NextResponse.json({ error: "Payment date is required" }, { status: 400 });
+    const invoiceId = readRequiredString(body.invoiceId, "Invoice ID");
+    const amount = readAmount(body.amount);
+    const paymentMode = readPaymentMode(body.paymentMode);
+    const transactionId = readOptionalString(body.transactionId, "Transaction ID", 255);
+    const paidAt = readPaidAt(body.paidAt);
+
+    if (paymentMode !== PaymentMode.CASH && !transactionId) {
+      throw new ApiError(400, "Transaction ID is required for non-cash payments");
     }
 
-    // Retrieve the Invoice
-    const invoice = await prisma.invoice.findUnique({
-      where: { id: invoiceId },
-      include: { payments: true },
-    });
+    const invoice = await findAccessibleInvoice(invoiceId, user);
 
     if (!invoice) {
-      return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
+      throw new ApiError(404, "Invoice not found");
     }
 
-    const previousPaidSum = invoice.payments.reduce((sum, p) => sum + Number(p.amount), 0);
-    const totalNewPaidSum = previousPaidSum + Number(amount);
-    const balance = Number(invoice.amount) - totalNewPaidSum;
+    const paidAmount = sumPayments(invoice.payments);
+    const balanceAmount = invoice.amount.minus(paidAmount);
 
-    // Determine status
-    let nextStatus: InvoiceStatus = InvoiceStatus.PENDING;
-    if (balance <= 0.01) {
-      nextStatus = InvoiceStatus.PAID;
-    } else if (totalNewPaidSum > 0) {
-      nextStatus = InvoiceStatus.PARTIALLY_PAID;
+    if (balanceAmount.lessThanOrEqualTo(0)) {
+      throw new ApiError(400, "This invoice is already fully paid");
     }
 
-    // Database transaction: Create payment & Update Invoice Status
+    if (amount.greaterThan(balanceAmount.plus(new Prisma.Decimal("0.01")))) {
+      throw new ApiError(400, "Payment amount cannot exceed pending balance");
+    }
+
     const result = await prisma.$transaction(async (tx) => {
       const payment = await tx.payment.create({
         data: {
-          invoiceId,
-          amount: Number(amount),
-          paymentMode: paymentMode as PaymentMode,
-          transactionId: transactionId ? transactionId.trim() : null,
-          paidAt: new Date(paidAt),
-        },
-        include: {
-          invoice: {
-            include: {
-              project: {
-                include: {
-                  customer: true,
-                },
-              },
-            },
-          },
+          invoiceId: invoice.id,
+          amount,
+          paymentMode,
+          transactionId,
+          paidAt,
         },
       });
 
-      await tx.invoice.update({
-        where: { id: invoiceId },
-        data: { status: nextStatus },
-      });
+      const updatedInvoice = await syncInvoiceAfterPayment(tx, invoice.id, user.id);
 
-      // Log action in ActivityLog
       await tx.activityLog.create({
         data: {
           userId: user.id,
           entityType: "Payment",
           entityId: payment.id,
-          action: "CREATE",
-          newData: {
-            amount: Number(amount),
-            paymentMode,
+          action: ActivityAction.CREATE,
+          // oldData: null,
+          oldData: Prisma.JsonNull,
+          newData: serialize(payment),
+          metadata: {
+            invoiceId: invoice.id,
             invoiceNumber: invoice.invoiceNumber,
-            invoiceId,
-            paidAt,
-            status: nextStatus,
+            updatedInvoiceStatus: updatedInvoice.status,
           },
-          metadata: notes ? { notes: notes.trim() } : undefined,
         },
       });
 
-      return payment;
+      return {
+        payment,
+        invoice: updatedInvoice,
+      };
     });
 
-    return NextResponse.json(serialize(result));
-  } catch (error: any) {
-    console.error("❌ Error registering payment:", error);
+    const fullInvoice = await getFullInvoice(invoice.id);
+
     return NextResponse.json(
-      { error: error.message || "Failed to register payment" },
-      { status: 500 }
+      serialize({
+        message: "Payment added successfully",
+        payment: result.payment,
+        invoice: fullInvoice,
+      }),
+      { status: 201 },
     );
+  } catch (error: unknown) {
+    const response = errorResponse(error);
+    if (response) return response;
+
+    console.error("POST /api/payments error:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const user = await getPaymentsUser();
+    const body = readJsonObject(await request.json());
+
+    const paymentId = readRequiredString(body.paymentId, "Payment ID");
+    const amount = readAmount(body.amount);
+    const paymentMode = readPaymentMode(body.paymentMode);
+    const transactionId = readOptionalString(body.transactionId, "Transaction ID", 255);
+    const paidAt = readPaidAt(body.paidAt);
+
+    if (paymentMode !== PaymentMode.CASH && !transactionId) {
+      throw new ApiError(400, "Transaction ID is required for non-cash payments");
+    }
+
+    const existingPayment = await prisma.payment.findFirst({
+      where: {
+        id: paymentId,
+        invoice: {
+          status: {
+            not: InvoiceStatus.CANCELLED,
+          },
+          project: {
+            deletedAt: null,
+            customer: {
+              deletedAt: null,
+              ...getCityAccessWhere(user),
+            },
+          },
+        },
+      },
+      include: {
+        invoice: {
+          include: {
+            payments: {
+              select: {
+                id: true,
+                amount: true,
+              },
+            },
+            project: {
+              include: {
+                customer: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!existingPayment) {
+      throw new ApiError(404, "Payment not found");
+    }
+
+    const paidWithoutCurrentPayment = existingPayment.invoice.payments.reduce(
+      (sum, payment) => {
+        if (payment.id === existingPayment.id) return sum;
+        return sum.plus(payment.amount);
+      },
+      new Prisma.Decimal(0),
+    );
+
+    const maxAllowedAmount = existingPayment.invoice.amount.minus(
+      paidWithoutCurrentPayment,
+    );
+
+    if (amount.greaterThan(maxAllowedAmount.plus(new Prisma.Decimal("0.01")))) {
+      throw new ApiError(400, "Payment amount cannot exceed pending balance");
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
+      const updatedPayment = await tx.payment.update({
+        where: {
+          id: existingPayment.id,
+        },
+        data: {
+          amount,
+          paymentMode,
+          transactionId,
+          paidAt,
+        },
+      });
+
+      const updatedInvoice = await syncInvoiceAfterPayment(
+        tx,
+        existingPayment.invoiceId,
+        user.id,
+      );
+
+      await tx.activityLog.create({
+        data: {
+          userId: user.id,
+          entityType: "Payment",
+          entityId: updatedPayment.id,
+          action: ActivityAction.UPDATE,
+          oldData: serialize(existingPayment),
+          newData: serialize(updatedPayment),
+          metadata: {
+            invoiceId: existingPayment.invoiceId,
+            invoiceNumber: existingPayment.invoice.invoiceNumber,
+            updatedInvoiceStatus: updatedInvoice.status,
+          },
+        },
+      });
+
+      return {
+        payment: updatedPayment,
+        invoice: updatedInvoice,
+      };
+    });
+
+    const fullInvoice = await getFullInvoice(existingPayment.invoiceId);
+
+    return NextResponse.json(
+      serialize({
+        message: "Payment updated successfully",
+        payment: result.payment,
+        invoice: fullInvoice,
+      }),
+    );
+  } catch (error: unknown) {
+    const response = errorResponse(error);
+    if (response) return response;
+
+    console.error("PATCH /api/payments error:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
