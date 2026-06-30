@@ -419,11 +419,6 @@ export default function Sidebar() {
           icon: <GitBranch size={18} className="shrink-0" />,
         },
         {
-          link: "/projects",
-          title: "Projects",
-          icon: <FolderKanban size={18} className="shrink-0" />,
-        },
-        {
           link: "/my-projects",
           title: "My Projects",
           icon: <CheckSquare size={18} className="shrink-0" />,

@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -77,7 +78,7 @@ export default function ProjectsPeriodFilter({
       : "";
 
   return (
-    <section className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all duration-300 select-none">
+    <section className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all duration-300 ">
       {/* Selector dropdown container */}
       <div className="flex items-center gap-3">
         <label htmlFor="projects-period-select" className="text-xs font-bold text-gray-700 flex items-center gap-2 whitespace-nowrap">
