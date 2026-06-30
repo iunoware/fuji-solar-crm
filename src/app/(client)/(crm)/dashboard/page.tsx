@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -45,7 +46,7 @@ export default function DashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh] bg-[#f8fafc]">
+      <div className="flex items-center justify-center min-h-screen bg-[#f8fafc]">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#1d6fa4]" />
       </div>
     );
