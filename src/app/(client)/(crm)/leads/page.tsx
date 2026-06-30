@@ -837,12 +837,13 @@ export default function Leads() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
-              className={`p-2 border rounded-lg transition-colors flex items-center justify-center shrink-0 cursor-pointer ${isFilterPanelOpen ||
+              className={`p-2 border rounded-lg transition-colors flex items-center justify-center shrink-0 cursor-pointer ${
+                isFilterPanelOpen ||
                 filterPartner !== "all" ||
                 filterSource !== "all"
-                ? "bg-blue-50 border-blue-200 text-[#1d6fa4] hover:bg-blue-100"
-                : "border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-gray-700"
-                }`}
+                  ? "bg-blue-50 border-blue-200 text-[#1d6fa4] hover:bg-blue-100"
+                  : "border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-gray-700"
+              }`}
             >
               <Filter size={15} />
             </button>
@@ -894,7 +895,7 @@ export default function Leads() {
               <select
                 value={filterSource}
                 onChange={(e) => setFilterSource(e.target.value)}
-                className="bg-white text-gray-600 border border-gray-200 rounded-md px-2.5 py-1.5 text-xs text-gray-600 outline-none focus:border-[#1d6fa4]"
+                className="bg-white text-gray-600 border border-gray-200 rounded-md px-2.5 py-1.5 text-xs outline-none focus:border-[#1d6fa4]"
               >
                 <option value="all">All Sources</option>
                 {Object.entries(SOURCE_MAP).map(([val, label]) => (
@@ -913,7 +914,7 @@ export default function Leads() {
               <select
                 value={selectedStatusTab}
                 onChange={(e) => setSelectedStatusTab(e.target.value)}
-                className="bg-white text-gray-600 border border-gray-200 rounded-md px-2.5 py-1.5 text-xs text-gray-600 outline-none focus:border-[#1d6fa4]"
+                className="bg-white border border-gray-200 rounded-md px-2.5 py-1.5 text-xs text-gray-600 outline-none focus:border-[#1d6fa4]"
               >
                 <option value="all">All Statuses</option>
                 <option value="new">New</option>
@@ -928,17 +929,17 @@ export default function Leads() {
             {(filterPartner !== "all" ||
               filterSource !== "all" ||
               selectedStatusTab !== "all") && (
-                <button
-                  onClick={() => {
-                    setFilterPartner("all");
-                    setFilterSource("all");
-                    setSelectedStatusTab("all");
-                  }}
-                  className="self-end text-xs text-red-500 hover:text-red-700 bg-transparent border-none cursor-pointer font-semibold py-1.5 px-2"
-                >
-                  Clear Filters
-                </button>
-              )}
+              <button
+                onClick={() => {
+                  setFilterPartner("all");
+                  setFilterSource("all");
+                  setSelectedStatusTab("all");
+                }}
+                className="self-end text-xs text-red-500 hover:text-red-700 bg-transparent border-none cursor-pointer font-semibold py-1.5 px-2"
+              >
+                Clear Filters
+              </button>
+            )}
           </div>
         )}
 
@@ -973,10 +974,11 @@ export default function Leads() {
                   <button
                     key={tab}
                     onClick={() => setSelectedStatusTab(tab)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium border-none cursor-pointer transition-colors whitespace-nowrap ${isActive
-                      ? "bg-gray-100 text-gray-900 font-semibold"
-                      : "text-gray-500 hover:bg-gray-50 hover:text-gray-800 bg-transparent"
-                      }`}
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium border-none cursor-pointer transition-colors whitespace-nowrap ${
+                      isActive
+                        ? "bg-gray-100 text-gray-900 font-semibold"
+                        : "text-gray-500 hover:bg-gray-50 hover:text-gray-800 bg-transparent"
+                    }`}
                   >
                     {labelMap[tab]}{" "}
                     <span className="text-gray-400 font-normal ml-0.5">
@@ -1166,10 +1168,11 @@ export default function Leads() {
                 return (
                   <tr
                     key={lead.id}
-                    className={`transition-colors duration-150 cursor-pointer ${isSelected
-                      ? "bg-blue-50/70 hover:bg-blue-50/90"
-                      : "bg-white hover:bg-gray-50"
-                      }`}
+                    className={`transition-colors duration-150 cursor-pointer ${
+                      isSelected
+                        ? "bg-blue-50/70 hover:bg-blue-50/90"
+                        : "bg-white hover:bg-gray-50"
+                    }`}
                     onClick={() => setActiveDetailLead(lead)}
                   >
                     {/* Checkbox Cell */}
@@ -1183,7 +1186,7 @@ export default function Leads() {
                       <input
                         type="checkbox"
                         checked={isSelected}
-                        onChange={() => { }} // Controlled by cell click container
+                        onChange={() => {}} // Controlled by cell click container
                         className="rounded border-gray-300 text-[#1d6fa4] focus:ring-[#1d6fa4] w-3.5 h-3.5 cursor-pointer"
                       />
                     </td>
@@ -1670,10 +1673,11 @@ export default function Leads() {
                             router.push(`/conversations?id=${firstConvId}`);
                           }
                         }}
-                        className={`w-full text-white text-xs font-semibold py-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors border-none shrink-0 ${hasConversation
-                          ? "bg-[#1d6fa4] hover:bg-[#15537c] cursor-pointer"
-                          : "bg-gray-300 cursor-not-allowed opacity-60"
-                          }`}
+                        className={`w-full text-white text-xs font-semibold py-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors border-none shrink-0 ${
+                          hasConversation
+                            ? "bg-[#1d6fa4] hover:bg-[#15537c] cursor-pointer"
+                            : "bg-gray-300 cursor-not-allowed opacity-60"
+                        }`}
                       >
                         <MessageSquare size={13} />
                         Open Conversation
@@ -1770,23 +1774,34 @@ export default function Leads() {
                           onChange={async (e) => {
                             const newPartnerId = e.target.value || null;
                             try {
-                              const res = await fetch(`/api/leads/${detailedLead.id}`, {
-                                method: "PATCH",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({
-                                  channelPartnerId: newPartnerId,
-                                }),
-                              });
+                              const res = await fetch(
+                                `/api/leads/${detailedLead.id}`,
+                                {
+                                  method: "PATCH",
+                                  headers: {
+                                    "Content-Type": "application/json",
+                                  },
+                                  body: JSON.stringify({
+                                    channelPartnerId: newPartnerId,
+                                  }),
+                                },
+                              );
                               if (res.ok) {
                                 alert("Channel Partner updated successfully.");
                                 await refreshLeadsList();
                                 fetchLeadDetail(detailedLead.id);
                               } else {
                                 const data = await res.json();
-                                alert(data.error || "Failed to update Channel Partner.");
+                                alert(
+                                  data.error ||
+                                    "Failed to update Channel Partner.",
+                                );
                               }
                             } catch (err: any) {
-                              alert(err.message || "Error updating Channel Partner.");
+                              alert(
+                                err.message ||
+                                  "Error updating Channel Partner.",
+                              );
                             }
                           }}
                           className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 font-semibold cursor-pointer focus:border-[#1d6fa4] transition-colors"
@@ -2135,10 +2150,11 @@ export default function Leads() {
                                     {items.map((reminder) => (
                                       <div
                                         key={reminder.id}
-                                        className={`flex items-start justify-between border p-2.5 rounded-lg shadow-sm transition-shadow ${reminder.isCompleted
-                                          ? "bg-gray-50/50 border-gray-100 opacity-70"
-                                          : "bg-white border-gray-100"
-                                          }`}
+                                        className={`flex items-start justify-between border p-2.5 rounded-lg shadow-sm transition-shadow ${
+                                          reminder.isCompleted
+                                            ? "bg-gray-50/50 border-gray-100 opacity-70"
+                                            : "bg-white border-gray-100"
+                                        }`}
                                       >
                                         <div className="flex items-start gap-2.5">
                                           <input

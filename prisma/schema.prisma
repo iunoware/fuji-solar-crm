@@ -21,6 +21,12 @@ enum LeadSource {
   OFFICE
   REFERRAL
   CHANNEL_PARTNER
+  GOOGLE_ADS
+  GOOGLE_ORGANIC
+  INDIAMART
+  JUSTDIAL
+  WALK_IN
+  OTHER
 }
 
 enum PipelineStage {
@@ -179,6 +185,8 @@ model City {
 
   tasks Task[]
 
+  marketingCampaigns MarketingCampaign[]
+
   @@map("cities")
 }
 
@@ -220,6 +228,8 @@ model User {
   createdTasks   Task[] @relation("TaskCreatedBy")
   assignedTasks  Task[] @relation("TaskAssignedTo")
   completedTasks Task[] @relation("TaskCompletedBy")
+
+  marketingCampaigns MarketingCampaign[]
 
   @@index([cityId])
   @@index([role])
@@ -569,15 +579,19 @@ model DocumentMaster {
 model CustomerDocument {
   id String @id @default(uuid()) @db.Uuid
 
-  customerId String @db.Uuid
+  customerId String   @db.Uuid
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
-  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  documentId String         @db.Uuid
+  document   DocumentMaster @relation(fields: [documentId], references: [id])
 
-  documentId String @db.Uuid
+  customDocumentName String?
 
-  document DocumentMaster @relation(fields: [documentId], references: [id])
+  documentValue String?
 
-  documentValue String
+  isRequired Boolean @default(true)
+
+  isCompleted Boolean @default(false)
 
   remarks String?
 
@@ -1086,4 +1100,44 @@ model Task {
   @@index([assignedToId])
   @@index([status])
   @@map("tasks")
+}
+
+enum CampaignStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+model MarketingCampaign {
+  id String @id @default(uuid()) @db.Uuid
+
+  name String @db.VarChar(255)
+
+  source LeadSource
+
+  cityId String? @db.Uuid
+  city   City?   @relation(fields: [cityId], references: [id], onDelete: SetNull)
+
+  amount Decimal @db.Decimal(12, 2)
+
+  startDate DateTime
+
+  endDate DateTime?
+
+  status CampaignStatus @default(ACTIVE)
+
+  notes String?
+
+  createdById String @db.Uuid
+  createdBy   User   @relation(fields: [createdById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([source])
+  @@index([cityId])
+  @@index([status])
+  @@index([startDate])
+  @@map("marketing_campaigns")
 }
