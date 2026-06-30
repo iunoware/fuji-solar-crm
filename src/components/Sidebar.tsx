@@ -26,6 +26,7 @@ import {
   Settings,
   Menu,
   X,
+  Target,
 } from "lucide-react";
 import axios from "axios";
 
@@ -207,6 +208,11 @@ export default function Sidebar() {
           icon: <Users size={18} className="shrink-0" />,
         },
         {
+          link: "/marketing",
+          title: "Marketing",
+          icon: <Target size={18} className="shrink-0" />,
+        },
+        {
           link: "/conversations",
           title: "Conversations",
           icon: <MessageSquare size={18} className="shrink-0" />,
@@ -313,6 +319,11 @@ export default function Sidebar() {
           link: "/leads",
           title: "Leads",
           icon: <Users size={18} className="shrink-0" />,
+        },
+        {
+          link: "/marketing",
+          title: "Marketing",
+          icon: <Target size={18} className="shrink-0" />,
         },
         {
           link: "/conversations",
