@@ -1,3 +1,5 @@
+// src\app\api\site-engineer\projects\route.ts
+
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";

@@ -2,21 +2,33 @@ import { PipelineStage, Prisma, ProjectStatus } from "@prisma/client";
 
 export const PROJECT_PROGRESS_ENTITY = "PROJECT_PROGRESS";
 
-export const WORKFLOW_STAGES = [
-  { id: "ASSIGNED", label: "Project Assigned", percent: 10 },
-  { id: "SITE_VISIT", label: "Site Visit Completed", percent: 20 },
-  { id: "SURVEY", label: "Survey Completed", percent: 30 },
-  { id: "MATERIAL", label: "Material Received", percent: 40 },
-  { id: "FRAME", label: "Frame Installation", percent: 50 },
-  { id: "PANEL", label: "Panel Installation", percent: 60 },
-  { id: "INVERTER", label: "Inverter Installation", percent: 70 },
-  { id: "WIRING", label: "Wiring Completed", percent: 80 },
-  { id: "TESTING", label: "Testing Completed", percent: 90 },
-  { id: "NET_METER", label: "Net Meter Applied", percent: 95 },
-  { id: "COMPLETED", label: "Project Completed", percent: 100 },
-] as const;
+export const WORKFLOW_STAGES: Array<{
+  id: WorkflowStageId;
+  label: string;
+}> = [
+  { id: "SITE_VISIT", label: "Site Visit Completed" },
+  { id: "SURVEY", label: "Survey Completed" },
+  { id: "MATERIAL", label: "Material Received" },
+  { id: "FRAME", label: "Frame Installation" },
+  { id: "PANEL", label: "Panel Installation" },
+  { id: "INVERTER", label: "Inverter Installation" },
+  { id: "WIRING", label: "Wiring Completed" },
+  { id: "TESTING", label: "Testing Completed" },
+  { id: "NET_METER", label: "Net Meter Applied" },
+  { id: "COMPLETED", label: "Project Completed" },
+];
 
-export type WorkflowStageId = (typeof WORKFLOW_STAGES)[number]["id"];
+export type WorkflowStageId =
+  | "SITE_VISIT"
+  | "SURVEY"
+  | "MATERIAL"
+  | "FRAME"
+  | "PANEL"
+  | "INVERTER"
+  | "WIRING"
+  | "TESTING"
+  | "NET_METER"
+  | "COMPLETED";
 
 export const projectInclude = {
   customer: {
@@ -77,15 +89,17 @@ export type ProgressLog = Prisma.ActivityLogGetPayload<{
 }>;
 
 export interface ProjectProgress {
-  currentStageId: WorkflowStageId;
   completedStageIds: WorkflowStageId[];
+  completionPercent: number;
+  completedStages: number;
+  totalStages: number;
   timeline: Array<{
     id: string;
     stageId: WorkflowStageId;
     stageLabel: string;
-    percent: number;
     remarks: string;
     projectStatus: string;
+    progressMode: string;
     date: string;
     updatedBy: {
       id: string;
@@ -143,7 +157,7 @@ export function isWorkflowStageId(value: unknown): value is WorkflowStageId {
 }
 
 export function getWorkflowStage(stageId: WorkflowStageId) {
-  return WORKFLOW_STAGES.find((stage) => stage.id === stageId);
+  return WORKFLOW_STAGES.find((stage) => stage.id === stageId) ?? null;
 }
 
 export function normalizeProjectStatus(value: unknown): ProjectStatus | null {
@@ -198,91 +212,70 @@ export function shouldAdvancePipeline(
   return targetIndex > currentIndex;
 }
 
+export function getStageIdFromMetadata(metadata: unknown) {
+  if (!isRecord(metadata)) return null;
+
+  const workflowStageId = metadata.workflowStageId;
+  const legacyStageId = metadata.stageId;
+
+  if (isWorkflowStageId(workflowStageId)) return workflowStageId;
+  if (isWorkflowStageId(legacyStageId)) return legacyStageId;
+
+  return null;
+}
+
 function getStageFromMetadata(metadata: Prisma.JsonValue | null) {
-  const stageId =
-    getMetadataString(metadata, "workflowStageId") ??
-    getMetadataString(metadata, "stageId");
+  const stageId = getStageIdFromMetadata(metadata);
 
-  if (!isWorkflowStageId(stageId)) return null;
+  if (!stageId) return null;
 
-  return getWorkflowStage(stageId) ?? null;
+  return getWorkflowStage(stageId);
 }
 
-function inferCurrentStageId(project: ProjectWithRelations): WorkflowStageId {
-  if (project.status === ProjectStatus.COMPLETED) {
-    return "COMPLETED";
-  }
-
-  const latestInstallation = project.installations[0];
-
-  if (latestInstallation?.status === "COMPLETED") {
-    return "COMPLETED";
-  }
-
-  if (latestInstallation?.status === "IN_PROGRESS") {
-    return "FRAME";
-  }
-
-  switch (project.customer.currentStage) {
-    case PipelineStage.SITE_VISIT_COMPLETED:
-      return "SITE_VISIT";
-
-    case PipelineStage.PAYMENT_RECEIVED:
-      return "MATERIAL";
-
-    case PipelineStage.INSTALLATION_IN_PROGRESS:
-      return "FRAME";
-
-    case PipelineStage.INSTALLATION_COMPLETED:
-    case PipelineStage.SERVICE_MAINTENANCE:
-      return "COMPLETED";
-
-    case PipelineStage.RECONCILIATION_PENDING:
-      return "TESTING";
-
-    default:
-      return "ASSIGNED";
-  }
-}
+type ProjectProgressTimelineItem = ProjectProgress["timeline"][number];
 
 export function buildProjectProgress(
-  project: ProjectWithRelations,
+  _project: ProjectWithRelations,
   logs: ProgressLog[],
 ): ProjectProgress {
-  const fallbackStageId = inferCurrentStageId(project);
-  const latestLogStage = logs.length > 0 ? getStageFromMetadata(logs[0].metadata) : null;
+  const completedStageIdSet = new Set<WorkflowStageId>();
+  const timeline: ProjectProgressTimelineItem[] = [];
 
-  const currentStageId = latestLogStage?.id ?? fallbackStageId;
-  const currentIndex = Math.max(
-    0,
-    WORKFLOW_STAGES.findIndex((stage) => stage.id === currentStageId),
-  );
+  logs.forEach((log) => {
+    const stage = getStageFromMetadata(log.metadata);
+
+    if (!stage) return;
+
+    completedStageIdSet.add(stage.id);
+
+    timeline.push({
+      id: log.id,
+      stageId: stage.id,
+      stageLabel: stage.label,
+      remarks: getMetadataString(log.metadata, "remarks") ?? "",
+      projectStatus: getMetadataString(log.metadata, "projectStatus") ?? "",
+      progressMode: getMetadataString(log.metadata, "progressMode") ?? "COMPLETE_STAGE",
+      date: log.createdAt.toISOString(),
+      updatedBy: log.user
+        ? {
+            id: log.user.id,
+            name: log.user.name,
+          }
+        : null,
+    });
+  });
+
+  const totalStages = WORKFLOW_STAGES.length;
+  const completedStageIds = Array.from(completedStageIdSet);
+  const completedStages = completedStageIds.length;
+  const completionPercent = Math.round((completedStages / totalStages) * 100);
 
   return {
-    currentStageId,
-    completedStageIds: WORKFLOW_STAGES.slice(0, currentIndex + 1).map(
-      (stage) => stage.id,
-    ),
-    timeline: logs.map((log) => {
-      const fallbackStage = getWorkflowStage("ASSIGNED")!;
-      const stage = getStageFromMetadata(log.metadata) ?? fallbackStage;
-
-      return {
-        id: log.id,
-        stageId: stage.id,
-        stageLabel: stage.label,
-        percent: stage.percent,
-        remarks: getMetadataString(log.metadata, "remarks") ?? "",
-        projectStatus: getMetadataString(log.metadata, "projectStatus") ?? "",
-        date: log.createdAt.toISOString(),
-        updatedBy: log.user
-          ? {
-              id: log.user.id,
-              name: log.user.name,
-            }
-          : null,
-      };
-    }),
+    completedStageIds,
+    completionPercent,
+    completedStages,
+    totalStages,
+    timeline,
   };
 }
 
