@@ -49,7 +49,7 @@ export async function saveLeadToCRM(lead: LeadInput) {
       "Facebook DM": LeadSource.FACEBOOK,
       "Instagram DM": LeadSource.INSTAGRAM,
       WhatsApp: LeadSource.WHATSAPP,
-      Manual: LeadSource.OFFICE,
+      Manual: LeadSource.OTHER,
     };
     const source = sourceMap[lead.source] || LeadSource.FACEBOOK;
 
