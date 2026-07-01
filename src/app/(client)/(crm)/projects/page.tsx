@@ -158,7 +158,8 @@ export default function ProjectsPage() {
   );
 
   // Date Range Filter States
-  const [datePeriod, setDatePeriod] = useState("This Month");
+  // const [datePeriod, setDatePeriod] = useState("This Month");
+  const [datePeriod, setDatePeriod] = useState("All Time");
   const [customFrom, setCustomFrom] = useState(
     new Date(new Date().getFullYear(), new Date().getMonth(), 1)
       .toISOString()
@@ -167,7 +168,8 @@ export default function ProjectsPage() {
   const [customTo, setCustomTo] = useState(new Date().toISOString().split("T")[0]);
 
   // Global projects period filter states
-  const [projectsPeriod, setProjectsPeriod] = useState("This Month");
+  // const [projectsPeriod, setProjectsPeriod] = useState("This Month");
+  const [projectsPeriod, setProjectsPeriod] = useState("All Time");
   const [projectsCustomRange, setProjectsCustomRange] = useState({
     from: new Date(new Date().getFullYear(), new Date().getMonth(), 1)
       .toISOString()

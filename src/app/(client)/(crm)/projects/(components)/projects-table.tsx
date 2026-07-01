@@ -18,22 +18,10 @@ import { toast } from "sonner";
 import { ProjectItem } from "../page";
 
 // Define the Stage mapping list from original pipeline stepper for compatibility
-// export const STAGES_LIST = [
-//   { key: "QUOTATION_APPROVED", label: "Approved" },
-//   { key: "INVOICE_ISSUED", label: "Invoiced" },
-//   { key: "PAYMENT_RECEIVED", label: "Deposit Paid" },
-//   { key: "INSTALLATION_SCHEDULED", label: "Scheduled" },
-//   { key: "INSTALLATION_STARTED", label: "Installing" },
-//   { key: "INSTALLATION_COMPLETED", label: "Installed" },
-//   { key: "MATERIAL_RECONCILIATION", label: "Reconciled" },
-//   { key: "NET_METERING", label: "Net Metering" },
-//   { key: "SERVICE_MAINTENANCE", label: "Handover" },
-// ];
-
 export const STAGES_LIST = [
   { key: "QUOTATION_APPROVED", label: "Approved" },
   { key: "INVOICE_GENERATED", label: "Invoiced" },
-  { key: "PAYMENT_RECEIVED", label: "Deposit Paid" },
+  { key: "PAYMENT_RECEIVED", label: "Deposit " },
   { key: "INSTALLATION_IN_PROGRESS", label: "Installing" },
   { key: "INSTALLATION_COMPLETED", label: "Installed" },
   { key: "RECONCILIATION_PENDING", label: "Reconciled" },
@@ -273,7 +261,7 @@ export default function ProjectsTable({
     setEngineerFilter("All");
     setCapacityFilter("All");
     setCityFilter("All");
-    onPeriodChange("This Month");
+    onPeriodChange("All Time");
   };
 
   // Dynamic summary values based on all matching filtered results
@@ -471,6 +459,7 @@ export default function ProjectsTable({
               setCurrentPage(1);
             }}
             options={[
+              { value: "All Time", label: "All Time" },
               { value: "Today", label: "Today" },
               { value: "This Month", label: "This Month" },
               { value: "Last Month", label: "Last Month" },

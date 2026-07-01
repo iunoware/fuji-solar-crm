@@ -69,6 +69,7 @@ function ChartPeriodSelect({
         backgroundPosition: "right 6px center",
       }}
     >
+      {/* <option value="All">All</option> */}
       <option value="Today">Today</option>
       <option value="This Month">This Month</option>
       <option value="Last Month">Last Month</option>
@@ -394,9 +395,9 @@ export default function ProjectsBottomAnalytics({
   return (
     <div className="flex flex-col gap-6  mt-1.5">
       {/* Top Section: Lists and Workloads */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Panel 1: Upcoming Installations */}
-        <div className="bg-white rounded-2xl border border-gray-200 p-5 flex flex-col shadow-xs hover:shadow-sm transition-all duration-200">
+        {/* <div className="bg-white rounded-2xl border border-gray-200 p-5 flex flex-col shadow-xs hover:shadow-sm transition-all duration-200">
           <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-4 flex items-center gap-2 shrink-0">
             <Calendar size={14} className="text-[#1d6fa4]" /> Upcoming Installations
           </h3>
@@ -448,7 +449,7 @@ export default function ProjectsBottomAnalytics({
               </div>
             )}
           </div>
-        </div>
+        </div> */}
 
         {/* Panel 2: Delayed Projects */}
         <div className="bg-white rounded-2xl border border-gray-200 p-5 flex flex-col shadow-xs hover:shadow-sm transition-all duration-200">
