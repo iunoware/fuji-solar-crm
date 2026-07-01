@@ -1,5 +1,12 @@
 import React from "react";
-import { FolderKanban, Activity, CheckCircle2, Clock, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import {
+  FolderKanban,
+  Activity,
+  CheckCircle2,
+  Clock,
+  ArrowUpRight,
+  ArrowDownRight,
+} from "lucide-react";
 import { ProjectItem } from "../page";
 
 import { type LucideIcon } from "lucide-react";
@@ -23,16 +30,23 @@ function SummaryCard({
   desc?: string;
 }) {
   return (
-    <div className="group flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-5 shadow-xs relative overflow-hidden transition-all duration-200 hover:shadow-sm hover:-translate-y-0.5 select-none">
+    <div className="group flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-5 shadow-xs relative overflow-hidden transition-all duration-200 hover:shadow-sm hover:-translate-y-0.5 ">
       <div className="flex flex-col">
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{title}</p>
-        <p className="mt-2.5 text-2xl font-extrabold text-gray-900 leading-none">{value}</p>
+        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+          {title}
+        </p>
+        <p className="mt-2.5 text-2xl font-extrabold text-gray-900 leading-none">
+          {value}
+        </p>
         {desc && <p className="text-[10px] text-gray-400 font-medium mt-2">{desc}</p>}
       </div>
       <div
         className={`flex h-11 w-11 items-center justify-center rounded-xl shrink-0 transition-transform duration-300 group-hover:scale-105 ${iconClassName}`}
       >
-        <Icon size={20} className="transition-transform duration-300 group-hover:rotate-6" />
+        <Icon
+          size={20}
+          className="transition-transform duration-300 group-hover:rotate-6"
+        />
       </div>
     </div>
   );
@@ -49,21 +63,34 @@ export default function ProjectKpiCards({ projects, periodLabel }: KpiCardsProps
 
   const totalProjects = projects.length;
 
+  // const inProgressProjects = projects.filter(
+  //   (p) =>
+  //     p.status === "ACTIVE" &&
+  //     [
+  //       "QUOTATION_APPROVED",
+  //       "INVOICE_ISSUED",
+  //       "PAYMENT_RECEIVED",
+  //       "INSTALLATION_STARTED",
+  //       "INSTALLATION_COMPLETED",
+  //       "MATERIAL_RECONCILIATION",
+  //     ].includes(p.customer.currentStage)
+  // ).length;
+
   const inProgressProjects = projects.filter(
     (p) =>
       p.status === "ACTIVE" &&
       [
         "QUOTATION_APPROVED",
-        "INVOICE_ISSUED",
+        "INVOICE_GENERATED",
         "PAYMENT_RECEIVED",
-        "INSTALLATION_STARTED",
+        "INSTALLATION_IN_PROGRESS",
         "INSTALLATION_COMPLETED",
-        "MATERIAL_RECONCILIATION",
-      ].includes(p.customer.currentStage)
+        "RECONCILIATION_PENDING",
+      ].includes(p.customer.currentStage),
   ).length;
 
   const completedProjects = projects.filter(
-    (p) => p.status === "COMPLETED" || p.customer.currentStage === "SERVICE_MAINTENANCE"
+    (p) => p.status === "COMPLETED" || p.customer.currentStage === "SERVICE_MAINTENANCE",
   ).length;
 
   const delayedProjects = projects.filter(isProjectDelayed).length;

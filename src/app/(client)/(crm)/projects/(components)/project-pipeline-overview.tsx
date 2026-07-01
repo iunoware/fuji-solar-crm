@@ -6,12 +6,12 @@ import { ProjectItem } from "../page";
 export function getProjectStageKey(project: ProjectItem): string {
   if (project.status === "COMPLETED") return "COMPLETED";
   const stage = project.customer.currentStage;
-  
+
   if (stage === "SERVICE_MAINTENANCE") return "COMPLETED";
   if (stage === "MATERIAL_RECONCILIATION") {
     // If they have Net Metering Form uploaded/filled, it counts as Net Metering stage
     const hasNetMeterDoc = project.customer.customerDocuments?.some(
-      (d) => d.document.name.includes("Net Metering") && d.documentValue !== "Pending"
+      (d) => d.document.name.includes("Net Metering") && d.documentValue !== "Pending",
     );
     return hasNetMeterDoc ? "NET_METERING" : "MATERIAL_RECONCILIATION";
   }
@@ -24,7 +24,7 @@ export function getProjectStageKey(project: ProjectItem): string {
   if (stage === "PAYMENT_RECEIVED") return "PAYMENT_RECEIVED";
   if (stage === "INVOICE_ISSUED") return "INVOICE_ISSUED";
   if (stage === "QUOTATION_APPROVED") return "QUOTATION_APPROVED";
-  
+
   // Default early pipeline fallbacks
   return "QUOTATION_APPROVED";
 }
@@ -81,9 +81,11 @@ export default function ProjectPipelineOverview({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm select-none">
+    <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm ">
       <div className="flex items-center justify-between mb-3">
-        <span className="text-xs font-bold text-gray-700 uppercase tracking-wider">Project Pipeline Stepper</span>
+        <span className="text-xs font-bold text-gray-700 uppercase tracking-wider">
+          Project Pipeline Stepper
+        </span>
         {selectedStage && (
           <button
             onClick={() => onSelectStage(null)}
@@ -103,7 +105,7 @@ export default function ProjectPipelineOverview({
             <React.Fragment key={stage.key}>
               <button
                 onClick={() => handleStageClick(stage.key)}
-                className={`flex-1 min-w-[130px] p-3 rounded-xl border text-left cursor-pointer transition-all duration-150 outline-none flex flex-col justify-between h-20 ${
+                className={`flex-1 min-w-32.5 p-3 rounded-xl border text-left cursor-pointer transition-all duration-150 outline-none flex flex-col justify-between h-20 ${
                   isActive
                     ? "border-[#1d6fa4] bg-blue-50/20 shadow-sm"
                     : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50/50"
@@ -124,13 +126,20 @@ export default function ProjectPipelineOverview({
                   </span>
                 </div>
                 <div className="mt-1">
-                  <h4 className="text-[11px] font-bold text-gray-800 leading-tight truncate">{stage.label}</h4>
-                  <p className="text-[9px] text-gray-400 font-medium truncate mt-0.5">{stage.desc}</p>
+                  <h4 className="text-[11px] font-bold text-gray-800 leading-tight truncate">
+                    {stage.label}
+                  </h4>
+                  <p className="text-[9px] text-gray-400 font-medium truncate mt-0.5">
+                    {stage.desc}
+                  </p>
                 </div>
               </button>
 
               {idx < STAGES_LIST.length - 1 && (
-                <ChevronRight size={14} className="text-gray-350 shrink-0 select-none mx-0.5" />
+                <ChevronRight
+                  size={14}
+                  className="text-gray-350 shrink-0  mx-0.5"
+                />
               )}
             </React.Fragment>
           );

@@ -1,0 +1,295 @@
+import { ActivityAction, InstallationStatus, ProjectStatus } from "@prisma/client";
+import { NextResponse } from "next/server";
+import { prisma } from "@/db/prisma";
+import { requireRole } from "@/lib/auth-guard";
+import {
+  buildProjectProgress,
+  getTargetPipelineStage,
+  getWorkflowStage,
+  isInstallationStage,
+  isWorkflowStageId,
+  mapProject,
+  normalizeProjectStatus,
+  PROJECT_PROGRESS_ENTITY,
+  progressLogSelect,
+  projectInclude,
+  shouldAdvancePipeline,
+  type WorkflowStageId,
+} from "@/lib/site-engineer-projects";
+
+export const dynamic = "force-dynamic";
+
+class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+function authErrorResponse(error: unknown) {
+  if (error instanceof Error) {
+    if (error.message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (error.message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+  }
+
+  return null;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readRemarks(value: unknown) {
+  if (typeof value !== "string") {
+    throw new ApiError(400, "Remarks are required");
+  }
+
+  const remarks = value.trim();
+
+  if (!remarks) {
+    throw new ApiError(400, "Remarks are required");
+  }
+
+  if (remarks.length > 1000) {
+    throw new ApiError(400, "Remarks must be 1000 characters or less");
+  }
+
+  return remarks;
+}
+
+async function readJsonBody(request: Request) {
+  try {
+    const body = await request.json();
+
+    if (!isRecord(body)) {
+      throw new ApiError(400, "Invalid request body");
+    }
+
+    return body;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+
+    throw new ApiError(400, "Invalid request body");
+  }
+}
+
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const currentUser = await requireRole("SITE_ENGINEER");
+    const { id } = await params;
+    const body = await readJsonBody(request);
+
+    if (!isWorkflowStageId(body.stageId)) {
+      throw new ApiError(400, "Invalid workflow stage");
+    }
+
+    const requestedStatus = normalizeProjectStatus(body.projectStatus);
+
+    if (!requestedStatus) {
+      throw new ApiError(400, "Invalid project status");
+    }
+
+    let stageId: WorkflowStageId = body.stageId;
+    let projectStatus = requestedStatus;
+    const remarks = readRemarks(body.remarks);
+
+    if (projectStatus === ProjectStatus.COMPLETED) {
+      stageId = "COMPLETED";
+    }
+
+    if (stageId === "COMPLETED") {
+      projectStatus = ProjectStatus.COMPLETED;
+    }
+
+    const stage = getWorkflowStage(stageId);
+
+    if (!stage) {
+      throw new ApiError(400, "Invalid workflow stage");
+    }
+
+    const project = await prisma.project.findFirst({
+      where: {
+        id,
+        deletedAt: null,
+        assignedEngineerId: currentUser.id,
+        customer: {
+          deletedAt: null,
+          ...(currentUser.cityId ? { cityId: currentUser.cityId } : {}),
+        },
+      },
+      include: projectInclude,
+    });
+
+    if (!project) {
+      throw new ApiError(404, "Project not found");
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
+      if (project.status !== projectStatus) {
+        await tx.project.update({
+          where: {
+            id: project.id,
+          },
+          data: {
+            status: projectStatus,
+          },
+        });
+
+        await tx.projectStatusHistory.create({
+          data: {
+            projectId: project.id,
+            oldStatus: project.status,
+            newStatus: projectStatus,
+            changedById: currentUser.id,
+          },
+        });
+      }
+
+      const targetPipelineStage = getTargetPipelineStage(stageId, projectStatus);
+
+      if (
+        targetPipelineStage &&
+        shouldAdvancePipeline(project.customer.currentStage, targetPipelineStage)
+      ) {
+        await tx.customer.update({
+          where: {
+            id: project.customerId,
+          },
+          data: {
+            currentStage: targetPipelineStage,
+          },
+        });
+
+        await tx.pipelineHistory.create({
+          data: {
+            customerId: project.customerId,
+            fromStage: project.customer.currentStage,
+            toStage: targetPipelineStage,
+            changedById: currentUser.id,
+            note: `Site engineer progress updated: ${stage.label}`,
+          },
+        });
+      }
+
+      if (isInstallationStage(stageId) || projectStatus === ProjectStatus.COMPLETED) {
+        const now = new Date();
+        const latestInstallation = await tx.installation.findFirst({
+          where: {
+            projectId: project.id,
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+        });
+
+        const installationStatus =
+          stageId === "COMPLETED" || projectStatus === ProjectStatus.COMPLETED
+            ? InstallationStatus.COMPLETED
+            : InstallationStatus.IN_PROGRESS;
+
+        if (latestInstallation) {
+          await tx.installation.update({
+            where: {
+              id: latestInstallation.id,
+            },
+            data: {
+              status: installationStatus,
+              remarks,
+              ...(installationStatus === InstallationStatus.COMPLETED
+                ? { completedAt: now }
+                : {}),
+            },
+          });
+        } else {
+          await tx.installation.create({
+            data: {
+              projectId: project.id,
+              installationDate: now,
+              status: installationStatus,
+              remarks,
+              ...(installationStatus === InstallationStatus.COMPLETED
+                ? { completedAt: now }
+                : {}),
+            },
+          });
+        }
+      }
+
+      await tx.activityLog.create({
+        data: {
+          userId: currentUser.id,
+          entityType: PROJECT_PROGRESS_ENTITY,
+          entityId: project.id,
+          action: ActivityAction.UPDATE,
+          metadata: {
+            workflowStageId: stage.id,
+            workflowStageLabel: stage.label,
+            workflowPercent: stage.percent,
+            projectStatus,
+            remarks,
+            source: "site_engineer_projects_page",
+          },
+        },
+      });
+
+      const updatedProject = await tx.project.findUnique({
+        where: {
+          id: project.id,
+        },
+        include: projectInclude,
+      });
+
+      if (!updatedProject) {
+        throw new ApiError(404, "Project not found after update");
+      }
+
+      const logs = await tx.activityLog.findMany({
+        where: {
+          entityType: PROJECT_PROGRESS_ENTITY,
+          entityId: project.id,
+        },
+        select: progressLogSelect,
+        orderBy: {
+          createdAt: "desc",
+        },
+      });
+
+      return {
+        project: updatedProject,
+        logs,
+      };
+    });
+
+    const progress = buildProjectProgress(result.project, result.logs);
+
+    return NextResponse.json({
+      project: mapProject(result.project, progress),
+      progress,
+    });
+  } catch (error) {
+    const authResponse = authErrorResponse(error);
+
+    if (authResponse) return authResponse;
+
+    if (error instanceof ApiError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+
+    console.error("Site engineer project progress POST error:", error);
+
+    return NextResponse.json(
+      { error: "Failed to update project progress" },
+      { status: 500 },
+    );
+  }
+}

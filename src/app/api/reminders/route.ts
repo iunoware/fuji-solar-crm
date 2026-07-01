@@ -336,7 +336,7 @@ export async function GET() {
       },
     });
 
-    return NextResponse.json({ reminders });
+    return NextResponse.json({ reminders }, { status: 200 });
   } catch (error) {
     const authResponse = authErrorResponse(error);
     if (authResponse) return authResponse;
