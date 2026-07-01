@@ -115,7 +115,7 @@ const STAGE_CONFIGS = [
 ];
 
 const LEAD_SOURCES = [
-  { value: "OFFICE", label: "Office / Walk-in" },
+  { value: "WALK_IN", label: "Walk-in" },
   { value: "FACEBOOK", label: "Facebook" },
   { value: "INSTAGRAM", label: "Instagram" },
   { value: "WHATSAPP", label: "WhatsApp" },
@@ -422,7 +422,7 @@ export default function Pipeline() {
   const [addEmail, setAddEmail] = useState("");
   const [addCityId, setAddCityId] = useState("");
   const [addAssignedUserId, setAddAssignedUserId] = useState("");
-  const [addSource, setAddSource] = useState("OFFICE");
+  const [addSource, setAddSource] = useState("WALK_IN");
   const [addStage, setAddStage] = useState("LEAD_REGISTRATION");
   const [isSubmitting, setIsSubmitting] = useState(false);
 

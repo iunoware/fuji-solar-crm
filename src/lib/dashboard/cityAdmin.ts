@@ -242,7 +242,7 @@ export async function getCityAdminDashboardData(user: any, range: string = "mont
     WHATSAPP: 0,
     WEBSITE: 0,
     REFERRAL: 0,
-    OFFICE: 0,
+    WALK_IN: 0,
     CHANNEL_PARTNER: 0,
   };
   leads.forEach((l) => {
@@ -256,7 +256,7 @@ export async function getCityAdminDashboardData(user: any, range: string = "mont
     { name: "WhatsApp", count: counts.WHATSAPP, color: "#25D366" },
     { name: "Website", count: counts.WEBSITE, color: "#1d6fa4" },
     { name: "Referral", count: counts.REFERRAL, color: "#F59E0B" },
-    { name: "Direct Office Walk-in", count: counts.OFFICE, color: "#10B981" },
+    { name: "Direct Walk-in", count: counts.WALK_IN, color: "#10B981" },
     { name: "Channel Partner", count: counts.CHANNEL_PARTNER, color: "#8B5CF6" },
   ];
 

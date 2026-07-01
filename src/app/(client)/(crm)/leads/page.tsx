@@ -106,18 +106,24 @@ const SOURCE_MAP: Record<string, string> = {
   FACEBOOK: "Facebook",
   INSTAGRAM: "Instagram",
   WHATSAPP: "WhatsApp",
-  OFFICE: "Office",
+  WALK_IN: "Walk-In",
   REFERRAL: "Referral",
   CHANNEL_PARTNER: "Channel Partner",
+  INDIAMART: "IndiaMART",
+  JUSTDIAL: "Justdial",
+  OTHER: "Other",
 };
 
 const SOURCE_BADGE_CLASSES: Record<string, string> = {
   FACEBOOK: "bg-blue-50 text-blue-700 border border-blue-100/80",
   INSTAGRAM: "bg-pink-50 text-pink-700 border border-pink-100/80",
   WHATSAPP: "bg-emerald-50 text-emerald-700 border border-emerald-100/80",
-  OFFICE: "bg-stone-50 text-stone-700 border border-stone-100/80",
+  WALK_IN: "bg-stone-50 text-stone-700 border border-stone-100/80",
   REFERRAL: "bg-teal-50 text-teal-700 border border-teal-100/80",
   CHANNEL_PARTNER: "bg-sky-50 text-sky-700 border border-sky-100/80",
+  INDIAMART: "bg-orange-50 text-orange-700 border border-orange-100/80",
+  JUSTDIAL: "bg-indigo-50 text-indigo-700 border border-indigo-100/80",
+  OTHER: "bg-gray-50 text-gray-700 border border-gray-100/80",
 };
 
 const STATUS_BADGES: Record<string, { label: string }> = {
@@ -353,7 +359,7 @@ export default function Leads() {
   const [newPhone, setNewPhone] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newCityId, setNewCityId] = useState("");
-  const [newSource, setNewSource] = useState("OFFICE");
+  const [newSource, setNewSource] = useState("WALK_IN");
   const [newStatusStage, setNewStatusStage] = useState("LEAD_REGISTRATION");
   const [newAddress, setNewAddress] = useState("");
 
@@ -534,7 +540,7 @@ export default function Leads() {
         setNewPhone("");
         setNewEmail("");
         setNewCityId("");
-        setNewSource("OFFICE");
+        setNewSource("WALK_IN");
         setNewStatusStage("LEAD_REGISTRATION");
         setNewAddress("");
         setSelectedPartnerId(null);
