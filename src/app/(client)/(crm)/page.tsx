@@ -1349,8 +1349,8 @@ export default function HomePage() {
                   <option value="FACEBOOK" className="text-gray-700">
                     Facebook
                   </option>
-                  <option value="OFFICE" className="text-gray-700">
-                    Office Visit
+                  <option value="WALK_IN" className="text-gray-700">
+                    Walk-in
                   </option>
                   <option value="REFERRAL" className="text-gray-700">
                     Referral

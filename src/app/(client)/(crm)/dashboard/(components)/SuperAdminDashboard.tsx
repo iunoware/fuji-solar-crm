@@ -219,7 +219,7 @@ export default function SuperAdminDashboard({
     else if (item.source === "WEBSITE") color = "#1d6fa4";
     else if (item.source === "REFERRAL") color = "#F59E0B";
     else if (item.source === "CHANNEL_PARTNER") color = "#8B5CF6";
-    else if (item.source === "OFFICE") color = "#10B981";
+    else if (item.source === "WALK_IN") color = "#10B981";
 
     const name =
       item.source.charAt(0) + item.source.slice(1).toLowerCase().replace("_", " ");

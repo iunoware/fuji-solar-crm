@@ -22,7 +22,7 @@ export interface GetCampaignsInput {
   dateTo?: string;
 }
 
-// Helper to construct Date filter ranges
+// Helper to construct Date filter ranges for Campaigns
 function getDateRangeFilter(month?: string, year?: string, dateFrom?: string, dateTo?: string) {
   const where: any = {};
 
@@ -35,7 +35,7 @@ function getDateRangeFilter(month?: string, year?: string, dateFrom?: string, da
       where.startDate.lte = new Date(dateTo);
     }
   } else if (month || year) {
-    const activeYear = year ? parseInt(year) : new Date().getFullYear();
+    const activeYear = year && year !== "All" ? parseInt(year) : new Date().getFullYear();
     
     if (month && month !== "All") {
       const monthNames = [
@@ -48,10 +48,46 @@ function getDateRangeFilter(month?: string, year?: string, dateFrom?: string, da
         const end = new Date(activeYear, monthIndex + 1, 0, 23, 59, 59, 999);
         where.startDate = { gte: start, lte: end };
       }
-    } else if (year) {
+    } else if (year && year !== "All") {
       const start = new Date(activeYear, 0, 1);
       const end = new Date(activeYear, 11, 31, 23, 59, 59, 999);
       where.startDate = { gte: start, lte: end };
+    }
+  }
+
+  return where;
+}
+
+// Helper to construct Date filter ranges for Customer (using createdAt)
+function getCustomerDateRangeFilter(month?: string, year?: string, dateFrom?: string, dateTo?: string) {
+  const where: any = {};
+
+  if (dateFrom || dateTo) {
+    where.createdAt = {};
+    if (dateFrom) {
+      where.createdAt.gte = new Date(dateFrom);
+    }
+    if (dateTo) {
+      where.createdAt.lte = new Date(dateTo);
+    }
+  } else if (month || year) {
+    const activeYear = year && year !== "All" ? parseInt(year) : new Date().getFullYear();
+    
+    if (month && month !== "All") {
+      const monthNames = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      const monthIndex = monthNames.indexOf(month);
+      if (monthIndex !== -1) {
+        const start = new Date(activeYear, monthIndex, 1);
+        const end = new Date(activeYear, monthIndex + 1, 0, 23, 59, 59, 999);
+        where.createdAt = { gte: start, lte: end };
+      }
+    } else if (year && year !== "All") {
+      const start = new Date(activeYear, 0, 1);
+      const end = new Date(activeYear, 11, 31, 23, 59, 59, 999);
+      where.createdAt = { gte: start, lte: end };
     }
   }
 
@@ -119,121 +155,75 @@ export async function getMarketingCampaigns(input: GetCampaignsInput) {
 export async function getCampaignPerformanceStats(campaigns: any[]) {
   if (campaigns.length === 0) return [];
 
-  console.log(`[Marketing Service] Fetching performance for ${campaigns.length} campaigns`);
+  console.log(`[Marketing Service] Serializing ${campaigns.length} campaigns`);
 
-  return Promise.all(
-    campaigns.map(async (camp) => {
-      const cityCondition = camp.cityId ? { cityId: camp.cityId } : {};
-      
-      const dateRange: any = {
-        gte: new Date(camp.startDate)
-      };
-      if (camp.endDate) {
-        dateRange.lte = new Date(camp.endDate);
-      }
-
-      const [leads, conversions] = await Promise.all([
-        prisma.customer.count({
-          where: {
-            source: camp.source,
-            ...cityCondition,
-            createdAt: dateRange
-          }
-        }),
-        prisma.customer.count({
-          where: {
-            source: camp.source,
-            ...cityCondition,
-            currentStage: { in: CONVERTED_STAGES },
-            createdAt: dateRange
-          }
-        })
-      ]);
-
-      const spend = Number(camp.amount);
-      const cpl = leads > 0 ? Math.round(spend / leads) : 0;
-      const cpa = conversions > 0 ? Math.round(spend / conversions) : 0;
-
-      return {
-        id: camp.id,
-        name: camp.name,
-        source: camp.source,
-        city: camp.city?.name || "All Cities",
-        cityId: camp.cityId,
-        spend,
-        leads,
-        conversions,
-        cpl,
-        cpa,
-        status: camp.status,
-        startDate: camp.startDate.toISOString().split("T")[0],
-        endDate: camp.endDate ? camp.endDate.toISOString().split("T")[0] : null,
-        notes: camp.notes || "",
-        createdBy: camp.createdBy?.name || "System"
-      };
-    })
-  );
+  return campaigns.map((camp) => {
+    const spend = Number(camp.amount);
+    return {
+      id: camp.id,
+      name: camp.name,
+      source: camp.source,
+      city: camp.city?.name || "All Cities",
+      cityId: camp.cityId,
+      spend,
+      status: camp.status,
+      startDate: camp.startDate.toISOString().split("T")[0],
+      endDate: camp.endDate ? camp.endDate.toISOString().split("T")[0] : null,
+      notes: camp.notes || "",
+      createdBy: camp.createdBy?.name || "System"
+    };
+  });
 }
 
 export async function getMarketingAnalytics(input: GetCampaignsInput) {
-  console.log("[Marketing Service] Computing aggregated dashboard analytics");
+  console.log("[Marketing Service] Computing dynamic aggregated dashboard analytics");
   
+  const { source, cityId, month, year, dateFrom, dateTo } = input;
+
   // 1. Fetch campaigns matching the filters
   const campaigns = await getMarketingCampaigns(input);
 
-  if (campaigns.length === 0) {
-    return {
-      totalSpend: 0,
-      totalLeads: 0,
-      totalConversions: 0,
-      conversionRate: 0,
-      cpl: 0,
-      cpa: 0,
-      averageSpend: 0,
-      monthlySpend: Array(12).fill(0).map((_, i) => ({
-        month: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][i],
-        spend: 0
-      })),
-      leadsBySource: [],
-      conversionsBySource: [],
-      monthlyLeadsAndConversions: Array(12).fill(0).map((_, i) => ({
-        month: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][i],
-        leads: 0,
-        conversions: 0
-      })),
-      campaignsList: []
-    };
-  }
-
-  // Calculate Total Spend from matching campaigns
+  // Total Marketing Spend = SUM(all marketing spend records after applying active filters)
   const totalSpend = campaigns.reduce((sum, c) => sum + Number(c.amount), 0);
 
-  // 2. Build campaign conditions for matching Customer leads
-  const orConditions = campaigns.map(camp => {
-    const cond: any = {
-      source: camp.source,
-      createdAt: {
-        gte: new Date(camp.startDate),
-        ...(camp.endDate ? { lte: new Date(camp.endDate) } : {})
-      }
-    };
-    if (camp.cityId) {
-      cond.cityId = camp.cityId;
-    }
-    return cond;
-  });
+  // 2. Query customers (leads) matching the filters (Month, Year, Date Range, Source, City)
+  // Count customers where source is one of the paid marketing sources.
+  const paidSources: LeadSource[] = ["FACEBOOK", "INSTAGRAM", "INDIAMART", "JUSTDIAL"];
 
-  // 3. Query dynamic leads and conversions using UNION (OR) matching in single DB counts
+  const customerWhereClause: any = {};
+
+  if (source && source !== "All") {
+    const selectedSource = source as LeadSource;
+    if (paidSources.includes(selectedSource)) {
+      customerWhereClause.source = selectedSource;
+    } else {
+      // Non-paid source explicitly selected yields 0 marketing leads
+      customerWhereClause.source = "NONE";
+    }
+  } else {
+    customerWhereClause.source = { in: paidSources };
+  }
+
+  if (cityId && cityId !== "All") {
+    customerWhereClause.cityId = cityId;
+  }
+
+  // Filter customers by createdAt date filters
+  const customerDateFilters = getCustomerDateRangeFilter(month, year, dateFrom, dateTo);
+  if (customerDateFilters.createdAt) {
+    customerWhereClause.createdAt = customerDateFilters.createdAt;
+  }
+
+  // 3. Query matching customer counts
+  // Converted Leads = Marketing Leads whose currentStage is QUOTATION_APPROVED or any stage after it.
   const [totalLeads, totalConversions] = await Promise.all([
     prisma.customer.count({
-      where: {
-        OR: orConditions
-      }
+      where: customerWhereClause
     }),
     prisma.customer.count({
       where: {
-        currentStage: { in: CONVERTED_STAGES },
-        OR: orConditions
+        ...customerWhereClause,
+        currentStage: { in: CONVERTED_STAGES }
       }
     })
   ]);
@@ -242,14 +232,13 @@ export async function getMarketingAnalytics(input: GetCampaignsInput) {
   const conversionRate = totalLeads > 0 ? Math.round((totalConversions / totalLeads) * 1000) / 10 : 0;
   const cpl = totalLeads > 0 ? Math.round(totalSpend / totalLeads) : 0;
   const cpa = totalConversions > 0 ? Math.round(totalSpend / totalConversions) : 0;
-  const averageSpend = Math.round(totalSpend / campaigns.length);
+  const averageSpend = campaigns.length > 0 ? Math.round(totalSpend / campaigns.length) : 0;
 
-  // 5. Monthly spend groupings (in-memory grouping across filtered campaigns)
+  // 5. Monthly spend groupings
   const monthlySpendMap = new Map<number, number>();
   campaigns.forEach(camp => {
-    const month = new Date(camp.startDate).getMonth(); // 0-11
-    const amount = Number(camp.amount);
-    monthlySpendMap.set(month, (monthlySpendMap.get(month) || 0) + amount);
+    const m = new Date(camp.startDate).getMonth(); // 0-11
+    monthlySpendMap.set(m, (monthlySpendMap.get(m) || 0) + Number(camp.amount));
   });
 
   const monthShortNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -258,11 +247,9 @@ export async function getMarketingAnalytics(input: GetCampaignsInput) {
     spend: monthlySpendMap.get(idx) || 0
   }));
 
-  // 6. Group leads & conversions by month of creation
+  // 6. Group leads & conversions by month of creation (filtered)
   const matchedCustomers = await prisma.customer.findMany({
-    where: {
-      OR: orConditions
-    },
+    where: customerWhereClause,
     select: {
       createdAt: true,
       currentStage: true
@@ -273,10 +260,10 @@ export async function getMarketingAnalytics(input: GetCampaignsInput) {
   const monthlyConversionsMap = new Map<number, number>();
 
   matchedCustomers.forEach(cust => {
-    const month = new Date(cust.createdAt).getMonth(); // 0-11
-    monthlyLeadsMap.set(month, (monthlyLeadsMap.get(month) || 0) + 1);
+    const m = new Date(cust.createdAt).getMonth(); // 0-11
+    monthlyLeadsMap.set(m, (monthlyLeadsMap.get(m) || 0) + 1);
     if (CONVERTED_STAGES.includes(cust.currentStage)) {
-      monthlyConversionsMap.set(month, (monthlyConversionsMap.get(month) || 0) + 1);
+      monthlyConversionsMap.set(m, (monthlyConversionsMap.get(m) || 0) + 1);
     }
   });
 
@@ -290,9 +277,7 @@ export async function getMarketingAnalytics(input: GetCampaignsInput) {
   const [leadsGroup, conversionsGroup] = await Promise.all([
     prisma.customer.groupBy({
       by: ["source"],
-      where: {
-        OR: orConditions
-      },
+      where: customerWhereClause,
       _count: {
         id: true
       }
@@ -300,8 +285,8 @@ export async function getMarketingAnalytics(input: GetCampaignsInput) {
     prisma.customer.groupBy({
       by: ["source"],
       where: {
-        currentStage: { in: CONVERTED_STAGES },
-        OR: orConditions
+        ...customerWhereClause,
+        currentStage: { in: CONVERTED_STAGES }
       },
       _count: {
         id: true
@@ -319,7 +304,7 @@ export async function getMarketingAnalytics(input: GetCampaignsInput) {
     count: (g._count as any)?.id ?? 0
   }));
 
-  // 8. Get full details including campaign performance stats
+  // 8. Get formatted display campaigns
   const campaignsList = await getCampaignPerformanceStats(campaigns);
 
   return {

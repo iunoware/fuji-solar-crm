@@ -2121,15 +2121,16 @@ export default function Conversations() {
 
       {/* DIALOG MODAL: CONVERT TO LEAD */}
       {isConvertModalOpen && activeConv && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center z-9999 animate-[fadeIn_0.2s_ease-out]">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden border border-gray-200 animate-[zoomIn_0.25s_ease-out]">
-            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
-              <h3 className="text-sm font-semibold text-gray-900 m-0">
+        <div className="fixed inset-0 bg-black/55 backdrop-blur-[1.5px] flex items-center justify-center z-9999 animate-[fadeIn_0.2s_ease-out] p-4">
+          <div className="bg-white dark:bg-zinc-900 rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-hidden border border-zinc-200 dark:border-zinc-800 animate-[zoomIn_0.25s_ease-out] flex flex-col">
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-zinc-150 dark:border-zinc-800 flex items-center justify-between shrink-0 bg-gray-50/50 dark:bg-zinc-900/50">
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 m-0">
                 Convert to Lead
               </h3>
               <button
                 onClick={() => setIsConvertModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-1"
+                className="text-zinc-400 dark:text-zinc-500 hover:text-zinc-650 dark:hover:text-zinc-350 bg-transparent border-none cursor-pointer p-1"
               >
                 <X size={16} />
               </button>
@@ -2137,185 +2138,193 @@ export default function Conversations() {
 
             <form
               onSubmit={handleConvertSubmit}
-              className="p-5 flex flex-col gap-4"
+              className="flex-grow flex flex-col min-h-0"
             >
-              {/* Name */}
-              <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                  Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={convName}
-                  onChange={(e) => setConvName(e.target.value)}
-                  placeholder="e.g. John Doe"
-                  className="px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4]"
-                />
-              </div>
-
-              {/* Phone */}
-              <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                  Phone Number *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={convPhone}
-                  onChange={(e) => setConvPhone(e.target.value)}
-                  placeholder="e.g. +91 99999 88888"
-                  className="px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4]"
-                />
-              </div>
-
-              {/* Email */}
-              <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  value={convEmail}
-                  onChange={(e) => setConvEmail(e.target.value)}
-                  placeholder="e.g. john@example.com"
-                  className="px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4]"
-                />
-              </div>
-
-              {/* City and Source in a row */}
-              <div className="grid grid-cols-2 gap-3.5">
-                {/* City */}
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                    City *
-                  </label>
-                  <select
-                    required
-                    value={convCity}
-                    onChange={(e) => setConvCity(e.target.value)}
-                    className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 focus:border-[#1d6fa4] cursor-pointer"
-                  >
-                    <option value="" disabled>
-                      Select a city
-                    </option>
-                    {cities.map((city) => (
-                      <option key={city.id} value={city.id}>
-                        {city.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Source */}
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                    Source
+              {/* Scrollable Body */}
+              <div className="overflow-y-auto p-6 flex flex-col gap-4 flex-grow">
+                {/* Name */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold tracking-wider text-zinc-450 dark:text-zinc-500 uppercase">
+                    Name *
                   </label>
                   <input
                     type="text"
-                    readOnly
-                    value={
-                      activeConv.source === "INSTAGRAM"
-                        ? "Instagram"
-                        : activeConv.source === "FACEBOOK"
-                          ? "Facebook"
-                          : activeConv.source
-                    }
-                    className="px-3.5 py-2.5 rounded-lg border border-gray-100 bg-gray-50 outline-none text-xs text-gray-500 font-bold select-none"
+                    required
+                    value={convName}
+                    onChange={(e) => setConvName(e.target.value)}
+                    placeholder="e.g. John Doe"
+                    className="px-3.5 py-2.5 rounded-lg border border-zinc-250 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-[#1d6fa4] focus:ring-1 focus:ring-[#1d6fa4]"
                   />
                 </div>
-              </div>
 
-              {/* Address */}
-              <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                  Address
-                </label>
-                <textarea
-                  value={convAddress}
-                  onChange={(e) => setConvAddress(e.target.value)}
-                  placeholder="e.g. 123 Street, City Admin"
-                  rows={2}
-                  className="px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] resize-none"
-                />
-              </div>
+                {/* Phone & Email Row */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Phone */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold tracking-wider text-zinc-450 dark:text-zinc-500 uppercase">
+                      Phone Number *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={convPhone}
+                      onChange={(e) => setConvPhone(e.target.value)}
+                      placeholder="e.g. +91 99999 88888"
+                      className="px-3.5 py-2.5 rounded-lg border border-zinc-250 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-[#1d6fa4] focus:ring-1 focus:ring-[#1d6fa4]"
+                    />
+                  </div>
 
-              {/* Channel Partner Dropdown */}
-              <div className="flex flex-col gap-1 relative">
-                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                  Channel Partner (Optional)
-                </label>
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setIsPartnerDropdownOpen(!isPartnerDropdownOpen)}
-                    className="w-full text-left px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 flex items-center justify-between cursor-pointer"
-                  >
-                    <span>
-                      {selectedPartnerId
-                        ? channelPartners.find(cp => cp.id === selectedPartnerId)?.name
-                        : "None (Direct)"}
-                    </span>
-                    <span className="text-gray-400">▼</span>
-                  </button>
+                  {/* Email */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold tracking-wider text-zinc-450 dark:text-zinc-500 uppercase">
+                      Email
+                    </label>
+                    <input
+                      type="email"
+                      value={convEmail}
+                      onChange={(e) => setConvEmail(e.target.value)}
+                      placeholder="e.g. john@example.com"
+                      className="px-3.5 py-2.5 rounded-lg border border-zinc-250 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-[#1d6fa4] focus:ring-1 focus:ring-[#1d6fa4]"
+                    />
+                  </div>
+                </div>
 
-                  {isPartnerDropdownOpen && (
-                    <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 p-2 flex flex-col gap-2 max-h-52 overflow-y-auto">
-                      <input
-                        type="text"
-                        placeholder="Search channel partner..."
-                        value={partnerSearch}
-                        onChange={(e) => setPartnerSearch(e.target.value)}
-                        className="w-full px-2 py-1.5 border border-gray-200 rounded-md text-xs outline-none focus:border-[#1d6fa4]"
-                      />
-                      <div className="flex flex-col max-h-40 overflow-y-auto divide-y divide-gray-50">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedPartnerId(null);
-                            setIsPartnerDropdownOpen(false);
-                            setPartnerSearch("");
-                          }}
-                          className="text-left px-2.5 py-2 text-xs text-gray-700 hover:bg-gray-50 cursor-pointer border-none bg-transparent"
-                        >
-                          None (Direct)
-                        </button>
-                        {channelPartners
-                          .filter(cp => cp.name.toLowerCase().includes(partnerSearch.toLowerCase()))
-                          .map((cp) => (
-                            <button
-                              key={cp.id}
-                              type="button"
-                              onClick={() => {
-                                setSelectedPartnerId(cp.id);
-                                setIsPartnerDropdownOpen(false);
-                                setPartnerSearch("");
-                              }}
-                              className="text-left px-2.5 py-2 text-xs text-gray-700 hover:bg-gray-50 cursor-pointer border-none bg-transparent"
-                            >
-                              {cp.name}
-                            </button>
-                          ))}
+                {/* City & Source Row */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* City */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold tracking-wider text-zinc-450 dark:text-zinc-500 uppercase">
+                      City *
+                    </label>
+                    <select
+                      required
+                      value={convCity}
+                      onChange={(e) => setConvCity(e.target.value)}
+                      className="px-3.5 py-2.5 rounded-lg border border-zinc-250 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 outline-none focus:border-[#1d6fa4] focus:ring-1 focus:ring-[#1d6fa4] cursor-pointer"
+                    >
+                      <option value="" disabled className="text-zinc-500">
+                        Select a city
+                      </option>
+                      {cities.map((city) => (
+                        <option key={city.id} value={city.id} className="text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-950">
+                          {city.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Source */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold tracking-wider text-zinc-450 dark:text-zinc-500 uppercase">
+                      Source
+                    </label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={
+                        activeConv.source === "INSTAGRAM"
+                          ? "Instagram"
+                          : activeConv.source === "FACEBOOK"
+                            ? "Facebook"
+                            : activeConv.source
+                      }
+                      className="px-3.5 py-2.5 rounded-lg border border-zinc-150 dark:border-zinc-800 bg-[#f8fafc] dark:bg-zinc-900 outline-none text-xs text-zinc-500 dark:text-zinc-400 font-bold select-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Address */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold tracking-wider text-zinc-450 dark:text-zinc-500 uppercase">
+                    Address
+                  </label>
+                  <textarea
+                    value={convAddress}
+                    onChange={(e) => setConvAddress(e.target.value)}
+                    placeholder="e.g. 123 Street, City Admin"
+                    rows={2}
+                    className="px-3.5 py-2.5 rounded-lg border border-zinc-250 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-[#1d6fa4] focus:ring-1 focus:ring-[#1d6fa4] resize-none"
+                  />
+                </div>
+
+                {/* Channel Partner Dropdown */}
+                <div className={`flex flex-col gap-1.5 relative transition-all duration-200 ${isPartnerDropdownOpen ? "pb-56" : ""}`}>
+                  <label className="text-[10px] font-bold tracking-wider text-zinc-450 dark:text-zinc-500 uppercase">
+                    Channel Partner (Optional)
+                  </label>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setIsPartnerDropdownOpen(!isPartnerDropdownOpen)}
+                      className="w-full text-left px-3.5 py-2.5 rounded-lg border border-zinc-250 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 outline-none flex items-center justify-between cursor-pointer focus:border-[#1d6fa4] focus:ring-1 focus:ring-[#1d6fa4]"
+                    >
+                      <span>
+                        {selectedPartnerId
+                          ? channelPartners.find((cp) => cp.id === selectedPartnerId)?.name
+                          : "None (Direct)"}
+                      </span>
+                      <span className="text-zinc-400 dark:text-zinc-500">▼</span>
+                    </button>
+
+                    {isPartnerDropdownOpen && (
+                      <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg shadow-lg z-50 p-2 flex flex-col gap-2 max-h-52 overflow-y-auto">
+                        <input
+                          type="text"
+                          placeholder="Search channel partner..."
+                          value={partnerSearch}
+                          onChange={(e) => setPartnerSearch(e.target.value)}
+                          className="w-full px-2 py-1.5 border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 rounded-md text-xs outline-none focus:border-[#1d6fa4]"
+                        />
+                        <div className="flex flex-col max-h-40 overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedPartnerId(null);
+                              setIsPartnerDropdownOpen(false);
+                              setPartnerSearch("");
+                            }}
+                            className="text-left px-2.5 py-2 text-xs text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer border-none bg-transparent"
+                          >
+                            None (Direct)
+                          </button>
+                          {channelPartners
+                            .filter((cp) =>
+                              cp.name.toLowerCase().includes(partnerSearch.toLowerCase())
+                            )
+                            .map((cp) => (
+                              <button
+                                key={cp.id}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedPartnerId(cp.id);
+                                  setIsPartnerDropdownOpen(false);
+                                  setPartnerSearch("");
+                                }}
+                                className="text-left px-2.5 py-2 text-xs text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer border-none bg-transparent"
+                              >
+                                {cp.name}
+                              </button>
+                            ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {/* Actions footer */}
-              <div className="flex items-center justify-end gap-3 mt-4">
+              {/* Sticky Footer */}
+              <div className="px-6 py-4.5 border-t border-zinc-200 dark:border-zinc-800 bg-gray-50/50 dark:bg-zinc-900/50 flex items-center justify-end gap-3 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsConvertModalOpen(false)}
-                  className="px-4 py-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 font-semibold text-xs cursor-pointer bg-white"
+                  className="px-4 py-2 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-150 dark:hover:bg-zinc-800 rounded-lg text-zinc-500 dark:text-zinc-400 font-semibold text-xs cursor-pointer bg-white dark:bg-zinc-950"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isConverting}
-                  className="px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white rounded-lg font-semibold text-xs border-none cursor-pointer disabled:bg-gray-400 disabled:cursor-not-allowed"
+                  className="px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white rounded-lg font-semibold text-xs border-none cursor-pointer disabled:bg-zinc-400 dark:disabled:bg-zinc-800 disabled:cursor-not-allowed"
                 >
                   {isConverting ? "Converting..." : "Save Lead"}
                 </button>

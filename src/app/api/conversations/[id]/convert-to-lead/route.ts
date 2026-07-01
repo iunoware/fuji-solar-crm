@@ -62,7 +62,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     }
 
     // 4. Map platform to LeadSource
-    let source: LeadSource = LeadSource.OFFICE;
+    let source: LeadSource = LeadSource.OTHER;
     if (conversation.platform === "INSTAGRAM") {
       source = LeadSource.INSTAGRAM;
     } else if (conversation.platform === "FACEBOOK") {
