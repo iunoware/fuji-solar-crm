@@ -5,12 +5,12 @@ import {
   UserRole,
   PipelineStage,
   ProjectStatus,
-  VisitStatus,
-  InstallationStatus,
-  QuotationStatus,
-  InvoiceStatus,
-  PaymentMode,
-  LeadSource,
+  // VisitStatus,
+  // InstallationStatus,
+  // QuotationStatus,
+  // InvoiceStatus,
+  // PaymentMode,
+  // LeadSource,
   InventoryTransactionType,
 } from "@prisma/client";
 import { requireRole } from "@/lib/auth-guard";
@@ -51,7 +51,7 @@ const serialize = (data: any) => {
 export async function GET(request: Request) {
   try {
     // Site engineers can also view projects to coordinate their work
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
     // await ensureSeedData();
 
     const { searchParams } = new URL(request.url);
