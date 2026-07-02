@@ -5,12 +5,12 @@ import {
   UserRole,
   PipelineStage,
   ProjectStatus,
-  VisitStatus,
-  InstallationStatus,
-  QuotationStatus,
-  InvoiceStatus,
-  PaymentMode,
-  LeadSource,
+  // VisitStatus,
+  // InstallationStatus,
+  // QuotationStatus,
+  // InvoiceStatus,
+  // PaymentMode,
+  // LeadSource,
   InventoryTransactionType,
 } from "@prisma/client";
 import { requireRole } from "@/lib/auth-guard";
@@ -51,7 +51,7 @@ const serialize = (data: any) => {
 export async function GET(request: Request) {
   try {
     // Site engineers can also view projects to coordinate their work
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
     // await ensureSeedData();
 
     const { searchParams } = new URL(request.url);
@@ -63,12 +63,12 @@ export async function GET(request: Request) {
     const engineer = searchParams.get("engineer") || "All";
     const capacity = searchParams.get("capacity") || "All";
     const city = searchParams.get("city") || "All";
-    const datePeriod = searchParams.get("datePeriod") || "This Month";
+    const datePeriod = searchParams.get("datePeriod") || "All Time";
     const from = searchParams.get("from") || undefined;
     const to = searchParams.get("to") || undefined;
 
     // KPI range filters
-    const projectsPeriod = searchParams.get("projectsPeriod") || "This Month";
+    const projectsPeriod = searchParams.get("projectsPeriod") || "All Time";
     const projectsFrom = searchParams.get("projectsFrom") || undefined;
     const projectsTo = searchParams.get("projectsTo") || undefined;
 
@@ -237,13 +237,24 @@ export async function GET(request: Request) {
     }
 
     // Apply date period filter to projects list
-    const dateRange = getPeriodRange(datePeriod, from && to ? { from, to } : undefined);
-    conditions.push({
-      createdAt: {
-        gte: dateRange.from,
-        lte: dateRange.to,
-      },
-    });
+    // const dateRange = getPeriodRange(datePeriod, from && to ? { from, to } : undefined);
+    // conditions.push({
+    //   createdAt: {
+    //     gte: dateRange.from,
+    //     lte: dateRange.to,
+    //   },
+    // });
+
+    if (datePeriod !== "All Time") {
+      const dateRange = getPeriodRange(datePeriod, from && to ? { from, to } : undefined);
+
+      conditions.push({
+        createdAt: {
+          gte: dateRange.from,
+          lte: dateRange.to,
+        },
+      });
+    }
 
     const where = { AND: conditions };
 
@@ -355,29 +366,62 @@ export async function GET(request: Request) {
     });
 
     // 5. Calculate KPIs based on projectsPeriod
-    const kpiDateRange = getPeriodRange(
-      projectsPeriod,
-      projectsFrom && projectsTo ? { from: projectsFrom, to: projectsTo } : undefined,
-    );
+    // const kpiDateRange = getPeriodRange(
+    //   projectsPeriod,
+    //   projectsFrom && projectsTo ? { from: projectsFrom, to: projectsTo } : undefined,
+    // );
+
+    // const kpiProjects = await prisma.project.findMany({
+    //   where: {
+    //     deletedAt: null,
+    //     OR: [
+    //       {
+    //         createdAt: {
+    //           gte: kpiDateRange.from,
+    //           lte: kpiDateRange.to,
+    //         },
+    //       },
+    //       {
+    //         updatedAt: {
+    //           gte: kpiDateRange.from,
+    //           lte: kpiDateRange.to,
+    //         },
+    //       },
+    //     ],
+    //   },
+    //   include: {
+    //     customer: true,
+    //   },
+    // });
+
+    const kpiWhere: any = {
+      deletedAt: null,
+    };
+
+    if (projectsPeriod !== "All Time") {
+      const kpiDateRange = getPeriodRange(
+        projectsPeriod,
+        projectsFrom && projectsTo ? { from: projectsFrom, to: projectsTo } : undefined,
+      );
+
+      kpiWhere.OR = [
+        {
+          createdAt: {
+            gte: kpiDateRange.from,
+            lte: kpiDateRange.to,
+          },
+        },
+        {
+          updatedAt: {
+            gte: kpiDateRange.from,
+            lte: kpiDateRange.to,
+          },
+        },
+      ];
+    }
 
     const kpiProjects = await prisma.project.findMany({
-      where: {
-        deletedAt: null,
-        OR: [
-          {
-            createdAt: {
-              gte: kpiDateRange.from,
-              lte: kpiDateRange.to,
-            },
-          },
-          {
-            updatedAt: {
-              gte: kpiDateRange.from,
-              lte: kpiDateRange.to,
-            },
-          },
-        ],
-      },
+      where: kpiWhere,
       include: {
         customer: true,
       },

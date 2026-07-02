@@ -365,7 +365,21 @@ export default function PaymentsPage() {
     sortBy,
   ]);
 
+  // const openAddPayment = (invoice: InvoiceItem | null) => {
+  //   setPaymentModalInvoice(invoice);
+  //   setEditingPayment(null);
+  //   setPaymentModalOpen(true);
+  // };
   const openAddPayment = (invoice: InvoiceItem | null) => {
+    if (invoice) {
+      const summary = getInvoiceSummary(invoice);
+
+      if (summary.balanceAmount <= 0.01) {
+        toast.info("This invoice is already fully paid.");
+        return;
+      }
+    }
+
     setPaymentModalInvoice(invoice);
     setEditingPayment(null);
     setPaymentModalOpen(true);
@@ -1004,6 +1018,18 @@ function PaymentModal({
   const [paidAt, setPaidAt] = useState(toInputDate(editingPayment?.paidAt));
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const payableInvoices = useMemo(() => {
+    if (editingPayment) {
+      return invoices;
+    }
+
+    return invoices.filter((item) => {
+      const itemSummary = getInvoiceSummary(item);
+
+      return itemSummary.balanceAmount > 0.01;
+    });
+  }, [invoices, editingPayment]);
+
   const invoice = invoices.find((item) => item.id === invoiceId) || selectedInvoice;
   const summary = invoice ? getInvoiceSummary(invoice) : null;
   const editableOldAmount = editingPayment ? moneyToNumber(editingPayment.amount) : 0;
@@ -1115,17 +1141,17 @@ function PaymentModal({
               disabled={Boolean(selectedInvoice || editingPayment)}
               className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 outline-none transition disabled:bg-slate-100 disabled:text-slate-500 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
             >
-              <option value="">Select invoice</option>
-              {invoices.map((item) => {
+              <option value="">
+                {payableInvoices.length === 0
+                  ? "No pending invoices available"
+                  : "Select invoice"}
+              </option>
+
+              {payableInvoices.map((item) => {
                 const itemSummary = getInvoiceSummary(item);
-                const isFullyPaid = itemSummary.balanceAmount <= 0.01;
 
                 return (
-                  <option
-                    key={item.id}
-                    value={item.id}
-                    disabled={isFullyPaid && !editingPayment}
-                  >
+                  <option key={item.id} value={item.id}>
                     {item.invoiceNumber} - {item.project.customer.name} -{" "}
                     {formatCurrency(itemSummary.balanceAmount)} balance
                   </option>

@@ -20,14 +20,22 @@ const STAGES_ORDER: PipelineStage[] = [
   PipelineStage.LOST,
 ];
 
-function checkTransitionPermission(user: any, customer: any, fromStage: PipelineStage, toStage: PipelineStage) {
+function checkTransitionPermission(
+  user: any,
+  customer: any,
+  fromStage: PipelineStage,
+  toStage: PipelineStage,
+) {
   if (user.role === UserRole.SUPER_ADMIN) {
     return { allowed: true };
   }
 
   if (user.role === UserRole.CITY_ADMIN) {
     if (user.cityId && customer.cityId !== user.cityId) {
-      return { allowed: false, reason: "You can only manage customers in your assigned city." };
+      return {
+        allowed: false,
+        reason: "You can only manage customers in your assigned city.",
+      };
     }
 
     const isSalesperson = customer.assignedUserId === user.id;
@@ -73,7 +81,10 @@ function checkTransitionPermission(user: any, customer: any, fromStage: Pipeline
 
   if (user.role === UserRole.SITE_ENGINEER) {
     if (user.cityId && customer.cityId !== user.cityId) {
-      return { allowed: false, reason: "You can only manage customers in your assigned city." };
+      return {
+        allowed: false,
+        reason: "You can only manage customers in your assigned city.",
+      };
     }
 
     const allowedOpsStages: PipelineStage[] = [
@@ -89,7 +100,8 @@ function checkTransitionPermission(user: any, customer: any, fromStage: Pipeline
     if (!allowedOpsStages.includes(fromStage) || !allowedOpsStages.includes(toStage)) {
       return {
         allowed: false,
-        reason: "Operations Team can only manage projects from Quotation Approved onward.",
+        reason:
+          "Operations Team can only manage projects from Quotation Approved onward.",
       };
     }
 
@@ -165,23 +177,29 @@ export async function GET() {
     console.error("❌ Error fetching pipeline data:", error);
     return NextResponse.json(
       { error: error.message || "Failed to fetch pipeline data" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
 export async function PATCH(request: Request) {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
     const body = await request.json();
     const { customerId, currentStage, note, notifyUser } = body;
 
     if (!customerId || !currentStage) {
-      return NextResponse.json({ error: "Customer ID and current stage are required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Customer ID and current stage are required" },
+        { status: 400 },
+      );
     }
 
     if (!note || note.trim().length < 10) {
-      return NextResponse.json({ error: "A note of at least 10 characters is required to move stages." }, { status: 400 });
+      return NextResponse.json(
+        { error: "A note of at least 10 characters is required to move stages." },
+        { status: 400 },
+      );
     }
 
     const customer = await prisma.customer.findUnique({
@@ -205,7 +223,7 @@ export async function PATCH(request: Request) {
       // 1. Update Customer stage
       const cust = await tx.customer.update({
         where: { id: customerId },
-        data: { 
+        data: {
           currentStage: toStage,
           ...(toStage === PipelineStage.LOST ? { lostAt: new Date() } : { lostAt: null }),
         },
@@ -255,7 +273,7 @@ export async function PATCH(request: Request) {
       if (notifyUser) {
         const title = `Project stage updated for ${cust.name}`;
         const description = `Stage changed from ${fromStage} to ${toStage} by ${user.name}. Note: ${note.trim()}`;
-        
+
         await tx.reminder.create({
           data: {
             customerId: customerId,
@@ -278,7 +296,7 @@ export async function PATCH(request: Request) {
     console.error("❌ Error updating pipeline stage:", error);
     return NextResponse.json(
       { error: error.message || "Failed to update stage" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
