@@ -1,9 +1,12 @@
+// src\app\api\site-engineer\projects\[id]\progress\route.ts
+
 import { ActivityAction, InstallationStatus, ProjectStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 import {
   buildProjectProgress,
+  getStageIdFromMetadata,
   getTargetPipelineStage,
   getWorkflowStage,
   isInstallationStage,
@@ -18,6 +21,8 @@ import {
 } from "@/lib/site-engineer-projects";
 
 export const dynamic = "force-dynamic";
+
+type ProgressMode = "COMPLETE_STAGE" | "ADD_NOTE";
 
 class ApiError extends Error {
   constructor(
@@ -64,6 +69,10 @@ function readRemarks(value: unknown) {
   return remarks;
 }
 
+function readProgressMode(value: unknown): ProgressMode {
+  return value === "ADD_NOTE" ? "ADD_NOTE" : "COMPLETE_STAGE";
+}
+
 async function readJsonBody(request: Request) {
   try {
     const body = await request.json();
@@ -99,15 +108,16 @@ export async function POST(
       throw new ApiError(400, "Invalid project status");
     }
 
+    const mode = readProgressMode(body.mode);
     let stageId: WorkflowStageId = body.stageId;
     let projectStatus = requestedStatus;
     const remarks = readRemarks(body.remarks);
 
-    if (projectStatus === ProjectStatus.COMPLETED) {
+    if (mode === "COMPLETE_STAGE" && projectStatus === ProjectStatus.COMPLETED) {
       stageId = "COMPLETED";
     }
 
-    if (stageId === "COMPLETED") {
+    if (mode === "COMPLETE_STAGE" && stageId === "COMPLETED") {
       projectStatus = ProjectStatus.COMPLETED;
     }
 
@@ -134,94 +144,123 @@ export async function POST(
       throw new ApiError(404, "Project not found");
     }
 
+    const existingProgressLogs = await prisma.activityLog.findMany({
+      where: {
+        entityType: PROJECT_PROGRESS_ENTITY,
+        entityId: project.id,
+      },
+      select: {
+        metadata: true,
+      },
+    });
+
+    const stageAlreadyCompleted = existingProgressLogs.some(
+      (log) => getStageIdFromMetadata(log.metadata) === stageId,
+    );
+
+    if (mode === "COMPLETE_STAGE" && stageAlreadyCompleted) {
+      throw new ApiError(
+        409,
+        "This stage is already completed. Add a note to the existing stage instead.",
+      );
+    }
+
+    if (mode === "ADD_NOTE" && !stageAlreadyCompleted) {
+      throw new ApiError(400, "Complete this stage before adding extra notes to it.");
+    }
+
+    const statusForLog = mode === "ADD_NOTE" ? project.status : projectStatus;
+
     const result = await prisma.$transaction(async (tx) => {
-      if (project.status !== projectStatus) {
-        await tx.project.update({
-          where: {
-            id: project.id,
-          },
-          data: {
-            status: projectStatus,
-          },
-        });
-
-        await tx.projectStatusHistory.create({
-          data: {
-            projectId: project.id,
-            oldStatus: project.status,
-            newStatus: projectStatus,
-            changedById: currentUser.id,
-          },
-        });
-      }
-
-      const targetPipelineStage = getTargetPipelineStage(stageId, projectStatus);
-
-      if (
-        targetPipelineStage &&
-        shouldAdvancePipeline(project.customer.currentStage, targetPipelineStage)
-      ) {
-        await tx.customer.update({
-          where: {
-            id: project.customerId,
-          },
-          data: {
-            currentStage: targetPipelineStage,
-          },
-        });
-
-        await tx.pipelineHistory.create({
-          data: {
-            customerId: project.customerId,
-            fromStage: project.customer.currentStage,
-            toStage: targetPipelineStage,
-            changedById: currentUser.id,
-            note: `Site engineer progress updated: ${stage.label}`,
-          },
-        });
-      }
-
-      if (isInstallationStage(stageId) || projectStatus === ProjectStatus.COMPLETED) {
-        const now = new Date();
-        const latestInstallation = await tx.installation.findFirst({
-          where: {
-            projectId: project.id,
-          },
-          orderBy: {
-            createdAt: "desc",
-          },
-        });
-
-        const installationStatus =
-          stageId === "COMPLETED" || projectStatus === ProjectStatus.COMPLETED
-            ? InstallationStatus.COMPLETED
-            : InstallationStatus.IN_PROGRESS;
-
-        if (latestInstallation) {
-          await tx.installation.update({
+      if (mode === "COMPLETE_STAGE") {
+        if (project.status !== projectStatus) {
+          await tx.project.update({
             where: {
-              id: latestInstallation.id,
+              id: project.id,
             },
             data: {
-              status: installationStatus,
-              remarks,
-              ...(installationStatus === InstallationStatus.COMPLETED
-                ? { completedAt: now }
-                : {}),
+              status: projectStatus,
             },
           });
-        } else {
-          await tx.installation.create({
+
+          await tx.projectStatusHistory.create({
             data: {
               projectId: project.id,
-              installationDate: now,
-              status: installationStatus,
-              remarks,
-              ...(installationStatus === InstallationStatus.COMPLETED
-                ? { completedAt: now }
-                : {}),
+              oldStatus: project.status,
+              newStatus: projectStatus,
+              changedById: currentUser.id,
             },
           });
+        }
+
+        const targetPipelineStage = getTargetPipelineStage(stageId, projectStatus);
+
+        if (
+          targetPipelineStage &&
+          shouldAdvancePipeline(project.customer.currentStage, targetPipelineStage)
+        ) {
+          await tx.customer.update({
+            where: {
+              id: project.customerId,
+            },
+            data: {
+              currentStage: targetPipelineStage,
+            },
+          });
+
+          await tx.pipelineHistory.create({
+            data: {
+              customerId: project.customerId,
+              fromStage: project.customer.currentStage,
+              toStage: targetPipelineStage,
+              changedById: currentUser.id,
+              note: `Site engineer completed work: ${stage.label}`,
+            },
+          });
+        }
+
+        if (isInstallationStage(stageId) || projectStatus === ProjectStatus.COMPLETED) {
+          const now = new Date();
+          const latestInstallation = await tx.installation.findFirst({
+            where: {
+              projectId: project.id,
+            },
+            orderBy: {
+              createdAt: "desc",
+            },
+          });
+
+          const installationStatus =
+            stageId === "COMPLETED" || projectStatus === ProjectStatus.COMPLETED
+              ? InstallationStatus.COMPLETED
+              : InstallationStatus.IN_PROGRESS;
+
+          if (latestInstallation) {
+            await tx.installation.update({
+              where: {
+                id: latestInstallation.id,
+              },
+              data: {
+                status: installationStatus,
+                remarks,
+                ...(installationStatus === InstallationStatus.COMPLETED
+                  ? { completedAt: now }
+                  : {}),
+              },
+            });
+          } else {
+            await tx.installation.create({
+              data: {
+                projectId: project.id,
+                installationDate: now,
+                status: installationStatus,
+                remarks,
+                ...(installationStatus === InstallationStatus.COMPLETED
+                  ? { completedAt: now }
+                  : {}),
+              },
+            });
+          }
         }
       }
 
@@ -234,8 +273,8 @@ export async function POST(
           metadata: {
             workflowStageId: stage.id,
             workflowStageLabel: stage.label,
-            workflowPercent: stage.percent,
-            projectStatus,
+            progressMode: mode,
+            projectStatus: statusForLog,
             remarks,
             source: "site_engineer_projects_page",
           },

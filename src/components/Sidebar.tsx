@@ -18,7 +18,7 @@ import {
   FolderKanban,
   CheckSquare,
   Files,
-  Package,
+  // Package,
   Boxes,
   ReceiptText,
   BellDot,
@@ -257,11 +257,11 @@ export default function Sidebar() {
     {
       title: "ERP & INVENTORY",
       items: [
-        {
-          link: "/materials",
-          title: "Materials",
-          icon: <Package size={18} className="shrink-0" />,
-        },
+        // {
+        //   link: "/materials",
+        //   title: "Materials",
+        //   icon: <Package size={18} className="shrink-0" />,
+        // },
         {
           link: "/inventory",
           title: "Inventory",
