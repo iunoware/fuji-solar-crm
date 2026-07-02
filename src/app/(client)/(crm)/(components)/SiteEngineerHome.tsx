@@ -523,7 +523,11 @@ export default function SiteEngineerHome({
   };
 
   return (
-    <div className="flex min-h-full flex-col gap-6 bg-[#f5f7fb] p-4 pb-20 pt-15 md:pt-4 select-none animate-in fade-in duration-200">
+    <div
+      data-theme="light"
+      className="forced-light flex min-h-full flex-col gap-6 bg-[#f5f7fb] text-slate-900 p-4 pb-20 pt-15 md:pt-4 select-none animate-in fade-in duration-200"
+      style={{ colorScheme: "light" }}
+    >
       
       {/* HEADER */}
       <header
