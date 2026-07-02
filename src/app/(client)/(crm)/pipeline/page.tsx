@@ -1,3 +1,7 @@
+/* eslint-disable react-hooks/exhaustive-deps */
+/* eslint-disable react-hooks/set-state-in-effect */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
@@ -10,8 +14,8 @@ import {
   Plus,
   Trash2,
   MoreHorizontal,
-  MessageCircle,
-  Phone,
+  // MessageCircle,
+  // Phone,
   Clock,
   User,
   MapPin,
@@ -208,9 +212,7 @@ function getProjectValue(customer: any) {
   const project = customer.projects?.[0];
   if (!project) return 0;
 
-  const approvedQuotation = project.quotations?.find(
-    (q: any) => q.status === "APPROVED",
-  );
+  const approvedQuotation = project.quotations?.find((q: any) => q.status === "APPROVED");
   if (approvedQuotation) {
     return Number(approvedQuotation.finalAmount);
   }
@@ -218,16 +220,11 @@ function getProjectValue(customer: any) {
   const validInvoices =
     project.invoices?.filter((inv: any) => inv.status !== "CANCELLED") || [];
   if (validInvoices.length > 0) {
-    return validInvoices.reduce(
-      (sum: number, inv: any) => sum + Number(inv.amount),
-      0,
-    );
+    return validInvoices.reduce((sum: number, inv: any) => sum + Number(inv.amount), 0);
   }
 
   if (project.quotations && project.quotations.length > 0) {
-    return Number(
-      project.quotations[project.quotations.length - 1].finalAmount || 0,
-    );
+    return Number(project.quotations[project.quotations.length - 1].finalAmount || 0);
   }
 
   return 0;
@@ -251,10 +248,7 @@ function getProjectPaymentStatus(customer: any) {
   for (const inv of invoices) {
     totalInvoiced += Number(inv.amount);
     const pmts = inv.payments || [];
-    const pmtSum = pmts.reduce(
-      (sum: number, p: any) => sum + Number(p.amount),
-      0,
-    );
+    const pmtSum = pmts.reduce((sum: number, p: any) => sum + Number(p.amount), 0);
     totalPaid += pmtSum;
 
     if (inv.status === "PENDING") {
@@ -293,90 +287,128 @@ function getProjectPaymentStatus(customer: any) {
   return "Fully Paid";
 }
 
-function checkClientPermission(
-  currentUser: any,
-  customer: any,
-  fromStage: string,
-  toStage: string,
-) {
-  if (!currentUser) return { allowed: false, reason: "Loading profile..." };
+// function checkClientPermission(
+//   currentUser: any,
+//   customer: any,
+//   fromStage: string,
+//   toStage: string,
+// ) {
+//   if (!currentUser) return { allowed: false, reason: "Loading profile..." };
 
-  if (currentUser.role === "SUPER_ADMIN") {
-    return { allowed: true };
+//   if (currentUser.role === "SUPER_ADMIN") {
+//     return { allowed: true };
+//   }
+
+//   if (currentUser.role === "CITY_ADMIN") {
+//     if (currentUser.cityId && customer.cityId !== currentUser.cityId) {
+//       return {
+//         allowed: false,
+//         reason: "You can only manage customers in your assigned city.",
+//       };
+//     }
+
+//     const isSalesperson = customer.assignedUserId === currentUser.id;
+//     if (isSalesperson) {
+//       const allowedSalesStages = [
+//         "LEAD_REGISTRATION",
+//         "QUALIFIED",
+//         "SITE_VISIT_SCHEDULED",
+//         "SITE_VISIT_COMPLETED",
+//         "QUOTATION_DRAFTED",
+//         "LOST",
+//       ];
+
+//       if (!allowedSalesStages.includes(fromStage)) {
+//         return {
+//           allowed: false,
+//           reason: "Sales Team can only manage leads up to Quotation Drafted.",
+//         };
+//       }
+
+//       const allowedToStages = [
+//         "LEAD_REGISTRATION",
+//         "QUALIFIED",
+//         "SITE_VISIT_SCHEDULED",
+//         "SITE_VISIT_COMPLETED",
+//         "QUOTATION_DRAFTED",
+//         "QUOTATION_APPROVED",
+//         "LOST",
+//       ];
+
+//       if (!allowedToStages.includes(toStage)) {
+//         return {
+//           allowed: false,
+//           reason: "Sales Team can only transition up to Quotation Approved or Lost.",
+//         };
+//       }
+
+//       return { allowed: true };
+//     }
+
+//     return { allowed: true };
+//   }
+
+//   if (currentUser.role === "SITE_ENGINEER") {
+//     if (currentUser.cityId && customer.cityId !== currentUser.cityId) {
+//       return {
+//         allowed: false,
+//         reason: "You can only manage customers in your assigned city.",
+//       };
+//     }
+
+//     const allowedOpsStages = [
+//       "QUOTATION_APPROVED",
+//       "INVOICE_GENERATED",
+//       "INSTALLATION_IN_PROGRESS",
+//       "INSTALLATION_COMPLETED",
+//       "RECONCILIATION_PENDING",
+//       "SERVICE_MAINTENANCE",
+//       "LOST",
+//     ];
+
+//     if (!allowedOpsStages.includes(fromStage) || !allowedOpsStages.includes(toStage)) {
+//       return {
+//         allowed: false,
+//         reason:
+//           "Operations Team can only manage projects from Quotation Approved onward.",
+//       };
+//     }
+
+//     return { allowed: true };
+//   }
+
+//   return { allowed: false, reason: "Insufficient permissions to move stages." };
+// }
+function checkClientPermission(currentUser: any, customer: any) {
+  if (!currentUser) {
+    return {
+      allowed: false,
+      reason: "Loading profile...",
+    };
   }
 
-  if (currentUser.role === "CITY_ADMIN") {
+  if (currentUser.role === "SUPER_ADMIN" || currentUser.role === "CITY_ADMIN") {
     if (currentUser.cityId && customer.cityId !== currentUser.cityId) {
-      return { allowed: false, reason: "You can only manage customers in your assigned city." };
-    }
-
-    const isSalesperson = customer.assignedUserId === currentUser.id;
-    if (isSalesperson) {
-      const allowedSalesStages = [
-        "LEAD_REGISTRATION",
-        "QUALIFIED",
-        "SITE_VISIT_SCHEDULED",
-        "SITE_VISIT_COMPLETED",
-        "QUOTATION_DRAFTED",
-        "LOST"
-      ];
-
-      if (!allowedSalesStages.includes(fromStage)) {
-        return {
-          allowed: false,
-          reason: "Sales Team can only manage leads up to Quotation Drafted.",
-        };
-      }
-
-      const allowedToStages = [
-        "LEAD_REGISTRATION",
-        "QUALIFIED",
-        "SITE_VISIT_SCHEDULED",
-        "SITE_VISIT_COMPLETED",
-        "QUOTATION_DRAFTED",
-        "QUOTATION_APPROVED",
-        "LOST"
-      ];
-
-      if (!allowedToStages.includes(toStage)) {
-        return {
-          allowed: false,
-          reason: "Sales Team can only transition up to Quotation Approved or Lost.",
-        };
-      }
-
-      return { allowed: true };
-    }
-
-    return { allowed: true };
-  }
-
-  if (currentUser.role === "SITE_ENGINEER") {
-    if (currentUser.cityId && customer.cityId !== currentUser.cityId) {
-      return { allowed: false, reason: "You can only manage customers in your assigned city." };
-    }
-
-    const allowedOpsStages = [
-      "QUOTATION_APPROVED",
-      "INVOICE_GENERATED",
-      "INSTALLATION_IN_PROGRESS",
-      "INSTALLATION_COMPLETED",
-      "RECONCILIATION_PENDING",
-      "SERVICE_MAINTENANCE",
-      "LOST"
-    ];
-
-    if (!allowedOpsStages.includes(fromStage) || !allowedOpsStages.includes(toStage)) {
       return {
         allowed: false,
-        reason: "Operations Team can only manage projects from Quotation Approved onward.",
+        reason: "You can only manage customers in your assigned city.",
       };
     }
 
     return { allowed: true };
   }
 
-  return { allowed: false, reason: "Insufficient permissions to move stages." };
+  if (currentUser.role === "SITE_ENGINEER") {
+    return {
+      allowed: false,
+      reason: "Site Engineers can view the pipeline but cannot move stages.",
+    };
+  }
+
+  return {
+    allowed: false,
+    reason: "Insufficient permissions to move stages.",
+  };
 }
 
 export default function Pipeline() {
@@ -396,19 +428,13 @@ export default function Pipeline() {
   const [selectedAgentFilter, setSelectedAgentFilter] = useState("all");
   const [selectedStageFilter, setSelectedStageFilter] = useState("all");
   const [selectedDateFilter, setSelectedDateFilter] = useState("all");
-  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "value" | "days">(
-    "newest",
-  );
-  const [selectedDealIds, setSelectedDealIds] = useState<Set<string>>(
-    new Set(),
-  );
+  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "value" | "days">("newest");
+  const [selectedDealIds, setSelectedDealIds] = useState<Set<string>>(new Set());
 
   // Overlays / drawers
   const [isAddDealOpen, setIsAddDealOpen] = useState(false);
   const [activeDetailLead, setActiveDetailLead] = useState<any | null>(null);
-  const [activeTimelineCustomer, setActiveTimelineCustomer] = useState<
-    any | null
-  >(null);
+  const [activeTimelineCustomer, setActiveTimelineCustomer] = useState<any | null>(null);
 
   // Transition confirmation modal
   const [pendingTransition, setPendingTransition] = useState<any | null>(null);
@@ -427,17 +453,13 @@ export default function Pipeline() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [draggedDealId, setDraggedDealId] = useState<string | null>(null);
-  const [draggedOverStageId, setDraggedOverStageId] = useState<string | null>(
-    null,
-  );
+  const [draggedOverStageId, setDraggedOverStageId] = useState<string | null>(null);
 
   const toastIdRef = useRef(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   // Active Dropdowns state
-  const [activeCardActionsDrop, setActiveCardActionsDrop] = useState<
-    string | null
-  >(null);
+  const [activeCardActionsDrop, setActiveCardActionsDrop] = useState<string | null>(null);
   const [activeSortDropOpen, setActiveSortDropOpen] = useState(false);
 
   // Sticky Horizontal Scrollbar Refs
@@ -539,9 +561,7 @@ export default function Pipeline() {
 
   const getSalespeopleList = () => {
     if (allUsers.length > 0) {
-      return allUsers.filter(
-        (u) => u.role === "SUPER_ADMIN" || u.role === "CITY_ADMIN",
-      );
+      return allUsers.filter((u) => u.role === "SUPER_ADMIN" || u.role === "CITY_ADMIN");
     }
     const agentsMap = new Map();
     customers.forEach((c) => {
@@ -558,8 +578,7 @@ export default function Pipeline() {
   // Pipeline summary stats
   const stats = useMemo(() => {
     const totalCount = customers.length;
-    const totalVal =
-      customers.reduce((sum, c) => sum + getProjectValue(c), 0) / 100000;
+    const totalVal = customers.reduce((sum, c) => sum + getProjectValue(c), 0) / 100000;
 
     const wonDeals = customers.filter(
       (c) =>
@@ -567,17 +586,11 @@ export default function Pipeline() {
         c.currentStage === "SERVICE_MAINTENANCE",
     );
     const wonCount = wonDeals.length;
-    const wonVal =
-      wonDeals.reduce((sum, c) => sum + getProjectValue(c), 0) / 100000;
+    const wonVal = wonDeals.reduce((sum, c) => sum + getProjectValue(c), 0) / 100000;
 
-    const totalValueRaw = customers.reduce(
-      (sum, c) => sum + getProjectValue(c),
-      0,
-    );
-    const avgDealSize =
-      totalCount > 0 ? Math.round(totalValueRaw / totalCount) : 0;
-    const convRate =
-      totalCount > 0 ? Math.round((wonCount / totalCount) * 100) : 0;
+    const totalValueRaw = customers.reduce((sum, c) => sum + getProjectValue(c), 0);
+    const avgDealSize = totalCount > 0 ? Math.round(totalValueRaw / totalCount) : 0;
+    const convRate = totalCount > 0 ? Math.round((wonCount / totalCount) * 100) : 0;
 
     return {
       totalCount,
@@ -595,35 +608,29 @@ export default function Pipeline() {
       .filter((c) => {
         const matchesSearch =
           c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          (c.phone &&
-            c.phone.toLowerCase().includes(searchQuery.toLowerCase())) ||
+          (c.phone && c.phone.toLowerCase().includes(searchQuery.toLowerCase())) ||
           (c.city?.name &&
             c.city.name.toLowerCase().includes(searchQuery.toLowerCase())) ||
           (c.assignedUser?.name &&
-            c.assignedUser.name
-              .toLowerCase()
-              .includes(searchQuery.toLowerCase())) ||
+            c.assignedUser.name.toLowerCase().includes(searchQuery.toLowerCase())) ||
           (c.projects?.[0]?.assignedEngineer?.name &&
             c.projects[0].assignedEngineer.name
               .toLowerCase()
               .includes(searchQuery.toLowerCase()));
 
         const matchesAgent =
-          selectedAgentFilter === "all" ||
-          c.assignedUserId === selectedAgentFilter;
+          selectedAgentFilter === "all" || c.assignedUserId === selectedAgentFilter;
 
         const matchesStage =
-          selectedStageFilter === "all" ||
-          c.currentStage === selectedStageFilter;
+          selectedStageFilter === "all" || c.currentStage === selectedStageFilter;
 
         const matchesDate = (() => {
           if (selectedDateFilter === "all") return true;
           const todayStr = new Date().toISOString().split("T")[0];
           // We check reminders / follow-up dates
           const reminderDates =
-            c.reminders?.map(
-              (r: any) => new Date(r.dueAt).toISOString().split("T")[0],
-            ) || [];
+            c.reminders?.map((r: any) => new Date(r.dueAt).toISOString().split("T")[0]) ||
+            [];
 
           if (selectedDateFilter === "today") {
             return reminderDates.includes(todayStr);
@@ -654,13 +661,9 @@ export default function Pipeline() {
       })
       .sort((a, b) => {
         if (sortBy === "newest")
-          return (
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-          );
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
         if (sortBy === "oldest")
-          return (
-            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-          );
+          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
         if (sortBy === "value") return getProjectValue(b) - getProjectValue(a);
         if (sortBy === "days") {
           // Days in stage calculation based on latest pipelineHistory
@@ -696,9 +699,7 @@ export default function Pipeline() {
       const rect = board.getBoundingClientRect();
       const isScrollable = board.scrollWidth > board.clientWidth;
       const show =
-        isScrollable &&
-        rect.top < window.innerHeight &&
-        rect.bottom > window.innerHeight;
+        isScrollable && rect.top < window.innerHeight && rect.bottom > window.innerHeight;
 
       if (show) {
         dummy.style.display = "block";
@@ -760,12 +761,7 @@ export default function Pipeline() {
   // Add Deal Submit handler (writes to database via /api/leads)
   const handleAddDealSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (
-      !addName.trim() ||
-      !addPhone.trim() ||
-      !addCityId ||
-      !addAssignedUserId
-    ) {
+    if (!addName.trim() || !addPhone.trim() || !addCityId || !addAssignedUserId) {
       triggerToast("Please fill in all required fields", "error");
       return;
     }
@@ -829,9 +825,7 @@ export default function Pipeline() {
         throw new Error(updatedCustomer.error || "Failed to transition stage");
       }
 
-      triggerToast(
-        `Stage updated successfully for ${pendingTransition.customer.name}`,
-      );
+      triggerToast(`Stage updated successfully for ${pendingTransition.customer.name}`);
       fetchPipelineData();
       setPendingTransition(null);
       setTransitionNote("");
@@ -844,10 +838,7 @@ export default function Pipeline() {
   };
 
   // Quick field updates from Lead details drawer
-  const handleUpdateSalesperson = async (
-    customerId: string,
-    assignedUserId: string,
-  ) => {
+  const handleUpdateSalesperson = async (customerId: string, assignedUserId: string) => {
     try {
       const res = await fetch(`/api/leads/${customerId}`, {
         method: "PATCH",
@@ -865,10 +856,7 @@ export default function Pipeline() {
     }
   };
 
-  const handleUpdateEngineer = async (
-    projectId: string,
-    assignedEngineerId: string,
-  ) => {
+  const handleUpdateEngineer = async (projectId: string, assignedEngineerId: string) => {
     try {
       const res = await fetch("/api/projects", {
         method: "PATCH",
@@ -887,11 +875,7 @@ export default function Pipeline() {
   };
 
   const handleDeleteLead = async (customerId: string, name: string) => {
-    if (
-      !confirm(
-        `Are you sure you want to delete ${name}? This action is irreversible.`,
-      )
-    )
+    if (!confirm(`Are you sure you want to delete ${name}? This action is irreversible.`))
       return;
     try {
       const res = await fetch(`/api/leads/${customerId}`, {
@@ -923,9 +907,7 @@ export default function Pipeline() {
   };
 
   const toggleAllRows = () => {
-    const allSelected = filteredCustomers.every((c) =>
-      selectedDealIds.has(c.id),
-    );
+    const allSelected = filteredCustomers.every((c) => selectedDealIds.has(c.id));
     setSelectedDealIds((prev) => {
       const next = new Set(prev);
       if (allSelected) {
@@ -950,13 +932,14 @@ export default function Pipeline() {
 
   // Filter stage for mobile view
   const mobileDeals = useMemo(() => {
-    return filteredCustomers.filter(
-      (c) => c.currentStage === mobileSelectedStage,
-    );
+    return filteredCustomers.filter((c) => c.currentStage === mobileSelectedStage);
   }, [filteredCustomers, mobileSelectedStage]);
 
+  const canManagePipeline =
+    currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "CITY_ADMIN";
+
   return (
-    <div className="flex flex-col min-h-screen bg-[#F5F7FA] select-none text-slate-800">
+    <div className="flex flex-col min-h-screen bg-[#F5F7FA]  text-slate-800">
       {/* DESKTOP LAYOUT */}
       <div className="hidden md:flex flex-col flex-1">
         {/* SECTION 1 — TOP BAR */}
@@ -964,12 +947,9 @@ export default function Pipeline() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3 border-l-4 border-[#A32D2D] pl-3">
               <div>
-                <h2 className="text-[17px] font-bold text-gray-900 m-0">
-                  Pipeline
-                </h2>
+                <h2 className="text-[17px] font-bold text-gray-900 m-0">Pipeline</h2>
                 <p className="text-[11px] text-gray-500 m-0 font-medium">
-                  Track customer lifecycle from Lead Registration to Service &
-                  Maintenance
+                  Track customer lifecycle from Lead Registration to Service & Maintenance
                 </p>
               </div>
             </div>
@@ -987,7 +967,7 @@ export default function Pipeline() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search deals, locations, agents…"
-                  className="w-full h-[36px] bg-gray-50 border border-gray-200 rounded-lg pl-8.5 pr-8 py-2 text-xs outline-none text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] focus:bg-white transition-all font-medium"
+                  className="w-full h-9 bg-gray-50 border border-gray-200 rounded-lg pl-8.5 pr-8 py-2 text-xs outline-none text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] focus:bg-white transition-all font-medium"
                 />
                 {searchQuery && (
                   <button
@@ -998,12 +978,11 @@ export default function Pipeline() {
                   </button>
                 )}
               </div>
-
               {/* Stage Filter */}
               <select
                 value={selectedStageFilter}
                 onChange={(e) => setSelectedStageFilter(e.target.value)}
-                className="h-[36px] px-3 border border-gray-200 rounded-lg text-xs bg-white text-gray-700 outline-none focus:border-[#1d6fa4] font-medium cursor-pointer"
+                className="h-9 px-3 border border-gray-200 rounded-lg text-xs bg-white text-gray-700 outline-none focus:border-[#1d6fa4] font-medium cursor-pointer"
               >
                 <option value="all">All Stages</option>
                 {STAGE_CONFIGS.map((s) => (
@@ -1012,12 +991,11 @@ export default function Pipeline() {
                   </option>
                 ))}
               </select>
-
               {/* Agent Filter */}
               <select
                 value={selectedAgentFilter}
                 onChange={(e) => setSelectedAgentFilter(e.target.value)}
-                className="h-[36px] px-3 border border-gray-200 rounded-lg text-xs bg-white text-gray-700 outline-none focus:border-[#1d6fa4] font-medium cursor-pointer"
+                className="h-9 px-3 border border-gray-200 rounded-lg text-xs bg-white text-gray-700 outline-none focus:border-[#1d6fa4] font-medium cursor-pointer"
               >
                 <option value="all">All Agents</option>
                 {getSalespeopleList().map((u) => (
@@ -1026,7 +1004,6 @@ export default function Pipeline() {
                   </option>
                 ))}
               </select>
-
               {/* Date Filter */}
               <select
                 value={selectedDateFilter}
@@ -1037,7 +1014,6 @@ export default function Pipeline() {
                 <option value="this-week">This Week</option>
                 <option value="this-month">This Month</option>
               </select>
-
               {/* Sort Toggle */}
               <div className="relative">
                 <button
@@ -1084,21 +1060,22 @@ export default function Pipeline() {
                   </div>
                 )}
               </div>
-
               {/* Solid Add Deal Button */}
-              <button
-                onClick={() => setIsAddDealOpen(true)}
-                className="h-[36px] bg-[#A32D2D] hover:bg-[#852525] text-white text-xs font-semibold px-4.5 rounded-lg flex items-center gap-1.5 transition-all border-none cursor-pointer shadow-sm"
-              >
-                <Plus size={14} />
-                Add Deal
-              </button>
+              {canManagePipeline && (
+                <button
+                  onClick={() => setIsAddDealOpen(true)}
+                  className="h-9 bg-[#A32D2D] hover:bg-[#852525] text-white text-xs font-semibold px-4.5 rounded-lg flex items-center gap-1.5 transition-all border-none cursor-pointer shadow-sm"
+                >
+                  <Plus size={14} />
+                  Add Deal
+                </button>
+              )}
             </div>
           </div>
         </div>
 
         {/* SECTION 2 — STATS ROW */}
-        <div className="grid grid-cols-5 gap-4 px-6 py-4 shrink-0 bg-[#F5F7FA] select-none">
+        <div className="grid grid-cols-5 gap-4 px-6 py-4 shrink-0 bg-[#F5F7FA] ">
           {/* Total Deals */}
           <div className="p-4 bg-white rounded-xl shadow-xs border border-gray-200 flex items-center justify-between transition-all hover:shadow-sm">
             <div className="flex flex-col min-w-0">
@@ -1186,19 +1163,17 @@ export default function Pipeline() {
             /* KANBAN BOARD VIEW */
             <div
               ref={kanbanContainerRef}
-              className="flex gap-5 px-6 py-4 overflow-x-auto select-none bg-[#F5F7FA] items-start min-w-full custom-sticky-scrollbar"
+              className="flex gap-5 px-6 py-4 overflow-x-auto  bg-[#F5F7FA] items-start min-w-full custom-sticky-scrollbar"
             >
               {STAGE_CONFIGS.filter(
                 (stage) =>
-                  selectedStageFilter === "all" ||
-                  stage.id === selectedStageFilter,
+                  selectedStageFilter === "all" || stage.id === selectedStageFilter,
               ).map((stage) => {
                 const stageDeals = filteredCustomers.filter(
                   (c) => c.currentStage === stage.id,
                 );
                 const columnTotalValLakhs =
-                  stageDeals.reduce((sum, c) => sum + getProjectValue(c), 0) /
-                  100000;
+                  stageDeals.reduce((sum, c) => sum + getProjectValue(c), 0) / 100000;
 
                 return (
                   <div
@@ -1215,8 +1190,7 @@ export default function Pipeline() {
                     onDrop={(e) => {
                       e.preventDefault();
                       const custId =
-                        e.dataTransfer.getData("text/plain") ||
-                        String(draggedDealId);
+                        e.dataTransfer.getData("text/plain") || String(draggedDealId);
                       const customer = customers.find((c) => c.id === custId);
                       if (customer) {
                         if (customer.currentStage === stage.id) {
@@ -1227,14 +1201,11 @@ export default function Pipeline() {
                         const perm = checkClientPermission(
                           currentUser,
                           customer,
-                          customer.currentStage,
-                          stage.id,
+                          // customer.currentStage,
+                          // stage.id,
                         );
                         if (!perm.allowed) {
-                          triggerToast(
-                            perm.reason || "Transition not allowed.",
-                            "error",
-                          );
+                          triggerToast(perm.reason || "Transition not allowed.", "error");
                         } else {
                           setPendingTransition({
                             customer,
@@ -1248,7 +1219,7 @@ export default function Pipeline() {
                       setDraggedDealId(null);
                       setDraggedOverStageId(null);
                     }}
-                    className={`w-[282px] shrink-0 flex flex-col rounded-xl border transition-all duration-150 ${
+                    className={`w-70.5 shrink-0 flex flex-col rounded-xl border transition-all duration-150 ${
                       draggedOverStageId === stage.id
                         ? "bg-[#F3F4F6] border-gray-300"
                         : "bg-[#F8FAFC] border-gray-200/60"
@@ -1275,7 +1246,7 @@ export default function Pipeline() {
                       {/* Thin progress indicator line below stage info */}
                       <div
                         style={{ backgroundColor: stage.color }}
-                        className="h-[2px] w-full rounded-full mt-1"
+                        className="h-0.5 w-full rounded-full mt-1"
                       ></div>
                     </div>
 
@@ -1286,33 +1257,32 @@ export default function Pipeline() {
                           <span className="text-[11px] text-gray-400 font-medium leading-relaxed mb-2.5">
                             No Deals
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAddStage(stage.id);
-                              setIsAddDealOpen(true);
-                            }}
-                            className="px-2.5 py-1.5 border border-gray-200 hover:border-gray-300 text-gray-500 hover:text-gray-700 text-[10px] font-bold rounded-md bg-white cursor-pointer transition-all shadow-xs"
-                          >
-                            Add Deal
-                          </button>
+
+                          {canManagePipeline && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAddStage(stage.id);
+                                setIsAddDealOpen(true);
+                              }}
+                              className="px-2.5 py-1.5 border border-gray-200 hover:border-gray-300 text-gray-500 hover:text-gray-700 text-[10px] font-bold rounded-md bg-white cursor-pointer transition-all shadow-xs"
+                            >
+                              Add Deal
+                            </button>
+                          )}
                         </div>
                       ) : (
                         stageDeals.map((c) => {
                           const project = c.projects?.[0];
-                          const sysSize = project
-                            ? `${project.systemKw} kW`
-                            : "—";
+                          const sysSize = project ? `${project.systemKw} kW` : "—";
                           const paymentStatus = getProjectPaymentStatus(c);
-                          const salespersonName =
-                            c.assignedUser?.name || "Unassigned";
+                          const salespersonName = c.assignedUser?.name || "Unassigned";
                           const engineerName =
                             project?.assignedEngineer?.name || "Unassigned";
                           const daysAge = getDaysSinceUpdate(c.updatedAt);
 
                           let ageColorClass = "text-gray-400";
-                          if (daysAge > 14)
-                            ageColorClass = "text-red-500 font-bold";
+                          if (daysAge > 14) ageColorClass = "text-red-500 font-bold";
                           else if (daysAge > 7)
                             ageColorClass = "text-amber-600 font-bold";
 
@@ -1322,8 +1292,13 @@ export default function Pipeline() {
                               onClick={() => {
                                 setActiveDetailLead(c);
                               }}
-                              draggable={true}
+                              // draggable={true}
+                              draggable={canManagePipeline}
                               onDragStart={(e) => {
+                                if (!canManagePipeline) {
+                                  e.preventDefault();
+                                  return;
+                                }
                                 setDraggedDealId(c.id);
                                 e.dataTransfer.effectAllowed = "move";
                                 e.dataTransfer.setData("text/plain", c.id);
@@ -1355,9 +1330,7 @@ export default function Pipeline() {
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       setActiveCardActionsDrop(
-                                        activeCardActionsDrop === c.id
-                                          ? null
-                                          : c.id,
+                                        activeCardActionsDrop === c.id ? null : c.id,
                                       );
                                     }}
                                     className="w-6 h-6 hover:bg-gray-100 text-gray-400 hover:text-gray-650 rounded flex items-center justify-center cursor-pointer bg-white border-none"
@@ -1410,10 +1383,7 @@ export default function Pipeline() {
                                         }}
                                         className="w-full text-left px-3 py-1.5 hover:bg-gray-50 text-[11px] font-bold text-gray-700 bg-white border-none cursor-pointer flex items-center gap-1.5"
                                       >
-                                        <BookOpen
-                                          size={11}
-                                          className="text-gray-400"
-                                        />
+                                        <BookOpen size={11} className="text-gray-400" />
                                         View Diary
                                       </button>
                                       <button
@@ -1452,17 +1422,14 @@ export default function Pipeline() {
                                     <span>{salespersonName}</span>
                                   </div>
                                   <div className="flex items-center gap-1">
-                                    <span className="text-gray-400">
-                                      Engineer:
-                                    </span>
+                                    <span className="text-gray-400">Engineer:</span>
                                     <span>{engineerName}</span>
                                   </div>
                                 </div>
                                 <div
                                   className={`text-[10px] font-semibold ${ageColorClass} mt-0.5`}
                                 >
-                                  Updated {daysAge}{" "}
-                                  {daysAge === 1 ? "day" : "days"} ago
+                                  Updated {daysAge} {daysAge === 1 ? "day" : "days"} ago
                                 </div>
                               </div>
 
@@ -1501,9 +1468,7 @@ export default function Pipeline() {
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => {
-                          if (
-                            confirm(`Delete ${selectedDealIds.size} customers?`)
-                          ) {
+                          if (confirm(`Delete ${selectedDealIds.size} customers?`)) {
                             selectedDealIds.forEach((id) => {
                               fetch(`/api/leads/${id}`, {
                                 method: "DELETE",
@@ -1527,47 +1492,45 @@ export default function Pipeline() {
                   </div>
                 )}
 
-                <table className="w-full text-left border-collapse table-fixed select-none">
+                <table className="w-full text-left border-collapse table-fixed ">
                   <thead className="sticky top-0 bg-white border-b border-gray-200 z-10">
                     <tr className="bg-gray-50/75 backdrop-blur-[2px]">
-                      <th className="w-[36px] py-3 pl-4">
+                      <th className="w-9 py-3 pl-4">
                         <input
                           type="checkbox"
                           checked={
                             filteredCustomers.length > 0 &&
-                            filteredCustomers.every((c) =>
-                              selectedDealIds.has(c.id),
-                            )
+                            filteredCustomers.every((c) => selectedDealIds.has(c.id))
                           }
                           onChange={toggleAllRows}
                           className="rounded border-gray-300 text-[#1d6fa4] focus:ring-[#1d6fa4] w-3.5 h-3.5 cursor-pointer"
                         />
                       </th>
-                      <th className="w-[180px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+                      <th className="w-45 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                         Customer Name
                       </th>
-                      <th className="w-[100px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+                      <th className="w-25 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                         City
                       </th>
-                      <th className="w-[90px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+                      <th className="w-22.5 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                         System Size
                       </th>
-                      <th className="w-[150px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+                      <th className="w-37.5 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                         Current Stage
                       </th>
-                      <th className="w-[120px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+                      <th className="w-30 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                         Payment Status
                       </th>
-                      <th className="w-[100px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+                      <th className="w-25 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                         Deal Value
                       </th>
-                      <th className="w-[110px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+                      <th className="w-27.5 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                         Sales Person
                       </th>
-                      <th className="w-[90px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+                      <th className="w-22.5 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                         Age
                       </th>
-                      <th className="w-[100px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400 text-center">
+                      <th className="w-25 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400 text-center">
                         Actions
                       </th>
                     </tr>
@@ -1595,8 +1558,7 @@ export default function Pipeline() {
 
                         let ageClass = "text-gray-655";
                         if (daysAge > 14) ageClass = "text-red-600 font-bold";
-                        else if (daysAge > 7)
-                          ageClass = "text-amber-600 font-bold";
+                        else if (daysAge > 7) ageClass = "text-amber-600 font-bold";
 
                         return (
                           <tr
@@ -1703,7 +1665,9 @@ export default function Pipeline() {
             <div className="flex items-center gap-2 border-l-3 border-[#A32D2D] pl-2">
               <div>
                 <h2 className="text-base font-bold text-gray-900 m-0">Pipeline</h2>
-                <p className="text-[10px] text-gray-400 m-0 font-medium">Track lifecycle stages</p>
+                <p className="text-[10px] text-gray-400 m-0 font-medium">
+                  Track lifecycle stages
+                </p>
               </div>
             </div>
           </div>
@@ -1711,7 +1675,10 @@ export default function Pipeline() {
           <div className="flex items-center gap-2.5">
             {/* Search Input */}
             <div className="relative flex-1">
-              <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search
+                size={13}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              />
               <input
                 type="text"
                 value={searchQuery}
@@ -1733,7 +1700,9 @@ export default function Pipeline() {
             <button
               onClick={() => setIsMobileFiltersOpen(true)}
               className={`h-10 w-10 border rounded-xl flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
-                selectedAgentFilter !== "all" || selectedDateFilter !== "all" || sortBy !== "newest"
+                selectedAgentFilter !== "all" ||
+                selectedDateFilter !== "all" ||
+                sortBy !== "newest"
                   ? "bg-blue-50 border-blue-200 text-[#1d6fa4]"
                   : "border-gray-200 bg-white hover:bg-gray-50 text-gray-500"
               }`}
@@ -1746,46 +1715,66 @@ export default function Pipeline() {
         {/* Horizontally Scrollable KPI Carousel */}
         <div className="flex overflow-x-auto gap-3.5 px-4 py-3 bg-[#F5F7FA] scrollbar-none snap-x snap-mandatory shrink-0">
           {/* Card 1: Total Deals */}
-          <div className="snap-start shrink-0 w-[240px] p-3.5 bg-white rounded-xl shadow-xs border border-gray-200 flex items-center justify-between">
+          <div className="snap-start shrink-0 w-60 p-3.5 bg-white rounded-xl shadow-xs border border-gray-200 flex items-center justify-between">
             <div className="flex flex-col min-w-0">
-              <span className="text-[9px] uppercase tracking-wider text-gray-400 font-bold">Total Lifecycle Leads</span>
-              <span className="text-xl font-bold text-slate-800 mt-1">{stats.totalCount}</span>
+              <span className="text-[9px] uppercase tracking-wider text-gray-400 font-bold">
+                Total Lifecycle Leads
+              </span>
+              <span className="text-xl font-bold text-slate-800 mt-1">
+                {stats.totalCount}
+              </span>
             </div>
             <LayoutGrid size={15} className="text-gray-400 shrink-0" />
           </div>
 
           {/* Card 2: Pipeline Value */}
-          <div className="snap-start shrink-0 w-[240px] p-3.5 bg-white rounded-xl shadow-xs border border-gray-200 flex items-center justify-between">
+          <div className="snap-start shrink-0 w-60 p-3.5 bg-white rounded-xl shadow-xs border border-gray-200 flex items-center justify-between">
             <div className="flex flex-col min-w-0">
-              <span className="text-[9px] uppercase tracking-wider text-gray-400 font-bold">Pipeline Value</span>
-              <span className="text-xl font-bold text-slate-800 mt-1">₹{stats.totalVal}L</span>
+              <span className="text-[9px] uppercase tracking-wider text-gray-400 font-bold">
+                Pipeline Value
+              </span>
+              <span className="text-xl font-bold text-slate-800 mt-1">
+                ₹{stats.totalVal}L
+              </span>
             </div>
             <ArrowUpDown size={15} className="text-gray-400 shrink-0" />
           </div>
 
           {/* Card 3: Completed / Maintenance */}
-          <div className="snap-start shrink-0 w-[240px] p-3.5 bg-white rounded-xl shadow-xs border border-gray-200 flex items-center justify-between">
+          <div className="snap-start shrink-0 w-60 p-3.5 bg-white rounded-xl shadow-xs border border-gray-200 flex items-center justify-between">
             <div className="flex flex-col min-w-0">
-              <span className="text-[9px] uppercase tracking-wider text-gray-400 font-bold">Completed / Maintenance</span>
-              <span className="text-xl font-bold text-slate-800 mt-1">{stats.wonCount}</span>
+              <span className="text-[9px] uppercase tracking-wider text-gray-400 font-bold">
+                Completed / Maintenance
+              </span>
+              <span className="text-xl font-bold text-slate-800 mt-1">
+                {stats.wonCount}
+              </span>
             </div>
             <Check size={15} className="text-gray-400 shrink-0" />
           </div>
 
           {/* Card 4: Avg Deal Size */}
-          <div className="snap-start shrink-0 w-[240px] p-3.5 bg-white rounded-xl shadow-xs border border-gray-200 flex items-center justify-between">
+          <div className="snap-start shrink-0 w-60 p-3.5 bg-white rounded-xl shadow-xs border border-gray-200 flex items-center justify-between">
             <div className="flex flex-col min-w-0">
-              <span className="text-[9px] uppercase tracking-wider text-gray-400 font-bold">Avg Deal Size</span>
-              <span className="text-xl font-bold text-slate-800 mt-1">₹{stats.avgDealSize}</span>
+              <span className="text-[9px] uppercase tracking-wider text-gray-400 font-bold">
+                Avg Deal Size
+              </span>
+              <span className="text-xl font-bold text-slate-800 mt-1">
+                ₹{stats.avgDealSize}
+              </span>
             </div>
             <Wrench size={15} className="text-gray-400 shrink-0" />
           </div>
 
           {/* Card 5: Conversion Rate */}
-          <div className="snap-start shrink-0 w-[240px] p-3.5 bg-white rounded-xl shadow-xs border border-gray-200 flex items-center justify-between">
+          <div className="snap-start shrink-0 w-60 p-3.5 bg-white rounded-xl shadow-xs border border-gray-200 flex items-center justify-between">
             <div className="flex flex-col min-w-0">
-              <span className="text-[9px] uppercase tracking-wider text-gray-400 font-bold">Conversion Rate</span>
-              <span className="text-xl font-bold text-slate-800 mt-1">{stats.convRate}%</span>
+              <span className="text-[9px] uppercase tracking-wider text-gray-400 font-bold">
+                Conversion Rate
+              </span>
+              <span className="text-xl font-bold text-slate-800 mt-1">
+                {stats.convRate}%
+              </span>
             </div>
             <Clock size={15} className="text-gray-400 shrink-0" />
           </div>
@@ -1879,7 +1868,9 @@ export default function Pipeline() {
                     >
                       {paymentStatus}
                     </span>
-                    <span className="text-[10px] text-gray-400 font-semibold">Taps to view details</span>
+                    <span className="text-[10px] text-gray-400 font-semibold">
+                      Taps to view details
+                    </span>
                   </div>
                 </div>
               );
@@ -1903,13 +1894,18 @@ export default function Pipeline() {
       {/* MOBILE FILTERS BOTTOM SHEET */}
       {isMobileFiltersOpen && (
         <div className="flex md:hidden fixed inset-0 z-9990 flex-col justify-end bg-black/40 backdrop-blur-xs animate-[fadeIn_0.2s_ease-out]">
-          <div className="absolute inset-0" onClick={() => setIsMobileFiltersOpen(false)}></div>
+          <div
+            className="absolute inset-0"
+            onClick={() => setIsMobileFiltersOpen(false)}
+          ></div>
 
           <div className="relative w-full bg-white rounded-t-2xl shadow-2xl max-h-[80vh] overflow-y-auto flex flex-col z-9995 animate-[slideUp_0.25s_ease-out] pb-6">
             <div className="w-12 h-1 bg-gray-300 rounded-full mx-auto my-3 shrink-0"></div>
 
             <div className="px-5 py-2 flex items-center justify-between border-b border-gray-100 shrink-0">
-              <h3 className="text-sm font-bold text-slate-800 m-0">Filter & Sort Deals</h3>
+              <h3 className="text-sm font-bold text-slate-800 m-0">
+                Filter & Sort Deals
+              </h3>
               <button
                 type="button"
                 onClick={() => setIsMobileFiltersOpen(false)}
@@ -1922,7 +1918,9 @@ export default function Pipeline() {
             <div className="p-5 flex flex-col gap-4 overflow-y-auto">
               {/* Agent Filter */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Assigned Agent</label>
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                  Assigned Agent
+                </label>
                 <select
                   value={selectedAgentFilter}
                   onChange={(e) => setSelectedAgentFilter(e.target.value)}
@@ -1939,7 +1937,9 @@ export default function Pipeline() {
 
               {/* Date Filter */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Follow-up Date</label>
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                  Follow-up Date
+                </label>
                 <select
                   value={selectedDateFilter}
                   onChange={(e) => setSelectedDateFilter(e.target.value)}
@@ -1953,7 +1953,9 @@ export default function Pipeline() {
 
               {/* Sort By */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Sort Order</label>
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                  Sort Order
+                </label>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as any)}
@@ -1994,15 +1996,22 @@ export default function Pipeline() {
       {/* MOBILE LEAD PROFILE DETAILS BOTTOM SHEET */}
       {activeDetailLead && (
         <div className="flex md:hidden fixed inset-0 z-9990 flex-col justify-end bg-black/40 backdrop-blur-xs animate-[fadeIn_0.2s_ease-out]">
-          <div className="absolute inset-0" onClick={() => setActiveDetailLead(null)}></div>
+          <div
+            className="absolute inset-0"
+            onClick={() => setActiveDetailLead(null)}
+          ></div>
 
           <div className="relative w-full bg-white rounded-t-2xl shadow-2xl max-h-[85vh] overflow-y-auto flex flex-col z-9995 animate-[slideUp_0.25s_ease-out] pb-6">
             <div className="w-12 h-1 bg-gray-300 rounded-full mx-auto my-3 shrink-0"></div>
 
             <div className="px-5 py-2 flex items-center justify-between border-b border-gray-100 shrink-0 bg-white">
               <div>
-                <span className="text-[9px] font-bold tracking-wider uppercase text-gray-400 block">Project Details</span>
-                <h3 className="text-sm font-bold text-slate-800 m-0 mt-0.5">{activeDetailLead.name}</h3>
+                <span className="text-[9px] font-bold tracking-wider uppercase text-gray-400 block">
+                  Project Details
+                </span>
+                <h3 className="text-sm font-bold text-slate-800 m-0 mt-0.5">
+                  {activeDetailLead.name}
+                </h3>
               </div>
               <button
                 type="button"
@@ -2017,30 +2026,50 @@ export default function Pipeline() {
               {/* Customer fields */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col">
-                  <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Phone</span>
-                  <span className="text-xs text-gray-700 mt-1 font-semibold">{activeDetailLead.phone}</span>
+                  <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">
+                    Phone
+                  </span>
+                  <span className="text-xs text-gray-700 mt-1 font-semibold">
+                    {activeDetailLead.phone}
+                  </span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">City</span>
-                  <span className="text-xs text-gray-700 mt-1 font-semibold">{activeDetailLead.city?.name || "N/A"}</span>
+                  <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">
+                    City
+                  </span>
+                  <span className="text-xs text-gray-700 mt-1 font-semibold">
+                    {activeDetailLead.city?.name || "N/A"}
+                  </span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Acquisition Source</span>
-                  <span className="text-xs text-gray-700 mt-1 font-semibold capitalize">{activeDetailLead.source?.toLowerCase().replace("_", " ")}</span>
+                  <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">
+                    Acquisition Source
+                  </span>
+                  <span className="text-xs text-gray-700 mt-1 font-semibold capitalize">
+                    {activeDetailLead.source?.toLowerCase().replace("_", " ")}
+                  </span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Project Value</span>
-                  <span className="text-xs text-slate-850 mt-1 font-bold">₹{getProjectValue(activeDetailLead).toLocaleString("en-IN")}</span>
+                  <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">
+                    Project Value
+                  </span>
+                  <span className="text-xs text-slate-850 mt-1 font-bold">
+                    ₹{getProjectValue(activeDetailLead).toLocaleString("en-IN")}
+                  </span>
                 </div>
               </div>
 
               <div className="border-t border-gray-100 pt-4 flex flex-col gap-4">
                 {/* Assigned Staff (Salesperson) */}
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Assigned Salesperson</span>
+                  <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">
+                    Assigned Salesperson
+                  </span>
                   <select
                     value={activeDetailLead.assignedUserId || ""}
-                    onChange={(e) => handleUpdateSalesperson(activeDetailLead.id, e.target.value)}
+                    onChange={(e) =>
+                      handleUpdateSalesperson(activeDetailLead.id, e.target.value)
+                    }
                     className="px-3.5 py-2.5 border border-gray-250 rounded-lg bg-gray-50 outline-none text-xs text-gray-800 font-medium"
                   >
                     <option value="">Unassigned</option>
@@ -2054,13 +2083,20 @@ export default function Pipeline() {
 
                 {/* Current Pipeline Stage */}
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Current Pipeline Stage</span>
+                  <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">
+                    Current Pipeline Stage
+                  </span>
                   <select
                     value={activeDetailLead.currentStage}
                     onChange={(e) => {
                       const toStage = e.target.value;
                       if (toStage === activeDetailLead.currentStage) return;
-                      const perm = checkClientPermission(currentUser, activeDetailLead, activeDetailLead.currentStage, toStage);
+                      const perm = checkClientPermission(
+                        currentUser,
+                        activeDetailLead,
+                        // activeDetailLead.currentStage,
+                        // toStage,
+                      );
                       if (!perm.allowed) {
                         triggerToast(perm.reason || "Transition not allowed.", "error");
                       } else {
@@ -2079,15 +2115,11 @@ export default function Pipeline() {
                       const perm = checkClientPermission(
                         currentUser,
                         activeDetailLead,
-                        activeDetailLead.currentStage,
-                        stg.id,
+                        // activeDetailLead.currentStage,
+                        // stg.id,
                       );
                       return (
-                        <option
-                          key={stg.id}
-                          value={stg.id}
-                          disabled={!perm.allowed}
-                        >
+                        <option key={stg.id} value={stg.id} disabled={!perm.allowed}>
                           {stg.name} {!perm.allowed ? `(${perm.reason})` : ""}
                         </option>
                       );
@@ -2130,21 +2162,19 @@ export default function Pipeline() {
 
               <div className="flex items-center justify-center gap-3 py-3 px-4 bg-slate-50 border border-gray-200 rounded-lg">
                 <span className="text-xs font-bold text-gray-600">
-                  {STAGE_CONFIGS.find(
-                    (s) => s.id === pendingTransition.fromStage,
-                  )?.name || pendingTransition.fromStage}
+                  {STAGE_CONFIGS.find((s) => s.id === pendingTransition.fromStage)
+                    ?.name || pendingTransition.fromStage}
                 </span>
                 <span className="text-gray-450 font-bold">→</span>
                 <span className="text-xs font-bold text-emerald-700">
-                  {STAGE_CONFIGS.find((s) => s.id === pendingTransition.toStage)
-                    ?.name || pendingTransition.toStage}
+                  {STAGE_CONFIGS.find((s) => s.id === pendingTransition.toStage)?.name ||
+                    pendingTransition.toStage}
                 </span>
               </div>
 
               <div className="flex flex-col gap-1.5 mt-1">
                 <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                  Transition Comment (Note){" "}
-                  <span className="text-red-500">*</span>
+                  Transition Comment (Note) <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   value={transitionNote}
@@ -2167,7 +2197,7 @@ export default function Pipeline() {
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 mt-1 cursor-pointer select-none">
+              <label className="flex items-center gap-2 mt-1 cursor-pointer ">
                 <input
                   type="checkbox"
                   checked={notifyAssignedUser}
@@ -2193,9 +2223,7 @@ export default function Pipeline() {
               </button>
               <button
                 type="button"
-                disabled={
-                  transitionNote.trim().length < 10 || isSubmittingTransition
-                }
+                disabled={transitionNote.trim().length < 10 || isSubmittingTransition}
                 onClick={handleConfirmTransition}
                 className="px-4 py-2 bg-[#A32D2D] hover:bg-[#852525] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white rounded-lg font-bold text-xs border-none cursor-pointer shadow-xs transition-all flex items-center gap-1.5"
               >
@@ -2245,9 +2273,7 @@ export default function Pipeline() {
                     const fromStageConf = STAGE_CONFIGS.find(
                       (s) => s.id === item.fromStage,
                     );
-                    const toStageConf = STAGE_CONFIGS.find(
-                      (s) => s.id === item.toStage,
-                    );
+                    const toStageConf = STAGE_CONFIGS.find((s) => s.id === item.toStage);
 
                     return (
                       <div key={item.id} className="relative">
@@ -2256,7 +2282,7 @@ export default function Pipeline() {
                           style={{
                             backgroundColor: toStageConf?.color || "#A32D2D",
                           }}
-                          className="absolute -left-[26.5px] top-1.5 w-3 h-3 rounded-full border-2 border-white shadow-xs"
+                          className="absolute left-[-26.5px] top-1.5 w-3 h-3 rounded-full border-2 border-white shadow-xs"
                         ></div>
 
                         <div className="flex flex-col gap-1.5">
@@ -2266,9 +2292,7 @@ export default function Pipeline() {
                                 <span className="text-xs font-bold text-gray-600 bg-gray-50 border border-gray-200 px-1.5 py-0.5 rounded">
                                   {fromStageConf?.name || item.fromStage}
                                 </span>
-                                <span className="text-gray-400 font-semibold">
-                                  →
-                                </span>
+                                <span className="text-gray-400 font-semibold">→</span>
                               </>
                             ) : null}
                             <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-150 px-1.5 py-0.5 rounded">
@@ -2277,9 +2301,7 @@ export default function Pipeline() {
                           </div>
 
                           <div className="text-[10px] text-gray-400 font-bold flex items-center gap-1.5">
-                            <span>
-                              Changed by {item.changedBy?.name || "System"}
-                            </span>
+                            <span>Changed by {item.changedBy?.name || "System"}</span>
                             <span className="bg-gray-100 text-gray-500 px-1 py-0.2 rounded uppercase font-bold text-[8.5px]">
                               {item.changedBy?.role || "USER"}
                             </span>
@@ -2290,8 +2312,8 @@ export default function Pipeline() {
                           </div>
 
                           {item.note && (
-                            <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-xs text-gray-650 italic mt-1 break-words font-medium">
-                              "{item.note}"
+                            <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-xs text-gray-650 italic mt-1 wrap-break-words font-medium">
+                              &quot;{item.note}&quot;
                             </div>
                           )}
                         </div>
@@ -2370,14 +2392,11 @@ export default function Pipeline() {
                     const perm = checkClientPermission(
                       currentUser,
                       activeDetailLead,
-                      activeDetailLead.currentStage,
-                      toStage,
+                      // activeDetailLead.currentStage,
+                      // toStage,
                     );
                     if (!perm.allowed) {
-                      triggerToast(
-                        perm.reason || "Transition not allowed.",
-                        "error",
-                      );
+                      triggerToast(perm.reason || "Transition not allowed.", "error");
                     } else {
                       setPendingTransition({
                         customer: activeDetailLead,
@@ -2394,15 +2413,11 @@ export default function Pipeline() {
                     const perm = checkClientPermission(
                       currentUser,
                       activeDetailLead,
-                      activeDetailLead.currentStage,
-                      stg.id,
+                      // activeDetailLead.currentStage,
+                      // stg.id,
                     );
                     return (
-                      <option
-                        key={stg.id}
-                        value={stg.id}
-                        disabled={!perm.allowed}
-                      >
+                      <option key={stg.id} value={stg.id} disabled={!perm.allowed}>
                         {stg.name} {!perm.allowed ? `(${perm.reason})` : ""}
                       </option>
                     );
@@ -2423,7 +2438,7 @@ export default function Pipeline() {
                     <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
                       Assigned City
                     </span>
-                    <div className="px-3 py-2 border border-gray-100 rounded-lg bg-gray-50 text-xs text-gray-600 font-medium select-none">
+                    <div className="px-3 py-2 border border-gray-100 rounded-lg bg-gray-50 text-xs text-gray-600 font-medium ">
                       {activeDetailLead.city?.name || "No City Assigned"}
                     </div>
                   </div>
@@ -2431,14 +2446,14 @@ export default function Pipeline() {
 
                 {/* Field System Size */}
                 <div className="flex items-start gap-3.5 text-xs">
-                  <div className="text-gray-400 shrink-0 font-bold w-3.5 text-center mt-2 select-none">
+                  <div className="text-gray-400 shrink-0 font-bold w-3.5 text-center mt-2 ">
                     kW
                   </div>
                   <div className="flex flex-col flex-1">
                     <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
                       System Size
                     </span>
-                    <div className="px-3 py-2 border border-gray-100 rounded-lg bg-gray-50 text-xs text-gray-600 font-medium select-none">
+                    <div className="px-3 py-2 border border-gray-100 rounded-lg bg-gray-50 text-xs text-gray-600 font-medium ">
                       {activeDetailLead.projects?.[0]
                         ? `${activeDetailLead.projects[0].systemKw} kW`
                         : "N/A"}
@@ -2448,18 +2463,15 @@ export default function Pipeline() {
 
                 {/* Project Value */}
                 <div className="flex items-start gap-3.5 text-xs">
-                  <div className="text-gray-400 shrink-0 font-bold w-3.5 text-center mt-2 select-none">
+                  <div className="text-gray-400 shrink-0 font-bold w-3.5 text-center mt-2 ">
                     ₹
                   </div>
                   <div className="flex flex-col flex-1">
                     <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
                       Project Value
                     </span>
-                    <div className="px-3 py-2 border border-gray-100 rounded-lg bg-gray-50 text-xs text-gray-600 font-medium select-none">
-                      ₹
-                      {getProjectValue(activeDetailLead).toLocaleString(
-                        "en-IN",
-                      )}
+                    <div className="px-3 py-2 border border-gray-100 rounded-lg bg-gray-50 text-xs text-gray-600 font-medium ">
+                      ₹{getProjectValue(activeDetailLead).toLocaleString("en-IN")}
                     </div>
                   </div>
                 </div>
@@ -2474,10 +2486,7 @@ export default function Pipeline() {
                     <select
                       value={activeDetailLead.assignedUserId || ""}
                       onChange={(e) =>
-                        handleUpdateSalesperson(
-                          activeDetailLead.id,
-                          e.target.value,
-                        )
+                        handleUpdateSalesperson(activeDetailLead.id, e.target.value)
                       }
                       className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50/40 outline-none text-xs text-gray-800 focus:bg-white focus:border-[#1d6fa4] transition-all font-medium cursor-pointer"
                     >
@@ -2500,9 +2509,7 @@ export default function Pipeline() {
                         Site Engineer
                       </span>
                       <select
-                        value={
-                          activeDetailLead.projects[0].assignedEngineerId || ""
-                        }
+                        value={activeDetailLead.projects[0].assignedEngineerId || ""}
                         onChange={(e) =>
                           handleUpdateEngineer(
                             activeDetailLead.projects[0].id,
@@ -2524,14 +2531,14 @@ export default function Pipeline() {
 
                 {/* Field Acquisition Source */}
                 <div className="flex items-start gap-3.5 text-xs">
-                  <div className="text-gray-400 shrink-0 font-bold w-3.5 text-center mt-2 select-none">
+                  <div className="text-gray-400 shrink-0 font-bold w-3.5 text-center mt-2 ">
                     src
                   </div>
                   <div className="flex flex-col flex-1">
                     <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
                       Acquisition Source
                     </span>
-                    <div className="px-3 py-2 border border-gray-100 rounded-lg bg-gray-50 text-xs text-gray-600 font-medium select-none capitalize">
+                    <div className="px-3 py-2 border border-gray-100 rounded-lg bg-gray-50 text-xs text-gray-600 font-medium  capitalize">
                       {activeDetailLead.source?.toLowerCase().replace("_", " ")}
                     </div>
                   </div>
@@ -2553,16 +2560,18 @@ export default function Pipeline() {
               </button>
 
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleDeleteLead(activeDetailLead.id, activeDetailLead.name)
-                  }
-                  className="px-3.5 py-2 border border-red-200 hover:bg-red-50 text-red-500 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer bg-white shadow-xs"
-                >
-                  <Trash2 size={13} />
-                  Delete
-                </button>
+                {canManagePipeline && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleDeleteLead(activeDetailLead.id, activeDetailLead.name)
+                    }
+                    className="px-3.5 py-2 border border-red-200 hover:bg-red-50 text-red-500 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer bg-white shadow-xs"
+                  >
+                    <Trash2 size={13} />
+                    Delete
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setActiveDetailLead(null)}
@@ -2584,9 +2593,7 @@ export default function Pipeline() {
             className="w-full max-w-lg bg-white rounded-xl shadow-2xl overflow-hidden border border-gray-200 flex flex-col z-50 animate-[zoomIn_0.18s_ease-out]"
           >
             <div className="px-5 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-800 m-0">
-                Add Customer Deal
-              </h3>
+              <h3 className="text-sm font-bold text-slate-800 m-0">Add Customer Deal</h3>
               <button
                 type="button"
                 onClick={() => setIsAddDealOpen(false)}
@@ -2658,10 +2665,9 @@ export default function Pipeline() {
                   </select>
                 </div>
 
-                <div className="flex flex-col gap-1">
+                {/* <div className="flex flex-col gap-1">
                   <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                    Assigned Agent (Sales){" "}
-                    <span className="text-red-500">*</span>
+                    Assigned Agent (Sales) <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={addAssignedUserId}
@@ -2674,10 +2680,8 @@ export default function Pipeline() {
                       </option>
                     ))}
                   </select>
-                </div>
-              </div>
+                </div> */}
 
-              <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1">
                   <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                     Acquisition Source <span className="text-red-500">*</span>
@@ -2694,7 +2698,9 @@ export default function Pipeline() {
                     ))}
                   </select>
                 </div>
+              </div>
 
+              <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1">
                   <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                     Pipeline Stage <span className="text-red-500">*</span>
@@ -2738,7 +2744,7 @@ export default function Pipeline() {
       {viewMode === "kanban" && (
         <div
           ref={dummyScrollbarRef}
-          className="fixed bottom-0 z-40 bg-white/95 backdrop-blur-[2px] border-t border-gray-200 overflow-x-auto select-none custom-sticky-scrollbar"
+          className="fixed bottom-0 z-40 bg-white/95 backdrop-blur-[2px] border-t border-gray-200 overflow-x-auto  custom-sticky-scrollbar"
           style={{
             display: "none",
             height: "10px",
