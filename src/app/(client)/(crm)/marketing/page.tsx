@@ -1,3 +1,8 @@
+/* eslint-disable react-hooks/immutability */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable react-hooks/set-state-in-effect */
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable react-hooks/exhaustive-deps */
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
@@ -114,9 +119,7 @@ export default function MarketingPage() {
 
   // Add / Edit Modal State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [editingCampaignId, setEditingCampaignId] = useState<string | null>(
-    null,
-  );
+  const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
   const [campaignName, setCampaignName] = useState("");
   const [leadSource, setLeadSource] = useState("");
   const [amount, setAmount] = useState("");
@@ -129,9 +132,7 @@ export default function MarketingPage() {
 
   // Delete Confirmation Modal State
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [deletingCampaign, setDeletingCampaign] = useState<CampaignItem | null>(
-    null,
-  );
+  const [deletingCampaign, setDeletingCampaign] = useState<CampaignItem | null>(null);
 
   // Load Metadata on mount
   useEffect(() => {
@@ -179,10 +180,9 @@ export default function MarketingPage() {
       if (dateFrom) queryParams.set("dateFrom", dateFrom);
       if (dateTo) queryParams.set("dateTo", dateTo);
 
-      const res = await fetch(
-        `/api/marketing/analytics?${queryParams.toString()}`,
-        { cache: "no-store" },
-      );
+      const res = await fetch(`/api/marketing/analytics?${queryParams.toString()}`, {
+        cache: "no-store",
+      });
       if (res.ok) {
         const data = await res.json();
         setCampaigns(data.campaignsList || []);
@@ -283,10 +283,7 @@ export default function MarketingPage() {
     return sortedCampaigns.slice(startIndex, startIndex + rowsPerPage);
   }, [sortedCampaigns, currentPage, rowsPerPage]);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(sortedCampaigns.length / rowsPerPage),
-  );
+  const totalPages = Math.max(1, Math.ceil(sortedCampaigns.length / rowsPerPage));
 
   // Reset pagination when page size or filters change
   useEffect(() => {
@@ -423,12 +420,9 @@ export default function MarketingPage() {
 
     setSaveLoading(true);
     try {
-      const res = await fetch(
-        `/api/marketing/campaigns/${deletingCampaign.id}`,
-        {
-          method: "DELETE",
-        },
-      );
+      const res = await fetch(`/api/marketing/campaigns/${deletingCampaign.id}`, {
+        method: "DELETE",
+      });
 
       if (res.ok) {
         toast.success("Marketing campaign deleted successfully!");
@@ -491,11 +485,7 @@ export default function MarketingPage() {
 
     return distributionData.map((item) => {
       const strokeDash = `${((item.percentage / 100) * circumference).toFixed(1)} ${(circumference - (item.percentage / 100) * circumference).toFixed(1)}`;
-      const strokeOffset = (
-        circumference -
-        currentOffset +
-        circumference / 4
-      ).toFixed(1); // offset aligned starting at 12 o'clock
+      const strokeOffset = (circumference - currentOffset + circumference / 4).toFixed(1); // offset aligned starting at 12 o'clock
       currentOffset += (item.percentage / 100) * circumference;
       return {
         ...item,
@@ -523,15 +513,12 @@ export default function MarketingPage() {
   // Recent Campaigns Spend Activity (latest 3 campaigns)
   const recentCampaigns = useMemo(() => {
     return [...campaigns]
-      .sort(
-        (a, b) =>
-          new Date(b.startDate).getTime() - new Date(a.startDate).getTime(),
-      )
+      .sort((a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime())
       .slice(0, 3);
   }, [campaigns]);
 
   return (
-    <div className="flex flex-col h-full bg-[#f8fafc] text-gray-800 min-h-screen select-none animate-in fade-in duration-300 font-sans">
+    <div className="flex flex-col h-full bg-[#f8fafc] text-gray-800 min-h-screen animate-in fade-in duration-300 font-sans">
       {/* HEADER SECTION */}
       <header className="bg-white border-b border-gray-200 px-8 py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -539,20 +526,18 @@ export default function MarketingPage() {
             <Target size={22} />
           </span>
           <div>
-            <h1 className="text-xl font-bold text-gray-900 tracking-tight">
-              Marketing
-            </h1>
+            <h1 className="text-xl font-bold text-gray-900 tracking-tight">Marketing</h1>
             <p className="text-xs text-gray-500 mt-1 max-w-2xl">
-              Track marketing spend, lead performance, campaign efficiency and
-              conversion costs.
+              Track marketing spend, lead performance, campaign efficiency and conversion
+              costs.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center flex-wrap gap-3">
           <button
             onClick={handleExport}
-            className="px-4 h-10 border border-gray-300 bg-white text-gray-700 rounded-xl hover:bg-gray-50 font-semibold transition-all cursor-pointer text-sm flex items-center gap-2 shadow-sm"
+            className="px-4 h-10 border text-nowrap border-gray-300 bg-white text-gray-700 rounded-xl hover:bg-gray-50 font-semibold transition-all cursor-pointer text-sm flex items-center gap-2 shadow-sm"
           >
             <Download size={15} />
             <span>Export Report</span>
@@ -560,7 +545,7 @@ export default function MarketingPage() {
 
           <button
             onClick={openAddModal}
-            className="bg-[#1d6fa4] hover:bg-[#15537c] active:scale-95 text-white font-semibold px-4 h-10 rounded-xl text-sm border-none transition-all shadow-md cursor-pointer flex items-center gap-2"
+            className="bg-[#1d6fa4] text-nowrap hover:bg-[#15537c] active:scale-95 text-white font-semibold px-4 h-10 rounded-xl text-sm border-none transition-all shadow-md cursor-pointer flex items-center gap-2"
           >
             <Plus size={15} />
             <span>Record Campaign Spend</span>
@@ -603,9 +588,7 @@ export default function MarketingPage() {
 
             {/* Month Filter */}
             <div className="flex flex-col">
-              <label className="text-xs font-semibold text-gray-500 mb-1.5">
-                Month
-              </label>
+              <label className="text-xs font-semibold text-gray-500 mb-1.5">Month</label>
               <select
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
@@ -622,9 +605,7 @@ export default function MarketingPage() {
 
             {/* Year Filter - Dynamic */}
             <div className="flex flex-col">
-              <label className="text-xs font-semibold text-gray-500 mb-1.5">
-                Year
-              </label>
+              <label className="text-xs font-semibold text-gray-500 mb-1.5">Year</label>
               <select
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}
@@ -641,9 +622,7 @@ export default function MarketingPage() {
 
             {/* Lead Source Filter - Dynamic */}
             <div className="flex flex-col">
-              <label className="text-xs font-semibold text-gray-500 mb-1.5">
-                Source
-              </label>
+              <label className="text-xs font-semibold text-gray-500 mb-1.5">Source</label>
               <select
                 value={selectedSource}
                 onChange={(e) => setSelectedSource(e.target.value)}
@@ -660,9 +639,7 @@ export default function MarketingPage() {
 
             {/* City Filter - Dynamic */}
             <div className="flex flex-col">
-              <label className="text-xs font-semibold text-gray-500 mb-1.5">
-                City
-              </label>
+              <label className="text-xs font-semibold text-gray-500 mb-1.5">City</label>
               <select
                 value={selectedCityId}
                 onChange={(e) => setSelectedCityId(e.target.value)}
@@ -679,9 +656,7 @@ export default function MarketingPage() {
 
             {/* Status Filter - Dynamic */}
             <div className="flex flex-col">
-              <label className="text-xs font-semibold text-gray-500 mb-1.5">
-                Status
-              </label>
+              <label className="text-xs font-semibold text-gray-500 mb-1.5">Status</label>
               <select
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value)}
@@ -784,9 +759,7 @@ export default function MarketingPage() {
           {/* Conversion Card */}
           <div className="flex flex-col justify-between rounded-xl bg-purple-50/30 border border-gray-200 border-t-4 border-t-purple-500 p-5 shadow-sm hover:shadow-md transition-all duration-300 h-36">
             <div className="flex justify-between items-start">
-              <span className="text-sm font-semibold text-gray-500">
-                Conversion
-              </span>
+              <span className="text-sm font-semibold text-gray-500">Conversion</span>
               <span className="p-1.5 rounded-lg bg-purple-100 text-purple-600">
                 <CheckCircle2 size={16} />
               </span>
@@ -804,9 +777,7 @@ export default function MarketingPage() {
           {/* Conversion Rate Card */}
           <div className="flex flex-col justify-between rounded-xl bg-emerald-50/30 border border-gray-200 border-t-4 border-t-emerald-500 p-5 shadow-sm hover:shadow-md transition-all duration-300 h-36">
             <div className="flex justify-between items-start">
-              <span className="text-sm font-semibold text-gray-500">
-                Conv. Rate
-              </span>
+              <span className="text-sm font-semibold text-gray-500">Conv. Rate</span>
               <span className="p-1.5 rounded-lg bg-emerald-100 text-emerald-600">
                 <TrendingUp size={16} />
               </span>
@@ -827,9 +798,7 @@ export default function MarketingPage() {
           {/* CPL Card */}
           <div className="flex flex-col justify-between rounded-xl bg-sky-50/30 border border-gray-200 border-t-4 border-t-sky-500 p-5 shadow-sm hover:shadow-md transition-all duration-300 h-36">
             <div className="flex justify-between items-start">
-              <span className="text-sm font-semibold text-gray-500">
-                Avg. CPL
-              </span>
+              <span className="text-sm font-semibold text-gray-500">Avg. CPL</span>
               <span className="p-1.5 rounded-lg bg-sky-100 text-sky-650">
                 <IndianRupee size={16} />
               </span>
@@ -847,9 +816,7 @@ export default function MarketingPage() {
           {/* CPA Card */}
           <div className="flex flex-col justify-between rounded-xl bg-orange-50/30 border border-gray-200 border-t-4 border-t-orange-500 p-5 shadow-sm hover:shadow-md transition-all duration-300 h-36">
             <div className="flex justify-between items-start">
-              <span className="text-sm font-semibold text-gray-500">
-                Avg. CPA
-              </span>
+              <span className="text-sm font-semibold text-gray-500">Avg. CPA</span>
               <span className="p-1.5 rounded-lg bg-orange-100 text-orange-600">
                 <Target size={16} />
               </span>
@@ -1301,9 +1268,7 @@ export default function MarketingPage() {
                     >
                       <div className="flex flex-col items-center justify-center gap-2.5">
                         <FolderOpen size={32} className="text-gray-300" />
-                        <span>
-                          No marketing campaign records match the filters.
-                        </span>
+                        <span>No marketing campaign records match the filters.</span>
                       </div>
                     </td>
                   </tr>
@@ -1401,19 +1366,14 @@ export default function MarketingPage() {
               <span>
                 Showing{" "}
                 <span className="text-gray-800 font-bold">
-                  {Math.min(
-                    sortedCampaigns.length,
-                    (currentPage - 1) * rowsPerPage + 1,
-                  )}
+                  {Math.min(sortedCampaigns.length, (currentPage - 1) * rowsPerPage + 1)}
                 </span>{" "}
                 to{" "}
                 <span className="text-gray-800 font-bold">
                   {Math.min(sortedCampaigns.length, currentPage * rowsPerPage)}
                 </span>{" "}
                 of{" "}
-                <span className="text-gray-800 font-bold">
-                  {sortedCampaigns.length}
-                </span>{" "}
+                <span className="text-gray-800 font-bold">{sortedCampaigns.length}</span>{" "}
                 campaigns
               </span>
 
@@ -1421,9 +1381,7 @@ export default function MarketingPage() {
                 <button
                   type="button"
                   disabled={currentPage === 1}
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.max(1, prev - 1))
-                  }
+                  onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                   className="p-1.5 rounded-lg border border-gray-300 bg-white text-gray-650 transition-all hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center shadow-sm"
                 >
                   <ChevronLeft size={14} />
@@ -1435,9 +1393,7 @@ export default function MarketingPage() {
                 <button
                   type="button"
                   disabled={currentPage === totalPages}
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(totalPages, prev + 1))
-                  }
+                  onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
                   className="p-1.5 rounded-lg border border-gray-300 bg-white text-gray-650 transition-all hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center shadow-sm"
                 >
                   <ChevronRight size={14} />
@@ -1463,9 +1419,7 @@ export default function MarketingPage() {
             <div className="px-6 py-4.5 border-b border-gray-100 flex justify-between items-center bg-[#f8fafc]/50">
               <div>
                 <h4 className="text-sm font-bold text-gray-900">
-                  {editingCampaignId
-                    ? "Edit Campaign Spend"
-                    : "Record Marketing Spend"}
+                  {editingCampaignId ? "Edit Campaign Spend" : "Record Marketing Spend"}
                 </h4>
                 <p className="text-[10px] text-gray-400 font-semibold mt-0.5">
                   {editingCampaignId
@@ -1631,12 +1585,8 @@ export default function MarketingPage() {
                   disabled={saveLoading}
                   className="px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white rounded-xl font-semibold transition-all cursor-pointer border-none text-xs flex items-center gap-1.5 disabled:opacity-50 h-10"
                 >
-                  {saveLoading && (
-                    <RefreshCw size={12} className="animate-spin" />
-                  )}
-                  <span>
-                    {editingCampaignId ? "Save Changes" : "Save Spend"}
-                  </span>
+                  {saveLoading && <RefreshCw size={12} className="animate-spin" />}
+                  <span>{editingCampaignId ? "Save Changes" : "Save Spend"}</span>
                 </button>
               </div>
             </form>
@@ -1659,9 +1609,7 @@ export default function MarketingPage() {
             <div className="px-6 py-4.5 border-b border-gray-100 flex justify-between items-center bg-[#f8fafc]/50">
               <div className="flex items-center gap-2 text-red-600 font-bold">
                 <AlertCircle size={18} />
-                <h4 className="text-sm font-bold text-gray-900">
-                  Delete Campaign
-                </h4>
+                <h4 className="text-sm font-bold text-gray-900">Delete Campaign</h4>
               </div>
               <button
                 type="button"
@@ -1682,8 +1630,8 @@ export default function MarketingPage() {
                 ?
               </p>
               <p className="text-xs text-gray-400 font-semibold">
-                This action cannot be undone and will permanently remove all
-                performance logs for this campaign.
+                This action cannot be undone and will permanently remove all performance
+                logs for this campaign.
               </p>
             </div>
 
@@ -1703,9 +1651,7 @@ export default function MarketingPage() {
                 onClick={handleDeleteCampaignSubmit}
                 className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl font-semibold transition-all cursor-pointer border-none text-xs flex items-center gap-1.5 disabled:opacity-50 h-10"
               >
-                {saveLoading && (
-                  <RefreshCw size={12} className="animate-spin" />
-                )}
+                {saveLoading && <RefreshCw size={12} className="animate-spin" />}
                 <span>Delete Campaign</span>
               </button>
             </div>
