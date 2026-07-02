@@ -481,7 +481,14 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Briefcase, PackageCheck, Search, Trash2, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Briefcase,
+  PackageCheck,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 
 interface CustomerItem {
@@ -534,7 +541,7 @@ interface NewProjectModalProps {
 }
 
 const selectArrowStyle: React.CSSProperties = {
-  backgroundImage: `url("data:image/svg+xml;utf8,<svg fill='none' height='24' stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
+  backgroundImage: `url("data:image/svg+xml;utf8,<svg fill='none' height='24' stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' strokeWidth='2' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
   backgroundSize: "12px",
   backgroundRepeat: "no-repeat",
   backgroundPosition: "right 10px center",
@@ -566,7 +573,9 @@ export default function NewProjectModal({
   const [customers, setCustomers] = useState<CustomerItem[]>([]);
   const [isLoadingCustomers, setIsLoadingCustomers] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCustomer, setSelectedCustomer] = useState<CustomerItem | null>(null);
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerItem | null>(
+    null,
+  );
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
@@ -578,7 +587,9 @@ export default function NewProjectModal({
   const [systemKw, setSystemKw] = useState("");
   const [projectLocation, setProjectLocation] = useState("");
   const [cityId, setCityId] = useState("");
-  const [installationType, setInstallationType] = useState("Roof Mounted Grid-Tie");
+  const [installationType, setInstallationType] = useState(
+    "Roof Mounted Grid-Tie",
+  );
   const [priority, setPriority] = useState("NORMAL");
   const [expectedStartDate, setExpectedStartDate] = useState("");
   const [expectedCompletionDate, setExpectedCompletionDate] = useState("");
@@ -590,7 +601,9 @@ export default function NewProjectModal({
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const selectedMaterialRows = useMemo(() => {
-    return Object.values(selectedMaterials).filter((item) => Number(item.issuedQty) > 0);
+    return Object.values(selectedMaterials).filter(
+      (item) => Number(item.issuedQty) > 0,
+    );
   }, [selectedMaterials]);
 
   const totalIssuedItems = selectedMaterialRows.length;
@@ -636,14 +649,19 @@ export default function NewProjectModal({
           params.set("search", searchQuery.trim());
         }
 
-        const res = await fetch(`/api/projects/eligible-customers?${params.toString()}`, {
-          signal: controller.signal,
-        });
+        const res = await fetch(
+          `/api/projects/eligible-customers?${params.toString()}`,
+          {
+            signal: controller.signal,
+          },
+        );
 
         const data = await res.json();
 
         if (!res.ok) {
-          throw new Error(data.error || "Failed to load invoice-stage customers");
+          throw new Error(
+            data.error || "Failed to load invoice-stage customers",
+          );
         }
 
         setCustomers(data.customers || []);
@@ -708,7 +726,10 @@ export default function NewProjectModal({
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
         setIsDropdownOpen(false);
       }
     }
@@ -781,7 +802,9 @@ export default function NewProjectModal({
     }
 
     for (const selected of selectedMaterialRows) {
-      const inventoryItem = inventory.find((item) => item.id === selected.inventoryId);
+      const inventoryItem = inventory.find(
+        (item) => item.id === selected.inventoryId,
+      );
 
       if (!inventoryItem) {
         toast.error("Selected inventory material was not found.");
@@ -996,7 +1019,9 @@ export default function NewProjectModal({
               <div className="font-bold">Selected customer</div>
               <div className="mt-1 font-semibold">
                 {selectedCustomer.name} · {selectedCustomer.phone}
-                {selectedCustomer.city?.name ? ` · ${selectedCustomer.city.name}` : ""}
+                {selectedCustomer.city?.name
+                  ? ` · ${selectedCustomer.city.name}`
+                  : ""}
               </div>
             </div>
           )}
@@ -1004,7 +1029,8 @@ export default function NewProjectModal({
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <label className="font-bold text-slate-700">
-                Installation Capacity (kW) <span className="text-red-500">*</span>
+                Installation Capacity (kW){" "}
+                <span className="text-red-500">*</span>
               </label>
               <input
                 type="number"
@@ -1047,7 +1073,8 @@ export default function NewProjectModal({
 
           <div className="flex flex-col gap-1.5">
             <label className="font-bold text-slate-700">
-              Project Location / Site Address <span className="text-red-500">*</span>
+              Project Location / Site Address{" "}
+              <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -1071,9 +1098,13 @@ export default function NewProjectModal({
                 style={selectArrowStyle}
                 required
               >
-                <option value="Roof Mounted Grid-Tie">Roof Mounted Grid-Tie</option>
+                <option value="Roof Mounted Grid-Tie">
+                  Roof Mounted Grid-Tie
+                </option>
                 <option value="Ground Mounted">Ground Mounted</option>
-                <option value="Elevated Roof Structure">Elevated Roof Structure</option>
+                <option value="Elevated Roof Structure">
+                  Elevated Roof Structure
+                </option>
                 <option value="Others">Others</option>
               </select>
             </div>
@@ -1153,8 +1184,8 @@ export default function NewProjectModal({
                   Project Materials
                 </h4>
                 <p className="mt-1 text-[11px] font-semibold text-slate-500">
-                  Enter the quantity to issue for this project. Inventory will reduce only
-                  after saving the project.
+                  Enter the quantity to issue for this project. Inventory will
+                  reduce only after saving the project.
                 </p>
               </div>
 
@@ -1185,9 +1216,15 @@ export default function NewProjectModal({
                         <th className="px-3 py-2 font-bold">Material</th>
                         <th className="px-3 py-2 font-bold">Category</th>
                         <th className="px-3 py-2 font-bold">Brand</th>
-                        <th className="px-3 py-2 text-right font-bold">Available</th>
-                        <th className="px-3 py-2 text-right font-bold">Issue Qty</th>
-                        <th className="px-3 py-2 text-center font-bold">Action</th>
+                        <th className="px-3 py-2 text-right font-bold">
+                          Available
+                        </th>
+                        <th className="px-3 py-2 text-right font-bold">
+                          Issue Qty
+                        </th>
+                        <th className="px-3 py-2 text-center font-bold">
+                          Action
+                        </th>
                       </tr>
                     </thead>
 
@@ -1229,7 +1266,9 @@ export default function NewProjectModal({
                                 // step="0.01"
                                 max={item.quantity}
                                 value={issuedQty}
-                                onChange={(e) => updateMaterialQty(item, e.target.value)}
+                                onChange={(e) =>
+                                  updateMaterialQty(item, e.target.value)
+                                }
                                 placeholder="0"
                                 className="ml-auto w-28 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-right text-xs font-bold text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#1d6fa4] focus:ring-1 focus:ring-[#1d6fa4]/10"
                               />

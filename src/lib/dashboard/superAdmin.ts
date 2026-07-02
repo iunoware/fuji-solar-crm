@@ -136,8 +136,13 @@ const buildMonthlySeries = (
   );
 };
 
-export async function getSuperAdminDashboardData(user: CurrentUser, range: string = "month") {
-  const { start, end } = getDateRange(range);
+export async function getSuperAdminDashboardData(
+  user: CurrentUser,
+  range: string = "month",
+  customStart?: string | null,
+  customEnd?: string | null
+) {
+  const { start, end } = getDateRange(range, customStart, customEnd);
 
   const [
     totalLeads,
@@ -310,7 +315,7 @@ export async function getSuperAdminDashboardData(user: CurrentUser, range: strin
   ]);
 
   const [trends, weekLeadsTrend, monthLeadsTrend, quarterLeadsTrend, yearLeadsTrend] = await Promise.all([
-    queryTrendData(getTrendIntervals(range)),
+    queryTrendData(getTrendIntervals(range, customStart, customEnd)),
     queryTrendData(getTrendIntervals("week")),
     queryTrendData(getTrendIntervals("month")),
     queryTrendData(getTrendIntervals("quarter")),

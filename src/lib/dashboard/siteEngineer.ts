@@ -64,9 +64,14 @@ async function querySiteEngineerTrendData(engineerId: string, intervals: Array<{
   };
 }
 
-export async function getSiteEngineerDashboardData(user: any, range: string = "month") {
+export async function getSiteEngineerDashboardData(
+  user: any,
+  range: string = "month",
+  customStart?: string | null,
+  customEnd?: string | null
+) {
   const engineerId = user.id;
-  const { start, end } = getDateRange(range);
+  const { start, end } = getDateRange(range, customStart, customEnd);
 
   const [myProjects, allTasks, cities] = await Promise.all([
     // 1. Projects assigned to this Site Engineer
@@ -225,7 +230,7 @@ export async function getSiteEngineerDashboardData(user: any, range: string = "m
   };
 
   // Performance Trends
-  const performanceTrend = await querySiteEngineerTrendData(engineerId, getTrendIntervals(range));
+  const performanceTrend = await querySiteEngineerTrendData(engineerId, getTrendIntervals(range, customStart, customEnd));
 
   return serialize({
     profile: {

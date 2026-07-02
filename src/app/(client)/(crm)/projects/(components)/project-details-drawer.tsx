@@ -996,7 +996,7 @@ type TabType =
   | "team";
 
 const selectArrowStyle: React.CSSProperties = {
-  backgroundImage: `url("data:image/svg+xml;utf8,<svg fill='none' height='24' stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
+  backgroundImage: `url("data:image/svg+xml;utf8,<svg fill='none' height='24' stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' strokeWidth='2' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
   backgroundSize: "11px",
   backgroundRepeat: "no-repeat",
   backgroundPosition: "right 8px center",
@@ -1136,8 +1136,10 @@ export default function ProjectDetailsDrawer({
     useState<InstallationProgressResponse | null>(null);
   const [isLoadingInstallationProgress, setIsLoadingInstallationProgress] =
     useState(false);
-  const [installationProgressError, setInstallationProgressError] = useState("");
-  const [installationProgressReloadKey, setInstallationProgressReloadKey] = useState(0);
+  const [installationProgressError, setInstallationProgressError] =
+    useState("");
+  const [installationProgressReloadKey, setInstallationProgressReloadKey] =
+    useState(0);
 
   useEffect(() => {
     if (project) {
@@ -1157,9 +1159,12 @@ export default function ProjectDetailsDrawer({
         setIsLoadingInstallationProgress(true);
         setInstallationProgressError("");
 
-        const res = await fetch(`/api/projects/${project.id}/installation-progress`, {
-          cache: "no-store",
-        });
+        const res = await fetch(
+          `/api/projects/${project.id}/installation-progress`,
+          {
+            cache: "no-store",
+          },
+        );
         const data = await res.json();
 
         if (!res.ok) {
@@ -1193,23 +1198,33 @@ export default function ProjectDetailsDrawer({
     if (!project?.invoices?.length) return null;
 
     return [...project.invoices].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     )[0];
   }, [project]);
 
   if (!project) return null;
 
   const normalizedStage = normalizeStage(project.customer.currentStage);
-  const progressPercent = getProgressPercentage(normalizedStage, project.status);
+  const progressPercent = getProgressPercentage(
+    normalizedStage,
+    project.status,
+  );
   const completedInstallationStages =
     installationProgress?.stages.filter((stage) => stage.isCompleted) ?? [];
 
   const invoiceAmount = latestInvoice ? Number(latestInvoice.amount) : 0;
   const totalPaid =
-    latestInvoice?.payments?.reduce((sum, payment) => sum + Number(payment.amount), 0) ||
-    0;
+    latestInvoice?.payments?.reduce(
+      (sum, payment) => sum + Number(payment.amount),
+      0,
+    ) || 0;
   const pendingAmount = Math.max(0, invoiceAmount - totalPaid);
-  const paymentStatus = getPaymentStatus(invoiceAmount, totalPaid, latestInvoice?.status);
+  const paymentStatus = getPaymentStatus(
+    invoiceAmount,
+    totalPaid,
+    latestInvoice?.status,
+  );
 
   const canShowReconciliation = [
     "INSTALLATION_COMPLETED",
@@ -1269,7 +1284,10 @@ export default function ProjectDetailsDrawer({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end scheme:light">
-      <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
+      <div
+        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+        onClick={onClose}
+      />
 
       <div className="relative z-10 flex h-full w-full max-w-130 flex-col bg-white text-slate-900 shadow-2xl">
         <div className="shrink-0 border-b border-slate-200 bg-white p-5">
@@ -1371,7 +1389,9 @@ export default function ProjectDetailsDrawer({
 
                   {project.customer.email && (
                     <div className="flex justify-between gap-4">
-                      <span className="font-semibold text-slate-500">Email</span>
+                      <span className="font-semibold text-slate-500">
+                        Email
+                      </span>
                       <span className="flex min-w-0 items-center gap-1 truncate text-right font-bold text-slate-900">
                         <Mail size={11} className="shrink-0 text-slate-400" />
                         {project.customer.email}
@@ -1487,14 +1507,17 @@ export default function ProjectDetailsDrawer({
                 ) : (
                   <div className="rounded-xl border border-amber-100 bg-amber-50 p-3">
                     <div className="flex items-start gap-2">
-                      <AlertTriangle size={15} className="mt-0.5 text-amber-600" />
+                      <AlertTriangle
+                        size={15}
+                        className="mt-0.5 text-amber-600"
+                      />
                       <div>
                         <div className="text-xs font-extrabold text-amber-800">
                           Invoice not created yet
                         </div>
                         <p className="mt-1 text-[11px] font-semibold leading-5 text-amber-700">
-                          Create an invoice first. This project page will only reflect
-                          values from the invoice and payments table.
+                          Create an invoice first. This project page will only
+                          reflect values from the invoice and payments table.
                         </p>
 
                         <a
@@ -1520,17 +1543,19 @@ export default function ProjectDetailsDrawer({
                 </h4>
 
                 <div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-[11px] font-semibold leading-5 text-blue-800">
-                  This section is read-only. Pipeline movement should be handled only from
-                  the Pipeline page.
+                  This section is read-only. Pipeline movement should be handled
+                  only from the Pipeline page.
                 </div>
 
                 <div className="mt-4 space-y-3">
                   {timelineSteps.map((step, index) => {
                     const isCompleted =
                       project.status === "COMPLETED" ||
-                      (currentTimelineIndex >= 0 && index < currentTimelineIndex);
+                      (currentTimelineIndex >= 0 &&
+                        index < currentTimelineIndex);
                     const isActive =
-                      project.status !== "COMPLETED" && index === currentTimelineIndex;
+                      project.status !== "COMPLETED" &&
+                      index === currentTimelineIndex;
 
                     return (
                       <div key={step.key} className="flex gap-3">
@@ -1544,7 +1569,11 @@ export default function ProjectDetailsDrawer({
                                   : "border-slate-200 bg-slate-50 text-slate-400"
                             }`}
                           >
-                            {isCompleted ? <CheckCircle2 size={14} /> : index + 1}
+                            {isCompleted ? (
+                              <CheckCircle2 size={14} />
+                            ) : (
+                              index + 1
+                            )}
                           </div>
 
                           {index < timelineSteps.length - 1 && (
@@ -1630,7 +1659,8 @@ export default function ProjectDetailsDrawer({
                       Site Engineer Installation Progress
                     </h4>
                     <p className="mt-1 text-[11px] font-semibold leading-5 text-slate-500">
-                      Shows only work updates submitted by the assigned site engineer.
+                      Shows only work updates submitted by the assigned site
+                      engineer.
                     </p>
                   </div>
 
@@ -1649,7 +1679,10 @@ export default function ProjectDetailsDrawer({
 
                 {isLoadingInstallationProgress ? (
                   <div className="mt-5 flex items-center justify-center gap-2 rounded-xl border border-slate-100 bg-slate-50 p-5 text-xs font-bold text-slate-600">
-                    <Loader2 size={15} className="animate-spin text-[#1d6fa4]" />
+                    <Loader2
+                      size={15}
+                      className="animate-spin text-[#1d6fa4]"
+                    />
                     Loading installation progress...
                   </div>
                 ) : installationProgressError ? (
@@ -1721,7 +1754,8 @@ export default function ProjectDetailsDrawer({
                                   {stage.stageLabel}
                                 </div>
                                 <div className="mt-1 text-[10px] font-bold text-slate-500">
-                                  Last updated: {formatDateTime(stage.latestDate)}
+                                  Last updated:{" "}
+                                  {formatDateTime(stage.latestDate)}
                                 </div>
                               </div>
 
@@ -1752,7 +1786,8 @@ export default function ProjectDetailsDrawer({
                                   </p>
 
                                   <p className="mt-2 text-[10px] font-bold text-slate-500">
-                                    Updated by {note.updatedBy?.name || "Unknown user"}
+                                    Updated by{" "}
+                                    {note.updatedBy?.name || "Unknown user"}
                                   </p>
                                 </div>
                               ))}
@@ -1791,8 +1826,8 @@ export default function ProjectDetailsDrawer({
                           Reconciliation is not required yet
                         </div>
                         <p className="mt-1 text-[11px] font-semibold leading-5 text-amber-700">
-                          Material reconciliation should be handled after installation is
-                          completed.
+                          Material reconciliation should be handled after
+                          installation is completed.
                         </p>
                       </div>
                     </div>
@@ -1803,10 +1838,18 @@ export default function ProjectDetailsDrawer({
                       <thead className="bg-slate-100 text-[10px] uppercase tracking-wider text-slate-500">
                         <tr>
                           <th className="px-3 py-2 font-bold">Material</th>
-                          <th className="px-3 py-2 text-right font-bold">Req.</th>
-                          <th className="px-3 py-2 text-right font-bold">Issued</th>
-                          <th className="px-3 py-2 text-right font-bold">Used</th>
-                          <th className="px-3 py-2 text-right font-bold">Remain</th>
+                          <th className="px-3 py-2 text-right font-bold">
+                            Req.
+                          </th>
+                          <th className="px-3 py-2 text-right font-bold">
+                            Issued
+                          </th>
+                          <th className="px-3 py-2 text-right font-bold">
+                            Used
+                          </th>
+                          <th className="px-3 py-2 text-right font-bold">
+                            Remain
+                          </th>
                         </tr>
                       </thead>
 
@@ -1818,7 +1861,8 @@ export default function ProjectDetailsDrawer({
                                 {item.material.name}
                               </div>
                               <div className="mt-0.5 text-[10px] font-semibold text-slate-500">
-                                {item.material.brand.name} · {item.material.category.name}
+                                {item.material.brand.name} ·{" "}
+                                {item.material.category.name}
                               </div>
                             </td>
                             <td className="px-3 py-2 text-right font-bold text-slate-700">
@@ -1867,8 +1911,8 @@ export default function ProjectDetailsDrawer({
                           Invoice not created yet
                         </div>
                         <p className="mt-1 text-[11px] font-semibold leading-5 text-amber-700">
-                          Payment details cannot be calculated until an invoice exists for
-                          this project.
+                          Payment details cannot be calculated until an invoice
+                          exists for this project.
                         </p>
 
                         <a
@@ -1958,8 +2002,9 @@ export default function ProjectDetailsDrawer({
                                     {payment.paymentMode.replaceAll("_", " ")}
                                   </div>
                                   <div className="truncate text-[10px] font-semibold text-slate-500">
-                                    {payment.transactionId || "No transaction ID"} ·{" "}
-                                    {formatDate(payment.paidAt)}
+                                    {payment.transactionId ||
+                                      "No transaction ID"}{" "}
+                                    · {formatDate(payment.paidAt)}
                                   </div>
                                 </div>
                               </div>
@@ -2051,7 +2096,10 @@ export default function ProjectDetailsDrawer({
                     </div>
                   ) : (
                     <div className="flex items-start gap-2 rounded-xl border border-amber-100 bg-amber-50 p-3">
-                      <UserCheck size={15} className="mt-0.5 shrink-0 text-amber-600" />
+                      <UserCheck
+                        size={15}
+                        className="mt-0.5 shrink-0 text-amber-600"
+                      />
                       <div>
                         <div className="text-xs font-extrabold text-amber-800">
                           No site engineer assigned
@@ -2066,8 +2114,8 @@ export default function ProjectDetailsDrawer({
 
                 {engineers.length === 0 && (
                   <div className="mt-4 rounded-xl border border-red-100 bg-red-50 p-3 text-xs font-semibold text-red-700">
-                    No active site engineers found. Create or activate a SITE_ENGINEER
-                    user first.
+                    No active site engineers found. Create or activate a
+                    SITE_ENGINEER user first.
                   </div>
                 )}
               </div>

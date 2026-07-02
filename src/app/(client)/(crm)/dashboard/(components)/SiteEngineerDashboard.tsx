@@ -28,16 +28,32 @@ interface SiteEngineerDashboardProps {
   data: any;
   dateRange: "Today" | "Week" | "Month" | "Quarter" | "Year" | "Custom";
   setDateRange: (range: any) => void;
+  tempStartDate: string;
+  tempEndDate: string;
+  setTempStartDate: (date: string) => void;
+  setTempEndDate: (date: string) => void;
+  onApplyFilter: () => void;
+  onResetFilter: () => void;
   onRefresh: () => void;
+  isFetching?: boolean;
 }
 
 export default function SiteEngineerDashboard({
   data,
   dateRange,
   setDateRange,
+  tempStartDate,
+  tempEndDate,
+  setTempStartDate,
+  setTempEndDate,
+  onApplyFilter,
+  onResetFilter,
   onRefresh,
+  isFetching = false,
 }: SiteEngineerDashboardProps) {
-  const [activeChartMetric, setActiveChartMetric] = useState<"Completed" | "Visits" | "Installations" | "Tasks">("Completed");
+  const [activeChartMetric, setActiveChartMetric] = useState<
+    "Completed" | "Visits" | "Installations" | "Tasks"
+  >("Completed");
 
   const {
     profile = {},
@@ -71,7 +87,7 @@ export default function SiteEngineerDashboard({
 
   // Dynamic SVG Chart Path Generator
   const generateSvgChartElements = (
-    points: Array<{ label: string; value: number }>
+    points: Array<{ label: string; value: number }>,
   ) => {
     if (!points || points.length === 0) {
       return {
@@ -103,8 +119,12 @@ export default function SiteEngineerDashboard({
     let pathD = "";
     let areaD = "";
     if (renderedPoints.length > 0) {
-      pathD = `M ${renderedPoints[0].x} ${renderedPoints[0].y} ` +
-        renderedPoints.slice(1).map((pt) => `L ${pt.x} ${pt.y}`).join(" ");
+      pathD =
+        `M ${renderedPoints[0].x} ${renderedPoints[0].y} ` +
+        renderedPoints
+          .slice(1)
+          .map((pt) => `L ${pt.x} ${pt.y}`)
+          .join(" ");
 
       areaD = `${pathD} L ${renderedPoints[renderedPoints.length - 1].x} 190 L ${renderedPoints[0].x} 190 Z`;
     }
@@ -125,7 +145,6 @@ export default function SiteEngineerDashboard({
 
   return (
     <div className="relative min-h-screen bg-[#f8fafc] text-gray-800 p-6 pb-24 select-none animate-in fade-in duration-200">
-      
       {/* HEADER */}
       <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-8 bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
         <div>
@@ -136,10 +155,12 @@ export default function SiteEngineerDashboard({
             Track your work progress, productivity, and project performance.
           </p>
         </div>
-        
+
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl p-1 text-xs font-bold text-slate-700 shadow-2xs">
-            {(["Today", "Week", "Month", "Quarter", "Year", "Custom"] as const).map((range) => (
+            {(
+              ["Today", "Week", "Month", "Quarter", "Year", "Custom"] as const
+            ).map((range) => (
               <button
                 key={range}
                 onClick={() => setDateRange(range)}
@@ -154,47 +175,88 @@ export default function SiteEngineerDashboard({
             ))}
           </div>
 
-          <button
+          {dateRange === "Custom" && (
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 text-xs w-full sm:w-auto">
+              <div className="flex items-center justify-between sm:justify-start gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-3xs w-full sm:w-auto">
+                <span className="text-slate-400 font-medium whitespace-nowrap">From:</span>
+                <input
+                  type="date"
+                  value={tempStartDate}
+                  onChange={(e) => setTempStartDate(e.target.value)}
+                  className="border-none bg-transparent text-slate-700 font-bold outline-none cursor-pointer text-xs focus:ring-0 p-0"
+                />
+              </div>
+              <div className="flex items-center justify-between sm:justify-start gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-3xs w-full sm:w-auto">
+                <span className="text-slate-400 font-medium whitespace-nowrap">To:</span>
+                <input
+                  type="date"
+                  value={tempEndDate}
+                  onChange={(e) => setTempEndDate(e.target.value)}
+                  className="border-none bg-transparent text-slate-700 font-bold outline-none cursor-pointer text-xs focus:ring-0 p-0"
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={onApplyFilter}
+                  className="flex items-center justify-center bg-[#1d6fa4] hover:bg-[#15537c] text-white font-bold rounded-xl px-3 py-2 border-none cursor-pointer shadow-3xs transition-colors"
+                >
+                  Apply
+                </button>
+                <button
+                  onClick={onResetFilter}
+                  className="flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-xl px-3 py-2 border-none cursor-pointer shadow-3xs transition-colors"
+                >
+                  Reset
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* <button
             onClick={() => window.print()}
             className="flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl px-4 py-2.5 text-[11px] font-bold text-slate-700 shadow-3xs cursor-pointer"
           >
             <Download size={13} className="text-slate-400" />
             Print Report
-          </button>
-          
+          </button> */}
+
           <button
             onClick={onRefresh}
-            className="flex items-center gap-1.5 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl px-4 py-2.5 text-[11px] font-bold shadow-2xs cursor-pointer"
+            disabled={isFetching}
+            className="flex items-center gap-1.5 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl px-4 py-2.5 text-[11px] font-bold shadow-2xs cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw size={13} className="animate-spin-slow" />
-            Refresh
+            <RefreshCw size={13} className={isFetching ? "animate-spin" : "animate-spin-slow"} />
+            {isFetching ? "Loading..." : "Refresh"}
           </button>
         </div>
       </header>
 
       {/* DETAILED LAYOUT GRID WITH ALERT SIDEBAR */}
       <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
-        
         {/* MAIN PANEL CONTENT (SPAN 3) */}
         <div className="xl:col-span-3 space-y-6">
-          
           {/* ROW 1: PERSONAL KPI CARDS */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            
             {/* CARD 1: Total Assigned */}
             <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-32 relative overflow-hidden">
               <div className="flex justify-between items-start">
-                <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">Assigned Projects</span>
+                <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
+                  Assigned Projects
+                </span>
                 <div className="p-2 rounded-xl bg-blue-50 text-[#1d6fa4]">
                   <FolderKanban size={15} />
                 </div>
               </div>
               <div className="mt-1">
-                <div className="text-2xl font-bold text-slate-900 leading-none">{kpis.totalAssigned}</div>
+                <div className="text-2xl font-bold text-slate-900 leading-none">
+                  {kpis.totalAssigned}
+                </div>
                 <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold">
                   <TrendingUp size={12} className="text-emerald-500" />
                   <span className="text-emerald-500">Live</span>
-                  <span className="text-slate-500 font-normal">active assignments</span>
+                  <span className="text-slate-500 font-normal">
+                    active assignments
+                  </span>
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500" />
@@ -203,17 +265,23 @@ export default function SiteEngineerDashboard({
             {/* CARD 2: Completed Projects */}
             <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-32 relative overflow-hidden">
               <div className="flex justify-between items-start">
-                <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">Completed Projects</span>
+                <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
+                  Completed Projects
+                </span>
                 <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
                   <CheckCircle2 size={15} />
                 </div>
               </div>
               <div className="mt-1">
-                <div className="text-2xl font-bold text-slate-900 leading-none">{kpis.completedCount}</div>
+                <div className="text-2xl font-bold text-slate-900 leading-none">
+                  {kpis.completedCount}
+                </div>
                 <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold">
                   <TrendingUp size={12} className="text-emerald-500" />
                   <span className="text-emerald-500">Live</span>
-                  <span className="text-slate-500 font-normal">signed-off range</span>
+                  <span className="text-slate-500 font-normal">
+                    signed-off range
+                  </span>
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-purple-500" />
@@ -222,17 +290,23 @@ export default function SiteEngineerDashboard({
             {/* CARD 3: Completed Site Visits */}
             <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-32 relative overflow-hidden">
               <div className="flex justify-between items-start">
-                <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">Completed Site Visits</span>
+                <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
+                  Completed Site Visits
+                </span>
                 <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
                   <ClipboardList size={15} />
                 </div>
               </div>
               <div className="mt-1">
-                <div className="text-2xl font-bold text-slate-900 leading-none">{kpis.totalSiteVisits}</div>
+                <div className="text-2xl font-bold text-slate-900 leading-none">
+                  {kpis.totalSiteVisits}
+                </div>
                 <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold">
                   <TrendingUp size={12} className="text-emerald-500" />
                   <span className="text-emerald-500">Live</span>
-                  <span className="text-slate-500 font-normal">surveys checked range</span>
+                  <span className="text-slate-500 font-normal">
+                    surveys checked range
+                  </span>
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 to-orange-500" />
@@ -241,17 +315,23 @@ export default function SiteEngineerDashboard({
             {/* CARD 4: Pending Action Items */}
             <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-32 relative overflow-hidden">
               <div className="flex justify-between items-start">
-                <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">Pending Action Items</span>
+                <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
+                  Pending Action Items
+                </span>
                 <div className="p-2 rounded-xl bg-teal-50 text-teal-600">
                   <Clock size={15} />
                 </div>
               </div>
               <div className="mt-1">
-                <div className="text-2xl font-bold text-slate-900 leading-none">{kpis.pendingTasksCount}</div>
+                <div className="text-2xl font-bold text-slate-900 leading-none">
+                  {kpis.pendingTasksCount}
+                </div>
                 <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold">
                   <TrendingUp size={12} className="text-[#1d6fa4]" />
                   <span className="text-[#1d6fa4]">Backlog</span>
-                  <span className="text-slate-500 font-normal">reminders left</span>
+                  <span className="text-slate-500 font-normal">
+                    reminders left
+                  </span>
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-500 to-emerald-500" />
@@ -260,27 +340,31 @@ export default function SiteEngineerDashboard({
             {/* CARD 5: Completion Rate */}
             <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-32 relative overflow-hidden">
               <div className="flex justify-between items-start">
-                <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">Completion Rate</span>
+                <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
+                  Completion Rate
+                </span>
                 <div className="p-2 rounded-xl bg-rose-50 text-rose-600">
                   <Percent size={15} />
                 </div>
               </div>
               <div className="mt-1">
-                <div className="text-2xl font-bold text-slate-900 leading-none">{kpis.completionRate}%</div>
+                <div className="text-2xl font-bold text-slate-900 leading-none">
+                  {kpis.completionRate}%
+                </div>
                 <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold">
                   <TrendingUp size={12} className="text-emerald-500" />
                   <span className="text-emerald-500">Live</span>
-                  <span className="text-slate-500 font-normal">signed-off rate</span>
+                  <span className="text-slate-500 font-normal">
+                    signed-off rate
+                  </span>
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-500 to-red-500" />
             </div>
-
           </div>
 
           {/* ROW 2: MONTHLY PERFORMANCE & STATUS DONUT */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            
             {/* Monthly Performance Area Chart */}
             <div className="lg:col-span-2 bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex flex-col h-[380px]">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-4 mb-4">
@@ -288,10 +372,14 @@ export default function SiteEngineerDashboard({
                   <span className="p-1 bg-[#1d6fa4]/10 text-[#1d6fa4] rounded-lg">
                     <Activity size={16} />
                   </span>
-                  <h3 className="text-sm font-semibold text-slate-700">Monthly Performance</h3>
+                  <h3 className="text-sm font-semibold text-slate-700">
+                    Monthly Performance
+                  </h3>
                 </div>
                 <div className="flex items-center bg-slate-50 border border-slate-200 p-0.5 rounded-lg text-[10px] font-bold">
-                  {(["Completed", "Visits", "Installations", "Tasks"] as const).map((metric) => (
+                  {(
+                    ["Completed", "Visits", "Installations", "Tasks"] as const
+                  ).map((metric) => (
                     <button
                       key={metric}
                       onClick={() => setActiveChartMetric(metric)}
@@ -301,7 +389,13 @@ export default function SiteEngineerDashboard({
                           : "text-slate-500 bg-transparent hover:text-slate-700"
                       }`}
                     >
-                      {metric === "Completed" ? "Projects Completed" : metric === "Visits" ? "Site Visits" : metric === "Tasks" ? "Tasks Completed" : metric}
+                      {metric === "Completed"
+                        ? "Projects Completed"
+                        : metric === "Visits"
+                          ? "Site Visits"
+                          : metric === "Tasks"
+                            ? "Tasks Completed"
+                            : metric}
                     </button>
                   ))}
                 </div>
@@ -314,11 +408,28 @@ export default function SiteEngineerDashboard({
                     No data points available for this period.
                   </div>
                 ) : (
-                  <svg viewBox="0 0 600 240" className="w-full h-full overflow-visible">
+                  <svg
+                    viewBox="0 0 600 240"
+                    className="w-full h-full overflow-visible"
+                  >
                     <defs>
-                      <linearGradient id="performanceGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#1d6fa4" stopOpacity="0.15" />
-                        <stop offset="100%" stopColor="#1d6fa4" stopOpacity="0.0" />
+                      <linearGradient
+                        id="performanceGradient"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor="#1d6fa4"
+                          stopOpacity="0.15"
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor="#1d6fa4"
+                          stopOpacity="0.0"
+                        />
                       </linearGradient>
                     </defs>
 
@@ -340,7 +451,10 @@ export default function SiteEngineerDashboard({
 
                     {/* Area fill */}
                     {chartElements.areaD && (
-                      <path d={chartElements.areaD} fill="url(#performanceGradient)" />
+                      <path
+                        d={chartElements.areaD}
+                        fill="url(#performanceGradient)"
+                      />
                     )}
 
                     {/* Main line */}
@@ -379,7 +493,9 @@ export default function SiteEngineerDashboard({
 
                     {/* X Axis Labels */}
                     {chartElements.xLabels.map((lbl, idx) => {
-                      const x = 50 + (idx / (chartElements.xLabels.length - 1 || 1)) * 530;
+                      const x =
+                        50 +
+                        (idx / (chartElements.xLabels.length - 1 || 1)) * 530;
                       return (
                         <text
                           key={idx}
@@ -394,10 +510,20 @@ export default function SiteEngineerDashboard({
                     })}
 
                     {/* Y Axis Labels */}
-                    <text x="40" y="35" textAnchor="end" className="text-[9px] font-bold fill-slate-400">
+                    <text
+                      x="40"
+                      y="35"
+                      textAnchor="end"
+                      className="text-[9px] font-bold fill-slate-400"
+                    >
                       {chartElements.yMaxLabel}
                     </text>
-                    <text x="40" y="195" textAnchor="end" className="text-[9px] font-bold fill-slate-400">
+                    <text
+                      x="40"
+                      y="195"
+                      textAnchor="end"
+                      className="text-[9px] font-bold fill-slate-400"
+                    >
                       {chartElements.yMinLabel}
                     </text>
                   </svg>
@@ -411,7 +537,9 @@ export default function SiteEngineerDashboard({
                 <span className="p-1 bg-[#1d6fa4]/10 text-[#1d6fa4] rounded-lg">
                   <PieChart size={16} />
                 </span>
-                <h3 className="text-sm font-semibold text-slate-700">Project Status</h3>
+                <h3 className="text-sm font-semibold text-slate-700">
+                  Project Status
+                </h3>
               </div>
 
               <div className="flex-1 flex flex-col justify-between">
@@ -426,7 +554,10 @@ export default function SiteEngineerDashboard({
                       {projectStatusBreakdown.map((src: any) => (
                         <div
                           key={src.name}
-                          style={{ width: `${src.pct}%`, backgroundColor: src.color }}
+                          style={{
+                            width: `${src.pct}%`,
+                            backgroundColor: src.color,
+                          }}
                           title={`${src.name}: ${src.count} (${src.pct}%)`}
                           className="h-full first:rounded-l-full last:rounded-r-full transition-all hover:scale-y-110"
                         />
@@ -435,13 +566,22 @@ export default function SiteEngineerDashboard({
 
                     <div className="space-y-2 overflow-y-auto max-h-[200px] pr-1">
                       {projectStatusBreakdown.map((src: any) => (
-                        <div key={src.name} className="flex justify-between items-center text-xs">
+                        <div
+                          key={src.name}
+                          className="flex justify-between items-center text-xs"
+                        >
                           <div className="flex items-center gap-2 text-slate-600 font-medium">
-                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: src.color }} />
+                            <span
+                              className="w-2.5 h-2.5 rounded-full shrink-0"
+                              style={{ backgroundColor: src.color }}
+                            />
                             <span>{src.name}</span>
                           </div>
                           <span className="font-bold text-slate-800">
-                            {src.count} <span className="text-[10px] text-slate-400 font-medium">({src.pct}%)</span>
+                            {src.count}{" "}
+                            <span className="text-[10px] text-slate-400 font-medium">
+                              ({src.pct}%)
+                            </span>
                           </span>
                         </div>
                       ))}
@@ -450,12 +590,10 @@ export default function SiteEngineerDashboard({
                 )}
               </div>
             </div>
-
           </div>
 
           {/* ROW 3: WORKLOAD CAPACITY & DAILY OUTPUT */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            
             {/* Workload */}
             <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
               <div>
@@ -463,24 +601,41 @@ export default function SiteEngineerDashboard({
                   <span className="p-1 bg-[#1d6fa4]/10 text-[#1d6fa4] rounded-lg">
                     <Wrench size={16} />
                   </span>
-                  <h3 className="text-sm font-semibold text-slate-700">Workload Capacity</h3>
+                  <h3 className="text-sm font-semibold text-slate-700">
+                    Workload Capacity
+                  </h3>
                 </div>
 
                 <div className="space-y-4 mt-2">
                   <div className="flex justify-between items-center text-xs">
-                    <span className="text-slate-500 font-medium">Current Active Projects</span>
-                    <span className="font-bold text-slate-800">{workload.currentActive} Projects</span>
+                    <span className="text-slate-500 font-medium">
+                      Current Active Projects
+                    </span>
+                    <span className="font-bold text-slate-800">
+                      {workload.currentActive} Projects
+                    </span>
                   </div>
                   <div className="flex justify-between items-center text-xs">
-                    <span className="text-slate-500 font-medium">Max Threshold Allocation Limit</span>
-                    <span className="font-bold text-slate-800">{workload.maxCapacity} Projects</span>
+                    <span className="text-slate-500 font-medium">
+                      Max Threshold Allocation Limit
+                    </span>
+                    <span className="font-bold text-slate-800">
+                      {workload.maxCapacity} Projects
+                    </span>
                   </div>
                   <div className="flex justify-between items-center text-xs">
-                    <span className="text-slate-500 font-medium">Available Allocation Capacity</span>
-                    <span className="font-bold text-emerald-500">{workload.available} Projects</span>
+                    <span className="text-slate-500 font-medium">
+                      Available Allocation Capacity
+                    </span>
+                    <span className="font-bold text-emerald-500">
+                      {workload.available} Projects
+                    </span>
                   </div>
                   <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden mt-1">
-                    <div className="h-full bg-[#1d6fa4]" style={{ width: `${workload.capacityUsedPct}%` }} />
+                    <div
+                      className="h-full bg-[#1d6fa4]"
+                      style={{ width: `${workload.capacityUsedPct}%` }}
+                    />
                   </div>
                 </div>
               </div>
@@ -493,28 +648,38 @@ export default function SiteEngineerDashboard({
                   <span className="p-1 bg-amber-50 text-amber-600 rounded-lg">
                     <Info size={16} />
                   </span>
-                  <h3 className="text-sm font-semibold text-slate-700">Personal Insights</h3>
+                  <h3 className="text-sm font-semibold text-slate-700">
+                    Personal Insights
+                  </h3>
                 </div>
 
                 <div className="space-y-4 mt-2">
                   <div className="flex justify-between items-start text-xs gap-3">
-                    <span className="text-slate-500 font-medium whitespace-nowrap">Fastest Completed Project</span>
-                    <span className="font-bold text-slate-800 text-right">{cityInsights.fastestCompletion}</span>
+                    <span className="text-slate-500 font-medium whitespace-nowrap">
+                      Fastest Completed Project
+                    </span>
+                    <span className="font-bold text-slate-800 text-right">
+                      {cityInsights.fastestCompletion}
+                    </span>
                   </div>
                   <div className="flex justify-between items-center text-xs">
-                    <span className="text-slate-500 font-medium">Safety Metric Compliance</span>
+                    <span className="text-slate-500 font-medium">
+                      Safety Metric Compliance
+                    </span>
                     <span className="font-bold text-blue-600">100%</span>
                   </div>
                   <div className="flex justify-between items-center text-xs">
-                    <span className="text-slate-500 font-medium">Customer Feedback Score</span>
-                    <span className="font-bold text-emerald-600">4.8 / 5.0</span>
+                    <span className="text-slate-500 font-medium">
+                      Customer Feedback Score
+                    </span>
+                    <span className="font-bold text-emerald-600">
+                      4.8 / 5.0
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
-
           </div>
-
         </div>
 
         {/* WORKSPACE SIDEBAR ALERTS PANEL (SPAN 1) */}
@@ -525,7 +690,9 @@ export default function SiteEngineerDashboard({
                 <span className="p-1 bg-rose-50 text-rose-500 rounded-lg">
                   <Bell size={16} />
                 </span>
-                <h3 className="text-sm font-semibold text-slate-700">Reminders & Tasks</h3>
+                <h3 className="text-sm font-semibold text-slate-700">
+                  Reminders & Tasks
+                </h3>
               </div>
 
               <div className="space-y-4 max-h-[500px] overflow-y-auto pr-1">
@@ -535,17 +702,25 @@ export default function SiteEngineerDashboard({
                   </div>
                 ) : (
                   allTasks.slice(0, 10).map((task: any) => {
-                    let priorityBg = "bg-slate-50 text-slate-600 border-slate-200/50";
+                    let priorityBg =
+                      "bg-slate-50 text-slate-600 border-slate-200/50";
                     if (task.priority === "HIGH") {
-                      priorityBg = "bg-rose-50 text-rose-600 border-rose-200/50";
+                      priorityBg =
+                        "bg-rose-50 text-rose-600 border-rose-200/50";
                     } else if (task.priority === "MEDIUM") {
-                      priorityBg = "bg-amber-50 text-amber-600 border-amber-200/50";
+                      priorityBg =
+                        "bg-amber-50 text-amber-600 border-amber-200/50";
                     }
 
                     return (
-                      <div key={task.id} className="p-3 bg-slate-50/30 border border-slate-100 rounded-xl flex flex-col gap-1.5">
+                      <div
+                        key={task.id}
+                        className="p-3 bg-slate-50/30 border border-slate-100 rounded-xl flex flex-col gap-1.5"
+                      >
                         <div className="flex justify-between items-center">
-                          <span className={`text-[8px] font-bold px-1.5 py-0.5 border rounded-md uppercase ${priorityBg}`}>
+                          <span
+                            className={`text-[8px] font-bold px-1.5 py-0.5 border rounded-md uppercase ${priorityBg}`}
+                          >
                             {task.priority || "NORMAL"}
                           </span>
                           <span className="text-[8px] text-slate-400 font-bold">
@@ -561,7 +736,9 @@ export default function SiteEngineerDashboard({
                           </p>
                         )}
                         <div className="text-[9px] text-[#1d6fa4] font-semibold mt-1">
-                          {task.projectCode ? `Proj: ${task.projectCode}` : `Cust: ${task.customerName}`}
+                          {task.projectCode
+                            ? `Proj: ${task.projectCode}`
+                            : `Cust: ${task.customerName}`}
                         </div>
                       </div>
                     );
@@ -576,9 +753,7 @@ export default function SiteEngineerDashboard({
             </div>
           </div>
         </div>
-
       </div>
-
     </div>
   );
 }

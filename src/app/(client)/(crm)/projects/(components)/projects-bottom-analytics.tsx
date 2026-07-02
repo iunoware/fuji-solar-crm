@@ -63,7 +63,7 @@ function ChartPeriodSelect({
       onChange={(e) => onChange(e.target.value)}
       className="h-7.5 rounded-lg border border-gray-200 bg-white px-2.5 pr-6 text-[10px] font-bold text-gray-500 outline-none focus:border-[#1d6fa4] transition-all cursor-pointer appearance-none hover:border-gray-300 shadow-xs"
       style={{
-        backgroundImage: `url("data:image/svg+xml;utf8,<svg fill='none' height='24' stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
+        backgroundImage: `url("data:image/svg+xml;utf8,<svg fill='none' height='24' stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' strokeWidth='2' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
         backgroundSize: "10px",
         backgroundRepeat: "no-repeat",
         backgroundPosition: "right 6px center",
@@ -91,7 +91,9 @@ export default function ProjectsBottomAnalytics({
     if (p.status !== "ACTIVE" && p.status !== "ON_HOLD") return 0;
     if (p.customer.currentStage === "SERVICE_MAINTENANCE") return 0;
     const lastUpdate = new Date(p.updatedAt || p.createdAt).getTime();
-    const diffDays = Math.floor((Date.now() - lastUpdate) / (1000 * 60 * 60 * 24));
+    const diffDays = Math.floor(
+      (Date.now() - lastUpdate) / (1000 * 60 * 60 * 24),
+    );
     return diffDays;
   };
 
@@ -141,7 +143,10 @@ export default function ProjectsBottomAnalytics({
     });
 
     projects.forEach((p) => {
-      if (p.assignedEngineerId && (p.status === "ACTIVE" || p.status === "ON_HOLD")) {
+      if (
+        p.assignedEngineerId &&
+        (p.status === "ACTIVE" || p.status === "ON_HOLD")
+      ) {
         if (activeProjectCounts[p.assignedEngineerId] !== undefined) {
           activeProjectCounts[p.assignedEngineerId]++;
         } else {
@@ -280,7 +285,10 @@ export default function ProjectsBottomAnalytics({
       "Nov",
       "Dec",
     ];
-    const result: Record<string, { label: string; kw: number; orderKey: number }> = {};
+    const result: Record<
+      string,
+      { label: string; kw: number; orderKey: number }
+    > = {};
 
     let current = new Date(from.getFullYear(), from.getMonth(), 1);
     const end = new Date(to.getFullYear(), to.getMonth(), 1);
@@ -308,7 +316,8 @@ export default function ProjectsBottomAnalytics({
 
   // Coordinate Calculations for Trend SVG
   const lineChartPath = useMemo(() => {
-    if (trendData.length === 0) return { line: "", area: "", points: [], maxVal: 0 };
+    if (trendData.length === 0)
+      return { line: "", area: "", points: [], maxVal: 0 };
 
     const maxVal = Math.max(...trendData.map((d) => d.kw), 10);
     const width = 450;
@@ -327,7 +336,9 @@ export default function ProjectsBottomAnalytics({
     });
 
     const linePath = points.reduce((acc, p, index) => {
-      return acc + `${index === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+      return (
+        acc + `${index === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`
+      );
     }, "");
 
     const areaPath =
@@ -388,8 +399,9 @@ export default function ProjectsBottomAnalytics({
   };
 
   const activeInvoicesCount = useMemo(() => {
-    return projects.filter((p) => isDateInPeriod(new Date(p.createdAt), stagePeriod))
-      .length;
+    return projects.filter((p) =>
+      isDateInPeriod(new Date(p.createdAt), stagePeriod),
+    ).length;
   }, [projects, stagePeriod]);
 
   return (
@@ -454,7 +466,8 @@ export default function ProjectsBottomAnalytics({
         {/* Panel 2: Delayed Projects */}
         <div className="bg-white rounded-2xl border border-gray-200 p-5 flex flex-col shadow-xs hover:shadow-sm transition-all duration-200">
           <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-4 flex items-center gap-2 shrink-0">
-            <AlertTriangle size={14} className="text-rose-500" /> Delayed Operations
+            <AlertTriangle size={14} className="text-rose-500" /> Delayed
+            Operations
           </h3>
 
           <div className="flex-1 overflow-y-auto flex flex-col gap-3 max-h-55 scrollbar-none pr-0.5">
@@ -502,7 +515,8 @@ export default function ProjectsBottomAnalytics({
         {/* Panel 3: Engineer Workload */}
         <div className="bg-white rounded-2xl border border-gray-200 p-5 flex flex-col shadow-xs hover:shadow-sm transition-all duration-200">
           <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-4 flex items-center gap-2 shrink-0">
-            <UserCheck size={14} className="text-emerald-500" /> Site Engineer Workload
+            <UserCheck size={14} className="text-emerald-500" /> Site Engineer
+            Workload
           </h3>
 
           <div className="flex-1 overflow-y-auto flex flex-col gap-4 max-h-55 scrollbar-none pr-0.5">
@@ -511,7 +525,8 @@ export default function ProjectsBottomAnalytics({
                 // Color loads dynamically
                 let barColor = "bg-[#1d6fa4]";
                 let loadLabel = "Standard";
-                let badgeStyle = "bg-blue-50 text-blue-700 border border-blue-100";
+                let badgeStyle =
+                  "bg-blue-50 text-blue-700 border border-blue-100";
                 if (w.activeCount >= 4) {
                   barColor = "bg-rose-500";
                   loadLabel = "Critical";
@@ -520,11 +535,13 @@ export default function ProjectsBottomAnalytics({
                 } else if (w.activeCount >= 2) {
                   barColor = "bg-amber-500";
                   loadLabel = "Moderate";
-                  badgeStyle = "bg-amber-50 text-amber-700 border border-amber-100";
+                  badgeStyle =
+                    "bg-amber-50 text-amber-700 border border-amber-100";
                 } else if (w.activeCount === 0) {
                   barColor = "bg-gray-300";
                   loadLabel = "Available";
-                  badgeStyle = "bg-gray-50 text-gray-500 border border-gray-200";
+                  badgeStyle =
+                    "bg-gray-50 text-gray-500 border border-gray-200";
                 }
 
                 return (

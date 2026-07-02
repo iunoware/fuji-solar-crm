@@ -30,14 +30,28 @@ interface CityAdminDashboardProps {
   data: any;
   dateRange: "Today" | "Week" | "Month" | "Quarter" | "Year" | "Custom";
   setDateRange: (range: any) => void;
+  tempStartDate: string;
+  tempEndDate: string;
+  setTempStartDate: (date: string) => void;
+  setTempEndDate: (date: string) => void;
+  onApplyFilter: () => void;
+  onResetFilter: () => void;
   onRefresh: () => void;
+  isFetching?: boolean;
 }
 
 export default function CityAdminDashboard({
   data,
   dateRange,
   setDateRange,
+  tempStartDate,
+  tempEndDate,
+  setTempStartDate,
+  setTempEndDate,
+  onApplyFilter,
+  onResetFilter,
   onRefresh,
+  isFetching = false,
 }: CityAdminDashboardProps) {
   const [activeRevenueMetric, setActiveRevenueMetric] = useState<"Revenue" | "Collections" | "Installations">("Revenue");
   const [activeLeadTrendPeriod, setActiveLeadTrendPeriod] = useState<"Week" | "Month" | "Quarter" | "Year">("Month");
@@ -200,20 +214,58 @@ export default function CityAdminDashboard({
             ))}
           </div>
 
-          <button
+          {dateRange === "Custom" && (
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 text-xs w-full sm:w-auto">
+              <div className="flex items-center justify-between sm:justify-start gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-3xs w-full sm:w-auto">
+                <span className="text-slate-400 font-medium whitespace-nowrap">From:</span>
+                <input
+                  type="date"
+                  value={tempStartDate}
+                  onChange={(e) => setTempStartDate(e.target.value)}
+                  className="border-none bg-transparent text-slate-700 font-bold outline-none cursor-pointer text-xs focus:ring-0 p-0"
+                />
+              </div>
+              <div className="flex items-center justify-between sm:justify-start gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-3xs w-full sm:w-auto">
+                <span className="text-slate-400 font-medium whitespace-nowrap">To:</span>
+                <input
+                  type="date"
+                  value={tempEndDate}
+                  onChange={(e) => setTempEndDate(e.target.value)}
+                  className="border-none bg-transparent text-slate-700 font-bold outline-none cursor-pointer text-xs focus:ring-0 p-0"
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={onApplyFilter}
+                  className="flex items-center justify-center bg-[#1d6fa4] hover:bg-[#15537c] text-white font-bold rounded-xl px-3 py-2 border-none cursor-pointer shadow-3xs transition-colors"
+                >
+                  Apply
+                </button>
+                <button
+                  onClick={onResetFilter}
+                  className="flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-xl px-3 py-2 border-none cursor-pointer shadow-3xs transition-colors"
+                >
+                  Reset
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* <button
             onClick={() => window.print()}
             className="flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl px-4 py-2.5 text-[11px] font-bold text-slate-700 shadow-3xs cursor-pointer"
           >
             <Download size={13} className="text-slate-400" />
             Print Report
-          </button>
+          </button> */}
           
           <button
             onClick={onRefresh}
-            className="flex items-center gap-1.5 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl px-4 py-2.5 text-[11px] font-bold shadow-2xs cursor-pointer"
+            disabled={isFetching}
+            className="flex items-center gap-1.5 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl px-4 py-2.5 text-[11px] font-bold shadow-2xs cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw size={13} className="animate-spin-slow" />
-            Refresh
+            <RefreshCw size={13} className={isFetching ? "animate-spin" : "animate-spin-slow"} />
+            {isFetching ? "Loading..." : "Refresh"}
           </button>
         </div>
       </header>
