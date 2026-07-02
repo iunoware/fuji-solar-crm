@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { PipelineStage, UserRole } from "@prisma/client";
@@ -20,12 +21,97 @@ const STAGES_ORDER: PipelineStage[] = [
   PipelineStage.LOST,
 ];
 
-function checkTransitionPermission(
-  user: any,
-  customer: any,
-  fromStage: PipelineStage,
-  toStage: PipelineStage,
-) {
+// function checkTransitionPermission(
+//   user: any,
+//   customer: any,
+//   fromStage: PipelineStage,
+//   toStage: PipelineStage,
+// ) {
+//   if (user.role === UserRole.SUPER_ADMIN) {
+//     return { allowed: true };
+//   }
+
+//   if (user.role === UserRole.CITY_ADMIN) {
+//     if (user.cityId && customer.cityId !== user.cityId) {
+//       return {
+//         allowed: false,
+//         reason: "You can only manage customers in your assigned city.",
+//       };
+//     }
+
+//     const isSalesperson = customer.assignedUserId === user.id;
+//     if (isSalesperson) {
+//       const allowedSalesStages: PipelineStage[] = [
+//         PipelineStage.LEAD_REGISTRATION,
+//         PipelineStage.QUALIFIED,
+//         PipelineStage.SITE_VISIT_SCHEDULED,
+//         PipelineStage.SITE_VISIT_COMPLETED,
+//         PipelineStage.QUOTATION_DRAFTED,
+//         PipelineStage.LOST,
+//       ];
+
+//       if (!allowedSalesStages.includes(fromStage)) {
+//         return {
+//           allowed: false,
+//           reason: "Sales Team can only manage leads up to Quotation Drafted.",
+//         };
+//       }
+
+//       const allowedToStages: PipelineStage[] = [
+//         PipelineStage.LEAD_REGISTRATION,
+//         PipelineStage.QUALIFIED,
+//         PipelineStage.SITE_VISIT_SCHEDULED,
+//         PipelineStage.SITE_VISIT_COMPLETED,
+//         PipelineStage.QUOTATION_DRAFTED,
+//         PipelineStage.QUOTATION_APPROVED,
+//         PipelineStage.LOST,
+//       ];
+
+//       if (!allowedToStages.includes(toStage)) {
+//         return {
+//           allowed: false,
+//           reason: "Sales Team can only transition up to Quotation Approved or Lost.",
+//         };
+//       }
+
+//       return { allowed: true };
+//     }
+
+//     return { allowed: true };
+//   }
+
+//   if (user.role === UserRole.SITE_ENGINEER) {
+//     if (user.cityId && customer.cityId !== user.cityId) {
+//       return {
+//         allowed: false,
+//         reason: "You can only manage customers in your assigned city.",
+//       };
+//     }
+
+//     const allowedOpsStages: PipelineStage[] = [
+//       PipelineStage.QUOTATION_APPROVED,
+//       PipelineStage.INVOICE_GENERATED,
+//       PipelineStage.INSTALLATION_IN_PROGRESS,
+//       PipelineStage.INSTALLATION_COMPLETED,
+//       PipelineStage.RECONCILIATION_PENDING,
+//       PipelineStage.SERVICE_MAINTENANCE,
+//       PipelineStage.LOST,
+//     ];
+
+//     if (!allowedOpsStages.includes(fromStage) || !allowedOpsStages.includes(toStage)) {
+//       return {
+//         allowed: false,
+//         reason:
+//           "Operations Team can only manage projects from Quotation Approved onward.",
+//       };
+//     }
+
+//     return { allowed: true };
+//   }
+
+//   return { allowed: false, reason: "Insufficient permissions to move stages." };
+// }
+function checkTransitionPermission(user: any, customer: any) {
   if (user.role === UserRole.SUPER_ADMIN) {
     return { allowed: true };
   }
@@ -38,77 +124,20 @@ function checkTransitionPermission(
       };
     }
 
-    const isSalesperson = customer.assignedUserId === user.id;
-    if (isSalesperson) {
-      const allowedSalesStages: PipelineStage[] = [
-        PipelineStage.LEAD_REGISTRATION,
-        PipelineStage.QUALIFIED,
-        PipelineStage.SITE_VISIT_SCHEDULED,
-        PipelineStage.SITE_VISIT_COMPLETED,
-        PipelineStage.QUOTATION_DRAFTED,
-        PipelineStage.LOST,
-      ];
-
-      if (!allowedSalesStages.includes(fromStage)) {
-        return {
-          allowed: false,
-          reason: "Sales Team can only manage leads up to Quotation Drafted.",
-        };
-      }
-
-      const allowedToStages: PipelineStage[] = [
-        PipelineStage.LEAD_REGISTRATION,
-        PipelineStage.QUALIFIED,
-        PipelineStage.SITE_VISIT_SCHEDULED,
-        PipelineStage.SITE_VISIT_COMPLETED,
-        PipelineStage.QUOTATION_DRAFTED,
-        PipelineStage.QUOTATION_APPROVED,
-        PipelineStage.LOST,
-      ];
-
-      if (!allowedToStages.includes(toStage)) {
-        return {
-          allowed: false,
-          reason: "Sales Team can only transition up to Quotation Approved or Lost.",
-        };
-      }
-
-      return { allowed: true };
-    }
-
     return { allowed: true };
   }
 
   if (user.role === UserRole.SITE_ENGINEER) {
-    if (user.cityId && customer.cityId !== user.cityId) {
-      return {
-        allowed: false,
-        reason: "You can only manage customers in your assigned city.",
-      };
-    }
-
-    const allowedOpsStages: PipelineStage[] = [
-      PipelineStage.QUOTATION_APPROVED,
-      PipelineStage.INVOICE_GENERATED,
-      PipelineStage.INSTALLATION_IN_PROGRESS,
-      PipelineStage.INSTALLATION_COMPLETED,
-      PipelineStage.RECONCILIATION_PENDING,
-      PipelineStage.SERVICE_MAINTENANCE,
-      PipelineStage.LOST,
-    ];
-
-    if (!allowedOpsStages.includes(fromStage) || !allowedOpsStages.includes(toStage)) {
-      return {
-        allowed: false,
-        reason:
-          "Operations Team can only manage projects from Quotation Approved onward.",
-      };
-    }
-
-    return { allowed: true };
+    return {
+      allowed: false,
+      reason: "Site Engineers can view the pipeline but cannot move stages.",
+    };
   }
 
-  return { allowed: false, reason: "Insufficient permissions to move stages." };
+  return {
+    allowed: false,
+    reason: "Insufficient permissions to move stages.",
+  };
 }
 
 export async function GET() {
@@ -214,7 +243,8 @@ export async function PATCH(request: Request) {
     const fromStage = customer.currentStage;
     const toStage = currentStage as PipelineStage;
 
-    const perm = checkTransitionPermission(user, customer, fromStage, toStage);
+    // const perm = checkTransitionPermission(user, customer, fromStage, toStage);
+    const perm = checkTransitionPermission(user, customer);
     if (!perm.allowed) {
       return NextResponse.json({ error: perm.reason }, { status: 403 });
     }

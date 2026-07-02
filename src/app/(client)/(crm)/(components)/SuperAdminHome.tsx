@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
 import React, { useState, useMemo } from "react";
@@ -969,7 +971,7 @@ export default function SuperAdminHome({
                   <button
                     key={interval}
                     onClick={() => setSalesTimeInterval(interval)}
-                    className={`px-2.5 py-1 rounded-md cursor-pointer transition-all border-none ${salesTimeInterval === interval ? "bg-white text-slate-700 shadow-2xs font-extrabold" : "text-slate-500 bg-transparent hover:text-slate-600"}`}
+                    className={`px-2.5 py-1 rounded-md cursor-pointer transition-all border-none ${salesTimeInterval === interval ? "bg-[#1d6fa4] text-white shadow-2xs font-extrabold" : "text-slate-500 bg-transparent hover:text-slate-600"}`}
                   >
                     {interval}
                   </button>
@@ -1579,14 +1581,25 @@ export default function SuperAdminHome({
                     className="hover:opacity-100 transition-all cursor-pointer hover:fill-emerald-500"
                   />
                   {/* Tooltip text showing details inside bar */}
-                  <text
+                  {/* <text
                     x={bar.x + bar.w / 2}
                     y={bar.y - 6}
                     textAnchor="middle"
                     className="text-[8px] font-extrabold tracking-tight opacity-0 group-hover/bar:opacity-100 transition-opacity fill-gray-500"
                   >
                     {formatCurrency(bar.amount)}
+                  </text> */}
+
+                  {/* Always-visible value above bar */}
+                  <text
+                    x={bar.x + bar.w / 2}
+                    y={bar.y - 6}
+                    textAnchor="middle"
+                    className="text-[8px] font-extrabold tracking-tight fill-slate-600 select-none"
+                  >
+                    {formatCurrency(bar.amount)}
                   </text>
+
                   {/* Label under bar */}
                   <text
                     x={bar.x + bar.w / 2}
@@ -1787,8 +1800,7 @@ export default function SuperAdminHome({
       </section>
 
       {/* 8. FLOATING QUICK ACTION BAR */}
-      <div className="fixed bottom-6 right-6 z-999 flex flex-col items-end gap-2.5">
-        {/* Expanded actions list popup */}
+      {/* <div className="fixed bottom-6 right-6 z-999 flex flex-col items-end gap-2.5">
         {showQuickActions && (
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 shadow-xl flex flex-col gap-2.5 text-xs text-white min-w-[200px] animate-in slide-in-from-bottom-6 duration-205">
             <h4 className="font-extrabold border-b border-zinc-800 pb-2 mb-1.5 text-[9px] text-zinc-400 uppercase tracking-wider">
@@ -1851,10 +1863,9 @@ export default function SuperAdminHome({
           </div>
         )}
 
-        {/* Master floating circle button */}
         <button
           onClick={() => setShowQuickActions(!showQuickActions)}
-          className={`h-12 w-12 rounded-full cursor-pointer flex items-center justify-center text-white shadow-xl hover:-translate-y-[2px] transition-all border-none outline-none ${showQuickActions ? "bg-zinc-950 " : "bg-[#1d6fa4] hover:bg-[#15537c]"}`}
+          className={`h-12 w-12 rounded-full cursor-pointer flex items-center justify-center text-white shadow-xl hover:-translate-y-0.5 transition-all border-none outline-none ${showQuickActions ? "bg-zinc-950 " : "bg-[#1d6fa4] hover:bg-[#15537c]"}`}
         >
           {showQuickActions ? (
             <X size={20} className="animate-in spin-in-90 duration-200" />
@@ -1862,7 +1873,7 @@ export default function SuperAdminHome({
             <Plus size={20} className="animate-in zoom-in duration-200" />
           )}
         </button>
-      </div>
+      </div> */}
     </div>
   );
 }

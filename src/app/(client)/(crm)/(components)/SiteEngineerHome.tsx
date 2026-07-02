@@ -1263,7 +1263,7 @@ export default function SiteEngineerHome({
       </section>
 
       {/* FLOAT QUICK ACTIONS DECK */}
-      <div className="fixed bottom-6 right-6 z-[9999]">
+      {/* <div className="fixed bottom-6 right-6 z-9999">
         <button
           onClick={() => setShowQuickActions(!showQuickActions)}
           className="flex items-center justify-center h-12 w-12 rounded-full bg-[#1d6fa4] hover:bg-[#15537c] text-white shadow-xl hover:scale-105 transition-all cursor-pointer border-none outline-none"
@@ -1322,7 +1322,7 @@ export default function SiteEngineerHome({
             </Link>
           </div>
         )}
-      </div>
+      </div> */}
 
       {/* LOCAL MOCK MODALS */}
       
