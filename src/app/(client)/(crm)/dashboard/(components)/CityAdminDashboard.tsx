@@ -31,14 +31,28 @@ interface CityAdminDashboardProps {
   data: any;
   dateRange: "Today" | "Week" | "Month" | "Quarter" | "Year" | "Custom";
   setDateRange: (range: any) => void;
+  tempStartDate: string;
+  tempEndDate: string;
+  setTempStartDate: (date: string) => void;
+  setTempEndDate: (date: string) => void;
+  onApplyFilter: () => void;
+  onResetFilter: () => void;
   onRefresh: () => void;
+  isFetching?: boolean;
 }
 
 export default function CityAdminDashboard({
   data,
   dateRange,
   setDateRange,
+  tempStartDate,
+  tempEndDate,
+  setTempStartDate,
+  setTempEndDate,
+  onApplyFilter,
+  onResetFilter,
   onRefresh,
+  isFetching = false,
 }: CityAdminDashboardProps) {
   const [activeRevenueMetric, setActiveRevenueMetric] = useState<
     "Revenue" | "Collections" | "Installations"
@@ -145,7 +159,9 @@ export default function CityAdminDashboard({
     const renderedPoints = points.map((pt, idx) => {
       const x = startX + (idx / (points.length - 1 || 1)) * width;
       const y = startY - ((pt.value - minVal) / rangeVal) * height;
-      const formatted = isCurrency ? formatCurrency(pt.value) : pt.value.toLocaleString();
+      const formatted = isCurrency
+        ? formatCurrency(pt.value)
+        : pt.value.toLocaleString();
       return { x, y, label: pt.label, formatted };
     });
 
@@ -181,7 +197,10 @@ export default function CityAdminDashboard({
 
   // Build current Lead trend SVG path
   const currentLeadTrendDataset = leadTrend[activeLeadTrendPeriod] || [];
-  const leadTrendChart = generateSvgChartElements(currentLeadTrendDataset, false);
+  const leadTrendChart = generateSvgChartElements(
+    currentLeadTrendDataset,
+    false,
+  );
 
   const calculatedBestArea =
     areaPerformance.length > 0
@@ -192,8 +211,9 @@ export default function CityAdminDashboard({
 
   const calculatedBestSource =
     leadSources.length > 0
-      ? [...leadSources].sort((a, b) => Number(b.count || 0) - Number(a.count || 0))[0]
-          ?.name || "N/A"
+      ? [...leadSources].sort(
+          (a, b) => Number(b.count || 0) - Number(a.count || 0),
+        )[0]?.name || "N/A"
       : "N/A";
 
   const calculatedBestEngineer =
@@ -212,27 +232,69 @@ export default function CityAdminDashboard({
             {cityName} Operations Dashboard
           </h1>
           <p className="text-xs text-slate-500 font-medium mt-2">
-            Region level lead conversion, installations, and performance parameters.
+            Region level lead conversion, installations, and performance
+            parameters.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl p-1 text-xs font-bold text-slate-700 shadow-2xs">
-            {(["Today", "Week", "Month", "Quarter", "Year", "Custom"] as const).map(
-              (range) => (
-                <button
-                  key={range}
-                  onClick={() => setDateRange(range)}
-                  className={`px-3 py-1.5 rounded-lg cursor-pointer transition-all border-none text-[10px] ${
-                    dateRange === range
-                      ? "bg-[#1d6fa4] text-white shadow-xs font-bold"
-                      : "text-slate-500 bg-transparent hover:text-slate-700"
-                  }`}
-                >
-                  {range}
-                </button>
-              ),
-            )}
+            {(
+              ["Today", "Week", "Month", "Quarter", "Year", "Custom"] as const
+            ).map((range) => (
+              <button
+                key={range}
+                onClick={() => setDateRange(range)}
+                className={`px-3 py-1.5 rounded-lg cursor-pointer transition-all border-none text-[10px] ${
+                  dateRange === range
+                    ? "bg-[#1d6fa4] text-white shadow-xs font-bold"
+                    : "text-slate-500 bg-transparent hover:text-slate-700"
+                }`}
+              >
+                {range}
+              </button>
+            ))}
           </div>
+
+          {dateRange === "Custom" && (
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 text-xs w-full sm:w-auto">
+              <div className="flex items-center justify-between sm:justify-start gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-3xs w-full sm:w-auto">
+                <span className="text-slate-400 font-medium whitespace-nowrap">
+                  From:
+                </span>
+                <input
+                  type="date"
+                  value={tempStartDate}
+                  onChange={(e) => setTempStartDate(e.target.value)}
+                  className="border-none bg-transparent text-slate-700 font-bold outline-none cursor-pointer text-xs focus:ring-0 p-0"
+                />
+              </div>
+              <div className="flex items-center justify-between sm:justify-start gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-3xs w-full sm:w-auto">
+                <span className="text-slate-400 font-medium whitespace-nowrap">
+                  To:
+                </span>
+                <input
+                  type="date"
+                  value={tempEndDate}
+                  onChange={(e) => setTempEndDate(e.target.value)}
+                  className="border-none bg-transparent text-slate-700 font-bold outline-none cursor-pointer text-xs focus:ring-0 p-0"
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={onApplyFilter}
+                  className="flex items-center justify-center bg-[#1d6fa4] hover:bg-[#15537c] text-white font-bold rounded-xl px-3 py-2 border-none cursor-pointer shadow-3xs transition-colors"
+                >
+                  Apply
+                </button>
+                <button
+                  onClick={onResetFilter}
+                  className="flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-xl px-3 py-2 border-none cursor-pointer shadow-3xs transition-colors"
+                >
+                  Reset
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* <button
             onClick={() => window.print()}
@@ -244,10 +306,14 @@ export default function CityAdminDashboard({
 
           <button
             onClick={onRefresh}
-            className="flex items-center gap-1.5 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl px-4 py-2.5 text-[11px] font-bold shadow-2xs cursor-pointer"
+            disabled={isFetching}
+            className="flex items-center gap-1.5 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl px-4 py-2.5 text-[11px] font-bold shadow-2xs cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw size={13} className="animate-spin-slow" />
-            Refresh
+            <RefreshCw
+              size={13}
+              className={isFetching ? "animate-spin" : "animate-spin-slow"}
+            />
+            {isFetching ? "Loading..." : "Refresh"}
           </button>
         </div>
       </header>
@@ -275,7 +341,9 @@ export default function CityAdminDashboard({
                 <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold">
                   <TrendingUp size={12} className="text-emerald-500" />
                   <span className="text-emerald-500">Live</span>
-                  <span className="text-slate-500 font-normal">invoiced range</span>
+                  <span className="text-slate-500 font-normal">
+                    invoiced range
+                  </span>
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-blue-500 to-indigo-500" />
@@ -298,7 +366,9 @@ export default function CityAdminDashboard({
                 <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold">
                   <TrendingUp size={12} className="text-emerald-500" />
                   <span className="text-emerald-500">Live</span>
-                  <span className="text-slate-500 font-normal">registrations range</span>
+                  <span className="text-slate-500 font-normal">
+                    registrations range
+                  </span>
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-indigo-500 to-purple-500" />
@@ -321,7 +391,9 @@ export default function CityAdminDashboard({
                 <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold">
                   <TrendingUp size={12} className="text-emerald-500" />
                   <span className="text-emerald-500">Live</span>
-                  <span className="text-slate-500 font-normal">converted range</span>
+                  <span className="text-slate-500 font-normal">
+                    converted range
+                  </span>
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-amber-500 to-orange-500" />
@@ -344,7 +416,9 @@ export default function CityAdminDashboard({
                 <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold">
                   <TrendingUp size={12} className="text-emerald-500" />
                   <span className="text-emerald-500">Live</span>
-                  <span className="text-slate-500 font-normal">lead-to-project rate</span>
+                  <span className="text-slate-500 font-normal">
+                    lead-to-project rate
+                  </span>
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-teal-500 to-emerald-500" />
@@ -367,7 +441,9 @@ export default function CityAdminDashboard({
                 <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold">
                   <TrendingUp size={12} className="text-emerald-500" />
                   <span className="text-emerald-500">Live</span>
-                  <span className="text-slate-500 font-normal">inspections signed</span>
+                  <span className="text-slate-500 font-normal">
+                    inspections signed
+                  </span>
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-sky-500 to-blue-500" />
@@ -390,7 +466,9 @@ export default function CityAdminDashboard({
                 <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold">
                   <TrendingUp size={12} className="text-rose-500" />
                   <span className="text-rose-500">Backlog</span>
-                  <span className="text-slate-500 font-normal">due payments</span>
+                  <span className="text-slate-500 font-normal">
+                    due payments
+                  </span>
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-rose-500 to-red-500" />
@@ -436,11 +514,28 @@ export default function CityAdminDashboard({
                     No data points available for this period.
                   </div>
                 ) : (
-                  <svg viewBox="0 0 600 240" className="w-full h-full overflow-visible">
+                  <svg
+                    viewBox="0 0 600 240"
+                    className="w-full h-full overflow-visible"
+                  >
                     <defs>
-                      <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#1d6fa4" stopOpacity="0.15" />
-                        <stop offset="100%" stopColor="#1d6fa4" stopOpacity="0.0" />
+                      <linearGradient
+                        id="revenueGradient"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor="#1d6fa4"
+                          stopOpacity="0.15"
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor="#1d6fa4"
+                          stopOpacity="0.0"
+                        />
                       </linearGradient>
                     </defs>
 
@@ -462,7 +557,10 @@ export default function CityAdminDashboard({
 
                     {/* Area fill */}
                     {revenueChart.areaD && (
-                      <path d={revenueChart.areaD} fill="url(#revenueGradient)" />
+                      <path
+                        d={revenueChart.areaD}
+                        fill="url(#revenueGradient)"
+                      />
                     )}
 
                     {/* Main line */}
@@ -530,7 +628,9 @@ export default function CityAdminDashboard({
 
                     {/* X Axis Labels */}
                     {revenueChart.xLabels.map((lbl, idx) => {
-                      const x = 50 + (idx / (revenueChart.xLabels.length - 1 || 1)) * 530;
+                      const x =
+                        50 +
+                        (idx / (revenueChart.xLabels.length - 1 || 1)) * 530;
                       return (
                         <text
                           key={idx}
@@ -572,7 +672,9 @@ export default function CityAdminDashboard({
                 <span className="p-1 bg-[#1d6fa4]/10 text-[#1d6fa4] rounded-lg">
                   <PieChart size={16} />
                 </span>
-                <h3 className="text-sm font-semibold text-slate-700">Lead Sources</h3>
+                <h3 className="text-sm font-semibold text-slate-700">
+                  Lead Sources
+                </h3>
               </div>
 
               <div className="flex-1 flex flex-col justify-between">
@@ -587,7 +689,10 @@ export default function CityAdminDashboard({
                       {leadSources.map((src) => (
                         <div
                           key={src.name}
-                          style={{ width: `${src.pct}%`, backgroundColor: src.color }}
+                          style={{
+                            width: `${src.pct}%`,
+                            backgroundColor: src.color,
+                          }}
                           title={`${src.name}: ${src.count} (${src.pct}%)`}
                           className="h-full first:rounded-l-full last:rounded-r-full transition-all hover:scale-y-110"
                         />
@@ -684,7 +789,13 @@ export default function CityAdminDashboard({
                 <thead>
                   <tr className="border-b border-slate-100 text-[10px] text-slate-400 uppercase font-bold">
                     {(
-                      ["area", "leads", "projects", "revenue", "conversion"] as const
+                      [
+                        "area",
+                        "leads",
+                        "projects",
+                        "revenue",
+                        "conversion",
+                      ] as const
                     ).map((field) => (
                       <th
                         key={field}
@@ -714,13 +825,20 @@ export default function CityAdminDashboard({
                 </thead>
                 <tbody className="divide-y divide-slate-50">
                   {sortedAreaPerformance.map((row) => (
-                    <tr key={row.area} className="hover:bg-slate-50/50 transition-colors">
+                    <tr
+                      key={row.area}
+                      className="hover:bg-slate-50/50 transition-colors"
+                    >
                       <td className="py-3.5 font-bold text-slate-700 flex items-center gap-2">
                         <MapPin size={12} className="text-slate-400" />
                         {row.area}
                       </td>
-                      <td className="py-3.5 font-bold text-slate-700">{row.leads}</td>
-                      <td className="py-3.5 font-bold text-slate-700">{row.projects}</td>
+                      <td className="py-3.5 font-bold text-slate-700">
+                        {row.leads}
+                      </td>
+                      <td className="py-3.5 font-bold text-slate-700">
+                        {row.projects}
+                      </td>
                       <td className="py-3.5 font-bold text-[#1d6fa4]">
                         {formatCurrency(row.revenue)}
                       </td>
@@ -762,7 +880,14 @@ export default function CityAdminDashboard({
                 <thead>
                   <tr className="border-b border-slate-100 text-[10px] text-slate-400 uppercase font-bold">
                     {(
-                      ["name", "projects", "completed", "active", "rate", "time"] as const
+                      [
+                        "name",
+                        "projects",
+                        "completed",
+                        "active",
+                        "rate",
+                        "time",
+                      ] as const
                     ).map((field) => (
                       <th
                         key={field}
@@ -794,17 +919,28 @@ export default function CityAdminDashboard({
                 </thead>
                 <tbody className="divide-y divide-slate-50">
                   {sortedEngineerPerformance.map((row) => (
-                    <tr key={row.id} className="hover:bg-slate-50/50 transition-colors">
+                    <tr
+                      key={row.id}
+                      className="hover:bg-slate-50/50 transition-colors"
+                    >
                       <td className="py-3.5 font-bold text-slate-700 flex items-center gap-2">
                         <User size={12} className="text-slate-400" />
                         {row.name}
                       </td>
-                      <td className="py-3.5 font-bold text-slate-700">{row.projects}</td>
-                      <td className="py-3.5 font-bold text-slate-700">{row.completed}</td>
-                      <td className="py-3.5 font-bold text-slate-700">{row.active}</td>
+                      <td className="py-3.5 font-bold text-slate-700">
+                        {row.projects}
+                      </td>
+                      <td className="py-3.5 font-bold text-slate-700">
+                        {row.completed}
+                      </td>
+                      <td className="py-3.5 font-bold text-slate-700">
+                        {row.active}
+                      </td>
                       <td className="py-3.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-slate-700">{row.rate}%</span>
+                          <span className="font-bold text-slate-700">
+                            {row.rate}%
+                          </span>
                           <div className="w-16 bg-slate-100 h-1.5 rounded-full overflow-hidden shrink-0">
                             <div
                               className="h-full bg-blue-500"
@@ -813,7 +949,9 @@ export default function CityAdminDashboard({
                           </div>
                         </div>
                       </td>
-                      <td className="py-3.5 font-bold text-slate-700">{row.time} Days</td>
+                      <td className="py-3.5 font-bold text-slate-700">
+                        {row.time} Days
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -833,19 +971,21 @@ export default function CityAdminDashboard({
                 </h3>
               </div>
               <div className="flex items-center bg-slate-50 border border-slate-200 p-0.5 rounded-lg text-[10px] font-bold">
-                {(["Week", "Month", "Quarter", "Year"] as const).map((period) => (
-                  <button
-                    key={period}
-                    onClick={() => setActiveLeadTrendPeriod(period)}
-                    className={`px-3 py-1.5 rounded-md cursor-pointer transition-all border-none ${
-                      activeLeadTrendPeriod === period
-                        ? "bg-[#1d6fa4] text-white shadow-xs font-bold"
-                        : "text-slate-500 bg-transparent hover:text-slate-700"
-                    }`}
-                  >
-                    {period}
-                  </button>
-                ))}
+                {(["Week", "Month", "Quarter", "Year"] as const).map(
+                  (period) => (
+                    <button
+                      key={period}
+                      onClick={() => setActiveLeadTrendPeriod(period)}
+                      className={`px-3 py-1.5 rounded-md cursor-pointer transition-all border-none ${
+                        activeLeadTrendPeriod === period
+                          ? "bg-[#1d6fa4] text-white shadow-xs font-bold"
+                          : "text-slate-500 bg-transparent hover:text-slate-700"
+                      }`}
+                    >
+                      {period}
+                    </button>
+                  ),
+                )}
               </div>
             </div>
 
@@ -856,11 +996,28 @@ export default function CityAdminDashboard({
                   No data points available for this period.
                 </div>
               ) : (
-                <svg viewBox="0 0 600 240" className="w-full h-full overflow-visible">
+                <svg
+                  viewBox="0 0 600 240"
+                  className="w-full h-full overflow-visible"
+                >
                   <defs>
-                    <linearGradient id="leadTrendGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#10B981" stopOpacity="0.15" />
-                      <stop offset="100%" stopColor="#10B981" stopOpacity="0.0" />
+                    <linearGradient
+                      id="leadTrendGradient"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop
+                        offset="0%"
+                        stopColor="#10B981"
+                        stopOpacity="0.15"
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor="#10B981"
+                        stopOpacity="0.0"
+                      />
                     </linearGradient>
                   </defs>
 
@@ -882,7 +1039,10 @@ export default function CityAdminDashboard({
 
                   {/* Area fill */}
                   {leadTrendChart.areaD && (
-                    <path d={leadTrendChart.areaD} fill="url(#leadTrendGradient)" />
+                    <path
+                      d={leadTrendChart.areaD}
+                      fill="url(#leadTrendGradient)"
+                    />
                   )}
 
                   {/* Main line */}
@@ -950,7 +1110,9 @@ export default function CityAdminDashboard({
 
                   {/* X Axis Labels */}
                   {leadTrendChart.xLabels.map((lbl, idx) => {
-                    const x = 50 + (idx / (leadTrendChart.xLabels.length - 1 || 1)) * 530;
+                    const x =
+                      50 +
+                      (idx / (leadTrendChart.xLabels.length - 1 || 1)) * 530;
                     return (
                       <text
                         key={idx}
@@ -1094,11 +1256,14 @@ export default function CityAdminDashboard({
                   </div>
                 ) : (
                   allTasks.slice(0, 10).map((task: any) => {
-                    let priorityBg = "bg-slate-50 text-slate-600 border-slate-200/50";
+                    let priorityBg =
+                      "bg-slate-50 text-slate-600 border-slate-200/50";
                     if (task.priority === "HIGH") {
-                      priorityBg = "bg-rose-50 text-rose-600 border-rose-200/50";
+                      priorityBg =
+                        "bg-rose-50 text-rose-600 border-rose-200/50";
                     } else if (task.priority === "MEDIUM") {
-                      priorityBg = "bg-amber-50 text-amber-600 border-amber-200/50";
+                      priorityBg =
+                        "bg-amber-50 text-amber-600 border-amber-200/50";
                     }
 
                     return (

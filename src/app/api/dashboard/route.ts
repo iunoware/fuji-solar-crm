@@ -8,6 +8,8 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const range = searchParams.get("range") || "month";
+    const startDate = searchParams.get("startDate");
+    const endDate = searchParams.get("endDate");
 
     const user = await requireRole(
       "SUPER_ADMIN",
@@ -16,17 +18,17 @@ export async function GET(request: Request) {
     );
 
     if (user.role === "SUPER_ADMIN") {
-      const data = await getSuperAdminDashboardData(user, range);
+      const data = await getSuperAdminDashboardData(user, range, startDate, endDate);
       return NextResponse.json(data);
     }
 
     if (user.role === "CITY_ADMIN") {
-      const data = await getCityAdminDashboardData(user, range);
+      const data = await getCityAdminDashboardData(user, range, startDate, endDate);
       return NextResponse.json(data);
     }
 
     if (user.role === "SITE_ENGINEER") {
-      const data = await getSiteEngineerDashboardData(user, range);
+      const data = await getSiteEngineerDashboardData(user, range, startDate, endDate);
       return NextResponse.json(data);
     }
 

@@ -8,6 +8,13 @@ import {
   Phone,
   MessageCircle,
   MoreHorizontal,
+  MoreVertical,
+  ChevronLeft,
+  ChevronRight,
+  Menu,
+  RefreshCw,
+  Archive,
+  Download,
   X,
   Calendar,
   MapPin,
@@ -503,6 +510,116 @@ function getRelativeTime(dateInput: Date | string | null): string {
   return date.toLocaleDateString([], { day: "numeric", month: "short" });
 }
 
+const scanConversationForLeadInfo = (
+  convMessages: MessageObject[],
+  citiesList: Array<{ id: string; name: string }>
+) => {
+  let phone = "";
+  let email = "";
+  let name = "";
+  let address = "";
+  let cityId = "";
+
+  const inboundMsgs = [...convMessages]
+    .filter((m) => m.type === "inbound")
+    .reverse();
+
+  // 1. Phone number scanner
+  const phoneRegex = /\b(?:\+91[\-\s]?)?[6789]\d{9}\b/;
+  for (const m of inboundMsgs) {
+    const match = m.content.match(phoneRegex);
+    if (match) {
+      phone = match[0];
+      break;
+    }
+  }
+
+  // 2. Email scanner
+  const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-zA-Z]{2,}\b/;
+  for (const m of inboundMsgs) {
+    const match = m.content.match(emailRegex);
+    if (match) {
+      email = match[0];
+      break;
+    }
+  }
+
+  // 3. Name scanner
+  const nameRegexes = [
+    /my\s+name\s+is\s+([A-Za-z\s]{2,30})/i,
+    /i['’]m\s+([A-Za-z\s]{2,30})/i,
+    /i\s+am\s+([A-Za-z\s]{2,30})/i,
+    /this\s+is\s+([A-Za-z\s]{2,30})/i,
+  ];
+  for (const m of inboundMsgs) {
+    let foundName = "";
+    for (const regex of nameRegexes) {
+      const match = m.content.match(regex);
+      if (match) {
+        foundName = match[1].trim();
+        break;
+      }
+    }
+    if (foundName) {
+      name = foundName;
+      break;
+    }
+  }
+
+  // 4. City scanner
+  for (const m of inboundMsgs) {
+    const matchedCity = citiesList.find((c) =>
+      m.content.toLowerCase().includes(c.name.toLowerCase())
+    );
+    if (matchedCity) {
+      cityId = matchedCity.id;
+      break;
+    }
+  }
+
+  // 5. Address scanner
+  const pincodeRegex = /\b\d{6}\b/;
+  for (const m of inboundMsgs) {
+    const match = m.content.match(pincodeRegex);
+    if (match) {
+      address = m.content.trim();
+      break;
+    }
+  }
+
+  if (!address) {
+    const addressKeywords = [
+      "street",
+      "road",
+      "nagar",
+      "colony",
+      "avenue",
+      "lane",
+      "sector",
+      "apartment",
+      "building",
+      "flat",
+      "plot",
+      "near",
+      "opposite",
+      "behind",
+      "landmark",
+      "address is",
+      "address:",
+    ];
+    for (const m of inboundMsgs) {
+      const lower = m.content.toLowerCase();
+      const matchCount = addressKeywords.filter((kw) => lower.includes(kw)).length;
+      if (matchCount >= 2 || lower.includes("address is") || lower.includes("address:")) {
+        address = m.content.replace(/address\s*(?:is|:|:-)\s*/i, "").trim();
+        break;
+      }
+    }
+  }
+
+  return { phone, email, name, address, cityId };
+};
+
 export default function Conversations() {
   const router = useRouter();
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
@@ -516,8 +633,29 @@ export default function Conversations() {
   const [inputValue, setInputValue] = useState("");
   const [assignedAgent, setAssignedAgent] = useState("Agent Priya");
 
-  // Convert to Lead modal states
-  const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
+  // Workspace Layout States
+  const [isListCollapsed, setIsListCollapsed] = useState(false);
+  const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
+
+  // Unified Sidebar States
+  const [activeSidebar, setActiveSidebar] = useState<"profile" | "diary" | "convert" | null>(null);
+  const [showDiscardWarning, setShowDiscardWarning] = useState(false);
+  const [deferredAction, setDeferredAction] = useState<(() => void) | null>(null);
+
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 1024) {
+        setIsListCollapsed(true);
+      } else {
+        setIsListCollapsed(false);
+      }
+    };
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // Convert to Lead Form States
   const [convName, setConvName] = useState("");
   const [convPhone, setConvPhone] = useState("");
   const [convEmail, setConvEmail] = useState("");
@@ -526,10 +664,77 @@ export default function Conversations() {
   const [isConverting, setIsConverting] = useState(false);
 
   const [channelPartners, setChannelPartners] = useState<any[]>([]);
-  const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(null);
+  const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(
+    null,
+  );
   const [partnerSearch, setPartnerSearch] = useState("");
   const [isPartnerDropdownOpen, setIsPartnerDropdownOpen] = useState(false);
   const [convAddress, setConvAddress] = useState("");
+
+  const isFormDirty = () => {
+    return (
+      convName.trim() !== "" ||
+      convPhone.trim() !== "" ||
+      convEmail.trim() !== "" ||
+      convAddress.trim() !== "" ||
+      selectedPartnerId !== null
+    );
+  };
+
+  const clearForm = () => {
+    setConvName("");
+    setConvPhone("");
+    setConvEmail("");
+    setConvAddress("");
+    setConvCity(cities[0]?.id || "");
+    setSelectedPartnerId(null);
+  };
+
+  const handleToggleSidebar = (panel: "profile" | "diary" | "convert" | null) => {
+    if (activeSidebar === "convert" && panel !== "convert" && isFormDirty()) {
+      setDeferredAction(() => () => setActiveSidebar(panel));
+      setShowDiscardWarning(true);
+    } else {
+      setActiveSidebar(panel);
+    }
+  };
+
+  const handleSelectConversation = (dbId: string) => {
+    const action = () => {
+      setActiveConvId(dbId);
+      setActiveSubTab("all-threads");
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.dbId === dbId ? { ...c, unreadCount: 0 } : c
+        )
+      );
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.conversationId === dbId
+            ? { ...m, isRead: true }
+            : m
+        )
+      );
+    };
+
+    if (activeSidebar === "convert" && isFormDirty()) {
+      setDeferredAction(() => action);
+      setShowDiscardWarning(true);
+    } else {
+      action();
+    }
+  };
+
+  useEffect(() => {
+    if (!activeSidebar) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        handleToggleSidebar(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeSidebar]);
 
   useEffect(() => {
     // Fetch profile to verify role and block SITE_ENGINEER
@@ -581,13 +786,20 @@ export default function Conversations() {
 
   const openConvertModal = () => {
     if (!activeConv) return;
-    setConvName(activeConv.leadName || "");
-    setConvPhone(activeConv.phone || "");
-    setConvEmail("");
-    setConvCity(cities[0]?.id || "");
-    setConvAddress("");
-    setSelectedPartnerId(null);
-    setIsConvertModalOpen(true);
+    
+    // Only prefill if the form fields are empty (preserve state)
+    if (!convName && !convPhone && !convEmail && !convAddress && !selectedPartnerId) {
+      const currentConvMessages = messages.filter((m) => m.conversationId === activeConvId);
+      const scanned = scanConversationForLeadInfo(currentConvMessages, cities);
+
+      setConvName(scanned.name || activeConv.leadName || "");
+      setConvPhone(scanned.phone || activeConv.phone || "");
+      setConvEmail(scanned.email || "");
+      setConvCity(scanned.cityId || cities[0]?.id || "");
+      setConvAddress(scanned.address || "");
+    }
+    
+    handleToggleSidebar("convert");
   };
 
   const handleConvertSubmit = async (e: React.FormEvent) => {
@@ -626,7 +838,8 @@ export default function Conversations() {
       }
 
       toast.success("Successfully converted to lead!");
-      setIsConvertModalOpen(false);
+      clearForm();
+      handleToggleSidebar(null);
 
       // Reload conversations list immediately to update header buttons
       loadConversations();
@@ -643,7 +856,6 @@ export default function Conversations() {
 
   // Modals / Overlays
   const [isLogCallOpen, setIsLogCallOpen] = useState(false);
-  const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false);
 
   // Call form states
   const [callDuration, setCallDuration] = useState("5");
@@ -737,7 +949,7 @@ export default function Conversations() {
       id: tempId,
       conversationId: activeConvId,
       type: isNoteMode ? "note" : "outbound",
-      channel: activeConv?.channel || "whatsapp",
+      channel: activeConv?.channel || "facebook",
       content: textToSend,
       timestamp: `${dateStr}, ${timestampStr}`,
       sender: sender,
@@ -829,7 +1041,7 @@ export default function Conversations() {
       id: Date.now(),
       conversationId: activeConvId,
       type: "call",
-      channel: activeConv?.channel || "whatsapp",
+      channel: activeConv?.channel || "facebook",
       content: callText,
       timestamp: `${dateStr}, ${timestampStr}`,
       sender: sender,
@@ -845,7 +1057,7 @@ export default function Conversations() {
         id: Date.now() + 1,
         conversationId: activeConvId,
         type: "note",
-        channel: activeConv?.channel || "whatsapp",
+        channel: activeConv?.channel || "facebook",
         content: callSummaryText,
         timestamp: `${dateStr}, ${timestampStr}`,
         sender: sender,
@@ -937,8 +1149,8 @@ export default function Conversations() {
   // Channel helper styling mapping
   const getChannelColor = (chan: string) => {
     switch (chan) {
-      case "whatsapp":
-        return "#25D366";
+      // case "whatsapp":
+      //   return "#25D366";
       case "instagram":
         return "#E1306C";
       case "facebook":
@@ -1012,9 +1224,7 @@ export default function Conversations() {
             channel:
               conversation.platform === "INSTAGRAM"
                 ? "instagram"
-                : conversation.platform === "FACEBOOK"
-                  ? "facebook"
-                  : "whatsapp",
+                : "facebook",
             lastMessage: conversation.lastMessage || "",
             lastMessageTime: conversation.lastMessageAt
               ? new Date(conversation.lastMessageAt).toLocaleString()
@@ -1330,79 +1540,100 @@ export default function Conversations() {
   }, [activeConv?.dbId]);
 
   return (
-    <div className="flex h-full w-full bg-white relative overflow-hidden select-none">
-      {/* LEFT PANEL: 320px wide */}
-      <div className="w-[320px] shrink-0 border-r border-gray-200 flex flex-col h-full bg-white z-10">
+    <div className="flex h-full w-full bg-white relative overflow-hidden">
+      {/* LEFT PANEL: 320px wide (collapsible) */}
+      <div
+        className={`shrink-0 border-r border-gray-200 flex flex-col h-full bg-white z-10 transition-all duration-300 ease-in-out ${
+          isListCollapsed ? "w-[72px]" : "w-[320px]"
+        }`}
+      >
         {/* Left header */}
-        <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-gray-800 m-0">
-            Conversations
-          </h2>
-          <button className="w-8.5 h-8.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-500 hover:text-gray-700 transition-colors cursor-pointer">
-            <Plus size={16} />
-          </button>
-        </div>
-
-        {/* Search Input */}
-        <div className="px-4 py-2 relative">
-          <Search
-            size={14}
-            className="absolute left-7.5 top-1/2 -translate-y-1/2 text-gray-400"
-          />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search leads or messages…"
-            className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-9 pr-8 py-2 text-xs outline-none text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] focus:bg-white transition-all"
-          />
-          {searchQuery && (
+        <div className={`p-4 border-b border-gray-100 flex items-center ${isListCollapsed ? "justify-center" : "justify-between"}`}>
+          {!isListCollapsed ? (
+            <>
+              <h2 className="text-base font-semibold text-gray-800 m-0 flex items-center gap-2">
+                <span>☰</span> Conversations
+              </h2>
+              <button
+                onClick={() => setIsListCollapsed(true)}
+                title="Collapse Panel"
+                className="w-8 h-8 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-500 hover:text-gray-700 transition-all cursor-pointer"
+              >
+                <ChevronLeft size={16} />
+              </button>
+            </>
+          ) : (
             <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-7 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-0.5"
+              onClick={() => setIsListCollapsed(false)}
+              title="Expand Panel"
+              className="w-9 h-9 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-500 hover:text-gray-700 transition-all cursor-pointer"
             >
-              <X size={14} />
+              <ChevronRight size={16} />
             </button>
           )}
         </div>
 
-        {/* Compact Channels Filters (under search) */}
-        <div className="px-4 border-b border-gray-100 flex gap-4 overflow-x-auto scrollbar-none py-1">
-          {[
-            { id: "all", label: "All" },
-            { id: "instagram", label: "Instagram" },
-            { id: "facebook", label: "Facebook" },
-            { id: "whatsapp", label: "WhatsApp" },
-            // { id: "email", label: "Email" },
-            // { id: "sms", label: "SMS" },
-          ].map((tab) => {
-            const isActive = activeChannelFilter === tab.id;
-            return (
+        {/* Search Input */}
+        {!isListCollapsed && (
+          <div className="px-4 py-2 relative">
+            <Search
+              size={14}
+              className="absolute left-7.5 top-1/2 -translate-y-1/2 text-gray-400"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search leads or messages…"
+              className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-9 pr-8 py-2 text-xs outline-none text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] focus:bg-white transition-all"
+            />
+            {searchQuery && (
               <button
-                key={tab.id}
-                onClick={() => setActiveChannelFilter(tab.id)}
-                className={`py-2 text-[12px] font-medium border-none bg-transparent cursor-pointer whitespace-nowrap relative shrink-0 transition-colors ${
-                  isActive
-                    ? "text-[#1d6fa4] font-semibold"
-                    : "text-gray-400 hover:text-gray-600"
-                }`}
+                onClick={() => setSearchQuery("")}
+                className="absolute right-7 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-0.5"
               >
-                {tab.label}
-                {isActive && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#1d6fa4] rounded-full animate-in fade-in zoom-in-95 duration-150" />
-                )}
+                <X size={14} />
               </button>
-            );
-          })}
-        </div>
+            )}
+          </div>
+        )}
+
+        {/* Channel Filters */}
+        {!isListCollapsed && (
+          <div className="px-4 border-b border-gray-100 flex gap-4 overflow-x-auto scrollbar-none py-1">
+            {[
+              { id: "all", label: "All" },
+              { id: "instagram", label: "Instagram" },
+              { id: "facebook", label: "Facebook" },
+            ].map((tab) => {
+              const isActive = activeChannelFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveChannelFilter(tab.id)}
+                  className={`py-2 text-[12px] font-medium border-none bg-transparent cursor-pointer whitespace-nowrap relative shrink-0 transition-colors ${
+                    isActive
+                      ? "text-[#1d6fa4] font-semibold"
+                      : "text-gray-400 hover:text-gray-600"
+                  }`}
+                >
+                  {tab.label}
+                  {isActive && (
+                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#1d6fa4] rounded-full animate-in fade-in zoom-in-95 duration-150" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Scrollable leads conversation list */}
         <div className="flex-1 overflow-y-auto divide-y divide-gray-50 scrollbar-none">
           {filteredConversations.length === 0 ? (
-            <div className="p-8 text-center text-xs text-gray-400 font-medium">
+            <div className="p-8 text-center text-xs text-gray-400 font-medium select-none">
               {searchQuery
                 ? "No conversations found"
-                : `No ${activeChannelFilter} messages yet`}
+                : "No conversations yet."}
             </div>
           ) : (
             filteredConversations.map((conv) => {
@@ -1411,36 +1642,67 @@ export default function Conversations() {
                 STATUS_BADGES[conv.leadStatus]?.dot || "#9CA3AF";
               const initials = getInitials(conv.leadName);
 
+              if (isListCollapsed) {
+                return (
+                  <div
+                    key={conv.dbId}
+                    onClick={() => {
+                      if (conv.dbId) {
+                        handleSelectConversation(conv.dbId);
+                      }
+                    }}
+                    className={`py-4 px-2 flex justify-center items-center cursor-pointer relative group transition-all duration-150 border-l-4 ${
+                      isActive
+                        ? "bg-[#EAF3FC] border-blue-600 shadow-sm"
+                        : "bg-white hover:bg-slate-50 border-transparent"
+                    }`}
+                    title={conv.leadName}
+                  >
+                    <div className="relative select-none group-hover:scale-105 transition-transform duration-200">
+                      <div
+                        style={{
+                          backgroundColor: conv.avatarBg,
+                          color: conv.avatarColor,
+                        }}
+                        className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shadow-sm"
+                      >
+                        {initials}
+                      </div>
+                      <div
+                        style={{
+                          background:
+                            conv.channel === "instagram"
+                              ? "linear-gradient(45deg, #f58529, #dd2a7b, #8134af)"
+                              : getChannelColor(conv.channel),
+                        }}
+                        className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full border border-white flex items-center justify-center text-white"
+                      >
+                        {getChannelIcon(conv.channel, 8)}
+                      </div>
+                      {conv.unreadCount > 0 && (
+                        <span className="absolute -top-1 -right-1 bg-[#1d6fa4] text-white text-[9px] font-bold h-4.5 min-w-4.5 px-1 rounded-full flex items-center justify-center border border-white shadow-sm">
+                          {conv.unreadCount}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              }
+
               return (
                 <div
                   key={conv.dbId}
                   onClick={() => {
-                    console.log(
-                      `[DEBUG] Conversation list item clicked: dbId=${conv.dbId}, leadName=${conv.leadName}`,
-                    );
                     if (conv.dbId) {
-                      setActiveConvId(conv.dbId);
+                      handleSelectConversation(conv.dbId);
                     }
-                    setActiveSubTab("all-threads");
-                    setConversations((prev) =>
-                      prev.map((c) =>
-                        c.dbId === conv.dbId ? { ...c, unreadCount: 0 } : c,
-                      ),
-                    );
-                    setMessages((prev) =>
-                      prev.map((m) =>
-                        m.conversationId === conv.dbId
-                          ? { ...m, isRead: true }
-                          : m,
-                      ),
-                    );
                   }}
-                  className={`flex items-start gap-3 p-3.5 cursor-pointer transition-all duration-150 relative border-l-3 ${
+                  className={`flex items-start gap-3 py-4 px-4 cursor-pointer transition-all duration-150 relative border-l-4 ${
                     isActive
-                      ? "bg-[#E6F1FB] border-[#1d6fa4]"
+                      ? "bg-[#EAF3FC] border-blue-600 shadow-sm"
                       : conv.unreadCount > 0
                         ? "bg-[#F0F7FF] border-[#3b82f6]"
-                        : "bg-white hover:bg-gray-50 border-transparent"
+                        : "bg-white hover:bg-slate-50 border-transparent"
                   }`}
                 >
                   {/* Avatar + Channel Superimposed Icon */}
@@ -1450,7 +1712,7 @@ export default function Conversations() {
                         backgroundColor: conv.avatarBg,
                         color: conv.avatarColor,
                       }}
-                      className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shadow-sm"
+                      className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shadow-sm"
                     >
                       {initials}
                     </div>
@@ -1461,9 +1723,9 @@ export default function Conversations() {
                             ? "linear-gradient(45deg, #f58529, #dd2a7b, #8134af)"
                             : getChannelColor(conv.channel),
                       }}
-                      className="absolute -bottom-1.5 -right-1 w-5 h-5 rounded-full border border-white flex items-center justify-center text-white"
+                      className="absolute -bottom-1 -right-1 w-4.5 h-4.5 rounded-full border border-white flex items-center justify-center text-white"
                     >
-                      {getChannelIcon(conv.channel, 9)}
+                      {getChannelIcon(conv.channel, 8)}
                     </div>
                   </div>
 
@@ -1498,7 +1760,7 @@ export default function Conversations() {
                     </div>
 
                     <p
-                      className={`text-[12px] truncate m-0 mt-0.5 ${
+                      className={`text-[12px] truncate m-0 mt-1 ${
                         conv.unreadCount > 0
                           ? "text-gray-900 font-semibold"
                           : "text-gray-400 font-medium"
@@ -1527,43 +1789,45 @@ export default function Conversations() {
       <div className="flex-1 flex flex-col h-full bg-white overflow-hidden relative">
         {activeConvId === null || !activeConv ? (
           /* Empty Default State */
-          <div className="flex-1 flex flex-col items-center justify-center p-8 bg-gray-50/50">
-            <div className="w-20 h-20 rounded-full bg-blue-50 flex items-center justify-center text-[#1d6fa4] mb-4 shadow-inner">
+          <div className="flex-1 flex flex-col items-center justify-center p-8 bg-gray-50/50 select-none">
+            <div className="w-20 h-20 rounded-full bg-blue-50/60 flex items-center justify-center text-[#1d6fa4]/80 mb-4 shadow-sm">
               <MessageCircle size={38} />
             </div>
-            <h3 className="text-sm font-semibold text-gray-800 m-0">
-              Select a conversation to start messaging
+            <h3 className="text-sm font-semibold text-slate-800 m-0">
+              No customer selected
             </h3>
-            <p className="text-xs text-gray-400 font-medium max-w-sm text-center mt-2 leading-relaxed">
-              All your WhatsApp, Instagram, email, and other channel messages
-              from your leads appear here in real-time.
+            <p className="text-xs text-slate-400 font-medium max-w-sm text-center mt-2 leading-relaxed">
+              Choose a conversation from the list to view the chat thread and manage lead details.
             </p>
           </div>
         ) : (
           /* Active Chat Thread */
           <>
             {/* 1. Header */}
-            <div className="h-14 border-b border-gray-100 px-5 flex items-center justify-between bg-white shrink-0">
-              {/* Left detail info */}
-              <div className="flex items-center gap-3">
+            <div className="border-b border-gray-150 px-6 py-3 flex flex-wrap items-center justify-between gap-4 bg-white shrink-0">
+              {/* Left detail info (Prioritized) */}
+              <div className="flex items-center gap-3 min-w-0">
                 <div
                   style={{
                     backgroundColor: activeConv.avatarBg,
                     color: activeConv.avatarColor,
                   }}
-                  className="w-9.5 h-9.5 rounded-full flex items-center justify-center font-bold text-xs shrink-0"
+                  className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shrink-0 shadow-sm"
                 >
                   {getInitials(activeConv.leadName)}
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-gray-900 truncate">
-                      {activeConv.leadName}
+                  <span className="text-sm font-bold text-gray-900 truncate leading-snug">
+                    {activeConv.leadName}
+                  </span>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <span className="text-[11px] text-gray-400 font-semibold capitalize">
+                      {activeConv.channel}
                     </span>
+                    <span className="text-[11px] text-gray-300 font-semibold">•</span>
                     <span
                       style={{
-                        backgroundColor:
-                          STATUS_BADGES[activeConv.leadStatus]?.bg,
+                        backgroundColor: STATUS_BADGES[activeConv.leadStatus]?.bg,
                         color: STATUS_BADGES[activeConv.leadStatus]?.text,
                       }}
                       className="px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide leading-none"
@@ -1571,59 +1835,11 @@ export default function Conversations() {
                       {STATUS_BADGES[activeConv.leadStatus]?.label}
                     </span>
                   </div>
-                  <span className="text-[11px] text-gray-400 font-medium">
-                    {activeConv.channel === "instagram" && activeConv.username
-                      ? `@${activeConv.username}`
-                      : activeConv.location}
-                  </span>
                 </div>
               </div>
 
-              {/* Center Channel pill switch (Clickable) */}
-              <div
-                // onClick={() => {
-                //   const channels: Array<typeof activeConv.channel> = [
-                //     "whatsapp",
-                //     "instagram",
-                //     "facebook",
-                //   ];
-                //   const nextIdx =
-                //     (channels.indexOf(activeConv.channel) + 1) %
-                //     channels.length;
-                //   handleUpdateLeadDetail("channel", channels[nextIdx]);
-                // }}
-                className="bg-gray-50 hover:bg-gray-100 rounded-full px-3 py-1.5 flex items-center gap-2 cursor-pointer transition-colors border border-gray-200 select-none scale-95"
-                title="Click to toggle channels simulation"
-              >
-                <div
-                  style={{
-                    background:
-                      activeConv.channel === "instagram"
-                        ? "linear-gradient(45deg, #f58529, #dd2a7b, #8134af)"
-                        : getChannelColor(activeConv.channel),
-                  }}
-                  className="w-2.5 h-2.5 rounded-full"
-                ></div>
-                <span className="text-[11px] font-semibold text-gray-700 capitalize flex items-center gap-1">
-                  {activeConv.channel}
-                </span>
-              </div>
-
-              {/* Right Action buttons */}
-              <div className="flex items-center gap-1.5">
-                {/* <button
-                  onClick={() => setIsLogCallOpen(true)}
-                  title="Log a call"
-                  className="p-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 hover:text-gray-700 transition-colors flex items-center justify-center cursor-pointer bg-white"
-                >
-                  <Phone size={14} />
-                </button> */}
-                {/* <button
-                  title="Search inside messages"
-                  className="p-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 hover:text-gray-700 transition-colors flex items-center justify-center cursor-pointer bg-white"
-                >
-                  <Search size={14} />
-                </button> */}
+              {/* Right Action buttons (Grouped Toolbar) */}
+              <div className="flex items-center gap-2 shrink-0 flex-wrap">
                 {activeConv.customerId ? (
                   <button
                     onClick={() => {
@@ -1633,7 +1849,7 @@ export default function Conversations() {
                       router.push(`/leads?search=${query}`);
                     }}
                     title="View Lead Details"
-                    className="h-8 px-3 rounded-lg text-xs font-semibold border border-[#1d6fa4] hover:bg-blue-50 text-[#1d6fa4] bg-white transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-sm"
+                    className="h-8 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm border-none"
                   >
                     View Lead
                   </button>
@@ -1641,70 +1857,131 @@ export default function Conversations() {
                   <button
                     onClick={openConvertModal}
                     title="Convert to Lead"
-                    className="h-8 px-3 rounded-lg text-xs font-semibold border-none bg-[#1d6fa4] hover:bg-[#15537c] text-white transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-sm"
+                    className={`h-8 px-3.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-sm border-none ${
+                      activeSidebar === "convert"
+                        ? "bg-[#15537c] text-white"
+                        : "bg-[#1d6fa4] hover:bg-[#15537c] text-white"
+                    }`}
                   >
                     Convert to Lead
                   </button>
                 )}
 
                 <button
-                  onClick={() => setIsProfileDrawerOpen(true)}
+                  onClick={() => handleToggleSidebar(activeSidebar === "profile" ? null : "profile")}
                   title="Lead Profile Details"
-                  className="p-2 border border-[#1d6fa4]/20 hover:bg-blue-50/50 rounded-lg text-[#1d6fa4] transition-colors flex items-center justify-center cursor-pointer bg-white"
+                  className={`h-8 px-3.5 border rounded-lg transition-all flex items-center justify-center cursor-pointer text-xs font-semibold gap-1.5 ${
+                    activeSidebar === "profile"
+                      ? "bg-blue-50 text-[#1d6fa4] border-[#1d6fa4]"
+                      : "border-gray-250 text-gray-700 hover:bg-gray-50 bg-white"
+                  }`}
                 >
-                  <User size={14} />
+                  <User size={13} />
+                  <span>Profile</span>
                 </button>
 
-                {/* More dots drop list */}
+                <button
+                  onClick={() => handleToggleSidebar(activeSidebar === "diary" ? null : "diary")}
+                  title="Lead Diary & Timeline Logs"
+                  className={`h-8 px-3.5 border rounded-lg transition-all flex items-center justify-center cursor-pointer text-xs font-semibold gap-1.5 ${
+                    activeSidebar === "diary"
+                      ? "bg-blue-50 text-[#1d6fa4] border-[#1d6fa4]"
+                      : "border-gray-255 text-gray-700 hover:bg-gray-50 bg-white"
+                  }`}
+                >
+                  <Calendar size={13} />
+                  <span>Diary</span>
+                </button>
+
+                {/* Overflow Menu */}
                 <div className="relative">
                   <button
-                    onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
-                    className="p-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 hover:text-gray-700 transition-colors flex items-center justify-center cursor-pointer bg-white"
+                    onClick={() => setIsHeaderMenuOpen(!isHeaderMenuOpen)}
+                    title="More actions"
+                    className={`p-2 border rounded-lg transition-all flex items-center justify-center cursor-pointer bg-white ${
+                      isHeaderMenuOpen
+                        ? "border-[#1d6fa4] text-[#1d6fa4] bg-blue-50/20"
+                        : "border-gray-200 text-gray-500 hover:text-gray-705 hover:bg-gray-50"
+                    }`}
                   >
-                    <MoreHorizontal size={14} />
+                    <MoreVertical size={14} />
                   </button>
 
-                  {isMoreMenuOpen && (
-                    <div className="absolute right-0 mt-1.5 w-44 bg-white rounded-lg shadow-lg border border-gray-200 py-1.5 z-50 animate-[zoomIn_0.15s_ease-out]">
+                  {isHeaderMenuOpen && (
+                    <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1.5 z-50 animate-[zoomIn_0.15s_ease-out]">
                       <button
                         onClick={() => {
-                          alert("Lead added to pipeline!");
-                          setIsMoreMenuOpen(false);
+                          loadMessages(activeConv);
+                          setIsHeaderMenuOpen(false);
+                          toast.success("Conversation refreshed!");
                         }}
-                        className="w-full text-left px-3.5 py-2 hover:bg-gray-50 text-xs font-semibold text-gray-700 bg-white border-none cursor-pointer flex items-center gap-2"
+                        className="w-full text-left px-4 py-2 hover:bg-gray-50 text-xs font-semibold text-gray-750 bg-white border-none cursor-pointer flex items-center gap-2"
                       >
-                        <Zap size={13} className="text-amber-500" />
-                        Add to Pipeline
+                        <RefreshCw size={13} className="text-gray-400" />
+                        Refresh
                       </button>
                       <button
                         onClick={() => {
-                          handleUpdateLeadDetail(
-                            "isResolved",
-                            !activeConv.isResolved,
+                          setConversations((prev) =>
+                            prev.map((c) =>
+                              c.dbId === activeConv.dbId ? { ...c, unreadCount: 1 } : c,
+                            ),
                           );
-                          alert(
-                            activeConv.isResolved
-                              ? "Marked as Unresolved"
-                              : "Marked as Resolved",
-                          );
-                          setIsMoreMenuOpen(false);
+                          setIsHeaderMenuOpen(false);
+                          toast.success("Conversation marked as unread!");
                         }}
-                        className="w-full text-left px-3.5 py-2 hover:bg-gray-50 text-xs font-semibold text-gray-700 bg-white border-none cursor-pointer flex items-center gap-2"
+                        className="w-full text-left px-4 py-2 hover:bg-gray-50 text-xs font-semibold text-gray-750 bg-white border-none cursor-pointer flex items-center gap-2"
                       >
-                        <Check size={13} className="text-emerald-500" />
-                        {activeConv.isResolved
-                          ? "Unresolve"
-                          : "Mark as Resolved"}
+                        <Mail size={13} className="text-gray-400" />
+                        Mark Unread
                       </button>
                       <button
                         onClick={() => {
-                          alert(`Blocked ${activeConv.leadName}`);
-                          setIsMoreMenuOpen(false);
+                          alert("Conversation archived!");
+                          setIsHeaderMenuOpen(false);
                         }}
-                        className="w-full text-left px-3.5 py-2 hover:bg-gray-50 text-xs font-semibold text-red-500 bg-white border-none cursor-pointer flex items-center gap-2"
+                        className="w-full text-left px-4 py-2 hover:bg-gray-50 text-xs font-semibold text-gray-750 bg-white border-none cursor-pointer flex items-center gap-2"
                       >
-                        <Trash2 size={13} />
-                        Block Conversation
+                        <Archive size={13} className="text-gray-400" />
+                        Archive
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (confirm("Are you sure you want to delete this conversation?")) {
+                            setConversations((prev) =>
+                              prev.filter((c) => c.dbId !== activeConv.dbId),
+                            );
+                            setMessages((prev) =>
+                              prev.filter((m) => m.conversationId !== activeConv.dbId),
+                            );
+                            setActiveConvId(null);
+                          }
+                          setIsHeaderMenuOpen(false);
+                        }}
+                        className="w-full text-left px-4 py-2 hover:bg-gray-50 text-xs font-semibold text-red-600 bg-white border-none cursor-pointer flex items-center gap-2"
+                      >
+                        <Trash2 size={13} className="text-red-400" />
+                        Delete Conversation
+                      </button>
+                      <button
+                        onClick={() => {
+                          const chatText = messages
+                            .filter((m) => m.conversationId === activeConv.dbId)
+                            .map((m) => `[${m.timestamp}] ${m.sender}: ${m.content}`)
+                            .join("\n");
+                          const blob = new Blob([chatText], { type: "text/plain" });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement("a");
+                          a.href = url;
+                          a.download = `chat_${activeConv.leadName}.txt`;
+                          a.click();
+                          setIsHeaderMenuOpen(false);
+                          toast.success("Chat history exported!");
+                        }}
+                        className="w-full text-left px-4 py-2 hover:bg-gray-50 text-xs font-semibold text-gray-750 bg-white border-none cursor-pointer flex items-center gap-2"
+                      >
+                        <Download size={13} className="text-gray-400" />
+                        Export Chat
                       </button>
                     </div>
                   )}
@@ -1852,13 +2129,29 @@ export default function Conversations() {
                       {/* Bubble box */}
                       <div
                         style={{ maxWidth: "65%" }}
-                        className={`p-3 rounded-lg text-xs leading-relaxed font-medium shadow-sm border ${
-                          isInbound
-                            ? "bg-white text-gray-800 border-gray-200/80 rounded-tl-none rounded-tr-xl rounded-b-xl"
-                            : "bg-[#1d6fa4] text-white border-[#1d6fa4] rounded-tr-none rounded-tl-xl rounded-b-xl"
-                        }`}
+                        className="relative group"
                       >
-                        <p className="m-0 whitespace-pre-wrap">{msg.content}</p>
+                        <div
+                          className={`p-3 rounded-lg text-xs leading-relaxed font-medium shadow-sm border select-text ${
+                            isInbound
+                              ? "bg-white text-gray-800 border-gray-200/80 rounded-tl-none rounded-tr-xl rounded-b-xl"
+                              : "bg-[#1d6fa4] text-white border-[#1d6fa4] rounded-tr-none rounded-tl-xl rounded-b-xl"
+                          }`}
+                        >
+                          <p className="m-0 whitespace-pre-wrap">{msg.content}</p>
+                        </div>
+                        <button
+                          onClick={() => {
+                            navigator.clipboard.writeText(msg.content);
+                            toast.success("Message copied!");
+                          }}
+                          className={`absolute ${
+                            isInbound ? "-right-8" : "-left-8"
+                          } top-1/2 -translate-y-1/2 hidden group-hover:flex items-center justify-center p-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-700 transition-all border border-slate-200 shadow-sm cursor-pointer z-10`}
+                          title="Copy text"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                        </button>
                       </div>
 
                       {/* Timestamp & read receipts */}
@@ -2119,247 +2412,41 @@ export default function Conversations() {
         </div>
       )}
 
-      {/* DIALOG MODAL: CONVERT TO LEAD */}
-      {isConvertModalOpen && activeConv && (
-        <div className="fixed inset-0 bg-black/55 backdrop-blur-[1.5px] flex items-center justify-center z-9999 animate-[fadeIn_0.2s_ease-out] p-4">
-          <div className="bg-white dark:bg-zinc-900 rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-hidden border border-zinc-200 dark:border-zinc-800 animate-[zoomIn_0.25s_ease-out] flex flex-col">
-            {/* Header */}
-            <div className="px-6 py-4 border-b border-zinc-150 dark:border-zinc-800 flex items-center justify-between shrink-0 bg-gray-50/50 dark:bg-zinc-900/50">
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 m-0">
-                Convert to Lead
+      {/* SIDEBAR SYSTEM */}
+      {activeSidebar && activeConv && (
+        <div className="fixed lg:relative inset-y-0 lg:inset-auto right-0 lg:right-auto z-50 lg:z-0 w-full sm:max-w-[450px] lg:w-[450px] lg:max-w-[450px] shrink-0 h-full bg-white border-l border-gray-200 shadow-2xl lg:shadow-none flex flex-col animate-[slideLeft_0.2s_ease-out]">
+          {/* Shared Header */}
+          <div className="px-6 py-5 border-b border-slate-100 flex items-start justify-between bg-slate-50/50 shrink-0 select-none relative">
+            <div className="flex flex-col gap-1 pr-6">
+              <h3 className="text-sm font-bold text-slate-800 m-0">
+                {activeSidebar === "profile" && "Lead Profile Details"}
+                {activeSidebar === "diary" && "Project Diary & Logs"}
+                {activeSidebar === "convert" && "Convert to Lead"}
               </h3>
-              <button
-                onClick={() => setIsConvertModalOpen(false)}
-                className="text-zinc-400 dark:text-zinc-500 hover:text-zinc-650 dark:hover:text-zinc-350 bg-transparent border-none cursor-pointer p-1"
-              >
-                <X size={16} />
-              </button>
+              <p className="text-[11px] text-slate-400 font-medium m-0 leading-relaxed">
+                {activeSidebar === "profile" && "View and update lead contact details, status, and system configurations."}
+                {activeSidebar === "diary" && "Chronological log of activities, status updates, and call history for this lead."}
+                {activeSidebar === "convert" && "Convert this chat conversation into a CRM lead record."}
+              </p>
             </div>
-
-            <form
-              onSubmit={handleConvertSubmit}
-              className="flex-grow flex flex-col min-h-0"
+            <button
+              onClick={() => handleToggleSidebar(null)}
+              type="button"
+              className="text-slate-455 hover:text-slate-650 bg-transparent border-none cursor-pointer p-1.5 flex items-center justify-center rounded-lg hover:bg-slate-100 transition-all absolute right-4 top-4"
+              title="Close Drawer"
             >
-              {/* Scrollable Body */}
-              <div className="overflow-y-auto p-6 flex flex-col gap-4 flex-grow">
-                {/* Name */}
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-bold tracking-wider text-zinc-450 dark:text-zinc-500 uppercase">
-                    Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={convName}
-                    onChange={(e) => setConvName(e.target.value)}
-                    placeholder="e.g. John Doe"
-                    className="px-3.5 py-2.5 rounded-lg border border-zinc-250 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-[#1d6fa4] focus:ring-1 focus:ring-[#1d6fa4]"
-                  />
-                </div>
-
-                {/* Phone & Email Row */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Phone */}
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-bold tracking-wider text-zinc-450 dark:text-zinc-500 uppercase">
-                      Phone Number *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={convPhone}
-                      onChange={(e) => setConvPhone(e.target.value)}
-                      placeholder="e.g. +91 99999 88888"
-                      className="px-3.5 py-2.5 rounded-lg border border-zinc-250 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-[#1d6fa4] focus:ring-1 focus:ring-[#1d6fa4]"
-                    />
-                  </div>
-
-                  {/* Email */}
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-bold tracking-wider text-zinc-450 dark:text-zinc-500 uppercase">
-                      Email
-                    </label>
-                    <input
-                      type="email"
-                      value={convEmail}
-                      onChange={(e) => setConvEmail(e.target.value)}
-                      placeholder="e.g. john@example.com"
-                      className="px-3.5 py-2.5 rounded-lg border border-zinc-250 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-[#1d6fa4] focus:ring-1 focus:ring-[#1d6fa4]"
-                    />
-                  </div>
-                </div>
-
-                {/* City & Source Row */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* City */}
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-bold tracking-wider text-zinc-450 dark:text-zinc-500 uppercase">
-                      City *
-                    </label>
-                    <select
-                      required
-                      value={convCity}
-                      onChange={(e) => setConvCity(e.target.value)}
-                      className="px-3.5 py-2.5 rounded-lg border border-zinc-250 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 outline-none focus:border-[#1d6fa4] focus:ring-1 focus:ring-[#1d6fa4] cursor-pointer"
-                    >
-                      <option value="" disabled className="text-zinc-500">
-                        Select a city
-                      </option>
-                      {cities.map((city) => (
-                        <option key={city.id} value={city.id} className="text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-950">
-                          {city.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Source */}
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-bold tracking-wider text-zinc-450 dark:text-zinc-500 uppercase">
-                      Source
-                    </label>
-                    <input
-                      type="text"
-                      readOnly
-                      value={
-                        activeConv.source === "INSTAGRAM"
-                          ? "Instagram"
-                          : activeConv.source === "FACEBOOK"
-                            ? "Facebook"
-                            : activeConv.source
-                      }
-                      className="px-3.5 py-2.5 rounded-lg border border-zinc-150 dark:border-zinc-800 bg-[#f8fafc] dark:bg-zinc-900 outline-none text-xs text-zinc-500 dark:text-zinc-400 font-bold select-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Address */}
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-bold tracking-wider text-zinc-450 dark:text-zinc-500 uppercase">
-                    Address
-                  </label>
-                  <textarea
-                    value={convAddress}
-                    onChange={(e) => setConvAddress(e.target.value)}
-                    placeholder="e.g. 123 Street, City Admin"
-                    rows={2}
-                    className="px-3.5 py-2.5 rounded-lg border border-zinc-250 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-[#1d6fa4] focus:ring-1 focus:ring-[#1d6fa4] resize-none"
-                  />
-                </div>
-
-                {/* Channel Partner Dropdown */}
-                <div className={`flex flex-col gap-1.5 relative transition-all duration-200 ${isPartnerDropdownOpen ? "pb-56" : ""}`}>
-                  <label className="text-[10px] font-bold tracking-wider text-zinc-450 dark:text-zinc-500 uppercase">
-                    Channel Partner (Optional)
-                  </label>
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setIsPartnerDropdownOpen(!isPartnerDropdownOpen)}
-                      className="w-full text-left px-3.5 py-2.5 rounded-lg border border-zinc-250 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 outline-none flex items-center justify-between cursor-pointer focus:border-[#1d6fa4] focus:ring-1 focus:ring-[#1d6fa4]"
-                    >
-                      <span>
-                        {selectedPartnerId
-                          ? channelPartners.find((cp) => cp.id === selectedPartnerId)?.name
-                          : "None (Direct)"}
-                      </span>
-                      <span className="text-zinc-400 dark:text-zinc-500">▼</span>
-                    </button>
-
-                    {isPartnerDropdownOpen && (
-                      <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg shadow-lg z-50 p-2 flex flex-col gap-2 max-h-52 overflow-y-auto">
-                        <input
-                          type="text"
-                          placeholder="Search channel partner..."
-                          value={partnerSearch}
-                          onChange={(e) => setPartnerSearch(e.target.value)}
-                          className="w-full px-2 py-1.5 border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 rounded-md text-xs outline-none focus:border-[#1d6fa4]"
-                        />
-                        <div className="flex flex-col max-h-40 overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedPartnerId(null);
-                              setIsPartnerDropdownOpen(false);
-                              setPartnerSearch("");
-                            }}
-                            className="text-left px-2.5 py-2 text-xs text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer border-none bg-transparent"
-                          >
-                            None (Direct)
-                          </button>
-                          {channelPartners
-                            .filter((cp) =>
-                              cp.name.toLowerCase().includes(partnerSearch.toLowerCase())
-                            )
-                            .map((cp) => (
-                              <button
-                                key={cp.id}
-                                type="button"
-                                onClick={() => {
-                                  setSelectedPartnerId(cp.id);
-                                  setIsPartnerDropdownOpen(false);
-                                  setPartnerSearch("");
-                                }}
-                                className="text-left px-2.5 py-2 text-xs text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer border-none bg-transparent"
-                              >
-                                {cp.name}
-                              </button>
-                            ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Sticky Footer */}
-              <div className="px-6 py-4.5 border-t border-zinc-200 dark:border-zinc-800 bg-gray-50/50 dark:bg-zinc-900/50 flex items-center justify-end gap-3 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsConvertModalOpen(false)}
-                  className="px-4 py-2 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-150 dark:hover:bg-zinc-800 rounded-lg text-zinc-500 dark:text-zinc-400 font-semibold text-xs cursor-pointer bg-white dark:bg-zinc-950"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isConverting}
-                  className="px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white rounded-lg font-semibold text-xs border-none cursor-pointer disabled:bg-zinc-400 dark:disabled:bg-zinc-800 disabled:cursor-not-allowed"
-                >
-                  {isConverting ? "Converting..." : "Save Lead"}
-                </button>
-              </div>
-            </form>
+              <X size={16} />
+            </button>
           </div>
-        </div>
-      )}
 
-      {/* DRAWER — LEAD PROFILE SIDE DRAWER */}
-      {isProfileDrawerOpen && activeConv && (
-        <div className="fixed inset-0 z-9990 flex justify-end">
-          {/* Drawer backdrop overlay */}
-          <div
-            className="absolute inset-0 bg-black/20 backdrop-blur-[1px] animate-[fadeIn_0.2s_ease-out]"
-            onClick={() => setIsProfileDrawerOpen(false)}
-          ></div>
-
-          {/* Drawer Panel */}
-          <div className="relative w-full max-w-sm h-full bg-white border-l border-gray-200 shadow-2xl flex flex-col z-9995 animate-[slideLeft_0.25s_ease-out]">
-            {/* Drawer Header */}
-            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50 shrink-0">
-              <span className="text-[10px] font-bold tracking-wider uppercase text-gray-400">
-                Lead Detail Panel
-              </span>
-              <button
-                onClick={() => setIsProfileDrawerOpen(false)}
-                className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-1 flex items-center justify-center rounded-lg hover:bg-gray-150"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            {/* Drawer Content Area */}
-            <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6 scrollbar-none">
+          {/* Body: Profile Panel */}
+          {activeSidebar === "profile" && (
+            !activeConv.leadName ? (
+              <div className="flex-grow flex items-center justify-center p-6 text-slate-450 text-xs">
+                No profile information available.
+              </div>
+            ) : (
+              <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6 scrollbar-none select-none">
               {/* Profile Card Summary */}
               <div className="flex items-center gap-3.5 pb-5 border-b border-gray-100">
                 <div
@@ -2558,37 +2645,370 @@ export default function Conversations() {
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Drawer Actions Footer */}
-            <div className="px-5 py-4 border-t border-gray-100 flex items-center justify-end gap-2.5 bg-gray-50 shrink-0">
-              <button
-                onClick={() => {
-                  if (
-                    confirm(
-                      `Are you sure you want to delete the lead ${activeConv.leadName}?`,
-                    )
-                  ) {
-                    setConversations((prev) =>
-                      prev.filter((c) => c.dbId !== activeConv.dbId),
-                    );
-                    setMessages((prev) =>
-                      prev.filter((m) => m.conversationId !== activeConv.dbId),
-                    );
-                    setActiveConvId(null);
-                    setIsProfileDrawerOpen(false);
+              {/* Actions Footer */}
+              <div className="mt-auto pt-4 border-t border-gray-100 flex items-center justify-end gap-2.5 shrink-0">
+                <button
+                  onClick={() => {
+                    if (
+                      confirm(
+                        `Are you sure you want to delete the lead ${activeConv.leadName}?`,
+                      )
+                    ) {
+                      setConversations((prev) =>
+                        prev.filter((c) => c.dbId !== activeConv.dbId),
+                      );
+                      setMessages((prev) =>
+                        prev.filter((m) => m.conversationId !== activeConv.dbId),
+                      );
+                      setActiveConvId(null);
+                      handleToggleSidebar(null);
+                    }
+                  }}
+                  className="px-3.5 py-2 border border-red-200 hover:bg-red-50 text-red-500 rounded-lg font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer bg-white"
+                >
+                  <Trash2 size={13} />
+                  Delete Lead
+                </button>
+                <button
+                  onClick={() => handleToggleSidebar(null)}
+                  className="px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white rounded-lg font-semibold text-xs border-none cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          )
+        )}
+
+          {/* Body: Diary Panel */}
+          {activeSidebar === "diary" && (
+            <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6 min-h-0 bg-white select-none">
+              <div className="flex flex-col gap-4">
+                <h4 className="text-[10px] font-bold tracking-wider text-gray-400 uppercase m-0 flex items-center gap-1.5">
+                  <Clock size={12} />
+                  Project Diary & Logs
+                </h4>
+                {(() => {
+                  const events: Array<{ id: string; title: string; desc: string; date: string; color: string }> = [
+                    {
+                      id: "created",
+                      title: "Conversation Started",
+                      desc: `First messages received on ${activeConv.channel}`,
+                      date: activeConv.lastMessageTime || "Recently",
+                      color: "bg-blue-500",
+                    },
+                  ];
+
+                  if (activeConv.leadStatus) {
+                    events.push({
+                      id: "status",
+                      title: "Status Updated",
+                      desc: `Lead status updated to ${STATUS_BADGES[activeConv.leadStatus]?.label || activeConv.leadStatus}`,
+                      date: "Today",
+                      color: "bg-emerald-500",
+                    });
                   }
+
+                  if (activeConv.assignedTo) {
+                    events.push({
+                      id: "assigned",
+                      title: "Agent Assigned",
+                      desc: `Assigned to ${activeConv.assignedTo}`,
+                      date: "Recently",
+                      color: "bg-purple-500",
+                    });
+                  }
+
+                  const callLogs = messages
+                    .filter((m) => m.conversationId === activeConvId && m.type === "call")
+                    .map((m) => ({
+                      id: m.id.toString(),
+                      title: m.content.includes("Answered") ? "Answered Call" : "Missed Call",
+                      desc: m.content,
+                      date: m.timestamp,
+                      color: m.content.includes("Answered") ? "bg-green-500" : "bg-red-500",
+                    }));
+                  events.push(...callLogs);
+
+                  return (
+                    <div className="relative border-l-2 border-slate-100 pl-5 ml-2.5 flex flex-col gap-6 py-2 mt-2">
+                      {events.map((ev) => (
+                        <div key={ev.id} className="relative">
+                          <div className={`absolute -left-[26px] top-1 w-3 h-3 rounded-full border-2 border-white shadow-sm ${ev.color}`}></div>
+                          <div className="flex flex-col">
+                            <span className="text-xs font-bold text-slate-800">
+                              {ev.title}
+                            </span>
+                            <p className="text-[10px] text-gray-500 font-bold mt-0.5 leading-relaxed">
+                              {ev.desc}
+                            </p>
+                            <span className="text-[9px] text-gray-400 font-bold mt-1">
+                              {ev.date}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
+          )}
+
+          {/* Body: Convert to Lead Panel */}
+          {activeSidebar === "convert" && (
+            <form onSubmit={handleConvertSubmit} className="flex-1 flex flex-col min-h-0 bg-white forced-light text-slate-900" data-theme="light">
+              <div className="overflow-y-auto p-5 flex flex-col gap-5 flex-grow">
+                {/* Section: Customer Information */}
+                <div className="flex flex-col gap-3.5 pb-4 border-b border-slate-100">
+                  <h4 className="text-[10px] font-bold tracking-wider text-slate-400 uppercase m-0">
+                    Customer Information
+                  </h4>
+                  {/* Name */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold tracking-wider text-slate-750 uppercase">
+                      Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={convName}
+                      onChange={(e) => setConvName(e.target.value)}
+                      placeholder="e.g. John Doe"
+                      className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-blue-605 focus:ring-1 focus:ring-blue-605 font-semibold"
+                    />
+                  </div>
+                  {/* Phone */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold tracking-wider text-slate-750 uppercase">
+                      Phone Number *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={convPhone}
+                      onChange={(e) => setConvPhone(e.target.value)}
+                      placeholder="e.g. +91 99999 88888"
+                      className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-blue-605 focus:ring-1 focus:ring-blue-605 font-semibold"
+                    />
+                  </div>
+                  {/* Email */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold tracking-wider text-slate-750 uppercase">
+                      Email
+                    </label>
+                    <input
+                      type="email"
+                      value={convEmail}
+                      onChange={(e) => setConvEmail(e.target.value)}
+                      placeholder="e.g. john@example.com"
+                      className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-blue-605 focus:ring-1 focus:ring-blue-605 font-semibold"
+                    />
+                  </div>
+                </div>
+
+                {/* Section: Location */}
+                <div className="flex flex-col gap-3.5 pb-4 border-b border-slate-100">
+                  <h4 className="text-[10px] font-bold tracking-wider text-slate-400 uppercase m-0">
+                    Location
+                  </h4>
+                  {/* City */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold tracking-wider text-slate-750 uppercase">
+                      City *
+                    </label>
+                    <select
+                      required
+                      value={convCity}
+                      onChange={(e) => setConvCity(e.target.value)}
+                      className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 outline-none focus:border-blue-605 focus:ring-1 focus:ring-blue-605 cursor-pointer font-semibold"
+                    >
+                      <option value="" disabled className="text-slate-400">
+                        Select a city
+                      </option>
+                      {cities.map((city) => (
+                        <option
+                          key={city.id}
+                          value={city.id}
+                          className="text-slate-900 bg-white font-semibold"
+                        >
+                          {city.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {/* Address */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold tracking-wider text-slate-750 uppercase">
+                      Address
+                    </label>
+                    <textarea
+                      value={convAddress}
+                      onChange={(e) => setConvAddress(e.target.value)}
+                      placeholder="e.g. 123 Street, City Admin"
+                      rows={2}
+                      className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-blue-605 focus:ring-1 focus:ring-blue-605 resize-none font-semibold"
+                    />
+                  </div>
+                </div>
+
+                {/* Section: Business Details */}
+                <div className="flex flex-col gap-3.5">
+                  <h4 className="text-[10px] font-bold tracking-wider text-slate-400 uppercase m-0">
+                    Business Details
+                  </h4>
+                  {/* Source */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold tracking-wider text-slate-750 uppercase">
+                      Source
+                    </label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={
+                        activeConv.source === "INSTAGRAM"
+                          ? "Instagram"
+                          : activeConv.source === "FACEBOOK"
+                            ? "Facebook"
+                            : activeConv.source
+                      }
+                      className="px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 outline-none text-xs text-slate-500 font-bold select-none"
+                    />
+                  </div>
+
+                  {/* Channel Partner Dropdown */}
+                  <div
+                    className={`flex flex-col gap-1.5 relative transition-all duration-200 ${
+                      isPartnerDropdownOpen ? "pb-56" : ""
+                    }`}
+                  >
+                    <label className="text-[10px] font-bold tracking-wider text-slate-755 uppercase">
+                      Channel Partner (Optional)
+                    </label>
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setIsPartnerDropdownOpen(!isPartnerDropdownOpen)
+                        }
+                        className="w-full text-left px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 outline-none flex items-center justify-between cursor-pointer focus:border-blue-605 focus:ring-1 focus:ring-blue-605 font-semibold"
+                      >
+                        <span>
+                          {selectedPartnerId
+                            ? channelPartners.find(
+                                (cp) => cp.id === selectedPartnerId,
+                              )?.name
+                            : "None (Direct)"}
+                        </span>
+                        <span className="text-slate-400">▼</span>
+                      </button>
+
+                      {isPartnerDropdownOpen && (
+                        <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-205 rounded-lg shadow-lg z-50 p-2 flex flex-col gap-2 max-h-52 overflow-y-auto">
+                          <input
+                            type="text"
+                            placeholder="Search channel partner..."
+                            value={partnerSearch}
+                            onChange={(e) => setPartnerSearch(e.target.value)}
+                            className="w-full px-2 py-1.5 border border-slate-300 bg-white text-slate-900 rounded-md text-xs outline-none focus:border-blue-605 font-semibold"
+                          />
+                          <div className="flex flex-col max-h-40 overflow-y-auto divide-y divide-slate-100">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedPartnerId(null);
+                                setIsPartnerDropdownOpen(false);
+                                setPartnerSearch("");
+                              }}
+                              className="text-left px-2.5 py-2 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer border-none bg-transparent font-semibold"
+                            >
+                              None (Direct)
+                            </button>
+                            {channelPartners
+                              .filter((cp) =>
+                                cp.name
+                                  .toLowerCase()
+                                  .includes(partnerSearch.toLowerCase()),
+                              )
+                              .map((cp) => (
+                                <button
+                                  key={cp.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedPartnerId(cp.id);
+                                    setIsPartnerDropdownOpen(false);
+                                    setPartnerSearch("");
+                                  }}
+                                  className="text-left px-2.5 py-2 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer border-none bg-transparent font-semibold"
+                                >
+                                  {cp.name}
+                                </button>
+                              ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Sticky Footer */}
+              <div className="px-5 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleToggleSidebar(null)}
+                  className="px-4 py-2 border border-slate-300 hover:bg-slate-100 rounded-lg text-slate-750 font-semibold text-xs cursor-pointer bg-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isConverting}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-xs border-none cursor-pointer disabled:bg-slate-300 disabled:cursor-not-allowed"
+                >
+                  {isConverting ? "Converting..." : "Save Lead"}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+
+      {/* DISCARD LEAD WARNING DIALOG */}
+      {showDiscardWarning && (
+        <div className="fixed inset-0 bg-black/45 backdrop-blur-[1.5px] flex items-center justify-center z-[10000] p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 border border-slate-200 flex flex-col gap-4 animate-[zoomIn_0.2s_ease-out] forced-light text-slate-900">
+            <h3 className="text-base font-bold text-slate-900 m-0 animate-[zoomIn_0.15s_ease-out]">
+              Discard Lead?
+            </h3>
+            <p className="text-xs text-slate-500 m-0 leading-relaxed font-semibold">
+              You have unsaved information.
+            </p>
+            <div className="flex items-center justify-end gap-3 mt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDiscardWarning(false);
+                  setDeferredAction(null);
                 }}
-                className="px-3.5 py-2 border border-red-200 hover:bg-red-50 text-red-500 rounded-lg font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer bg-white"
+                className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold cursor-pointer"
               >
-                <Trash2 size={13} />
-                Delete Lead
+                Continue Editing
               </button>
               <button
-                onClick={() => setIsProfileDrawerOpen(false)}
-                className="px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white rounded-lg font-semibold text-xs border-none cursor-pointer"
+                type="button"
+                onClick={() => {
+                  clearForm();
+                  setShowDiscardWarning(false);
+                  if (deferredAction) {
+                    deferredAction();
+                    setDeferredAction(null);
+                  }
+                }}
+                className="px-4 py-2 bg-red-600 hover:bg-red-750 text-white rounded-lg text-xs font-semibold cursor-pointer border-none"
               >
-                Done
+                Discard
               </button>
             </div>
           </div>

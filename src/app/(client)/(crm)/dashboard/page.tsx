@@ -18,19 +18,49 @@ interface ProfileUser {
 type DateRange = "Today" | "Week" | "Month" | "Quarter" | "Year" | "Custom";
 
 export default function DashboardPage() {
+  const getLocalDateString = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+
+  const getThirtyDaysAgoString = () => {
+    const d = new Date();
+    d.setDate(d.getDate() - 30);
+    return getLocalDateString(d);
+  };
+
+  const getTodayString = () => {
+    return getLocalDateString(new Date());
+  };
+
   const [profile, setProfile] = useState<ProfileUser | null>(null);
   const [dashboardData, setDashboardData] = useState<any>(null);
   const [dateRange, setDateRange] = useState<DateRange>("Month");
+  
+  // Real filter dates (used in API call)
+  const [startDate, setStartDate] = useState<string>(getThirtyDaysAgoString());
+  const [endDate, setEndDate] = useState<string>(getTodayString());
+  
+  // Temporary input dates (user typed, not yet applied)
+  const [tempStartDate, setTempStartDate] = useState<string>(getThirtyDaysAgoString());
+  const [tempEndDate, setTempEndDate] = useState<string>(getTodayString());
+  
   const [isLoading, setIsLoading] = useState(true);
 
-  const fetchDashboardData = async (range: DateRange) => {
+  const fetchDashboardData = async (range: DateRange, sDate?: string, eDate?: string) => {
     try {
       setIsLoading(true);
       const profileRes = await axios.get<ProfileUser>("/api/profile");
       const userProfile = profileRes.data;
       setProfile(userProfile);
 
-      const res = await axios.get(`/api/dashboard?range=${range}`);
+      let url = `/api/dashboard?range=${range}`;
+      if (range === "Custom" && sDate && eDate) {
+        url += `&startDate=${sDate}&endDate=${eDate}`;
+      }
+      const res = await axios.get(url);
       setDashboardData(res.data);
     } catch (err) {
       console.error("Error fetching dashboard data", err);
@@ -41,10 +71,29 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
-    fetchDashboardData(dateRange);
-  }, [dateRange]);
+    if (dateRange === "Custom") {
+      if (startDate && endDate) {
+        fetchDashboardData(dateRange, startDate, endDate);
+      }
+    } else {
+      fetchDashboardData(dateRange);
+    }
+  }, [dateRange, startDate, endDate]);
 
-  if (isLoading) {
+  const handleApplyFilter = () => {
+    setStartDate(tempStartDate);
+    setEndDate(tempEndDate);
+  };
+
+  const handleResetFilter = () => {
+    setDateRange("Month");
+    setTempStartDate(getThirtyDaysAgoString());
+    setTempEndDate(getTodayString());
+    setStartDate(getThirtyDaysAgoString());
+    setEndDate(getTodayString());
+  };
+
+  if (isLoading && !dashboardData) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-[#f8fafc]">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#1d6fa4]" />
@@ -66,7 +115,14 @@ export default function DashboardPage() {
         data={dashboardData}
         dateRange={dateRange}
         setDateRange={setDateRange}
-        onRefresh={() => fetchDashboardData(dateRange)}
+        tempStartDate={tempStartDate}
+        tempEndDate={tempEndDate}
+        setTempStartDate={setTempStartDate}
+        setTempEndDate={setTempEndDate}
+        onApplyFilter={handleApplyFilter}
+        onResetFilter={handleResetFilter}
+        onRefresh={() => fetchDashboardData(dateRange, startDate, endDate)}
+        isFetching={isLoading}
       />
     );
   }
@@ -77,7 +133,14 @@ export default function DashboardPage() {
         data={dashboardData}
         dateRange={dateRange}
         setDateRange={setDateRange}
-        onRefresh={() => fetchDashboardData(dateRange)}
+        tempStartDate={tempStartDate}
+        tempEndDate={tempEndDate}
+        setTempStartDate={setTempStartDate}
+        setTempEndDate={setTempEndDate}
+        onApplyFilter={handleApplyFilter}
+        onResetFilter={handleResetFilter}
+        onRefresh={() => fetchDashboardData(dateRange, startDate, endDate)}
+        isFetching={isLoading}
       />
     );
   }
@@ -88,7 +151,14 @@ export default function DashboardPage() {
         data={dashboardData}
         dateRange={dateRange}
         setDateRange={setDateRange}
-        onRefresh={() => fetchDashboardData(dateRange)}
+        tempStartDate={tempStartDate}
+        tempEndDate={tempEndDate}
+        setTempStartDate={setTempStartDate}
+        setTempEndDate={setTempEndDate}
+        onApplyFilter={handleApplyFilter}
+        onResetFilter={handleResetFilter}
+        onRefresh={() => fetchDashboardData(dateRange, startDate, endDate)}
+        isFetching={isLoading}
       />
     );
   }

@@ -92,13 +92,18 @@ const getAreaIndex = (id: string, numAreas: number) => {
   return sum % numAreas;
 };
 
-export async function getCityAdminDashboardData(user: any, range: string = "month") {
+export async function getCityAdminDashboardData(
+  user: any,
+  range: string = "month",
+  customStart?: string | null,
+  customEnd?: string | null
+) {
   const cityId = user.cityId;
   if (!cityId) {
     throw new Error("No city assigned to the logged-in City Admin user");
   }
 
-  const { start, end } = getDateRange(range);
+  const { start, end } = getDateRange(range, customStart, customEnd);
 
   const [
     city,
@@ -367,7 +372,7 @@ export async function getCityAdminDashboardData(user: any, range: string = "mont
 
   // Trends
   const [trends, weekLeadsTrend, monthLeadsTrend, quarterLeadsTrend, yearLeadsTrend] = await Promise.all([
-    queryCityTrendData(cityId, getTrendIntervals(range)),
+    queryCityTrendData(cityId, getTrendIntervals(range, customStart, customEnd)),
     queryCityTrendData(cityId, getTrendIntervals("week")),
     queryCityTrendData(cityId, getTrendIntervals("month")),
     queryCityTrendData(cityId, getTrendIntervals("quarter")),

@@ -2228,3 +2228,7 @@
 //     </div>
 //   );
 // }
+
+export default function MaterialsPage() {
+  return <div>Materials Page (Deactivated)</div>;
+}
