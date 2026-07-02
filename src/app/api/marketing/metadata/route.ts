@@ -15,12 +15,13 @@ export async function GET(request: Request) {
     const campaigns = await prisma.marketingCampaign.findMany({
       select: { startDate: true },
     });
-    
+
     const uniqueYears = Array.from(
-      new Set(campaigns.map(c => c.startDate.getFullYear().toString()))
+      new Set(campaigns.map((c) => c.startDate.getFullYear().toString())),
     ).sort((a, b) => b.localeCompare(a));
-    
-    const years = uniqueYears.length > 0 ? uniqueYears : [new Date().getFullYear().toString()];
+
+    const years =
+      uniqueYears.length > 0 ? uniqueYears : [new Date().getFullYear().toString()];
 
     // 2. Lead Sources
     const leadSourceLabels: Record<string, string> = {
@@ -32,12 +33,12 @@ export async function GET(request: Request) {
       INDIAMART: "IndiaMART",
       JUSTDIAL: "Justdial",
       WALK_IN: "Walk-In",
-      OTHER: "Other"
+      OTHER: "Other",
     };
 
-    const leadSources = Object.values(LeadSource).map(val => ({
+    const leadSources = Object.values(LeadSource).map((val) => ({
       value: val,
-      label: leadSourceLabels[val] || val
+      label: leadSourceLabels[val] || val,
     }));
 
     // 3. Campaign Statuses
@@ -45,30 +46,30 @@ export async function GET(request: Request) {
       ACTIVE: "Running",
       PAUSED: "Paused",
       COMPLETED: "Completed",
-      CANCELLED: "Cancelled"
+      CANCELLED: "Cancelled",
     };
 
-    const statuses = Object.values(CampaignStatus).map(val => ({
+    const statuses = Object.values(CampaignStatus).map((val) => ({
       value: val,
-      label: statusLabels[val] || val
+      label: statusLabels[val] || val,
     }));
 
     // 4. Cities
     const cities = await prisma.city.findMany({
       select: {
         id: true,
-        name: true
+        name: true,
       },
       orderBy: {
-        name: "asc"
-      }
+        name: "asc",
+      },
     });
 
     return NextResponse.json({
       years,
       leadSources,
       statuses,
-      cities
+      cities,
     });
   } catch (error: any) {
     console.error("[Marketing Metadata API] GET error:", error);
@@ -78,6 +79,9 @@ export async function GET(request: Request) {
     if (error.message === "FORBIDDEN") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-    return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Internal Server Error" },
+      { status: 500 },
+    );
   }
 }

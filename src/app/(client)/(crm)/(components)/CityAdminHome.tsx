@@ -81,12 +81,16 @@ export default function CityAdminHome({
   handleToggleTask,
 }: CityAdminHomeProps) {
   // State for City Performance Chart filters
-  const [activeChartTab, setActiveChartTab] = useState<"Leads" | "Projects" | "Revenue" | "Installations">("Leads");
+  const [activeChartTab, setActiveChartTab] = useState<
+    "Leads" | "Projects" | "Revenue" | "Installations"
+  >("Leads");
   const [chartInterval, setChartInterval] = useState<"Week" | "Month" | "Year">("Month");
   const [hoveredPoint, setHoveredPoint] = useState<any>(null);
 
   // State for Tasks categorization
-  const [activeTaskTab, setActiveTaskTab] = useState<"Today" | "Upcoming" | "Overdue">("Today");
+  const [activeTaskTab, setActiveTaskTab] = useState<"Today" | "Upcoming" | "Overdue">(
+    "Today",
+  );
 
   // State for Floating Quick Actions
   const [showQuickActions, setShowQuickActions] = useState(false);
@@ -213,7 +217,9 @@ export default function CityAdminHome({
       leadsYesterday === 0
         ? { val: leadsToday > 0 ? 100 : 0, up: true }
         : {
-            val: Math.abs(Math.round(((leadsToday - leadsYesterday) / leadsYesterday) * 100)),
+            val: Math.abs(
+              Math.round(((leadsToday - leadsYesterday) / leadsYesterday) * 100),
+            ),
             up: leadsToday >= leadsYesterday,
           };
 
@@ -258,7 +264,20 @@ export default function CityAdminHome({
     let values: number[] = [];
 
     if (chartInterval === "Year") {
-      labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      labels = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec",
+      ];
       values = Array(12).fill(0);
 
       if (activeChartTab === "Leads") {
@@ -289,7 +308,10 @@ export default function CityAdminHome({
           }
         });
         if (values.every((v) => v === 0)) {
-          values = [30000, 45000, 32000, 60000, 85000, 120000, 95000, 110000, 130000, 150000, 115000, 180000];
+          values = [
+            30000, 45000, 32000, 60000, 85000, 120000, 95000, 110000, 130000, 150000,
+            115000, 180000,
+          ];
         }
       } else {
         cityProjects
@@ -425,17 +447,75 @@ export default function CityAdminHome({
   // 3. Pipeline Stages Calculations
   const pipelineStagesOverview = useMemo(() => {
     const stagesList = [
-      { key: "LEAD_REGISTRATION", label: "Lead Registration", color: "bg-blue-500", text: "text-blue-500" },
-      { key: "QUALIFIED", label: "Qualified", color: "bg-indigo-500", text: "text-indigo-500" },
-      { key: "SITE_VISIT_SCHEDULED", label: "Site Visit Scheduled", color: "bg-amber-500", text: "text-amber-500" },
-      { key: "SITE_VISIT_COMPLETED", label: "Site Visit Completed", color: "bg-orange-500", text: "text-orange-500" },
-      { key: "QUOTATION_DRAFTED", label: "Quotation Drafted", color: "bg-yellow-500", text: "text-yellow-500" },
-      { key: "QUOTATION_APPROVED", label: "Quotation Approved", color: "bg-pink-500", text: "text-pink-500" },
-      { key: "INVOICE_GENERATED", altKeys: ["INVOICE_ISSUED", "INVOICE_GENERATED"], label: "Invoice Issued", color: "bg-purple-500", text: "text-purple-500" },
-      { key: "INSTALLATION_IN_PROGRESS", altKeys: ["INSTALLATION_STARTED", "INSTALLATION_IN_PROGRESS"], label: "Installation Started", color: "bg-teal-500", text: "text-teal-500" },
-      { key: "INSTALLATION_COMPLETED", label: "Installation Completed", color: "bg-emerald-500", text: "text-emerald-500" },
-      { key: "RECONCILIATION_PENDING", altKeys: ["MATERIAL_RECONCILIATION", "RECONCILIATION_PENDING"], label: "Material Reconciliation", color: "bg-cyan-500", text: "text-cyan-500" },
-      { key: "SERVICE_MAINTENANCE", label: "Service & Maintenance", color: "bg-rose-500", text: "text-rose-500" },
+      {
+        key: "LEAD_REGISTRATION",
+        label: "Lead Registration",
+        color: "bg-blue-500",
+        text: "text-blue-500",
+      },
+      {
+        key: "QUALIFIED",
+        label: "Qualified",
+        color: "bg-indigo-500",
+        text: "text-indigo-500",
+      },
+      {
+        key: "SITE_VISIT_SCHEDULED",
+        label: "Site Visit Scheduled",
+        color: "bg-amber-500",
+        text: "text-amber-500",
+      },
+      {
+        key: "SITE_VISIT_COMPLETED",
+        label: "Site Visit Completed",
+        color: "bg-orange-500",
+        text: "text-orange-500",
+      },
+      {
+        key: "QUOTATION_DRAFTED",
+        label: "Quotation Drafted",
+        color: "bg-yellow-500",
+        text: "text-yellow-500",
+      },
+      {
+        key: "QUOTATION_APPROVED",
+        label: "Quotation Approved",
+        color: "bg-pink-500",
+        text: "text-pink-500",
+      },
+      {
+        key: "INVOICE_GENERATED",
+        altKeys: ["INVOICE_ISSUED", "INVOICE_GENERATED"],
+        label: "Invoice Issued",
+        color: "bg-purple-500",
+        text: "text-purple-500",
+      },
+      {
+        key: "INSTALLATION_IN_PROGRESS",
+        altKeys: ["INSTALLATION_STARTED", "INSTALLATION_IN_PROGRESS"],
+        label: "Installation Started",
+        color: "bg-teal-500",
+        text: "text-teal-500",
+      },
+      {
+        key: "INSTALLATION_COMPLETED",
+        label: "Installation Completed",
+        color: "bg-emerald-500",
+        text: "text-emerald-500",
+      },
+      {
+        key: "RECONCILIATION_PENDING",
+        altKeys: ["MATERIAL_RECONCILIATION", "RECONCILIATION_PENDING"],
+        label: "Material Reconciliation",
+        color: "bg-cyan-500",
+        text: "text-cyan-500",
+      },
+      {
+        key: "SERVICE_MAINTENANCE",
+        label: "Service & Maintenance",
+        color: "bg-rose-500",
+        text: "text-rose-500",
+      },
       { key: "LOST", label: "Lost", color: "bg-[#f5f7fb]0", text: "text-slate-500" },
     ];
 
@@ -443,7 +523,9 @@ export default function CityAdminHome({
 
     return stagesList.map((stage) => {
       const keysToMatch = stage.altKeys || [stage.key];
-      const count = allCityCustomers.filter((c) => keysToMatch.includes(c.currentStage)).length;
+      const count = allCityCustomers.filter((c) =>
+        keysToMatch.includes(c.currentStage),
+      ).length;
       const pct = total > 0 ? Math.round((count / total) * 100) : 0;
       return {
         ...stage,
@@ -560,7 +642,12 @@ export default function CityAdminHome({
 
   // 8. Notifications Panel data (Callbacks, Pending Quotations, Overdue invoices, etc.)
   const notificationsList = useMemo(() => {
-    const list: Array<{ id: string; title: string; desc: string; type: "alert" | "info" | "warning" }> = [];
+    const list: Array<{
+      id: string;
+      title: string;
+      desc: string;
+      type: "alert" | "info" | "warning";
+    }> = [];
 
     // Follow-ups pending
     const pendingFollowups = cityLeads.filter(
@@ -605,7 +692,11 @@ export default function CityAdminHome({
     }
 
     // Overdue Payments
-    const overdueInvoices = cityInvoices.filter((inv) => inv.status === "PENDING" && new Date(inv.createdAt).getTime() < now.getTime() - 15 * 24 * 60 * 60 * 1000);
+    const overdueInvoices = cityInvoices.filter(
+      (inv) =>
+        inv.status === "PENDING" &&
+        new Date(inv.createdAt).getTime() < now.getTime() - 15 * 24 * 60 * 60 * 1000,
+    );
     if (overdueInvoices.length > 0) {
       list.push({
         id: "payments",
@@ -711,6 +802,16 @@ export default function CityAdminHome({
     return Math.round(((idx + 1) / stages.length) * 100);
   };
 
+  const formatChartLabel = (value: number) => {
+    if (activeChartTab === "Revenue") {
+      if (value >= 100000) return `₹${(value / 100000).toFixed(1)}L`;
+      if (value >= 1000) return `₹${Math.round(value / 1000)}K`;
+      return `₹${value}`;
+    }
+
+    return String(value);
+  };
+
   const maxVal = Math.max(...chartData.values, 10);
 
   return (
@@ -719,11 +820,8 @@ export default function CityAdminHome({
       className="forced-light flex min-h-full flex-col gap-6 bg-[#f5f7fb] text-slate-900 p-4 pb-20 pt-15 md:pt-4 select-none animate-in fade-in duration-200"
       style={{ colorScheme: "light" }}
     >
-      
       {/* HEADER SECTION */}
-      <header
-        className="bg-white border border-slate-200 rounded-[20px] p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xs"
-      >
+      <header className="bg-white border border-slate-200 rounded-[20px] p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xs">
         <div>
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
             {greeting},
@@ -732,7 +830,8 @@ export default function CityAdminHome({
             {profile?.name}
           </h1>
           <p className="text-xs text-gray-450 font-semibold mt-1">
-            Welcome back. Managing: <span className="text-[#1d6fa4] font-bold">{myCityName}</span>
+            Welcome back. Managing:{" "}
+            <span className="text-[#1d6fa4] font-bold">{myCityName}</span>
           </p>
         </div>
 
@@ -747,7 +846,6 @@ export default function CityAdminHome({
 
       {/* FIRST ROW: Operational KPI Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        
         {/* New Leads Today */}
         <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
           <div className="flex flex-col min-w-0">
@@ -864,12 +962,10 @@ export default function CityAdminHome({
             <CheckCircle2 size={16} />
           </div>
         </div>
-
       </section>
 
       {/* SECOND ROW: Chart & Pipeline Summary */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
         {/* LEFT COLUMN: City Performance Chart */}
         <div className="lg:col-span-2 bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
@@ -892,7 +988,7 @@ export default function CityAdminHome({
                       setChartInterval(interval);
                       setHoveredPoint(null);
                     }}
-                    className={`px-3 py-1 text-[10px] font-bold rounded-lg transition-all border-none cursor-pointer ${ chartInterval === interval ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-600 bg-transparent" }`}
+                    className={`px-3 py-1 text-[10px] font-bold rounded-lg transition-all border-none cursor-pointer ${chartInterval === interval ? "bg-[#1d6fa4] text-white shadow-xs" : "text-slate-500 hover:text-slate-600 bg-transparent"}`}
                   >
                     {interval}
                   </button>
@@ -909,7 +1005,7 @@ export default function CityAdminHome({
                     setActiveChartTab(tab);
                     setHoveredPoint(null);
                   }}
-                  className={`px-3.5 py-1.5 text-xs font-bold rounded-xl transition-all border cursor-pointer ${ activeChartTab === tab ? "bg-[#1d6fa4]/10 text-[#1d6fa4] border-[#1d6fa4]/20" : "bg-white border-slate-200 text-slate-500 hover:bg-gray-55 " }`}
+                  className={`px-3.5 py-1.5 text-xs font-bold rounded-xl transition-all border cursor-pointer ${activeChartTab === tab ? "bg-[#1d6fa4]/10 text-[#1d6fa4] border-[#1d6fa4]/20" : "bg-white border-slate-200 text-slate-500 hover:bg-gray-55 "}`}
                 >
                   {tab}
                 </button>
@@ -919,7 +1015,11 @@ export default function CityAdminHome({
 
           {/* SVG Area Chart */}
           <div className="h-64 mt-6 relative">
-            <svg className="w-full h-full" viewBox="0 0 500 200" preserveAspectRatio="none">
+            <svg
+              className="w-full h-full"
+              viewBox="0 0 500 200"
+              preserveAspectRatio="none"
+            >
               <defs>
                 <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#1d6fa4" stopOpacity="0.25" />
@@ -942,49 +1042,80 @@ export default function CityAdminHome({
               ))}
 
               {/* Chart Path and Area */}
-              {chartData.values.length > 1 && (() => {
-                const points = chartData.values.map((val, idx) => {
-                  const x = (idx / (chartData.values.length - 1)) * 500;
-                  const y = 180 - (val / maxVal) * 160;
-                  return { x, y, value: val, label: chartData.labels[idx] };
-                });
+              {chartData.values.length > 1 &&
+                (() => {
+                  const points = chartData.values.map((val, idx) => {
+                    const x = (idx / (chartData.values.length - 1)) * 500;
+                    const y = 180 - (val / maxVal) * 160;
+                    return { x, y, value: val, label: chartData.labels[idx] };
+                  });
 
-                const dLine = points.reduce(
-                  (acc, p, i) =>
-                    i === 0 ? `M ${p.x} ${p.y}` : `${acc} L ${p.x} ${p.y}`,
-                  "",
-                );
-                const dArea = `${dLine} L ${points[points.length - 1].x} 180 L ${points[0].x} 180 Z`;
+                  const dLine = points.reduce(
+                    (acc, p, i) =>
+                      i === 0 ? `M ${p.x} ${p.y}` : `${acc} L ${p.x} ${p.y}`,
+                    "",
+                  );
+                  const dArea = `${dLine} L ${points[points.length - 1].x} 180 L ${points[0].x} 180 Z`;
 
-                return (
-                  <>
-                    <path d={dArea} fill="url(#areaGrad)" />
-                    <path
-                      d={dLine}
-                      fill="none"
-                      stroke="#1d6fa4"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                    />
-
-                    {/* Interactive dots */}
-                    {points.map((p, idx) => (
-                      <circle
-                        key={idx}
-                        cx={p.x}
-                        cy={p.y}
-                        r={hoveredPoint?.idx === idx ? 5 : 3.5}
-                        fill={hoveredPoint?.idx === idx ? "#1d6fa4" : "#ffffff"}
+                  return (
+                    <>
+                      <path d={dArea} fill="url(#areaGrad)" />
+                      <path
+                        d={dLine}
+                        fill="none"
                         stroke="#1d6fa4"
-                        strokeWidth="2"
-                        className="transition-all duration-100 cursor-pointer"
-                        onMouseEnter={() => setHoveredPoint({ ...p, idx })}
-                        onMouseLeave={() => setHoveredPoint(null)}
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
                       />
-                    ))}
-                  </>
-                );
-              })()}
+
+                      {/* Interactive dots */}
+                      {/* {points.map((p, idx) => (
+                        <circle
+                          key={idx}
+                          cx={p.x}
+                          cy={p.y}
+                          r={hoveredPoint?.idx === idx ? 5 : 3.5}
+                          fill={hoveredPoint?.idx === idx ? "#1d6fa4" : "#ffffff"}
+                          stroke="#1d6fa4"
+                          strokeWidth="2"
+                          className="transition-all duration-100 cursor-pointer"
+                          onMouseEnter={() => setHoveredPoint({ ...p, idx })}
+                          onMouseLeave={() => setHoveredPoint(null)}
+                        />
+                      ))} */}
+                      {/* Interactive dots + always-visible values */}
+                      {points.map((p, idx) => {
+                        const labelY = Math.max(12, p.y - 9);
+
+                        return (
+                          <g key={idx}>
+                            <text
+                              x={p.x}
+                              y={labelY}
+                              textAnchor="middle"
+                              className="fill-slate-700 text-[9px] font-extrabold"
+                              style={{ pointerEvents: "none" }}
+                            >
+                              {formatChartLabel(p.value)}
+                            </text>
+
+                            <circle
+                              cx={p.x}
+                              cy={p.y}
+                              r={hoveredPoint?.idx === idx ? 5 : 3.5}
+                              fill={hoveredPoint?.idx === idx ? "#1d6fa4" : "#ffffff"}
+                              stroke="#1d6fa4"
+                              strokeWidth="2"
+                              className="transition-all duration-100 cursor-pointer"
+                              onMouseEnter={() => setHoveredPoint({ ...p, idx })}
+                              onMouseLeave={() => setHoveredPoint(null)}
+                            />
+                          </g>
+                        );
+                      })}
+                    </>
+                  );
+                })()}
             </svg>
 
             {/* Custom Tooltip */}
@@ -998,7 +1129,9 @@ export default function CityAdminHome({
               >
                 <div className="text-slate-500">{hoveredPoint.label}</div>
                 <div className="mt-0.5 text-xs">
-                  {activeChartTab === "Revenue" ? formatCurrency(hoveredPoint.value) : `${hoveredPoint.value} ${activeChartTab}`}
+                  {activeChartTab === "Revenue"
+                    ? formatCurrency(hoveredPoint.value)
+                    : `${hoveredPoint.value} ${activeChartTab}`}
                 </div>
               </div>
             )}
@@ -1031,7 +1164,9 @@ export default function CityAdminHome({
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span className="text-gray-455">{stage.count} leads</span>
                     <span className="text-gray-300">•</span>
-                    <span className="text-slate-900 font-extrabold">{stage.percentage}%</span>
+                    <span className="text-slate-900 font-extrabold">
+                      {stage.percentage}%
+                    </span>
                   </div>
                 </div>
                 <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
@@ -1044,13 +1179,10 @@ export default function CityAdminHome({
             ))}
           </div>
         </div>
-
       </section>
 
       {/* THIRD ROW: Recent Leads */}
-      <section
-        className="bg-white border border-slate-200 rounded-[20px] overflow-hidden shadow-xs"
-      >
+      <section className="bg-white border border-slate-200 rounded-[20px] overflow-hidden shadow-xs">
         <div className="p-5 border-b border-slate-200 flex items-center justify-between">
           <div>
             <h3 className="text-sm font-extrabold text-slate-900">
@@ -1085,18 +1217,24 @@ export default function CityAdminHome({
             <tbody className="divide-y divide-gray-100">
               {cityLeads.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="text-center py-10 text-slate-500 font-semibold">
+                  <td
+                    colSpan={8}
+                    className="text-center py-10 text-slate-500 font-semibold"
+                  >
                     No leads registered in this city yet.
                   </td>
                 </tr>
               ) : (
                 cityLeads.slice(0, 6).map((lead) => (
-                  <tr key={lead.id} className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors">
-                    <td className="py-3.5 px-5 font-bold text-slate-900">
-                      {lead.name}
-                    </td>
+                  <tr
+                    key={lead.id}
+                    className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors"
+                  >
+                    <td className="py-3.5 px-5 font-bold text-slate-900">{lead.name}</td>
                     <td className="py-3.5 px-4 font-mono font-medium">{lead.phone}</td>
-                    <td className="py-3.5 px-4 max-w-[150px] truncate">{lead.address || "Tamil Nadu"}</td>
+                    <td className="py-3.5 px-4 max-w-[150px] truncate">
+                      {lead.address || "Tamil Nadu"}
+                    </td>
                     <td className="py-3.5 px-4">
                       <span className="inline-block rounded-md bg-gray-100 px-2 py-0.5 text-[9px] font-extrabold uppercase text-slate-600">
                         {lead.source}
@@ -1107,10 +1245,14 @@ export default function CityAdminHome({
                         {getNormalizedStageLabel(lead.currentStage)}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 font-semibold">{lead.assignedUser?.name || "Unassigned"}</td>
+                    <td className="py-3.5 px-4 font-semibold">
+                      {lead.assignedUser?.name || "Unassigned"}
+                    </td>
                     <td className="py-3.5 px-4">
                       <span className="inline-flex items-center gap-1">
-                        <span className={`h-1.5 w-1.5 rounded-full ${lead.currentStage === "LOST" ? "bg-rose-500" : "bg-emerald-500"}`} />
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${lead.currentStage === "LOST" ? "bg-rose-500" : "bg-emerald-500"}`}
+                        />
                         <span className="text-[10px] font-bold text-slate-600">
                           {lead.currentStage === "LOST" ? "Inactive" : "Active"}
                         </span>
@@ -1185,7 +1327,10 @@ export default function CityAdminHome({
                         <span>{progress}%</span>
                       </div>
                       <div className="h-1 w-full bg-gray-100 rounded-full overflow-hidden">
-                        <div className="h-full bg-[#1d6fa4] rounded-full" style={{ width: `${progress}%` }} />
+                        <div
+                          className="h-full bg-[#1d6fa4] rounded-full"
+                          style={{ width: `${progress}%` }}
+                        />
                       </div>
                     </div>
                   </div>
@@ -1211,7 +1356,6 @@ export default function CityAdminHome({
 
       {/* FIFTH ROW & SIXTH ROW: Installations & Payments */}
       <section className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        
         {/* Today's Installations */}
         <div className="bg-white border border-slate-200 rounded-[20px] overflow-hidden shadow-xs flex flex-col justify-between">
           <div className="p-5 border-b border-slate-200">
@@ -1238,17 +1382,25 @@ export default function CityAdminHome({
               <tbody className="divide-y divide-gray-100">
                 {todayInstallations.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-12 text-slate-500 font-semibold">
+                    <td
+                      colSpan={6}
+                      className="text-center py-12 text-slate-500 font-semibold"
+                    >
                       No installation tasks scheduled for today.
                     </td>
                   </tr>
                 ) : (
                   todayInstallations.map((inst: any) => (
-                    <tr key={inst.id} className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors">
+                    <tr
+                      key={inst.id}
+                      className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors"
+                    >
                       <td className="py-3 px-5 font-bold text-slate-900">
                         {inst.customerName}
                       </td>
-                      <td className="py-3 px-4 truncate max-w-[120px]">{inst.location}</td>
+                      <td className="py-3 px-4 truncate max-w-[120px]">
+                        {inst.location}
+                      </td>
                       <td className="py-3 px-4 font-semibold">{inst.assignedEngineer}</td>
                       <td className="py-3 px-4 font-mono font-medium">
                         {new Date(inst.installationDate).toLocaleTimeString("en-IN", {
@@ -1298,17 +1450,25 @@ export default function CityAdminHome({
               <tbody className="divide-y divide-gray-100">
                 {pendingPaymentsList.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-12 text-slate-500 font-semibold">
+                    <td
+                      colSpan={6}
+                      className="text-center py-12 text-slate-500 font-semibold"
+                    >
                       All invoices for this branch have been paid.
                     </td>
                   </tr>
                 ) : (
                   pendingPaymentsList.slice(0, 5).map((inv: any) => (
-                    <tr key={inv.id} className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors">
+                    <tr
+                      key={inv.id}
+                      className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors"
+                    >
                       <td className="py-3 px-5 font-bold text-slate-900">
                         {inv.customerName}
                       </td>
-                      <td className="py-3 px-4 font-mono font-medium">{inv.invoiceNumber}</td>
+                      <td className="py-3 px-4 font-mono font-medium">
+                        {inv.invoiceNumber}
+                      </td>
                       <td className="py-3 px-4 font-bold text-slate-900">
                         {formatCurrency(Number(inv.amount))}
                       </td>
@@ -1319,7 +1479,9 @@ export default function CityAdminHome({
                         })}
                       </td>
                       <td className="py-3 px-4">
-                        <span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase ${ inv.status === "PARTIALLY_PAID" ? "bg-blue-50 border border-blue-150 text-blue-600" : "bg-amber-50 border border-amber-150 text-amber-600" }`}>
+                        <span
+                          className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase ${inv.status === "PARTIALLY_PAID" ? "bg-blue-50 border border-blue-150 text-blue-600" : "bg-amber-50 border border-amber-150 text-amber-600"}`}
+                        >
                           {inv.status}
                         </span>
                       </td>
@@ -1338,7 +1500,6 @@ export default function CityAdminHome({
             </table>
           </div>
         </div>
-
       </section>
 
       {/* SEVENTH ROW: Engineers Overview */}
@@ -1365,7 +1526,10 @@ export default function CityAdminHome({
               >
                 <div className="flex items-center gap-4">
                   <div className="h-10 w-10 rounded-full bg-[#1d6fa4]/10 [#1d6fa4]/20 text-[#1d6fa4] font-extrabold flex items-center justify-center text-sm">
-                    {eng.name.split(" ").map((n: string) => n[0]).join("")}
+                    {eng.name
+                      .split(" ")
+                      .map((n: string) => n[0])
+                      .join("")}
                   </div>
                   <div className="min-w-0">
                     <h4 className="text-xs font-extrabold text-slate-900 truncate">
@@ -1397,12 +1561,16 @@ export default function CityAdminHome({
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className={`inline-block rounded-full px-2.5 py-0.5 text-[9px] font-bold ${ eng.status === "On Site" ? "bg-purple-50 text-purple-600 border border-purple-100 " : eng.status === "Busy" ? "bg-rose-50 text-rose-600 border border-rose-100 " : "bg-emerald-50 text-emerald-600 border border-emerald-100 " }`}>
+                  <span
+                    className={`inline-block rounded-full px-2.5 py-0.5 text-[9px] font-bold ${eng.status === "On Site" ? "bg-purple-50 text-purple-600 border border-purple-100 " : eng.status === "Busy" ? "bg-rose-50 text-rose-600 border border-rose-100 " : "bg-emerald-50 text-emerald-600 border border-emerald-100 "}`}
+                  >
                     {eng.status}
                   </span>
                   <div className="flex items-center gap-1 text-[9px] font-bold text-slate-500 uppercase">
                     <span>Performance</span>
-                    <span className="text-slate-900 font-extrabold">{eng.completionPct}%</span>
+                    <span className="text-slate-900 font-extrabold">
+                      {eng.completionPct}%
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1413,7 +1581,6 @@ export default function CityAdminHome({
 
       {/* EIGHTH ROW & TIMELINE GRID */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
         {/* Tasks Checklist */}
         <div className="lg:col-span-2 bg-white border border-slate-200 rounded-[20px] overflow-hidden shadow-xs flex flex-col justify-between">
           <div className="p-4 border-b border-slate-200 flex items-center justify-between">
@@ -1425,7 +1592,7 @@ export default function CityAdminHome({
                 Tasks & Reminders Checklist
               </h2>
             </div>
-            
+
             <div className="flex items-center gap-2">
               <button
                 onClick={() => {
@@ -1450,7 +1617,7 @@ export default function CityAdminHome({
               <button
                 key={tab}
                 onClick={() => setActiveTaskTab(tab)}
-                className={`px-3 py-1 text-[10px] font-bold rounded-lg transition-all border cursor-pointer ${ activeTaskTab === tab ? "bg-[#1d6fa4] text-white border-[#1d6fa4]" : "bg-white border-slate-200 text-slate-500 hover:bg-gray-55 " }`}
+                className={`px-3 py-1 text-[10px] font-bold rounded-lg transition-all border cursor-pointer ${activeTaskTab === tab ? "bg-[#1d6fa4] text-white border-[#1d6fa4]" : "bg-white border-slate-200 text-slate-500 hover:bg-gray-55 "}`}
               >
                 {tab}
               </button>
@@ -1464,13 +1631,18 @@ export default function CityAdminHome({
               </div>
             ) : (
               activeTasksList.map((task) => (
-                <div key={task.id} className="py-3 flex items-start justify-between gap-4">
+                <div
+                  key={task.id}
+                  className="py-3 flex items-start justify-between gap-4"
+                >
                   <div className="flex items-start gap-3">
                     <button
                       onClick={() => handleToggleTask(task)}
                       className="mt-0.5 cursor-pointer flex h-4 w-4 items-center justify-center rounded border border-slate-200 bg-white hover:border-[#1d6fa4] text-white"
                     >
-                      {task.isCompleted && <Check size={11} className="stroke-[3] text-emerald-500" />}
+                      {task.isCompleted && (
+                        <Check size={11} className="stroke-[3] text-emerald-500" />
+                      )}
                     </button>
                     <div>
                       <span className="text-xs font-bold text-slate-700">
@@ -1479,7 +1651,12 @@ export default function CityAdminHome({
                       <div className="flex items-center gap-2 mt-1 text-[10px] text-slate-500 font-semibold">
                         <span>{task.customerName}</span>
                         <span>•</span>
-                        <span>{new Date(task.reminderDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}</span>
+                        <span>
+                          {new Date(task.reminderDate).toLocaleDateString("en-IN", {
+                            day: "2-digit",
+                            month: "short",
+                          })}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -1518,9 +1695,7 @@ export default function CityAdminHome({
                     )}
                   </span>
                   <div className="min-w-0">
-                    <span className="font-bold text-slate-700">
-                      {act.title}
-                    </span>
+                    <span className="font-bold text-slate-700">{act.title}</span>
                     <p className="text-[10px] text-slate-500 mt-0.5 leading-normal">
                       {act.desc}
                     </p>
@@ -1530,11 +1705,10 @@ export default function CityAdminHome({
             )}
           </div>
         </div>
-
       </section>
 
       {/* FLOAT ACTION DECK */}
-      <div className="fixed bottom-6 right-6 z-[9999]">
+      {/* <div className="fixed bottom-6 right-6 z-9999">
         <button
           onClick={() => setShowQuickActions(!showQuickActions)}
           className="flex items-center justify-center h-12 w-12 rounded-full bg-[#1d6fa4] hover:bg-[#15537c] text-white shadow-xl hover:scale-105 transition-all cursor-pointer border-none outline-none"
@@ -1582,9 +1756,8 @@ export default function CityAdminHome({
             </Link>
           </div>
         )}
-      </div>
+      </div> */}
 
-      {/* NOTIFICATIONS PANEL */}
       {notificationsList.length > 0 && (
         <aside className="bg-amber-50/50 border border-amber-200 rounded-2xl p-5 shadow-xs">
           <div className="flex items-center gap-2 text-amber-800 font-extrabold text-sm mb-3">
@@ -1598,7 +1771,9 @@ export default function CityAdminHome({
                 className="bg-white border border-slate-200 rounded-xl p-3 shadow-xs"
               >
                 <h5 className="text-[11px] font-extrabold text-slate-900 flex items-center gap-1.5">
-                  <span className={`h-1.5 w-1.5 rounded-full ${notif.type === "alert" ? "bg-rose-500" : notif.type === "warning" ? "bg-amber-500" : "bg-blue-500"}`} />
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${notif.type === "alert" ? "bg-rose-500" : notif.type === "warning" ? "bg-amber-500" : "bg-blue-500"}`}
+                  />
                   {notif.title}
                 </h5>
                 <p className="text-[10px] text-slate-500 font-semibold mt-1 leading-relaxed">
@@ -1609,7 +1784,6 @@ export default function CityAdminHome({
           </div>
         </aside>
       )}
-
     </div>
   );
 }

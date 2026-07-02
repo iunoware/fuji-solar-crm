@@ -178,7 +178,9 @@ export default function SiteEngineerDashboard({
           {dateRange === "Custom" && (
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 text-xs w-full sm:w-auto">
               <div className="flex items-center justify-between sm:justify-start gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-3xs w-full sm:w-auto">
-                <span className="text-slate-400 font-medium whitespace-nowrap">From:</span>
+                <span className="text-slate-400 font-medium whitespace-nowrap">
+                  From:
+                </span>
                 <input
                   type="date"
                   value={tempStartDate}
@@ -187,7 +189,9 @@ export default function SiteEngineerDashboard({
                 />
               </div>
               <div className="flex items-center justify-between sm:justify-start gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-3xs w-full sm:w-auto">
-                <span className="text-slate-400 font-medium whitespace-nowrap">To:</span>
+                <span className="text-slate-400 font-medium whitespace-nowrap">
+                  To:
+                </span>
                 <input
                   type="date"
                   value={tempEndDate}
@@ -225,7 +229,10 @@ export default function SiteEngineerDashboard({
             disabled={isFetching}
             className="flex items-center gap-1.5 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl px-4 py-2.5 text-[11px] font-bold shadow-2xs cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw size={13} className={isFetching ? "animate-spin" : "animate-spin-slow"} />
+            <RefreshCw
+              size={13}
+              className={isFetching ? "animate-spin" : "animate-spin-slow"}
+            />
             {isFetching ? "Loading..." : "Refresh"}
           </button>
         </div>
@@ -259,7 +266,7 @@ export default function SiteEngineerDashboard({
                   </span>
                 </div>
               </div>
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500" />
+              <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-blue-500 to-indigo-500" />
             </div>
 
             {/* CARD 2: Completed Projects */}
@@ -284,7 +291,7 @@ export default function SiteEngineerDashboard({
                   </span>
                 </div>
               </div>
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-purple-500" />
+              <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-indigo-500 to-purple-500" />
             </div>
 
             {/* CARD 3: Completed Site Visits */}
@@ -309,7 +316,7 @@ export default function SiteEngineerDashboard({
                   </span>
                 </div>
               </div>
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 to-orange-500" />
+              <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-amber-500 to-orange-500" />
             </div>
 
             {/* CARD 4: Pending Action Items */}
@@ -334,7 +341,7 @@ export default function SiteEngineerDashboard({
                   </span>
                 </div>
               </div>
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-500 to-emerald-500" />
+              <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-teal-500 to-emerald-500" />
             </div>
 
             {/* CARD 5: Completion Rate */}
@@ -359,14 +366,14 @@ export default function SiteEngineerDashboard({
                   </span>
                 </div>
               </div>
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-500 to-red-500" />
+              <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-rose-500 to-red-500" />
             </div>
           </div>
 
           {/* ROW 2: MONTHLY PERFORMANCE & STATUS DONUT */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Monthly Performance Area Chart */}
-            <div className="lg:col-span-2 bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex flex-col h-[380px]">
+            <div className="lg:col-span-2 bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex flex-col h-95">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-4 mb-4">
                 <div className="flex items-center gap-2">
                   <span className="p-1 bg-[#1d6fa4]/10 text-[#1d6fa4] rounded-lg">
@@ -385,7 +392,7 @@ export default function SiteEngineerDashboard({
                       onClick={() => setActiveChartMetric(metric)}
                       className={`px-3 py-1.5 rounded-md cursor-pointer transition-all border-none ${
                         activeChartMetric === metric
-                          ? "bg-white text-[#1d6fa4] shadow-xs font-bold"
+                          ? "bg-[#1d6fa4] text-white shadow-xs font-bold"
                           : "text-slate-500 bg-transparent hover:text-slate-700"
                       }`}
                     >
@@ -469,7 +476,7 @@ export default function SiteEngineerDashboard({
                     )}
 
                     {/* Nodes */}
-                    {chartElements.nodes.map((pt, i) => (
+                    {/* {chartElements.nodes.map((pt, i) => (
                       <g key={i} className="group/node">
                         <circle
                           cx={pt.x}
@@ -489,7 +496,36 @@ export default function SiteEngineerDashboard({
                           {pt.formatted}
                         </text>
                       </g>
-                    ))}
+                    ))} */}
+
+                    {/* Nodes + always-visible values */}
+                    {chartElements.nodes.map((pt, i) => {
+                      const labelY = Math.max(18, pt.y - 12);
+
+                      return (
+                        <g key={i}>
+                          <text
+                            x={pt.x}
+                            y={labelY}
+                            textAnchor="middle"
+                            className="text-[9px] font-bold fill-slate-700"
+                            style={{ pointerEvents: "none" }}
+                          >
+                            {pt.formatted}
+                          </text>
+
+                          <circle
+                            cx={pt.x}
+                            cy={pt.y}
+                            r="4"
+                            fill="#fff"
+                            stroke="#1d6fa4"
+                            strokeWidth="2.5"
+                            className="cursor-pointer hover:r-6 transition-all"
+                          />
+                        </g>
+                      );
+                    })}
 
                     {/* X Axis Labels */}
                     {chartElements.xLabels.map((lbl, idx) => {
@@ -532,7 +568,7 @@ export default function SiteEngineerDashboard({
             </div>
 
             {/* Project Status Distribution Donut */}
-            <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex flex-col h-[380px]">
+            <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex flex-col h-95">
               <div className="flex items-center gap-2 border-b border-slate-100 pb-4 mb-4">
                 <span className="p-1 bg-[#1d6fa4]/10 text-[#1d6fa4] rounded-lg">
                   <PieChart size={16} />
@@ -564,7 +600,7 @@ export default function SiteEngineerDashboard({
                       ))}
                     </div>
 
-                    <div className="space-y-2 overflow-y-auto max-h-[200px] pr-1">
+                    <div className="space-y-2 overflow-y-auto max-h-50 pr-1">
                       {projectStatusBreakdown.map((src: any) => (
                         <div
                           key={src.name}
@@ -695,7 +731,7 @@ export default function SiteEngineerDashboard({
                 </h3>
               </div>
 
-              <div className="space-y-4 max-h-[500px] overflow-y-auto pr-1">
+              <div className="space-y-4 max-h-125 overflow-y-auto pr-1">
                 {allTasks.length === 0 ? (
                   <div className="p-4 text-center text-xs text-slate-400 font-medium">
                     No active tasks or reminders.

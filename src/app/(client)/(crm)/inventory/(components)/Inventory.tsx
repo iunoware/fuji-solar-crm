@@ -1658,7 +1658,7 @@ export default function InventoryPage() {
             </div>
 
             <div>
-              <Label>Purchase Cost</Label>
+              <Label>Purchase Cost (cost per piece)</Label>
               <input
                 type="number"
                 min="0"
@@ -1823,7 +1823,7 @@ export default function InventoryPage() {
 
                 {manageOperation === "STOCK_IN" && (
                   <div className="md:col-span-2">
-                    <Label>Latest Purchase Cost</Label>
+                    <Label>Latest Purchase Cost (cost per piece)</Label>
                     <input
                       type="number"
                       min="0"

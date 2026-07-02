@@ -1,6 +1,8 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 // import Link from "next/link";
 import {
   Clock,
@@ -60,14 +62,18 @@ export default function SuperAdminDashboard({
 
   // Sorting state for City table
   const [citySortField, setCitySortField] = useState<
-    "city" | "leads" | "projects" | "revenue" | "conversion"
+    "city" | "leads" | "projects" | "revenue" | "conversionRate"
   >("revenue");
   const [citySortAsc, setCitySortAsc] = useState<boolean>(false);
 
   // Sorting state for Engineer Leaderboard
   const [engineerSortField, setEngineerSortField] = useState<
-    "projects" | "completed" | "rate" | "time"
-  >("rate");
+    | "engineer"
+    | "assignedProjects"
+    | "completedProjects"
+    | "activeProjects"
+    | "completionRate"
+  >("completionRate");
   const [engineerSortAsc, setEngineerSortAsc] = useState<boolean>(false);
 
   // Formatters
@@ -143,7 +149,7 @@ export default function SuperAdminDashboard({
     const field = citySortField;
     const factor = citySortAsc ? 1 : -1;
     if (field === "city") return a.city.localeCompare(b.city) * factor;
-    return (a[field] - b[field]) * factor;
+    return (Number(a[field] || 0) - Number(b[field] || 0)) * factor;
   });
 
   // Sorting engineerPerformance
@@ -152,9 +158,7 @@ export default function SuperAdminDashboard({
     const factor = engineerSortAsc ? 1 : -1;
     if (field === "engineer")
       return a.engineer.localeCompare(b.engineer) * factor;
-    if (field === "completionRate")
-      return (a.completionRate - b.completionRate) * factor;
-    return (a[field] - b[field]) * factor;
+    return (Number(a[field] || 0) - Number(b[field] || 0)) * factor;
   });
 
   // Dynamic SVG Chart Path Generator
@@ -257,6 +261,28 @@ export default function SuperAdminDashboard({
     };
   });
 
+  const formatSourceName = (source: string) =>
+    source
+      .replace(/_/g, " ")
+      .toLowerCase()
+      .replace(/\b\w/g, (char) => char.toUpperCase());
+
+  const calculatedBestPerformingCity =
+    cityPerformance.length > 0
+      ? [...cityPerformance].sort(
+          (a, b) => Number(b.revenue || 0) - Number(a.revenue || 0),
+        )[0]?.city || "N/A"
+      : "N/A";
+
+  const calculatedBestLeadSource =
+    leadSourceAnalytics.length > 0
+      ? formatSourceName(
+          [...leadSourceAnalytics].sort(
+            (a, b) => Number(b.count || 0) - Number(a.count || 0),
+          )[0]?.source || "N/A",
+        )
+      : "N/A";
+
   const funnelList = [
     {
       name: "Lead Registration",
@@ -349,7 +375,7 @@ export default function SuperAdminDashboard({
   ];
 
   return (
-    <div className="relative min-h-screen bg-[#f8fafc] text-gray-800 p-6 pb-24 select-none animate-in fade-in duration-200">
+    <div className="relative min-h-screen bg-[#f8fafc] text-gray-800 p-6 pb-24  animate-in fade-in duration-200">
       {/* HEADER */}
       <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-8 bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
         <div>
@@ -385,7 +411,9 @@ export default function SuperAdminDashboard({
           {dateRange === "Custom" && (
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 text-xs w-full sm:w-auto">
               <div className="flex items-center justify-between sm:justify-start gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-3xs w-full sm:w-auto">
-                <span className="text-slate-400 font-medium whitespace-nowrap">From:</span>
+                <span className="text-slate-400 font-medium whitespace-nowrap">
+                  From:
+                </span>
                 <input
                   type="date"
                   value={tempStartDate}
@@ -394,7 +422,9 @@ export default function SuperAdminDashboard({
                 />
               </div>
               <div className="flex items-center justify-between sm:justify-start gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-3xs w-full sm:w-auto">
-                <span className="text-slate-400 font-medium whitespace-nowrap">To:</span>
+                <span className="text-slate-400 font-medium whitespace-nowrap">
+                  To:
+                </span>
                 <input
                   type="date"
                   value={tempEndDate}
@@ -433,7 +463,10 @@ export default function SuperAdminDashboard({
               disabled={isFetching}
               className="flex items-center justify-center gap-1.5 rounded-xl border-none bg-[#1d6fa4] px-4 py-2.5 text-[11px] font-bold text-white shadow-2xs cursor-pointer hover:bg-[#15537c] disabled:opacity-50"
             >
-              <RefreshCw size={13} className={isFetching ? "animate-spin" : "animate-spin-slow"} />
+              <RefreshCw
+                size={13}
+                className={isFetching ? "animate-spin" : "animate-spin-slow"}
+              />
               {isFetching ? "Loading..." : "Refresh"}
             </button>
           </div>
@@ -624,18 +657,18 @@ export default function SuperAdminDashboard({
                       onClick={() => setActiveRevenueMetric(metric)}
                       className={`px-3 py-1.5 rounded-md cursor-pointer transition-all border-none ${
                         activeRevenueMetric === metric
-                          ? "bg-white text-[#1d6fa4] shadow-xs font-bold"
+                          ? "bg-[#1d6fa4] text-white shadow-xs font-bold"
                           : "text-slate-500 bg-transparent hover:text-slate-700"
                       }`}
                     >
-                      {metric === "Profit" ? "Profit (Projected)" : metric}
+                      {metric === "Profit" ? "Profit" : metric}
                     </button>
                   ))}
                 </div>
               </div>
 
               {/* Graphic container */}
-              <div className="flex-1 relative flex items-end justify-center w-full min-h-0 select-none">
+              <div className="flex-1 relative flex items-end justify-center w-full min-h-0 ">
                 {currentRevenueDataset.length === 0 ? (
                   <div className="flex items-center justify-center h-full text-slate-400 font-medium text-xs">
                     No data points available for this period.
@@ -701,28 +734,34 @@ export default function SuperAdminDashboard({
                       />
                     )}
 
-                    {/* Nodes */}
-                    {revenueChart.nodes.map((pt, i) => (
-                      <g key={i} className="group/node">
-                        <circle
-                          cx={pt.x}
-                          cy={pt.y}
-                          r="4"
-                          fill="#fff"
-                          stroke="#1d6fa4"
-                          strokeWidth="2.5"
-                          className="cursor-pointer hover:r-6 transition-all"
-                        />
-                        <text
-                          x={pt.x}
-                          y={pt.y - 12}
-                          textAnchor="middle"
-                          className="text-[9px] font-bold fill-slate-700 opacity-0 group-hover/node:opacity-100 transition-opacity bg-white px-1 py-0.5 rounded shadow-2xs border border-slate-100"
-                        >
-                          {pt.formatted}
-                        </text>
-                      </g>
-                    ))}
+                    {/* Nodes + always-visible values */}
+                    {revenueChart.nodes.map((pt, i) => {
+                      const labelY = Math.max(18, pt.y - 12);
+
+                      return (
+                        <g key={i}>
+                          <text
+                            x={pt.x}
+                            y={labelY}
+                            textAnchor="middle"
+                            className="text-[9px] font-bold fill-slate-700"
+                            style={{ pointerEvents: "none" }}
+                          >
+                            {pt.formatted}
+                          </text>
+
+                          <circle
+                            cx={pt.x}
+                            cy={pt.y}
+                            r="4"
+                            fill="#fff"
+                            stroke="#1d6fa4"
+                            strokeWidth="2.5"
+                            className="cursor-pointer hover:r-6 transition-all"
+                          />
+                        </g>
+                      );
+                    })}
 
                     {/* X Axis Labels */}
                     {revenueChart.xLabels.map((lbl, idx) => {
@@ -765,7 +804,7 @@ export default function SuperAdminDashboard({
             </div>
 
             {/* Right Donut Chart */}
-            <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex flex-col h-[380px]">
+            <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex flex-col h-95">
               <div className="flex items-center gap-2 border-b border-slate-100 pb-4 mb-4">
                 <span className="p-1 bg-[#1d6fa4]/10 text-[#1d6fa4] rounded-lg">
                   <PieChart size={16} />
@@ -784,7 +823,7 @@ export default function SuperAdminDashboard({
                   <>
                     {/* Horizontal Segment Bar Stack */}
                     <div className="w-full flex h-5 rounded-full overflow-hidden mb-5">
-                      {leadSources.map((src) => (
+                      {leadSources.map((src: any) => (
                         <div
                           key={src.name}
                           style={{
@@ -798,8 +837,8 @@ export default function SuperAdminDashboard({
                     </div>
 
                     {/* Legend list */}
-                    <div className="space-y-2 overflow-y-auto max-h-[200px] pr-1">
-                      {leadSources.map((src) => (
+                    <div className="space-y-2 overflow-y-auto max-h-50 pr-1">
+                      {leadSources.map((src: any) => (
                         <div
                           key={src.name}
                           className="flex justify-between items-center text-xs"
@@ -895,7 +934,7 @@ export default function SuperAdminDashboard({
                         "leads",
                         "projects",
                         "revenue",
-                        "conversion",
+                        "conversionRate",
                       ] as const
                     ).map((field) => (
                       <th
@@ -908,12 +947,12 @@ export default function SuperAdminDashboard({
                             setCitySortAsc(false);
                           }
                         }}
-                        className="pb-3 cursor-pointer hover:text-slate-700 select-none"
+                        className="pb-3 cursor-pointer hover:text-slate-700 "
                       >
                         <div className="flex items-center gap-1.5">
                           {field === "city"
                             ? "City Location"
-                            : field === "conversion"
+                            : field === "conversionRate"
                               ? "Conversion Rate"
                               : field}
                           {citySortField === field && (
@@ -983,9 +1022,9 @@ export default function SuperAdminDashboard({
                     {(
                       [
                         "engineer",
-                        "projects",
-                        "completed",
-                        "active",
+                        "assignedProjects",
+                        "completedProjects",
+                        "activeProjects",
                         "completionRate",
                       ] as const
                     ).map((field) => (
@@ -999,14 +1038,20 @@ export default function SuperAdminDashboard({
                             setEngineerSortAsc(false);
                           }
                         }}
-                        className="pb-3 cursor-pointer hover:text-slate-700 select-none"
+                        className="pb-3 cursor-pointer hover:text-slate-700 "
                       >
                         <div className="flex items-center gap-1.5">
                           {field === "engineer"
                             ? "Site Engineer"
-                            : field === "completionRate"
-                              ? "Completion Rate"
-                              : field}
+                            : field === "assignedProjects"
+                              ? "Projects"
+                              : field === "completedProjects"
+                                ? "Completed"
+                                : field === "activeProjects"
+                                  ? "Active"
+                                  : field === "completionRate"
+                                    ? "Completion Rate"
+                                    : field}
                           {engineerSortField === field && (
                             <span>{engineerSortAsc ? "▲" : "▼"}</span>
                           )}
@@ -1055,7 +1100,7 @@ export default function SuperAdminDashboard({
           </div>
 
           {/* ROW 6: LEAD TREND */}
-          <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex flex-col h-[380px]">
+          <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex flex-col h-95">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-4 mb-4">
               <div className="flex items-center gap-2">
                 <span className="p-1 bg-[#1d6fa4]/10 text-[#1d6fa4] rounded-lg">
@@ -1073,7 +1118,7 @@ export default function SuperAdminDashboard({
                       onClick={() => setActiveLeadTrendPeriod(period)}
                       className={`px-3 py-1.5 rounded-md cursor-pointer transition-all border-none ${
                         activeLeadTrendPeriod === period
-                          ? "bg-white text-[#1d6fa4] shadow-xs font-bold"
+                          ? "bg-[#1d6fa4] text-white shadow-xs font-bold"
                           : "text-slate-500 bg-transparent hover:text-slate-700"
                       }`}
                     >
@@ -1085,7 +1130,7 @@ export default function SuperAdminDashboard({
             </div>
 
             {/* Graphic container */}
-            <div className="flex-1 relative flex items-end justify-center w-full min-h-0 select-none">
+            <div className="flex-1 relative flex items-end justify-center w-full min-h-0 ">
               {currentLeadTrendDataset.length === 0 ? (
                 <div className="flex items-center justify-center h-full text-slate-400 font-medium text-xs">
                   No data points available for this period.
@@ -1151,28 +1196,34 @@ export default function SuperAdminDashboard({
                     />
                   )}
 
-                  {/* Nodes */}
-                  {leadTrendChart.nodes.map((pt, i) => (
-                    <g key={i} className="group/node">
-                      <circle
-                        cx={pt.x}
-                        cy={pt.y}
-                        r="4"
-                        fill="#fff"
-                        stroke="#10B981"
-                        strokeWidth="2.5"
-                        className="cursor-pointer hover:r-6 transition-all"
-                      />
-                      <text
-                        x={pt.x}
-                        y={pt.y - 12}
-                        textAnchor="middle"
-                        className="text-[9px] font-bold fill-slate-700 opacity-0 group-hover/node:opacity-100 transition-opacity bg-white px-1 py-0.5 rounded shadow-2xs border border-slate-100"
-                      >
-                        {pt.formatted} Leads
-                      </text>
-                    </g>
-                  ))}
+                  {/* Nodes + always-visible values */}
+                  {leadTrendChart.nodes.map((pt, i) => {
+                    const labelY = Math.max(18, pt.y - 12);
+
+                    return (
+                      <g key={i}>
+                        <text
+                          x={pt.x}
+                          y={labelY}
+                          textAnchor="middle"
+                          className="text-[9px] font-bold fill-slate-700"
+                          style={{ pointerEvents: "none" }}
+                        >
+                          {pt.formatted} Leads
+                        </text>
+
+                        <circle
+                          cx={pt.x}
+                          cy={pt.y}
+                          r="4"
+                          fill="#fff"
+                          stroke="#10B981"
+                          strokeWidth="2.5"
+                          className="cursor-pointer hover:r-6 transition-all"
+                        />
+                      </g>
+                    );
+                  })}
 
                   {/* X Axis Labels */}
                   {leadTrendChart.xLabels.map((lbl, idx) => {
@@ -1364,7 +1415,7 @@ export default function SuperAdminDashboard({
                     Top Performing City
                   </span>
                   <span className="text-sm font-bold text-slate-800 mt-1">
-                    {businessInsights.bestPerformingCity}
+                    {calculatedBestPerformingCity}
                   </span>
                   <p className="text-[10px] text-slate-500 font-medium mt-1 leading-snug">
                     Highest range-based revenue generated within city lines.
@@ -1382,7 +1433,7 @@ export default function SuperAdminDashboard({
                     Top Performing Lead Source
                   </span>
                   <span className="text-sm font-bold text-slate-800 mt-1">
-                    {businessInsights.bestLeadSource}
+                    {calculatedBestLeadSource}
                   </span>
                   <p className="text-[10px] text-slate-500 font-medium mt-1 leading-snug">
                     Constitutes the largest portion of inbound customer
