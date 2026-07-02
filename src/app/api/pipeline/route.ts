@@ -112,11 +112,7 @@ const STAGES_ORDER: PipelineStage[] = [
 //   return { allowed: false, reason: "Insufficient permissions to move stages." };
 // }
 function checkTransitionPermission(user: any, customer: any) {
-  if (user.role === UserRole.SUPER_ADMIN) {
-    return { allowed: true };
-  }
-
-  if (user.role === UserRole.CITY_ADMIN) {
+  if (user.role === UserRole.SUPER_ADMIN || user.role === UserRole.CITY_ADMIN) {
     if (user.cityId && customer.cityId !== user.cityId) {
       return {
         allowed: false,
@@ -125,13 +121,6 @@ function checkTransitionPermission(user: any, customer: any) {
     }
 
     return { allowed: true };
-  }
-
-  if (user.role === UserRole.SITE_ENGINEER) {
-    return {
-      allowed: false,
-      reason: "Site Engineers can view the pipeline but cannot move stages.",
-    };
   }
 
   return {
@@ -148,7 +137,11 @@ export async function GET() {
     const customers = await prisma.customer.findMany({
       where: {
         deletedAt: null,
-        ...(user.role === UserRole.CITY_ADMIN && { cityId: user.cityId ?? undefined }),
+        // ...(user.role === UserRole.CITY_ADMIN && { cityId: user.cityId ?? undefined }),
+        ...((user.role === UserRole.CITY_ADMIN || user.role === UserRole.SITE_ENGINEER) &&
+        user.cityId
+          ? { cityId: user.cityId }
+          : {}),
       },
       include: {
         city: true,

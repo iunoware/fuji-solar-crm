@@ -1,3 +1,7 @@
+/* eslint-disable react-hooks/set-state-in-effect */
+/* eslint-disable react-hooks/exhaustive-deps */
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
@@ -9,29 +13,29 @@ import {
   Phone,
   MapPin,
   Wrench,
-  Plus,
-  ArrowRight,
-  MessageSquare,
+  // Plus,
+  // ArrowRight,
+  // MessageSquare,
   Check,
   X,
-  User,
-  Activity,
-  PlusCircle,
-  FileText,
+  // User,
+  // Activity,
+  // PlusCircle,
+  // FileText,
   ClipboardList,
   FolderKanban,
-  ExternalLink,
-  TrendingUp,
-  TrendingDown,
-  Layers,
-  Settings,
+  // ExternalLink,
+  // TrendingUp,
+  // TrendingDown,
+  // Layers,
+  // Settings,
   AlertCircle,
-  ArrowUpRight,
+  // ArrowUpRight,
   CheckSquare,
-  DollarSign,
-  Percent,
-  Inbox,
-  ChevronRight,
+  // DollarSign,
+  // Percent,
+  // Inbox,
+  // ChevronRight,
   Briefcase,
   UserCheck,
 } from "lucide-react";
@@ -75,28 +79,31 @@ const WORKFLOW_STAGES = [
 
 export default function SiteEngineerHome({
   profile,
-  leads,
+  // leads,
   projects,
-  engineers,
-  conversations,
-  cities,
-  paymentsData,
+  // engineers,
+  // conversations,
+  // cities,
+  // paymentsData,
   allTasks,
-  pendingFollowupLeads,
-  recentLeads,
-  upcomingSiteVisits,
-  unreadConversations,
-  recentActivity,
-  setIsAddLeadOpen,
+  // pendingFollowupLeads,
+  // recentLeads,
+  // upcomingSiteVisits,
+  // unreadConversations,
+  // recentActivity,
+  // setIsAddLeadOpen,
   setIsAddTaskOpen,
   setTaskCustomer,
-  setSelectedLeadForCall,
-  setIsLogCallOpen,
+  // setSelectedLeadForCall,
+  // setIsLogCallOpen,
   handleToggleTask,
 }: SiteEngineerHomeProps) {
   // Active states
-  const [activeTaskTab, setActiveTaskTab] = useState<"Pending" | "In Progress" | "Completed">("Pending");
-  const [selectedProjectIdForChecklist, setSelectedProjectIdForChecklist] = useState<string>("");
+  const [activeTaskTab, setActiveTaskTab] = useState<
+    "Pending" | "In Progress" | "Completed"
+  >("Pending");
+  const [selectedProjectIdForChecklist, setSelectedProjectIdForChecklist] =
+    useState<string>("");
   const [showQuickActions, setShowQuickActions] = useState(false);
 
   // Notes state (Admin notes marked as read locally)
@@ -217,7 +224,8 @@ export default function SiteEngineerHome({
     const assignedCount = myProjects.filter((p) => p.status === "ACTIVE").length;
 
     const todayVisits = mySiteVisits.filter(
-      (sv) => new Date(sv.visitDate).toDateString() === todayStr && sv.status !== "CANCELLED",
+      (sv) =>
+        new Date(sv.visitDate).toDateString() === todayStr && sv.status !== "CANCELLED",
     ).length;
 
     const pendingTasksCount = myTasks.filter((t) => !t.isCompleted).length;
@@ -319,7 +327,9 @@ export default function SiteEngineerHome({
   // dynamic progress checklist calculations for chosen project
   const checklistSteps = useMemo(() => {
     if (!selectedProjectForChecklist) return [];
-    const currentPercent = getStagePercent(selectedProjectForChecklist.customer?.currentStage || "");
+    const currentPercent = getStagePercent(
+      selectedProjectForChecklist.customer?.currentStage || "",
+    );
 
     return [
       { label: "Site Survey Completed", done: currentPercent >= 20 },
@@ -485,13 +495,17 @@ export default function SiteEngineerHome({
 
   // Actions
   const handleStartVisit = (visit: any) => {
-    toast.success(`Site survey started for ${visit.customerName}. Route dispatch logged.`);
+    toast.success(
+      `Site survey started for ${visit.customerName}. Route dispatch logged.`,
+    );
   };
 
   const handleUpdateProgressSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedProjectForUpdate) return;
-    toast.success(`Project stage updated to ${getStageLabel(updateStageId)} for ${selectedProjectForUpdate.customer?.name}.`);
+    toast.success(
+      `Project stage updated to ${getStageLabel(updateStageId)} for ${selectedProjectForUpdate.customer?.name}.`,
+    );
     setIsUpdateProgressOpen(false);
   };
 
@@ -511,7 +525,9 @@ export default function SiteEngineerHome({
       status: "Pending",
     };
     setMockMaterialRequests([newReq, ...mockMaterialRequests]);
-    toast.success(`Request for ${reqQty} of ${reqMaterialName} sent to operations admin successfully.`);
+    toast.success(
+      `Request for ${reqQty} of ${reqMaterialName} sent to operations admin successfully.`,
+    );
     setIsRequestMaterialOpen(false);
     setReqMaterialName("");
     setReqQty("");
@@ -528,11 +544,8 @@ export default function SiteEngineerHome({
       className="forced-light flex min-h-full flex-col gap-6 bg-[#f5f7fb] text-slate-900 p-4 pb-20 pt-15 md:pt-4 select-none animate-in fade-in duration-200"
       style={{ colorScheme: "light" }}
     >
-      
       {/* HEADER */}
-      <header
-        className="bg-white border border-slate-200 rounded-[20px] p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xs"
-      >
+      <header className="bg-white border border-slate-200 rounded-[20px] p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xs">
         <div>
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
             {greeting},
@@ -541,7 +554,7 @@ export default function SiteEngineerHome({
             {profile?.name}
           </h1>
           <p className="text-xs text-gray-450 font-semibold mt-1">
-            Today's Schedule & Assigned Work
+            Today&apos;s Schedule & Assigned Work
           </p>
         </div>
 
@@ -556,7 +569,6 @@ export default function SiteEngineerHome({
 
       {/* FIRST ROW: Operations KPI Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        
         {/* Assigned Projects */}
         <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
           <div className="flex flex-col min-w-0">
@@ -579,7 +591,7 @@ export default function SiteEngineerHome({
         <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
           <div className="flex flex-col min-w-0">
             <span className="text-[10px] font-bold text-gray-455 uppercase tracking-wider truncate">
-              Today's Site Visits
+              Today&apos;s Site Visits
             </span>
             <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
               {kpis.todayVisits}
@@ -664,17 +676,15 @@ export default function SiteEngineerHome({
             <ClipboardList size={16} />
           </div>
         </div>
-
       </section>
 
       {/* SECOND ROW: Today's Schedule & Today's Tasks */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
         {/* Today's Schedule Timeline */}
         <div className="lg:col-span-2 bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
             <h3 className="text-sm font-extrabold text-slate-900">
-              Today's Field Schedule
+              Today&apos;s Field Schedule
             </h3>
             <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
               Assigned dispatches, surveys, and panel operations scheduled for today
@@ -684,7 +694,8 @@ export default function SiteEngineerHome({
           <div className="space-y-4 mt-5 flex-1 max-h-72 overflow-y-auto scrollbar-thin pr-1">
             {todaySchedule.length === 0 ? (
               <div className="text-center py-14 text-slate-500 font-semibold text-xs">
-                No site dispatches scheduled for today. Take a quick rest or update pending tasks!
+                No site dispatches scheduled for today. Take a quick rest or update
+                pending tasks!
               </div>
             ) : (
               todaySchedule.map((item, idx) => (
@@ -694,7 +705,10 @@ export default function SiteEngineerHome({
                 >
                   <div className="flex items-start gap-3">
                     <span className="mt-0.5 p-2 rounded-lg bg-blue-50 text-[#1d6fa4] shrink-0 font-mono font-bold text-[10px]">
-                      {item.time.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                      {item.time.toLocaleTimeString("en-IN", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
                     </span>
                     <div className="min-w-0">
                       <span className="font-extrabold text-slate-900 block text-xs">
@@ -739,7 +753,9 @@ export default function SiteEngineerHome({
               <button
                 onClick={() => {
                   if (myProjects.length === 0) {
-                    toast.error("Please add an assigned project first before creating tasks");
+                    toast.error(
+                      "Please add an assigned project first before creating tasks",
+                    );
                     return;
                   }
                   setTaskCustomer(myProjects[0]?.customer?.id || "");
@@ -761,7 +777,7 @@ export default function SiteEngineerHome({
               <button
                 key={tab}
                 onClick={() => setActiveTaskTab(tab)}
-                className={`px-3 py-1 text-[10px] font-bold rounded-lg transition-all border cursor-pointer ${ activeTaskTab === tab ? "bg-[#1d6fa4] text-white border-[#1d6fa4]" : "bg-white border-slate-200 text-slate-500 hover:bg-gray-55 " }`}
+                className={`px-3 py-1 text-[10px] font-bold rounded-lg transition-all border cursor-pointer ${activeTaskTab === tab ? "bg-[#1d6fa4] text-white border-[#1d6fa4]" : "bg-white border-slate-200 text-slate-500 hover:bg-gray-55 "}`}
               >
                 {tab}
               </button>
@@ -775,7 +791,10 @@ export default function SiteEngineerHome({
               </div>
             ) : (
               activeTaskListRender.map((task) => (
-                <div key={task.id} className="flex items-start justify-between border-b border-gray-50 pb-2.5 gap-3">
+                <div
+                  key={task.id}
+                  className="flex items-start justify-between border-b border-gray-50 pb-2.5 gap-3"
+                >
                   <div className="flex items-start gap-2.5">
                     <button
                       onClick={() => {
@@ -784,14 +803,22 @@ export default function SiteEngineerHome({
                       }}
                       className="mt-0.5 cursor-pointer flex h-4 w-4 items-center justify-center rounded border border-slate-200 bg-white hover:border-[#1d6fa4] text-white shrink-0"
                     >
-                      {task.isCompleted && <Check size={11} className="stroke-[3] text-emerald-500" />}
+                      {task.isCompleted && (
+                        <Check size={11} className="stroke-3 text-emerald-500" />
+                      )}
                     </button>
                     <div className="min-w-0">
-                      <span className={`text-xs font-bold block ${task.isCompleted ? "line-through text-slate-500 " : "text-slate-700 "}`}>
+                      <span
+                        className={`text-xs font-bold block ${task.isCompleted ? "line-through text-slate-500 " : "text-slate-700 "}`}
+                      >
                         {task.title}
                       </span>
                       <span className="text-[10px] text-gray-450 font-semibold block mt-0.5 truncate">
-                        {task.customerName || "Solar Task"} • Due {new Date(task.reminderDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
+                        {task.customerName || "Solar Task"} • Due{" "}
+                        {new Date(task.reminderDate).toLocaleDateString("en-IN", {
+                          day: "2-digit",
+                          month: "short",
+                        })}
                       </span>
                     </div>
                   </div>
@@ -805,7 +832,6 @@ export default function SiteEngineerHome({
             )}
           </div>
         </div>
-
       </section>
 
       {/* THIRD ROW: Assigned Projects Cards */}
@@ -821,7 +847,8 @@ export default function SiteEngineerHome({
 
         {myProjects.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 font-semibold text-xs shadow-xs">
-            No projects currently assigned to you. Contact the Branch Office to request dispatches.
+            No projects currently assigned to you. Contact the Branch Office to request
+            dispatches.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
@@ -857,7 +884,10 @@ export default function SiteEngineerHome({
                         <span className="text-slate-900 font-extrabold">{pct}%</span>
                       </div>
                       <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
-                        <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${pct}%` }} />
+                        <div
+                          className="h-full bg-emerald-500 rounded-full"
+                          style={{ width: `${pct}%` }}
+                        />
                       </div>
                     </div>
                   </div>
@@ -889,7 +919,6 @@ export default function SiteEngineerHome({
 
       {/* FOURTH ROW: Installation Progress Checklist Selector */}
       <section className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        
         {/* checklist widget */}
         <div className="xl:col-span-2 bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
@@ -929,9 +958,11 @@ export default function SiteEngineerHome({
                 checklistSteps.map((step, idx) => (
                   <div
                     key={idx}
-                    className={`flex items-center gap-3 p-3.5 rounded-xl border ${ step.done ? "bg-emerald-50/45 border-emerald-100 text-emerald-800 " : "bg-[#f5f7fb] border-slate-200 text-slate-500 " }`}
+                    className={`flex items-center gap-3 p-3.5 rounded-xl border ${step.done ? "bg-emerald-50/45 border-emerald-100 text-emerald-800 " : "bg-[#f5f7fb] border-slate-200 text-slate-500 "}`}
                   >
-                    <span className={`flex h-5 w-5 items-center justify-center rounded-full shrink-0 ${ step.done ? "bg-emerald-500 text-white" : "border-2 border-slate-200 bg-white " }`}>
+                    <span
+                      className={`flex h-5 w-5 items-center justify-center rounded-full shrink-0 ${step.done ? "bg-emerald-500 text-white" : "border-2 border-slate-200 bg-white "}`}
+                    >
                       {step.done && <Check size={12} className="stroke-[3.5]" />}
                     </span>
                     <span className="text-xs font-bold">{step.label}</span>
@@ -962,9 +993,12 @@ export default function SiteEngineerHome({
               notificationsList.map((notif, idx) => (
                 <div
                   key={idx}
-                  className={`p-3 rounded-xl border flex gap-3 ${ notif.type === "danger" ? "bg-rose-50/55 border-rose-100 " : notif.type === "warning" ? "bg-amber-50/55 border-amber-100 " : "bg-blue-50/55 border-blue-100 " }`}
+                  className={`p-3 rounded-xl border flex gap-3 ${notif.type === "danger" ? "bg-rose-50/55 border-rose-100 " : notif.type === "warning" ? "bg-amber-50/55 border-amber-100 " : "bg-blue-50/55 border-blue-100 "}`}
                 >
-                  <AlertCircle size={15} className={`mt-0.5 shrink-0 ${notif.type === "danger" ? "text-rose-500" : notif.type === "warning" ? "text-amber-500" : "text-blue-500"}`} />
+                  <AlertCircle
+                    size={15}
+                    className={`mt-0.5 shrink-0 ${notif.type === "danger" ? "text-rose-500" : notif.type === "warning" ? "text-amber-500" : "text-blue-500"}`}
+                  />
                   <div>
                     <span className="text-[11px] font-extrabold text-slate-900 block">
                       {notif.title}
@@ -978,13 +1012,10 @@ export default function SiteEngineerHome({
             )}
           </div>
         </div>
-
       </section>
 
       {/* FIFTH ROW: Material Requests */}
-      <section
-        className="bg-white border border-slate-200 rounded-[20px] overflow-hidden shadow-xs"
-      >
+      <section className="bg-white border border-slate-200 rounded-[20px] overflow-hidden shadow-xs">
         <div className="p-5 border-b border-slate-200 flex items-center justify-between gap-4">
           <div>
             <h3 className="text-sm font-extrabold text-slate-900">
@@ -997,7 +1028,9 @@ export default function SiteEngineerHome({
           <button
             onClick={() => {
               if (myProjects.length === 0) {
-                toast.error("Please add an assigned project first before requesting materials");
+                toast.error(
+                  "Please add an assigned project first before requesting materials",
+                );
                 return;
               }
               setReqProject(myProjects[0]?.id || "");
@@ -1023,20 +1056,29 @@ export default function SiteEngineerHome({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {myMaterialReconciliations.length === 0 && mockMaterialRequests.length === 0 ? (
+              {myMaterialReconciliations.length === 0 &&
+              mockMaterialRequests.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-12 text-slate-500 font-semibold">
+                  <td
+                    colSpan={7}
+                    className="text-center py-12 text-slate-500 font-semibold"
+                  >
                     No active materials requested for your projects yet.
                   </td>
                 </tr>
               ) : (
                 <>
                   {mockMaterialRequests.map((req) => (
-                    <tr key={req.id} className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors">
+                    <tr
+                      key={req.id}
+                      className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors"
+                    >
                       <td className="py-3.5 px-5 font-bold text-slate-900">
                         {req.materialName}
                       </td>
-                      <td className="py-3.5 px-4 font-mono font-medium">{req.projectCode}</td>
+                      <td className="py-3.5 px-4 font-mono font-medium">
+                        {req.projectCode}
+                      </td>
                       <td className="py-3.5 px-4">{req.quantity}</td>
                       <td className="py-3.5 px-4">0</td>
                       <td className="py-3.5 px-4">{req.quantity}</td>
@@ -1047,7 +1089,11 @@ export default function SiteEngineerHome({
                       </td>
                       <td className="py-3.5 px-5 text-right">
                         <button
-                          onClick={() => toast.info(`Viewing details for material request: ${req.materialName}`)}
+                          onClick={() =>
+                            toast.info(
+                              `Viewing details for material request: ${req.materialName}`,
+                            )
+                          }
                           className="cursor-pointer border-none bg-transparent text-[10px] font-bold text-[#1d6fa4] hover:underline"
                         >
                           View Request
@@ -1056,13 +1102,17 @@ export default function SiteEngineerHome({
                     </tr>
                   ))}
                   {myMaterialReconciliations.map((mr) => {
-                    const status = Number(mr.issuedQty) === Number(mr.requiredQty)
-                      ? "Fully Issued"
-                      : Number(mr.issuedQty) > 0
-                        ? "Partially Issued"
-                        : "Awaiting Dispatch";
+                    const status =
+                      Number(mr.issuedQty) === Number(mr.requiredQty)
+                        ? "Fully Issued"
+                        : Number(mr.issuedQty) > 0
+                          ? "Partially Issued"
+                          : "Awaiting Dispatch";
                     return (
-                      <tr key={mr.id} className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors">
+                      <tr
+                        key={mr.id}
+                        className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors"
+                      >
                         <td className="py-3.5 px-5 font-bold text-slate-900">
                           {mr.material?.name || "Solar Material"}
                         </td>
@@ -1075,13 +1125,19 @@ export default function SiteEngineerHome({
                           {Number(mr.remainingQty)}
                         </td>
                         <td className="py-3.5 px-4">
-                          <span className={`inline-block rounded-full px-2.5 py-0.5 text-[9px] font-extrabold uppercase ${ status === "Fully Issued" ? "bg-emerald-50 border border-emerald-100 text-emerald-600" : status === "Partially Issued" ? "bg-amber-50 border border-amber-100 text-amber-600" : "bg-gray-100 text-slate-500" }`}>
+                          <span
+                            className={`inline-block rounded-full px-2.5 py-0.5 text-[9px] font-extrabold uppercase ${status === "Fully Issued" ? "bg-emerald-50 border border-emerald-100 text-emerald-600" : status === "Partially Issued" ? "bg-amber-50 border border-amber-100 text-amber-600" : "bg-gray-100 text-slate-500"}`}
+                          >
                             {status}
                           </span>
                         </td>
                         <td className="py-3.5 px-5 text-right">
                           <button
-                            onClick={() => toast.info(`Material: ${mr.material?.name || "Item"}. Required: ${Number(mr.requiredQty)}. Status: ${status}`)}
+                            onClick={() =>
+                              toast.info(
+                                `Material: ${mr.material?.name || "Item"}. Required: ${Number(mr.requiredQty)}. Status: ${status}`,
+                              )
+                            }
                             className="cursor-pointer border-none bg-transparent text-[10px] font-bold text-[#1d6fa4] hover:underline"
                           >
                             View Request
@@ -1099,7 +1155,6 @@ export default function SiteEngineerHome({
 
       {/* SIXTH ROW & SEVENTH ROW: Office Notes & Upcoming Visits */}
       <section className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        
         {/* Recent notes from Admin / Office */}
         <div className="bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
@@ -1120,7 +1175,7 @@ export default function SiteEngineerHome({
               officeNotes.map((note) => (
                 <div
                   key={note.id}
-                  className={`border rounded-xl p-3.5 space-y-2 relative transition-all ${ readNotes[note.id] ? "bg-[#f5f7fb]/45 border-slate-200 opacity-60" : "bg-white border-slate-200 shadow-sm" }`}
+                  className={`border rounded-xl p-3.5 space-y-2 relative transition-all ${readNotes[note.id] ? "bg-[#f5f7fb]/45 border-slate-200 opacity-60" : "bg-white border-slate-200 shadow-sm"}`}
                 >
                   <div className="flex items-center justify-between">
                     <div>
@@ -1128,7 +1183,11 @@ export default function SiteEngineerHome({
                         {note.sender}
                       </span>
                       <span className="text-[10px] text-gray-450 block mt-0.5">
-                        Project: {note.projectCode} • {note.date.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
+                        Project: {note.projectCode} •{" "}
+                        {note.date.toLocaleDateString("en-IN", {
+                          day: "2-digit",
+                          month: "short",
+                        })}
                       </span>
                     </div>
                     {!readNotes[note.id] && (
@@ -1174,17 +1233,23 @@ export default function SiteEngineerHome({
               <tbody className="divide-y divide-gray-100">
                 {upcomingScheduleList.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="text-center py-12 text-slate-500 font-semibold">
+                    <td
+                      colSpan={5}
+                      className="text-center py-12 text-slate-500 font-semibold"
+                    >
                       No future site surveys scheduled.
                     </td>
                   </tr>
                 ) : (
                   upcomingScheduleList.map((sv) => (
-                    <tr key={sv.id} className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors">
+                    <tr
+                      key={sv.id}
+                      className="hover:bg-[#f5f7fb]/30 text-slate-700 transition-colors"
+                    >
                       <td className="py-3 px-5 font-bold text-slate-900">
                         {sv.customerName}
                       </td>
-                      <td className="py-3 px-4 truncate max-w-[120px]">{sv.location}</td>
+                      <td className="py-3 px-4 truncate max-w-30">{sv.location}</td>
                       <td className="py-3 px-4 font-mono font-medium">
                         {new Date(sv.visitDate).toLocaleDateString("en-IN", {
                           day: "2-digit",
@@ -1200,7 +1265,9 @@ export default function SiteEngineerHome({
                       </td>
                       <td className="py-3 px-5 text-right">
                         <button
-                          onClick={() => toast.success(`Route view details for ${sv.customerName}`)}
+                          onClick={() =>
+                            toast.success(`Route view details for ${sv.customerName}`)
+                          }
                           className="cursor-pointer border-none bg-transparent text-[10px] font-bold text-[#1d6fa4] hover:underline"
                         >
                           View Route
@@ -1213,19 +1280,17 @@ export default function SiteEngineerHome({
             </table>
           </div>
         </div>
-
       </section>
 
       {/* EIGHTH ROW: Activity Timeline */}
-      <section
-        className="bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between"
-      >
+      <section className="bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
         <div>
           <h3 className="text-sm font-extrabold text-slate-900">
             My Operational Activity Feed
           </h3>
           <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
-            Log history of dispatches, survey completions, and material requests completed by you
+            Log history of dispatches, survey completions, and material requests completed
+            by you
           </p>
         </div>
 
@@ -1249,9 +1314,7 @@ export default function SiteEngineerHome({
                   )}
                 </span>
                 <div className="min-w-0">
-                  <span className="font-bold text-slate-700">
-                    {act.title}
-                  </span>
+                  <span className="font-bold text-slate-700">{act.title}</span>
                   <p className="text-[10px] text-slate-500 mt-0.5 leading-normal">
                     {act.desc}
                   </p>
@@ -1325,10 +1388,10 @@ export default function SiteEngineerHome({
       </div> */}
 
       {/* LOCAL MOCK MODALS */}
-      
+
       {/* 1. Update progress stage Modal */}
       {isUpdateProgressOpen && selectedProjectForUpdate && (
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs select-none">
+        <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs select-none">
           <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150 border border-slate-200">
             <div className="mb-5 flex items-center justify-between border-b border-slate-200 pb-3">
               <h2 className="text-sm font-extrabold text-slate-900">
@@ -1348,7 +1411,8 @@ export default function SiteEngineerHome({
                   Customer Project
                 </label>
                 <div className="bg-[#f5f7fb] p-3 rounded-lg border border-slate-200 font-bold text-xs text-slate-700">
-                  {selectedProjectForUpdate.customer?.name} ({selectedProjectForUpdate.projectCode})
+                  {selectedProjectForUpdate.customer?.name} (
+                  {selectedProjectForUpdate.projectCode})
                 </div>
               </div>
 
@@ -1405,7 +1469,7 @@ export default function SiteEngineerHome({
 
       {/* 2. Request Material Modal */}
       {isRequestMaterialOpen && (
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs select-none">
+        <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs select-none">
           <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150 border border-slate-200">
             <div className="mb-5 flex items-center justify-between border-b border-slate-200 pb-3">
               <h2 className="text-sm font-extrabold text-slate-900">
@@ -1486,7 +1550,6 @@ export default function SiteEngineerHome({
           </div>
         </div>
       )}
-
     </div>
   );
 }

@@ -366,7 +366,7 @@ export default function SuperAdminDashboard({
                     onClick={() => setDateRange(range)}
                     className={`rounded-lg px-2 py-1.5 text-[10px] transition-all border-none cursor-pointer ${
                       dateRange === range
-                        ? "bg-white text-[#1d6fa4] shadow-xs font-bold"
+                        ? "bg-[#1d6fa4] text-white shadow-xs font-bold"
                         : "bg-transparent text-slate-500 hover:text-slate-700"
                     }`}
                   >
@@ -378,13 +378,13 @@ export default function SuperAdminDashboard({
           </div>
 
           <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto">
-            <button
+            {/* <button
               onClick={() => window.print()}
               className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[11px] font-bold text-slate-700 shadow-3xs cursor-pointer hover:bg-slate-50"
             >
               <Download size={13} className="text-slate-400" />
               Print Report
-            </button>
+            </button> */}
 
             <button
               onClick={onRefresh}
