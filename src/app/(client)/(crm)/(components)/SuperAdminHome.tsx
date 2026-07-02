@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
@@ -426,10 +427,244 @@ export default function SuperAdminHome({
     return Math.round(((idx + 1) / stages.length) * 100);
   };
 
+  const isQuotationApprovedOrBeyond = (stage?: string) => {
+    const approvedStages = [
+      "QUOTATION_APPROVED",
+      "INVOICE_GENERATED",
+      "INVOICE_ISSUED",
+      "INSTALLATION_IN_PROGRESS",
+      "INSTALLATION_STARTED",
+      "INSTALLATION_COMPLETED",
+      "RECONCILIATION_PENDING",
+      "MATERIAL_RECONCILIATION",
+      "SERVICE_MAINTENANCE",
+    ];
+
+    return approvedStages.includes(stage || "");
+  };
+
+  const getConversionRate = (customers: any[]) => {
+    if (customers.length === 0) return 0;
+
+    const convertedCount = customers.filter((customer) =>
+      isQuotationApprovedOrBeyond(customer.currentStage),
+    ).length;
+
+    return Math.round((convertedCount / customers.length) * 100);
+  };
+
   // Sales Chart Calculations
+  // const salesChartData = useMemo(() => {
+  //   let labels: string[] = [];
+  //   let values: number[] = [];
+
+  //   if (salesTimeInterval === "Year") {
+  //     labels = [
+  //       "Jan",
+  //       "Feb",
+  //       "Mar",
+  //       "Apr",
+  //       "May",
+  //       "Jun",
+  //       "Jul",
+  //       "Aug",
+  //       "Sep",
+  //       "Oct",
+  //       "Nov",
+  //       "Dec",
+  //     ];
+  //     values = Array(12).fill(0);
+
+  //     if (activeSalesTab === "Revenue") {
+  //       paymentsData?.payments?.forEach((p: any) => {
+  //         const d = new Date(p.paidAt);
+  //         if (d.getFullYear() === now.getFullYear()) {
+  //           values[d.getMonth()] += Number(p.amount);
+  //         }
+  //       });
+  //       if (values.every((v) => v === 0)) {
+  //         values = [
+  //           120000, 150000, 180000, 140000, 220000, 310000, 280000, 350000, 390000,
+  //           420000, 480000, 520000,
+  //         ];
+  //       }
+  //     } else if (activeSalesTab === "Projects") {
+  //       projects.forEach((p: any) => {
+  //         const d = new Date(p.createdAt);
+  //         if (d.getFullYear() === now.getFullYear()) {
+  //           values[d.getMonth()] += 1;
+  //         }
+  //       });
+  //       if (values.every((v) => v === 0)) {
+  //         values = [3, 4, 2, 5, 6, 8, 7, 9, 11, 10, 12, 14];
+  //       }
+  //     } else if (activeSalesTab === "Leads") {
+  //       leads.forEach((l: any) => {
+  //         const d = new Date(l.createdAt);
+  //         if (d.getFullYear() === now.getFullYear()) {
+  //           values[d.getMonth()] += 1;
+  //         }
+  //       });
+  //       if (values.every((v) => v === 0)) {
+  //         values = [10, 12, 8, 15, 18, 22, 19, 25, 29, 27, 32, 35];
+  //       }
+  //     } else {
+  //       values = [42, 45, 48, 51, 55, 60, 58, 62, 65, 68, 70, 75];
+  //     }
+  //   } else if (salesTimeInterval === "Month") {
+  //     labels = ["Week 1", "Week 2", "Week 3", "Week 4"];
+  //     values = Array(4).fill(0);
+
+  //     if (activeSalesTab === "Revenue") {
+  //       paymentsData?.payments?.forEach((p: any) => {
+  //         const d = new Date(p.paidAt);
+  //         if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) {
+  //           const weekIdx = Math.min(3, Math.floor((d.getDate() - 1) / 7));
+  //           values[weekIdx] += Number(p.amount);
+  //         }
+  //       });
+  //       if (values.every((v) => v === 0)) {
+  //         values = [45000, 82000, 64000, 95000];
+  //       }
+  //     } else if (activeSalesTab === "Projects") {
+  //       projects.forEach((p: any) => {
+  //         const d = new Date(p.createdAt);
+  //         if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) {
+  //           const weekIdx = Math.min(3, Math.floor((d.getDate() - 1) / 7));
+  //           values[weekIdx] += 1;
+  //         }
+  //       });
+  //       if (values.every((v) => v === 0)) {
+  //         values = [1, 3, 2, 4];
+  //       }
+  //     } else if (activeSalesTab === "Leads") {
+  //       leads.forEach((l: any) => {
+  //         const d = new Date(l.createdAt);
+  //         if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) {
+  //           const weekIdx = Math.min(3, Math.floor((d.getDate() - 1) / 7));
+  //           values[weekIdx] += 1;
+  //         }
+  //       });
+  //       if (values.every((v) => v === 0)) {
+  //         values = [5, 8, 6, 11];
+  //       }
+  //     } else {
+  //       values = [50, 52, 58, 65];
+  //     }
+  //   } else if (salesTimeInterval === "Week") {
+  //     labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  //     values = Array(7).fill(0);
+
+  //     const currentDay = now.getDay();
+  //     const startOfWeek = new Date(
+  //       now.getFullYear(),
+  //       now.getMonth(),
+  //       now.getDate() - (currentDay === 0 ? 6 : currentDay - 1),
+  //     );
+
+  //     const getDayIdx = (d: Date) => {
+  //       const idx = d.getDay() - 1;
+  //       return idx < 0 ? 6 : idx;
+  //     };
+
+  //     if (activeSalesTab === "Revenue") {
+  //       paymentsData?.payments?.forEach((p: any) => {
+  //         const d = new Date(p.paidAt);
+  //         if (d >= startOfWeek) {
+  //           values[getDayIdx(d)] += Number(p.amount);
+  //         }
+  //       });
+  //       if (values.every((v) => v === 0)) {
+  //         values = [12000, 25000, 18000, 32000, 45000, 10000, 0];
+  //       }
+  //     } else if (activeSalesTab === "Projects") {
+  //       projects.forEach((p: any) => {
+  //         const d = new Date(p.createdAt);
+  //         if (d >= startOfWeek) {
+  //           values[getDayIdx(d)] += 1;
+  //         }
+  //       });
+  //       if (values.every((v) => v === 0)) {
+  //         values = [0, 1, 0, 2, 1, 0, 0];
+  //       }
+  //     } else if (activeSalesTab === "Leads") {
+  //       leads.forEach((l: any) => {
+  //         const d = new Date(l.createdAt);
+  //         if (d >= startOfWeek) {
+  //           values[getDayIdx(d)] += 1;
+  //         }
+  //       });
+  //       if (values.every((v) => v === 0)) {
+  //         values = [2, 3, 1, 4, 3, 1, 0];
+  //       }
+  //     } else {
+  //       values = [45, 48, 52, 50, 60, 55, 50];
+  //     }
+  //   } else {
+  //     labels = ["09:00", "12:00", "15:00", "18:00", "21:00"];
+  //     values = Array(5).fill(0);
+
+  //     const isTodayVal = (dStr: string) => {
+  //       const d = new Date(dStr);
+  //       return (
+  //         d.getDate() === now.getDate() &&
+  //         d.getMonth() === now.getMonth() &&
+  //         d.getFullYear() === now.getFullYear()
+  //       );
+  //     };
+
+  //     const getHourIdx = (d: Date) => {
+  //       const h = d.getHours();
+  //       if (h < 10) return 0;
+  //       if (h < 13) return 1;
+  //       if (h < 16) return 2;
+  //       if (h < 19) return 3;
+  //       return 4;
+  //     };
+
+  //     if (activeSalesTab === "Revenue") {
+  //       paymentsData?.payments?.forEach((p: any) => {
+  //         const d = new Date(p.paidAt);
+  //         if (isTodayVal(p.paidAt)) {
+  //           values[getHourIdx(d)] += Number(p.amount);
+  //         }
+  //       });
+  //       if (values.every((v) => v === 0)) {
+  //         values = [0, 15000, 0, 20000, 0];
+  //       }
+  //     } else if (activeSalesTab === "Projects") {
+  //       projects.forEach((p: any) => {
+  //         const d = new Date(p.createdAt);
+  //         if (isTodayVal(p.createdAt)) {
+  //           values[getHourIdx(d)] += 1;
+  //         }
+  //       });
+  //       if (values.every((v) => v === 0)) {
+  //         values = [0, 1, 0, 0, 0];
+  //       }
+  //     } else if (activeSalesTab === "Leads") {
+  //       leads.forEach((l: any) => {
+  //         const d = new Date(l.createdAt);
+  //         if (isTodayVal(l.createdAt)) {
+  //           values[getHourIdx(d)] += 1;
+  //         }
+  //       });
+  //       if (values.every((v) => v === 0)) {
+  //         values = [1, 2, 0, 1, 0];
+  //       }
+  //     } else {
+  //       values = [50, 50, 50, 50, 50];
+  //     }
+  //   }
+
+  //   return { labels, values };
+  // }, [salesTimeInterval, activeSalesTab, paymentsData, projects, leads]);
+
   const salesChartData = useMemo(() => {
     let labels: string[] = [];
     let values: number[] = [];
+
+    const payments = paymentsData?.payments || [];
 
     if (salesTimeInterval === "Year") {
       labels = [
@@ -449,18 +684,12 @@ export default function SuperAdminHome({
       values = Array(12).fill(0);
 
       if (activeSalesTab === "Revenue") {
-        paymentsData?.payments?.forEach((p: any) => {
+        payments.forEach((p: any) => {
           const d = new Date(p.paidAt);
           if (d.getFullYear() === now.getFullYear()) {
-            values[d.getMonth()] += Number(p.amount);
+            values[d.getMonth()] += Number(p.amount || 0);
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [
-            120000, 150000, 180000, 140000, 220000, 310000, 280000, 350000, 390000,
-            420000, 480000, 520000,
-          ];
-        }
       } else if (activeSalesTab === "Projects") {
         projects.forEach((p: any) => {
           const d = new Date(p.createdAt);
@@ -468,9 +697,6 @@ export default function SuperAdminHome({
             values[d.getMonth()] += 1;
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [3, 4, 2, 5, 6, 8, 7, 9, 11, 10, 12, 14];
-        }
       } else if (activeSalesTab === "Leads") {
         leads.forEach((l: any) => {
           const d = new Date(l.createdAt);
@@ -478,51 +704,57 @@ export default function SuperAdminHome({
             values[d.getMonth()] += 1;
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [10, 12, 8, 15, 18, 22, 19, 25, 29, 27, 32, 35];
-        }
       } else {
-        values = [42, 45, 48, 51, 55, 60, 58, 62, 65, 68, 70, 75];
+        values = labels.map((_, monthIndex) => {
+          const customersInMonth = allCustomersList.filter((customer: any) => {
+            const d = new Date(customer.createdAt);
+            return d.getMonth() === monthIndex && d.getFullYear() === now.getFullYear();
+          });
+
+          return getConversionRate(customersInMonth);
+        });
       }
     } else if (salesTimeInterval === "Month") {
       labels = ["Week 1", "Week 2", "Week 3", "Week 4"];
       values = Array(4).fill(0);
 
+      const isCurrentMonth = (dateValue: string) => {
+        const d = new Date(dateValue);
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      };
+
+      const getWeekIndex = (dateValue: string) => {
+        const d = new Date(dateValue);
+        return Math.min(3, Math.floor((d.getDate() - 1) / 7));
+      };
+
       if (activeSalesTab === "Revenue") {
-        paymentsData?.payments?.forEach((p: any) => {
-          const d = new Date(p.paidAt);
-          if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) {
-            const weekIdx = Math.min(3, Math.floor((d.getDate() - 1) / 7));
-            values[weekIdx] += Number(p.amount);
+        payments.forEach((p: any) => {
+          if (isCurrentMonth(p.paidAt)) {
+            values[getWeekIndex(p.paidAt)] += Number(p.amount || 0);
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [45000, 82000, 64000, 95000];
-        }
       } else if (activeSalesTab === "Projects") {
         projects.forEach((p: any) => {
-          const d = new Date(p.createdAt);
-          if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) {
-            const weekIdx = Math.min(3, Math.floor((d.getDate() - 1) / 7));
-            values[weekIdx] += 1;
+          if (isCurrentMonth(p.createdAt)) {
+            values[getWeekIndex(p.createdAt)] += 1;
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [1, 3, 2, 4];
-        }
       } else if (activeSalesTab === "Leads") {
         leads.forEach((l: any) => {
-          const d = new Date(l.createdAt);
-          if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) {
-            const weekIdx = Math.min(3, Math.floor((d.getDate() - 1) / 7));
-            values[weekIdx] += 1;
+          if (isCurrentMonth(l.createdAt)) {
+            values[getWeekIndex(l.createdAt)] += 1;
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [5, 8, 6, 11];
-        }
       } else {
-        values = [50, 52, 58, 65];
+        values = labels.map((_, weekIndex) => {
+          const customersInWeek = allCustomersList.filter((customer: any) => {
+            if (!isCurrentMonth(customer.createdAt)) return false;
+            return getWeekIndex(customer.createdAt) === weekIndex;
+          });
+
+          return getConversionRate(customersInWeek);
+        });
       }
     } else if (salesTimeInterval === "Week") {
       labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -534,51 +766,56 @@ export default function SuperAdminHome({
         now.getMonth(),
         now.getDate() - (currentDay === 0 ? 6 : currentDay - 1),
       );
+      startOfWeek.setHours(0, 0, 0, 0);
 
-      const getDayIdx = (d: Date) => {
+      const endOfWeek = new Date(startOfWeek);
+      endOfWeek.setDate(startOfWeek.getDate() + 7);
+
+      const getDayIndex = (dateValue: string) => {
+        const d = new Date(dateValue);
         const idx = d.getDay() - 1;
         return idx < 0 ? 6 : idx;
       };
 
+      const isCurrentWeek = (dateValue: string) => {
+        const d = new Date(dateValue);
+        return d >= startOfWeek && d < endOfWeek;
+      };
+
       if (activeSalesTab === "Revenue") {
-        paymentsData?.payments?.forEach((p: any) => {
-          const d = new Date(p.paidAt);
-          if (d >= startOfWeek) {
-            values[getDayIdx(d)] += Number(p.amount);
+        payments.forEach((p: any) => {
+          if (isCurrentWeek(p.paidAt)) {
+            values[getDayIndex(p.paidAt)] += Number(p.amount || 0);
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [12000, 25000, 18000, 32000, 45000, 10000, 0];
-        }
       } else if (activeSalesTab === "Projects") {
         projects.forEach((p: any) => {
-          const d = new Date(p.createdAt);
-          if (d >= startOfWeek) {
-            values[getDayIdx(d)] += 1;
+          if (isCurrentWeek(p.createdAt)) {
+            values[getDayIndex(p.createdAt)] += 1;
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [0, 1, 0, 2, 1, 0, 0];
-        }
       } else if (activeSalesTab === "Leads") {
         leads.forEach((l: any) => {
-          const d = new Date(l.createdAt);
-          if (d >= startOfWeek) {
-            values[getDayIdx(d)] += 1;
+          if (isCurrentWeek(l.createdAt)) {
+            values[getDayIndex(l.createdAt)] += 1;
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [2, 3, 1, 4, 3, 1, 0];
-        }
       } else {
-        values = [45, 48, 52, 50, 60, 55, 50];
+        values = labels.map((_, dayIndex) => {
+          const customersInDay = allCustomersList.filter((customer: any) => {
+            if (!isCurrentWeek(customer.createdAt)) return false;
+            return getDayIndex(customer.createdAt) === dayIndex;
+          });
+
+          return getConversionRate(customersInDay);
+        });
       }
     } else {
       labels = ["09:00", "12:00", "15:00", "18:00", "21:00"];
       values = Array(5).fill(0);
 
-      const isTodayVal = (dStr: string) => {
-        const d = new Date(dStr);
+      const isTodayValue = (dateValue: string) => {
+        const d = new Date(dateValue);
         return (
           d.getDate() === now.getDate() &&
           d.getMonth() === now.getMonth() &&
@@ -586,8 +823,10 @@ export default function SuperAdminHome({
         );
       };
 
-      const getHourIdx = (d: Date) => {
+      const getHourIndex = (dateValue: string) => {
+        const d = new Date(dateValue);
         const h = d.getHours();
+
         if (h < 10) return 0;
         if (h < 13) return 1;
         if (h < 16) return 2;
@@ -596,48 +835,88 @@ export default function SuperAdminHome({
       };
 
       if (activeSalesTab === "Revenue") {
-        paymentsData?.payments?.forEach((p: any) => {
-          const d = new Date(p.paidAt);
-          if (isTodayVal(p.paidAt)) {
-            values[getHourIdx(d)] += Number(p.amount);
+        payments.forEach((p: any) => {
+          if (isTodayValue(p.paidAt)) {
+            values[getHourIndex(p.paidAt)] += Number(p.amount || 0);
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [0, 15000, 0, 20000, 0];
-        }
       } else if (activeSalesTab === "Projects") {
         projects.forEach((p: any) => {
-          const d = new Date(p.createdAt);
-          if (isTodayVal(p.createdAt)) {
-            values[getHourIdx(d)] += 1;
+          if (isTodayValue(p.createdAt)) {
+            values[getHourIndex(p.createdAt)] += 1;
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [0, 1, 0, 0, 0];
-        }
       } else if (activeSalesTab === "Leads") {
         leads.forEach((l: any) => {
-          const d = new Date(l.createdAt);
-          if (isTodayVal(l.createdAt)) {
-            values[getHourIdx(d)] += 1;
+          if (isTodayValue(l.createdAt)) {
+            values[getHourIndex(l.createdAt)] += 1;
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [1, 2, 0, 1, 0];
-        }
       } else {
-        values = [50, 50, 50, 50, 50];
+        values = labels.map((_, hourIndex) => {
+          const customersInHourGroup = allCustomersList.filter((customer: any) => {
+            if (!isTodayValue(customer.createdAt)) return false;
+            return getHourIndex(customer.createdAt) === hourIndex;
+          });
+
+          return getConversionRate(customersInHourGroup);
+        });
       }
     }
 
     return { labels, values };
-  }, [salesTimeInterval, activeSalesTab, paymentsData, projects, leads]);
+  }, [
+    salesTimeInterval,
+    activeSalesTab,
+    paymentsData,
+    projects,
+    leads,
+    allCustomersList,
+  ]);
 
   // Collections trend list for bar chart
+  // const collectionsTrendList = useMemo(() => {
+  //   const list = [];
+  //   for (let i = 5; i >= 0; i--) {
+  //     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+  //     list.push({
+  //       name: d.toLocaleDateString("en-IN", { month: "short" }),
+  //       month: d.getMonth(),
+  //       year: d.getFullYear(),
+  //       amount: 0,
+  //     });
+  //   }
+
+  //   paymentsData?.payments?.forEach((p: any) => {
+  //     const paidDate = new Date(p.paidAt);
+  //     const m = list.find(
+  //       (item) =>
+  //         item.month === paidDate.getMonth() && item.year === paidDate.getFullYear(),
+  //     );
+  //     if (m) {
+  //       m.amount += Number(p.amount);
+  //     }
+  //   });
+
+  //   const totalVal = list.reduce((a, b) => a + b.amount, 0);
+  //   if (totalVal === 0) {
+  //     list[0].amount = 80000;
+  //     list[1].amount = 120000;
+  //     list[2].amount = 110000;
+  //     list[3].amount = 170000;
+  //     list[4].amount = 210000;
+  //     list[5].amount = 260000;
+  //   }
+
+  //   return list;
+  // }, [paymentsData]);
+
   const collectionsTrendList = useMemo(() => {
     const list = [];
+
     for (let i = 5; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+
       list.push({
         name: d.toLocaleDateString("en-IN", { month: "short" }),
         month: d.getMonth(),
@@ -648,24 +927,16 @@ export default function SuperAdminHome({
 
     paymentsData?.payments?.forEach((p: any) => {
       const paidDate = new Date(p.paidAt);
-      const m = list.find(
+
+      const matchingMonth = list.find(
         (item) =>
           item.month === paidDate.getMonth() && item.year === paidDate.getFullYear(),
       );
-      if (m) {
-        m.amount += Number(p.amount);
+
+      if (matchingMonth) {
+        matchingMonth.amount += Number(p.amount || 0);
       }
     });
-
-    const totalVal = list.reduce((a, b) => a + b.amount, 0);
-    if (totalVal === 0) {
-      list[0].amount = 80000;
-      list[1].amount = 120000;
-      list[2].amount = 110000;
-      list[3].amount = 170000;
-      list[4].amount = 210000;
-      list[5].amount = 260000;
-    }
 
     return list;
   }, [paymentsData]);
