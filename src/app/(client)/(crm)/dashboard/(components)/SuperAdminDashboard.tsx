@@ -398,7 +398,7 @@ export default function SuperAdminDashboard({
                   onClick={() => setDateRange(range)}
                   className={`rounded-lg px-2 py-1.5 text-[10px] transition-all border-none cursor-pointer ${
                     dateRange === range
-                      ? "bg-white text-[#1d6fa4] shadow-xs font-bold"
+                      ? "text-white bg-[#1d6fa4] shadow-xs font-bold"
                       : "bg-transparent text-slate-500 hover:text-slate-700"
                   }`}
                 >
@@ -1466,7 +1466,7 @@ export default function SuperAdminDashboard({
           </div>
 
           {/* ROW 10: BUSINESS GROWTH */}
-          <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
+          {/* <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
             <div className="border-b border-slate-100 pb-4 mb-5">
               <div className="flex items-center gap-2">
                 <span className="p-1 bg-[#1d6fa4]/10 text-[#1d6fa4] rounded-lg">
@@ -1479,7 +1479,7 @@ export default function SuperAdminDashboard({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Month vs Month */}
+               Month vs Month 
               <div className="bg-slate-50/50 p-4 border border-slate-100 rounded-xl flex items-center justify-between">
                 <div className="flex flex-col">
                   <span className="text-[9px] font-medium text-slate-500 uppercase tracking-wider">
@@ -1494,7 +1494,7 @@ export default function SuperAdminDashboard({
                 </span>
               </div>
 
-              {/* Quarter vs Quarter */}
+              Quarter vs Quarter
               <div className="bg-slate-50/50 p-4 border border-slate-100 rounded-xl flex items-center justify-between">
                 <div className="flex flex-col">
                   <span className="text-[9px] font-medium text-slate-500 uppercase tracking-wider">
@@ -1509,7 +1509,7 @@ export default function SuperAdminDashboard({
                 </span>
               </div>
 
-              {/* Year vs Year */}
+              Year vs Year
               <div className="bg-slate-50/50 p-4 border border-slate-100 rounded-xl flex items-center justify-between">
                 <div className="flex flex-col">
                   <span className="text-[9px] font-medium text-slate-500 uppercase tracking-wider">
@@ -1524,7 +1524,7 @@ export default function SuperAdminDashboard({
                 </span>
               </div>
             </div>
-          </div>
+          </div> */}
         </div>
 
         {/* WORKSPACE SIDEBAR ALERTS PANEL (SPAN 1) */}
