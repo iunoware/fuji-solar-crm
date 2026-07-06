@@ -3,7 +3,8 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
+import { toast } from "sonner";
 import Link from "next/link";
 import {
   Clock,
@@ -1563,7 +1564,7 @@ export default function SuperAdminHome({
               </span>
               <h2 className="text-sm font-bold text-slate-900">Tasks Checklist</h2>
             </div>
-            <button
+            {/* <button
               onClick={() => {
                 if (leads.length === 0) {
                   toast.error("Please add a lead first before creating a task");
@@ -1576,7 +1577,7 @@ export default function SuperAdminHome({
             >
               <Plus size={11} />
               Task
-            </button>
+            </button> */}
           </div>
 
           {/* Task tabs filters */}
@@ -1606,7 +1607,7 @@ export default function SuperAdminHome({
               <div className="text-center py-10 text-slate-500 text-xs flex flex-col items-center justify-center gap-1">
                 <span>No active tasks in this tab.</span>
                 <span className="text-[10px] text-gray-300 font-normal">
-                  Everything's clean!
+                  Everything&apos;s clean!
                 </span>
               </div>
             ) : (
@@ -1615,18 +1616,18 @@ export default function SuperAdminHome({
                   key={task.id}
                   className="flex items-start gap-2.5 p-2 bg-[#f5f7fb]/45 border border-slate-200/50 rounded-xl"
                 >
-                  <button
+                  {/* <button
                     onClick={() => handleToggleTask(task)}
                     className="mt-0.5 cursor-pointer flex h-4 w-4 shrink-0 items-center justify-center rounded border border-slate-200 bg-white hover:border-[#1d6fa4] transition-colors"
                   >
-                    <Check size={11} className="stroke-[3] opacity-0" />
-                  </button>
+                    <Check size={11} className="stroke-3 opacity-0" />
+                  </button> */}
                   <div className="flex flex-col min-w-0 flex-1">
                     <span className="text-xs font-bold text-slate-700 truncate leading-snug">
                       {task.title}
                     </span>
                     <div className="flex items-center gap-1.5 mt-1 text-[9px] text-slate-500 font-bold">
-                      <span className="truncate max-w-[80px]">{task.customerName}</span>
+                      <span className="truncate max-w-20">{task.customerName}</span>
                       <span>•</span>
                       <span className="flex items-center gap-0.5 shrink-0">
                         <Clock size={8.5} />

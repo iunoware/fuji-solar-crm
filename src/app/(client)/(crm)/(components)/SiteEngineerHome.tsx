@@ -541,7 +541,7 @@ export default function SiteEngineerHome({
   return (
     <div
       data-theme="light"
-      className="forced-light flex min-h-full flex-col gap-6 bg-[#f5f7fb] text-slate-900 p-4 pb-20 pt-15 md:pt-4 select-none animate-in fade-in duration-200"
+      className="forced-light flex min-h-full flex-col gap-6 bg-[#f5f7fb] text-slate-900 p-4 pb-20 pt-15 md:pt-4  animate-in fade-in duration-200"
       style={{ colorScheme: "light" }}
     >
       {/* HEADER */}
@@ -893,7 +893,7 @@ export default function SiteEngineerHome({
                   </div>
 
                   <div className="border-t border-slate-200 pt-3 mt-4 flex items-center justify-between gap-2">
-                    <button
+                    {/* <button
                       onClick={() => {
                         setSelectedProjectForUpdate(proj);
                         setUpdateStageId(proj.customer?.currentStage || "ASSIGNED");
@@ -902,7 +902,7 @@ export default function SiteEngineerHome({
                       className="cursor-pointer border border-[#1d6fa4]/30 hover:border-[#1d6fa4] rounded-lg bg-transparent text-[#1d6fa4] font-bold text-[10px] px-2.5 py-1.5 transition-all w-1/2 text-center"
                     >
                       Update
-                    </button>
+                    </button> */}
                     <Link
                       href={`/my-projects?id=${proj.id}`}
                       className="border border-slate-200 hover:border-slate-200 rounded-lg bg-white text-slate-600 font-bold text-[10px] px-2.5 py-1.5 transition-all w-1/2 text-center"
@@ -920,7 +920,7 @@ export default function SiteEngineerHome({
       {/* FOURTH ROW: Installation Progress Checklist Selector */}
       <section className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* checklist widget */}
-        <div className="xl:col-span-2 bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
+        {/* <div className="xl:col-span-2 bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
@@ -932,7 +932,6 @@ export default function SiteEngineerHome({
                 </p>
               </div>
 
-              {/* Selector */}
               {myProjects.length > 0 && (
                 <select
                   value={selectedProjectIdForChecklist}
@@ -948,7 +947,6 @@ export default function SiteEngineerHome({
               )}
             </div>
 
-            {/* Steps Checklist */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
               {checklistSteps.length === 0 ? (
                 <div className="col-span-2 text-center py-10 text-slate-500 text-xs font-semibold">
@@ -971,10 +969,10 @@ export default function SiteEngineerHome({
               )}
             </div>
           </div>
-        </div>
+        </div> */}
 
         {/* Sidebar/Context Notifications */}
-        <div className="bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
+        {/* <div className="bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
             <h3 className="text-sm font-extrabold text-slate-900">
               Operations Notifications
@@ -1011,7 +1009,7 @@ export default function SiteEngineerHome({
               ))
             )}
           </div>
-        </div>
+        </div> */}
       </section>
 
       {/* FIFTH ROW: Material Requests */}
@@ -1391,7 +1389,7 @@ export default function SiteEngineerHome({
 
       {/* 1. Update progress stage Modal */}
       {isUpdateProgressOpen && selectedProjectForUpdate && (
-        <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs select-none">
+        <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs ">
           <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150 border border-slate-200">
             <div className="mb-5 flex items-center justify-between border-b border-slate-200 pb-3">
               <h2 className="text-sm font-extrabold text-slate-900">
@@ -1469,7 +1467,7 @@ export default function SiteEngineerHome({
 
       {/* 2. Request Material Modal */}
       {isRequestMaterialOpen && (
-        <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs select-none">
+        <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs ">
           <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150 border border-slate-200">
             <div className="mb-5 flex items-center justify-between border-b border-slate-200 pb-3">
               <h2 className="text-sm font-extrabold text-slate-900">

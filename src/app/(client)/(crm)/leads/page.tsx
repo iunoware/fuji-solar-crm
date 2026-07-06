@@ -1058,7 +1058,7 @@ export default function Leads() {
             <tr className="bg-gray-50/75 backdrop-blur-[2px]">
               {/* Checkbox Header */}
               <th className="w-10 py-3 pl-4">
-                <input
+                {/* <input
                   type="checkbox"
                   checked={
                     filteredLeads.length > 0 &&
@@ -1066,7 +1066,7 @@ export default function Leads() {
                   }
                   onChange={toggleAllRows}
                   className="rounded border-gray-300 text-[#1d6fa4] focus:ring-[#1d6fa4] w-3.5 h-3.5 cursor-pointer"
-                />
+                /> */}
               </th>
               {/* Lead Header */}
               <th className="w-62.5 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
@@ -1085,7 +1085,7 @@ export default function Leads() {
                 Status
               </th>
               {/* Channel Partner Header */}
-              <th className="w-[160px] py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+              <th className="w-40 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                 Channel Partner
               </th>
               {/* Follow-up Header */}
@@ -1157,18 +1157,18 @@ export default function Leads() {
                   >
                     {/* Checkbox Cell */}
                     <td
-                      className={`py-2.5 pl-4 ${isSelected ? "border-l-[3px] border-blue-600 pl-[13px]" : ""}`}
-                      onClick={(e) => {
-                        e.stopPropagation(); // Prevent opening detail side drawer
-                        toggleRowSelect(lead.id);
-                      }}
+                      className={`py-2.5 pl-4 ${isSelected ? "border-l-[3px] border-blue-600 pl-3.25" : ""}`}
+                      // onClick={(e) => {
+                      //   e.stopPropagation();
+                      //   toggleRowSelect(lead.id);
+                      // }}
                     >
-                      <input
+                      {/* <input
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => {}} // Controlled by cell click container
                         className="rounded border-gray-300 text-[#1d6fa4] focus:ring-[#1d6fa4] w-3.5 h-3.5 cursor-pointer"
-                      />
+                      /> */}
                     </td>
 
                     {/* Lead Info Cell */}
