@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 
 export async function GET() {
   try {
-    const email = "praveenkumar814444@gmail.com";
+    const email = "info@fujisolar.in";
     const password = "Fujisolar@123";
 
     const passwordHash = await hashPassword(password);
