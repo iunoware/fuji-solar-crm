@@ -166,7 +166,7 @@ export default function SiteEngineerDashboard({
                 onClick={() => setDateRange(range)}
                 className={`px-3 py-1.5 rounded-lg cursor-pointer transition-all border-none text-[10px] ${
                   dateRange === range
-                    ? "bg-white text-[#1d6fa4] shadow-xs font-bold"
+                    ? "text-white bg-[#1d6fa4] shadow-xs font-bold"
                     : "text-slate-500 bg-transparent hover:text-slate-700"
                 }`}
               >
