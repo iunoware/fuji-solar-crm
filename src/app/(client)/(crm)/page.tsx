@@ -114,9 +114,7 @@ export default function HomePage() {
   const [profile, setProfile] = useState<ProfileUser | null>(null);
   const [leads, setLeads] = useState<LeadItem[]>([]);
   const [projects, setProjects] = useState<ProjectItem[]>([]);
-  const [engineers, setEngineers] = useState<
-    Array<{ id: string; name: string }>
-  >([]);
+  const [engineers, setEngineers] = useState<Array<{ id: string; name: string }>>([]);
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [cities, setCities] = useState<CityItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -125,8 +123,7 @@ export default function HomePage() {
   const [isAddLeadOpen, setIsAddLeadOpen] = useState(false);
   const [isAddTaskOpen, setIsAddTaskOpen] = useState(false);
   const [isLogCallOpen, setIsLogCallOpen] = useState(false);
-  const [selectedLeadForCall, setSelectedLeadForCall] =
-    useState<LeadItem | null>(null);
+  const [selectedLeadForCall, setSelectedLeadForCall] = useState<LeadItem | null>(null);
 
   // Form states
   const [leadName, setLeadName] = useState("");
@@ -292,9 +289,7 @@ export default function HomePage() {
       if (a.isCompleted !== b.isCompleted) {
         return a.isCompleted ? 1 : -1;
       }
-      return (
-        new Date(a.reminderDate).getTime() - new Date(b.reminderDate).getTime()
-      );
+      return new Date(a.reminderDate).getTime() - new Date(b.reminderDate).getTime();
     });
   }, [leads, allTasksState]);
 
@@ -311,10 +306,7 @@ export default function HomePage() {
   // Recent leads compiler
   const recentLeads = useMemo(() => {
     return [...leads]
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-      )
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       .slice(0, 5);
   }, [leads]);
 
@@ -338,10 +330,7 @@ export default function HomePage() {
     });
 
     return list
-      .sort(
-        (a, b) =>
-          new Date(a.visitDate).getTime() - new Date(b.visitDate).getTime(),
-      )
+      .sort((a, b) => new Date(a.visitDate).getTime() - new Date(b.visitDate).getTime())
       .slice(0, 4);
   }, [projects]);
 
@@ -411,9 +400,7 @@ export default function HomePage() {
         isCompleted: updatedStatus,
       });
 
-      toast.success(
-        updatedStatus ? "Task marked completed" : "Task marked active",
-      );
+      toast.success(updatedStatus ? "Task marked completed" : "Task marked active");
     } catch (error) {
       console.error("Error toggling task:", error);
       toast.error("Failed to update task status");
@@ -530,8 +517,7 @@ export default function HomePage() {
         <div
           className="bg-white rounded-[20px] p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 animate-pulse"
           style={{
-            boxShadow:
-              "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+            boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
           }}
         >
           <div className="space-y-2">
@@ -557,15 +543,13 @@ export default function HomePage() {
             <div
               className="bg-white rounded-[20px] p-6 h-80 animate-pulse"
               style={{
-                boxShadow:
-                  "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
               }}
             />
             <div
               className="bg-white rounded-[20px] p-6 h-80 animate-pulse"
               style={{
-                boxShadow:
-                  "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
               }}
             />
           </div>
@@ -573,15 +557,13 @@ export default function HomePage() {
             <div
               className="bg-white rounded-[20px] p-6 h-60 animate-pulse"
               style={{
-                boxShadow:
-                  "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
               }}
             />
             <div
               className="bg-white rounded-[20px] p-6 h-80 animate-pulse"
               style={{
-                boxShadow:
-                  "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
               }}
             />
           </div>
@@ -684,10 +666,8 @@ export default function HomePage() {
             </h1>
             <p className="text-xs text-gray-400 font-semibold mt-1">
               Role:{" "}
-              <span className="text-gray-650">
-                {profile?.role.replace("_", " ")}
-              </span>{" "}
-              • Welcome back to your solar workspace.
+              <span className="text-gray-650">{profile?.role.replace("_", " ")}</span> •
+              Welcome back to your solar workspace.
             </p>
           </div>
           <div className="flex items-center gap-2.5 bg-gray-50 border border-gray-150 rounded-xl px-4 py-2 text-xs font-bold text-gray-700">
@@ -782,8 +762,7 @@ export default function HomePage() {
             <div
               className="bg-white rounded-[20px] overflow-hidden"
               style={{
-                boxShadow:
-                  "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
               }}
             >
               <div className="p-4 border-b border-gray-100 flex items-center justify-between">
@@ -800,9 +779,7 @@ export default function HomePage() {
                     <button
                       onClick={() => {
                         if (leads.length === 0) {
-                          toast.error(
-                            "Please add a lead first before creating a task",
-                          );
+                          toast.error("Please add a lead first before creating a task");
                           return;
                         }
                         setTaskCustomer(leads[0]?.id || "");
@@ -888,8 +865,7 @@ export default function HomePage() {
                 <div
                   className="bg-white rounded-[20px] overflow-hidden flex flex-col"
                   style={{
-                    boxShadow:
-                      "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                    boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
                   }}
                 >
                   <div className="p-4 border-b border-gray-100 flex items-center justify-between">
@@ -940,8 +916,7 @@ export default function HomePage() {
                 <div
                   className="bg-white rounded-[20px] overflow-hidden flex flex-col"
                   style={{
-                    boxShadow:
-                      "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                    boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
                   }}
                 >
                   <div className="p-4 border-b border-gray-100 flex items-center justify-between">
@@ -949,9 +924,7 @@ export default function HomePage() {
                       <span className="p-1 rounded-lg bg-blue-50 text-[#1d6fa4]">
                         <User size={14} />
                       </span>
-                      <h2 className="text-sm font-bold text-gray-900">
-                        Recent Leads
-                      </h2>
+                      <h2 className="text-sm font-bold text-gray-900">Recent Leads</h2>
                     </div>
                   </div>
                   <div className="p-4 flex-1 space-y-3.5">
@@ -990,8 +963,7 @@ export default function HomePage() {
               <div
                 className="bg-white rounded-[20px] overflow-hidden flex flex-col"
                 style={{
-                  boxShadow:
-                    "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                  boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
                 }}
               >
                 <div className="p-4 border-b border-gray-100 flex items-center justify-between">
@@ -1028,15 +1000,15 @@ export default function HomePage() {
                             {visit.customerName} ({visit.projectCode})
                           </span>
                           <span className="text-[10px] text-gray-400 font-bold mt-0.5">
-                            {new Date(visit.visitDate).toLocaleDateString(
-                              "en-IN",
-                              { day: "2-digit", month: "short" },
-                            )}{" "}
+                            {new Date(visit.visitDate).toLocaleDateString("en-IN", {
+                              day: "2-digit",
+                              month: "short",
+                            })}{" "}
                             at{" "}
-                            {new Date(visit.visitDate).toLocaleTimeString(
-                              "en-IN",
-                              { hour: "2-digit", minute: "2-digit" },
-                            )}
+                            {new Date(visit.visitDate).toLocaleTimeString("en-IN", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
                           </span>
                           {visit.remarks && (
                             <p className="text-[10px] text-gray-450 italic mt-1 bg-gray-50/50 p-1.5 rounded-lg border-0">
@@ -1057,8 +1029,7 @@ export default function HomePage() {
               <div
                 className="bg-white rounded-[20px] overflow-hidden flex flex-col"
                 style={{
-                  boxShadow:
-                    "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                  boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
                 }}
               >
                 <div className="p-4 border-b border-gray-100 flex items-center justify-between">
@@ -1066,9 +1037,7 @@ export default function HomePage() {
                     <span className="p-1 rounded-lg bg-[#1d6fa4]/10 text-[#1d6fa4]">
                       <MessageSquare size={14} />
                     </span>
-                    <h2 className="text-sm font-bold text-gray-900">
-                      Unread Chats
-                    </h2>
+                    <h2 className="text-sm font-bold text-gray-900">Unread Chats</h2>
                   </div>
                   <Link
                     href="/conversations"
@@ -1091,9 +1060,7 @@ export default function HomePage() {
                       >
                         <div className="flex flex-col min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full bg-[#1d6fa4]`}
-                            />
+                            <span className={`h-1.5 w-1.5 rounded-full bg-[#1d6fa4]`} />
                             <span className="font-bold text-gray-800 truncate">
                               {conv.customerName}
                             </span>
@@ -1122,8 +1089,7 @@ export default function HomePage() {
             <div
               className="bg-white rounded-[20px] p-5"
               style={{
-                boxShadow:
-                  "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
               }}
             >
               <div className="mb-4 flex items-center gap-2">
@@ -1194,8 +1160,7 @@ export default function HomePage() {
             <div
               className="bg-white rounded-[20px] p-5 flex flex-col"
               style={{
-                boxShadow:
-                  "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
               }}
             >
               <div className="mb-4 flex items-center gap-2">
@@ -1223,9 +1188,7 @@ export default function HomePage() {
                         )}
                       </span>
                       <div className="flex flex-col min-w-0">
-                        <span className="font-bold text-gray-855">
-                          {act.title}
-                        </span>
+                        <span className="font-bold text-gray-855">{act.title}</span>
                         <p className="text-[10px] text-gray-400 font-medium mt-0.5 leading-normal">
                           {act.desc}
                         </p>
@@ -1244,336 +1207,331 @@ export default function HomePage() {
           </div>
         </div>
       </div>
-  );
-};
+    );
+  };
 
-        const isForcedLight = profile?.role === "CITY_ADMIN" || profile?.role === "SITE_ENGINEER";
+  const isForcedLight =
+    profile?.role === "CITY_ADMIN" || profile?.role === "SITE_ENGINEER";
 
-        return (
-        <div
-          data-theme={isForcedLight ? "light" : undefined}
-          className={isForcedLight ? "forced-light min-h-screen bg-slate-50 text-slate-900" : "h-full w-full"}
-          style={isForcedLight ? { colorScheme: "light" } : undefined}
-        >
-          {renderDashboardContent()}
+  return (
+    <div
+      data-theme={isForcedLight ? "light" : undefined}
+      className={
+        isForcedLight
+          ? "forced-light min-h-screen bg-slate-50 text-slate-900"
+          : "h-full w-full"
+      }
+      style={isForcedLight ? { colorScheme: "light" } : undefined}
+    >
+      {renderDashboardContent()}
 
-          {/* Add Lead Modal */}
-          {isAddLeadOpen && (
-            <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs select-none">
-              <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150">
-                <div className="mb-5 flex items-center justify-between border-b border-gray-100 pb-3">
-                  <h2 className="text-sm font-extrabold text-gray-900">
-                    Register New Customer Lead
-                  </h2>
-                  <button
-                    onClick={() => setIsAddLeadOpen(false)}
-                    className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-0.5 outline-none"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-
-                <form onSubmit={handleAddLeadSubmit} className="space-y-4">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-gray-700">
-                      Customer Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={leadName}
-                      onChange={(e) => setLeadName(e.target.value)}
-                      placeholder="e.g. Ramesh Kumar"
-                      className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 outline-none focus:border-[#1d6fa4] focus:bg-white transition-all"
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-gray-700">
-                      Mobile Phone *
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      maxLength={10}
-                      value={leadPhone}
-                      onChange={(e) =>
-                        setLeadPhone(e.target.value.replace(/\D/g, ""))
-                      }
-                      placeholder="e.g. 9876543210"
-                      className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 outline-none focus:border-[#1d6fa4] focus:bg-white transition-all"
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-gray-700">
-                      Email Address
-                    </label>
-                    <input
-                      type="email"
-                      value={leadEmail}
-                      onChange={(e) => setLeadEmail(e.target.value)}
-                      placeholder="e.g. ramesh@gmail.com"
-                      className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 outline-none focus:border-[#1d6fa4] focus:bg-white transition-all"
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-gray-700">
-                      City / Operation Base *
-                    </label>
-                    <select
-                      required
-                      value={leadCity}
-                      onChange={(e) => setLeadCity(e.target.value)}
-                      className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs text-gray-700 outline-none focus:border-[#1d6fa4] cursor-pointer"
-                    >
-                      <option value="" className="text-gray-700">
-                        Select city
-                      </option>
-                      {cities.map((city) => (
-                        <option
-                          key={city.id}
-                          value={city.id}
-                          className="text-gray-700"
-                        >
-                          {city.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-gray-700">
-                      Lead Source *
-                    </label>
-                    <select
-                      value={leadSource}
-                      onChange={(e) => setLeadSource(e.target.value)}
-                      className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs text-gray-700 outline-none focus:border-[#1d6fa4] cursor-pointer"
-                    >
-                      <option value="WHATSAPP" className="text-gray-700">
-                        WhatsApp
-                      </option>
-                      <option value="INSTAGRAM" className="text-gray-700">
-                        Instagram
-                      </option>
-                      <option value="FACEBOOK" className="text-gray-700">
-                        Facebook
-                      </option>
-                      <option value="WALK_IN" className="text-gray-700">
-                        Walk-in
-                      </option>
-                      <option value="REFERRAL" className="text-gray-700">
-                        Referral
-                      </option>
-                      <option value="CHANNEL_PARTNER" className="text-gray-700">
-                        Channel Partner
-                      </option>
-                    </select>
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-gray-700">
-                      Assign Agent *
-                    </label>
-                    <select
-                      required
-                      value={leadAgent}
-                      onChange={(e) => setLeadAgent(e.target.value)}
-                      className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs text-gray-700 outline-none focus:border-[#1d6fa4] cursor-pointer"
-                    >
-                      <option value="" className="text-gray-700">
-                        Select agent
-                      </option>
-                      <option value={profile?.id} className="text-gray-700">
-                        {profile?.name} (You)
-                      </option>
-                      {engineers.map((eng) => (
-                        <option
-                          key={eng.id}
-                          value={eng.id}
-                          className="text-gray-700"
-                        >
-                          {eng.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="flex justify-end gap-2 border-t border-gray-100 pt-4 mt-5">
-                    <button
-                      type="button"
-                      onClick={() => setIsAddLeadOpen(false)}
-                      className="rounded-lg border border-gray-200 bg-white hover:bg-gray-50 px-4 py-2 text-xs font-bold text-gray-750 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="rounded-lg bg-[#1d6fa4] hover:bg-[#15537c] px-4 py-2 text-xs font-bold text-white transition-all cursor-pointer border-none"
-                    >
-                      Save Lead
-                    </button>
-                  </div>
-                </form>
-              </div>
+      {/* Add Lead Modal */}
+      {isAddLeadOpen && (
+        <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs select-none">
+          <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150">
+            <div className="mb-5 flex items-center justify-between border-b border-gray-100 pb-3">
+              <h2 className="text-sm font-extrabold text-gray-900">
+                Register New Customer Lead
+              </h2>
+              <button
+                onClick={() => setIsAddLeadOpen(false)}
+                className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-0.5 outline-none"
+              >
+                <X size={16} />
+              </button>
             </div>
-          )}
 
-          {/* Add Task Modal */}
-          {isAddTaskOpen && (
-            <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs select-none">
-              <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150">
-                <div className="mb-5 flex items-center justify-between border-b border-gray-100 pb-3">
-                  <h2 className="text-sm font-extrabold text-gray-900">
-                    Add Task & Follow-up Reminder
-                  </h2>
-                  <button
-                    onClick={() => setIsAddTaskOpen(false)}
-                    className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-0.5 outline-none"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-
-                <form onSubmit={handleAddTaskSubmit} className="space-y-4">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-gray-700">
-                      Select Customer *
-                    </label>
-                    <select
-                      required
-                      value={taskCustomer}
-                      onChange={(e) => setTaskCustomer(e.target.value)}
-                      className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs text-gray-700 outline-none focus:border-[#1d6fa4] cursor-pointer"
-                    >
-                      <option value="" className="text-gray-700">
-                        Choose a lead
-                      </option>
-                      {leads.map((l) => (
-                        <option key={l.id} value={l.id} className="text-gray-700">
-                          {l.name} ({l.phone})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-gray-700">
-                      Task Title *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={taskTitle}
-                      onChange={(e) => setTaskTitle(e.target.value)}
-                      placeholder="e.g. Send updated solar panel quotation"
-                      className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 outline-none focus:border-[#1d6fa4] focus:bg-white transition-all"
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-gray-700">
-                      Due Date & Time *
-                    </label>
-                    <input
-                      type="datetime-local"
-                      required
-                      value={taskDueDate}
-                      onChange={(e) => setTaskDueDate(e.target.value)}
-                      className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-805 outline-none focus:border-[#1d6fa4] focus:bg-white transition-all cursor-pointer"
-                    />
-                  </div>
-
-                  <div className="flex justify-end gap-2 border-t border-gray-100 pt-4 mt-5">
-                    <button
-                      type="button"
-                      onClick={() => setIsAddTaskOpen(false)}
-                      className="rounded-lg border border-gray-200 bg-white hover:bg-gray-50 px-4 py-2 text-xs font-bold text-gray-750 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="rounded-lg bg-[#1d6fa4] hover:bg-[#15537c] px-4 py-2 text-xs font-bold text-white transition-all cursor-pointer border-none"
-                    >
-                      Save Task
-                    </button>
-                  </div>
-                </form>
+            <form onSubmit={handleAddLeadSubmit} className="space-y-4">
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-gray-700">
+                  Customer Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={leadName}
+                  onChange={(e) => setLeadName(e.target.value)}
+                  placeholder="e.g. Ramesh Kumar"
+                  className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 outline-none focus:border-[#1d6fa4] focus:bg-white transition-all"
+                />
               </div>
-            </div>
-          )}
 
-          {/* Log Call Modal */}
-          {isLogCallOpen && selectedLeadForCall && (
-            <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs select-none">
-              <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150">
-                <div className="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
-                  <h2 className="text-sm font-extrabold text-gray-900">
-                    Log Follow-up Call Remarks
-                  </h2>
-                  <button
-                    onClick={() => {
-                      setIsLogCallOpen(false);
-                      setSelectedLeadForCall(null);
-                    }}
-                    className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-0.5 outline-none"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-
-                <form onSubmit={handleLogCallSubmit} className="space-y-4">
-                  <div className="bg-gray-50 p-3 rounded-xl border border-gray-150">
-                    <p className="text-[10px] text-gray-400 font-extrabold uppercase">
-                      Lead Details
-                    </p>
-                    <p className="text-xs font-bold text-gray-800 mt-1">
-                      {selectedLeadForCall.name}
-                    </p>
-                    <p className="text-xs text-gray-500 font-bold">
-                      {selectedLeadForCall.phone}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-semibold text-gray-700">
-                      Call Outcome / Remark *
-                    </label>
-                    <textarea
-                      required
-                      rows={4}
-                      value={callRemark}
-                      onChange={(e) => setCallRemark(e.target.value)}
-                      placeholder="e.g. Customer agreed to site survey. Scheduled for Friday."
-                      className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 outline-none focus:border-[#1d6fa4] focus:bg-white transition-all resize-none"
-                    />
-                  </div>
-
-                  <div className="flex justify-end gap-2 border-t border-gray-100 pt-4 mt-5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsLogCallOpen(false);
-                        setSelectedLeadForCall(null);
-                      }}
-                      className="rounded-lg border border-gray-200 bg-white hover:bg-gray-50 px-4 py-2 text-xs font-bold text-gray-755 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="rounded-lg bg-[#1d6fa4] hover:bg-[#15537c] px-4 py-2 text-xs font-bold text-white transition-all cursor-pointer border-none"
-                    >
-                      Log Call Remark
-                    </button>
-                  </div>
-                </form>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-gray-700">
+                  Mobile Phone *
+                </label>
+                <input
+                  type="tel"
+                  required
+                  maxLength={10}
+                  value={leadPhone}
+                  onChange={(e) => setLeadPhone(e.target.value.replace(/\D/g, ""))}
+                  placeholder="e.g. 9876543210"
+                  className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 outline-none focus:border-[#1d6fa4] focus:bg-white transition-all"
+                />
               </div>
-            </div>
-          )}
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-gray-700">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  value={leadEmail}
+                  onChange={(e) => setLeadEmail(e.target.value)}
+                  placeholder="e.g. ramesh@gmail.com"
+                  className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 outline-none focus:border-[#1d6fa4] focus:bg-white transition-all"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-gray-700">
+                  City / Operation Base *
+                </label>
+                <select
+                  required
+                  value={leadCity}
+                  onChange={(e) => setLeadCity(e.target.value)}
+                  className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs text-gray-700 outline-none focus:border-[#1d6fa4] cursor-pointer"
+                >
+                  <option value="" className="text-gray-700">
+                    Select city
+                  </option>
+                  {cities.map((city) => (
+                    <option key={city.id} value={city.id} className="text-gray-700">
+                      {city.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-gray-700">
+                  Lead Source *
+                </label>
+                <select
+                  value={leadSource}
+                  onChange={(e) => setLeadSource(e.target.value)}
+                  className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs text-gray-700 outline-none focus:border-[#1d6fa4] cursor-pointer"
+                >
+                  <option value="WHATSAPP" className="text-gray-700">
+                    WhatsApp
+                  </option>
+                  <option value="INSTAGRAM" className="text-gray-700">
+                    Instagram
+                  </option>
+                  <option value="FACEBOOK" className="text-gray-700">
+                    Facebook
+                  </option>
+                  <option value="WALK_IN" className="text-gray-700">
+                    Walk-in
+                  </option>
+                  <option value="REFERRAL" className="text-gray-700">
+                    Referral
+                  </option>
+                  <option value="CHANNEL_PARTNER" className="text-gray-700">
+                    Channel Partner
+                  </option>
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-gray-700">
+                  Assign Agent *
+                </label>
+                <select
+                  required
+                  value={leadAgent}
+                  onChange={(e) => setLeadAgent(e.target.value)}
+                  className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs text-gray-700 outline-none focus:border-[#1d6fa4] cursor-pointer"
+                >
+                  <option value="" className="text-gray-700">
+                    Select agent
+                  </option>
+                  <option value={profile?.id} className="text-gray-700">
+                    {profile?.name} (You)
+                  </option>
+                  {engineers.map((eng) => (
+                    <option key={eng.id} value={eng.id} className="text-gray-700">
+                      {eng.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex justify-end gap-2 border-t border-gray-100 pt-4 mt-5">
+                <button
+                  type="button"
+                  onClick={() => setIsAddLeadOpen(false)}
+                  className="rounded-lg border border-gray-200 bg-white hover:bg-gray-50 px-4 py-2 text-xs font-bold text-gray-750 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#1d6fa4] hover:bg-[#15537c] px-4 py-2 text-xs font-bold text-white transition-all cursor-pointer border-none"
+                >
+                  Save Lead
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
-        );
+      )}
+
+      {/* Add Task Modal */}
+      {isAddTaskOpen && (
+        <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs select-none">
+          <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150">
+            <div className="mb-5 flex items-center justify-between border-b border-gray-100 pb-3">
+              <h2 className="text-sm font-extrabold text-gray-900">
+                Add Task & Follow-up Reminder
+              </h2>
+              <button
+                onClick={() => setIsAddTaskOpen(false)}
+                className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-0.5 outline-none"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddTaskSubmit} className="space-y-4">
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-gray-700">
+                  Select Customer *
+                </label>
+                <select
+                  required
+                  value={taskCustomer}
+                  onChange={(e) => setTaskCustomer(e.target.value)}
+                  className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs text-gray-700 outline-none focus:border-[#1d6fa4] cursor-pointer"
+                >
+                  <option value="" className="text-gray-700">
+                    Choose a lead
+                  </option>
+                  {leads.map((l) => (
+                    <option key={l.id} value={l.id} className="text-gray-700">
+                      {l.name} ({l.phone})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-gray-700">
+                  Task Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={taskTitle}
+                  onChange={(e) => setTaskTitle(e.target.value)}
+                  placeholder="e.g. Send updated solar panel quotation"
+                  className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 outline-none focus:border-[#1d6fa4] focus:bg-white transition-all"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-gray-700">
+                  Due Date & Time *
+                </label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={taskDueDate}
+                  onChange={(e) => setTaskDueDate(e.target.value)}
+                  className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-805 outline-none focus:border-[#1d6fa4] focus:bg-white transition-all cursor-pointer"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 border-t border-gray-100 pt-4 mt-5">
+                <button
+                  type="button"
+                  onClick={() => setIsAddTaskOpen(false)}
+                  className="rounded-lg border border-gray-200 bg-white hover:bg-gray-50 px-4 py-2 text-xs font-bold text-gray-750 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#1d6fa4] hover:bg-[#15537c] px-4 py-2 text-xs font-bold text-white transition-all cursor-pointer border-none"
+                >
+                  Save Task
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Log Call Modal */}
+      {isLogCallOpen && selectedLeadForCall && (
+        <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs select-none">
+          <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150">
+            <div className="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
+              <h2 className="text-sm font-extrabold text-gray-900">
+                Log Follow-up Call Remarks
+              </h2>
+              <button
+                onClick={() => {
+                  setIsLogCallOpen(false);
+                  setSelectedLeadForCall(null);
+                }}
+                className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-0.5 outline-none"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleLogCallSubmit} className="space-y-4">
+              <div className="bg-gray-50 p-3 rounded-xl border border-gray-150">
+                <p className="text-[10px] text-gray-400 font-extrabold uppercase">
+                  Lead Details
+                </p>
+                <p className="text-xs font-bold text-gray-800 mt-1">
+                  {selectedLeadForCall.name}
+                </p>
+                <p className="text-xs text-gray-500 font-bold">
+                  {selectedLeadForCall.phone}
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-gray-700">
+                  Call Outcome / Remark *
+                </label>
+                <textarea
+                  required
+                  rows={4}
+                  value={callRemark}
+                  onChange={(e) => setCallRemark(e.target.value)}
+                  placeholder="e.g. Customer agreed to site survey. Scheduled for Friday."
+                  className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 outline-none focus:border-[#1d6fa4] focus:bg-white transition-all resize-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 border-t border-gray-100 pt-4 mt-5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsLogCallOpen(false);
+                    setSelectedLeadForCall(null);
+                  }}
+                  className="rounded-lg border border-gray-200 bg-white hover:bg-gray-50 px-4 py-2 text-xs font-bold text-gray-755 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#1d6fa4] hover:bg-[#15537c] px-4 py-2 text-xs font-bold text-white transition-all cursor-pointer border-none"
+                >
+                  Log Call Remark
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
