@@ -6,12 +6,13 @@ datasource db {
   provider = "postgresql"
 }
 
-// ENUMS
+//  ENUMS 
 
 enum UserRole {
   SUPER_ADMIN
   CITY_ADMIN
   SITE_ENGINEER
+  SITE_ASSESSOR
 }
 
 enum LeadSource {
@@ -167,42 +168,66 @@ enum ReminderStatus {
   CANCELLED
 }
 
-// CITY
+enum CampaignStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+// Client confirmed: structure type is normal height or tall height only.
+enum StructureType {
+  NORMAL
+  TALL
+}
+
+// Client has not confirmed final installation type dropdown values.
+// installationType is stored as String? on Project and SiteAssessment.
+
+enum ContractorWorkType {
+  STRUCTURE_FITTING
+  WIRING
+  ELECTRICAL
+  OTHER
+}
+
+//  CITY 
+
 model City {
-  id        String      @id @default(uuid()) @db.Uuid
-  name      String      @unique @db.VarChar(100)
-  isActive  Boolean     @default(true)
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
-  users     User[]
-  customers Customer[]
-  inventory Inventory[]
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique @db.VarChar(100)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  reminders Reminder[]
-
-  tasks Task[]
-
+  users              User[]
+  customers          Customer[]
+  inventory          Inventory[]
+  reminders          Reminder[]
+  tasks              Task[]
   marketingCampaigns MarketingCampaign[]
 
   @@map("cities")
 }
 
-// USER
+//  USER 
+
 model User {
-  id                String           @id @default(uuid()) @db.Uuid
-  cityId            String?          @db.Uuid
-  city              City?            @relation(fields: [cityId], references: [id])
-  name              String           @db.VarChar(150)
-  email             String           @unique @db.VarChar(255)
-  phone             String?          @unique @db.VarChar(20)
-  passwordHash      String
-  role              UserRole
-  isActive          Boolean          @default(true)
-  lastLoginAt       DateTime?
-  createdAt         DateTime         @default(now())
-  updatedAt         DateTime         @updatedAt
-  deletedAt         DateTime?
-  deletedBy         String?          @db.Uuid
+  id           String    @id @default(uuid()) @db.Uuid
+  cityId       String?   @db.Uuid
+  city         City?     @relation(fields: [cityId], references: [id])
+  name         String    @db.VarChar(150)
+  email        String    @unique @db.VarChar(255)
+  phone        String?   @unique @db.VarChar(20)
+  passwordHash String
+  role         UserRole
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+  deletedBy    String?   @db.Uuid
+
   assignedCustomers Customer[]       @relation("CustomerAssignedUser")
   createdRemarks    CustomerRemark[]
 
@@ -228,28 +253,46 @@ model User {
 
   marketingCampaigns MarketingCampaign[]
 
+  // Site assessments where this user is the primary assessor
+  siteAssessments           SiteAssessment[]         @relation("SiteAssessmentPrimaryAssessor")
+  // Site assessments where this user is an additional assignee
+  siteAssessmentAssignments SiteAssessmentAssignee[]
+
+  // Quotations approved by this user
+  approvedQuotations Quotation[] @relation("QuotationApprovedBy")
+
   @@index([cityId])
   @@index([role])
   @@map("users")
 }
 
-// CHANNEL PARTNER
+//  CHANNEL PARTNER 
+
 model ChannelPartner {
-  id                   String     @id @default(uuid()) @db.Uuid
-  name                 String     @db.VarChar(150)
-  phone                String?    @unique @db.VarChar(20)
-  email                String?    @unique @db.VarChar(255)
-  address              String?
-  commissionPercentage Decimal    @db.Decimal(5, 2)
-  isActive             Boolean    @default(true)
-  createdAt            DateTime   @default(now())
-  updatedAt            DateTime   @updatedAt
-  customers            Customer[]
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(150)
+  phone     String?  @unique @db.VarChar(20)
+  email     String?  @unique @db.VarChar(255)
+  address   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Banking / payment details
+  bankName          String? @db.VarChar(150)
+  accountHolderName String? @db.VarChar(150)
+  accountNumber     String? @db.VarChar(50)
+  ifscCode          String? @db.VarChar(20)
+  branchName        String? @db.VarChar(150)
+  upiId             String? @db.VarChar(100)
+
+  customers Customer[]
 
   @@map("channel_partners")
 }
 
-// SCHEME
+//  SCHEME 
+
 model Scheme {
   id          String     @id @default(uuid()) @db.Uuid
   name        String     @unique @db.VarChar(150)
@@ -262,38 +305,40 @@ model Scheme {
   @@map("schemes")
 }
 
-// CUSTOMER
+//  CUSTOMER 
+
 model Customer {
-  id                   String             @id @default(uuid()) @db.Uuid
-  assignedUserId       String             @db.Uuid
-  assignedUser         User               @relation("CustomerAssignedUser", fields: [assignedUserId], references: [id])
-  cityId               String             @db.Uuid
-  city                 City               @relation(fields: [cityId], references: [id])
-  channelPartnerId     String?            @db.Uuid
-  channelPartner       ChannelPartner?    @relation(fields: [channelPartnerId], references: [id])
-  schemeId             String?            @db.Uuid
-  scheme               Scheme?            @relation(fields: [schemeId], references: [id])
+  id                   String          @id @default(uuid()) @db.Uuid
+  assignedUserId       String          @db.Uuid
+  assignedUser         User            @relation("CustomerAssignedUser", fields: [assignedUserId], references: [id])
+  cityId               String          @db.Uuid
+  city                 City            @relation(fields: [cityId], references: [id])
+  channelPartnerId     String?         @db.Uuid
+  channelPartner       ChannelPartner? @relation(fields: [channelPartnerId], references: [id])
+  schemeId             String?         @db.Uuid
+  scheme               Scheme?         @relation(fields: [schemeId], references: [id])
   source               LeadSource
-  name                 String             @db.VarChar(150)
-  phone                String             @unique @db.VarChar(20)
-  email                String?            @db.VarChar(255)
+  name                 String          @db.VarChar(150)
+  phone                String          @unique @db.VarChar(20)
+  email                String?         @db.VarChar(255)
   address              String?
-  state                String?            @db.VarChar(100)
-  pincode              String?            @db.VarChar(20)
-  latitude             Decimal?           @db.Decimal(10, 7)
-  longitude            Decimal?           @db.Decimal(10, 7)
-  currentStage         PipelineStage      @default(LEAD_REGISTRATION)
+  state                String?         @db.VarChar(100)
+  pincode              String?         @db.VarChar(20)
+  latitude             Decimal?        @db.Decimal(10, 7)
+  longitude            Decimal?        @db.Decimal(10, 7)
+  currentStage         PipelineStage   @default(LEAD_REGISTRATION)
   convertedToProjectAt DateTime?
   lostAt               DateTime?
-  createdAt            DateTime           @default(now())
-  updatedAt            DateTime           @updatedAt
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
   deletedAt            DateTime?
-  remarks              CustomerRemark[]
-  reminders            Reminder[]
-  pipelineHistory      PipelineHistory[]
-  projects             Project[]
-  customerDocuments    CustomerDocument[]
-  conversations        Conversation[]
+
+  remarks           CustomerRemark[]
+  reminders         Reminder[]
+  pipelineHistory   PipelineHistory[]
+  projects          Project[]
+  customerDocuments CustomerDocument[]
+  conversations     Conversation[]
 
   @@index([assignedUserId])
   @@index([cityId])
@@ -301,7 +346,8 @@ model Customer {
   @@map("customers")
 }
 
-// CUSTOMER REMARK
+//  CUSTOMER REMARK 
+
 model CustomerRemark {
   id          String   @id @default(uuid()) @db.Uuid
   customerId  String   @db.Uuid
@@ -315,24 +361,7 @@ model CustomerRemark {
   @@map("customer_remarks")
 }
 
-// REMINDER
-// model Reminder {
-//   id           String   @id @default(uuid()) @db.Uuid
-//   customerId   String   @db.Uuid
-//   customer     Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
-//   createdById  String   @db.Uuid
-//   createdBy    User     @relation(fields: [createdById], references: [id])
-//   title        String   @db.VarChar(255)
-//   description  String?
-//   reminderDate DateTime
-//   isCompleted  Boolean  @default(false)
-//   createdAt    DateTime @default(now())
-// 
-//   @@index([customerId])
-//   @@index([reminderDate])
-//   @@index([isCompleted])
-//   @@map("reminders")
-// }
+//  REMINDER 
 
 model Reminder {
   id String @id @default(uuid()) @db.Uuid
@@ -382,7 +411,8 @@ model Reminder {
   @@map("reminders")
 }
 
-// PIPELINE HISTORY
+//  PIPELINE HISTORY 
+
 model PipelineHistory {
   id          String         @id @default(uuid()) @db.Uuid
   customerId  String         @db.Uuid
@@ -398,55 +428,56 @@ model PipelineHistory {
   @@map("pipeline_history")
 }
 
-// PROJECT
+//  PROJECT 
+
 model Project {
   id String @id @default(uuid()) @db.Uuid
 
-  customerId String @db.Uuid
-
-  customer Customer @relation(fields: [customerId], references: [id])
+  customerId String   @db.Uuid
+  customer   Customer @relation(fields: [customerId], references: [id])
 
   assignedEngineerId String? @db.Uuid
-
-  assignedEngineer User? @relation(fields: [assignedEngineerId], references: [id])
+  assignedEngineer   User?   @relation(fields: [assignedEngineerId], references: [id])
 
   projectCode String @unique @db.VarChar(50)
-
   projectName String @db.VarChar(255)
 
   systemKw Decimal @db.Decimal(10, 2)
 
   status ProjectStatus @default(ACTIVE)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  // Installation type kept as free text; client has not confirmed enum values.
+  installationType String?
 
-  deletedAt DateTime?
+  // Structure type: NORMAL or TALL (confirmed by client).
+  structureType StructureType?
 
+  // Timeline
   expectedStartDate      DateTime?
   expectedCompletionDate DateTime?
-  notes                  String?
-  priority               String?
-  installationType       String?
+  actualStartDate        DateTime?
+  actualCompletionDate   DateTime?
+  // Delay is calculated in application code using expectedCompletionDate vs actualCompletionDate.
 
-  statusHistory ProjectStatusHistory[]
+  notes    String?
+  priority String?
 
-  siteVisits SiteVisit[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
-  installations Installation[]
-
-  quotations Quotation[]
-
-  invoices Invoice[]
-
+  statusHistory           ProjectStatusHistory[]
+  siteVisits              SiteVisit[]
+  installations           Installation[]
+  quotations              Quotation[]
+  invoices                Invoice[]
   materialReconciliations MaterialReconciliation[]
   materialIssues          MaterialIssue[]
-
-  serviceRequests ServiceRequest[]
-
-  reminders Reminder[]
-
-  tasks Task[]
+  serviceRequests         ServiceRequest[]
+  reminders               Reminder[]
+  tasks                   Task[]
+  siteAssessment          SiteAssessment?
+  contractorWorks         ProjectContractorWork[]
 
   @@index([customerId])
   @@index([assignedEngineerId])
@@ -454,21 +485,19 @@ model Project {
   @@map("projects")
 }
 
-// PROJECT STATUS HISTORY
+//  PROJECT STATUS HISTORY 
+
 model ProjectStatusHistory {
   id String @id @default(uuid()) @db.Uuid
 
-  projectId String @db.Uuid
-
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   oldStatus ProjectStatus?
-
   newStatus ProjectStatus
 
   changedById String @db.Uuid
-
-  changedBy User @relation(fields: [changedById], references: [id])
+  changedBy   User   @relation(fields: [changedById], references: [id])
 
   createdAt DateTime @default(now())
 
@@ -476,17 +505,16 @@ model ProjectStatusHistory {
   @@map("project_status_history")
 }
 
-// SITE VISIT
+//  SITE VISIT 
+
 model SiteVisit {
   id String @id @default(uuid()) @db.Uuid
 
-  projectId String @db.Uuid
-
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   assignedToId String @db.Uuid
-
-  assignedTo User @relation(fields: [assignedToId], references: [id])
+  assignedTo   User   @relation(fields: [assignedToId], references: [id])
 
   visitDate DateTime
 
@@ -503,13 +531,95 @@ model SiteVisit {
   @@map("site_visits")
 }
 
-// INSTALLATION
+//  SITE ASSESSMENT 
+
+//model SiteAssessment {
+//  id String @id @default(uuid()) @db.Uuid
+//
+//  projectId String  @unique @db.Uuid
+//  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+//
+//  // Lead assessor (optional until assessment is performed)
+//  primaryAssessorId String? @db.Uuid
+//  primaryAssessor   User?   @relation("SiteAssessmentPrimaryAssessor", fields: [primaryAssessorId], references: [id])
+//
+//  assessmentDate DateTime?
+//
+//  // General technical fields (optional until confirmed by client)
+//  systemKw               Decimal? @db.Decimal(10, 2)
+//  installationType       String?  @db.VarChar(100)
+//  structureType          StructureType?
+//  serviceConnectionNumber String? @db.VarChar(100)
+//
+//  // Flexible catch-all for additional technical data not yet finalised
+//  assessmentData Json?
+//
+//  remarks String?
+//
+//  createdAt DateTime @default(now())
+//  updatedAt DateTime @updatedAt
+//
+//  assignees SiteAssessmentAssignee[]
+//
+//  @@index([primaryAssessorId])
+//  @@map("site_assessments")
+//}
+
+model SiteAssessment {
+  id String @id @default(uuid()) @db.Uuid
+
+  projectId String  @unique @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  primaryAssessorId String? @db.Uuid
+  primaryAssessor   User?   @relation("SiteAssessmentPrimaryAssessor", fields: [primaryAssessorId], references: [id])
+
+  assessmentDate DateTime?
+
+  systemKw                Decimal?       @db.Decimal(10, 2)
+  installationType        String?        @db.VarChar(100)
+  structureType           StructureType?
+  serviceConnectionNumber String?        @db.VarChar(100)
+
+  assessmentData Json?
+  remarks        String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assignees SiteAssessmentAssignee[]
+
+  @@index([primaryAssessorId])
+  @@map("site_assessments")
+}
+
+//  SITE ASSESSMENT ASSIGNEE 
+// Tracks all users involved in a site assessment (beyond the primary assessor).
+
+model SiteAssessmentAssignee {
+  id String @id @default(uuid()) @db.Uuid
+
+  siteAssessmentId String         @db.Uuid
+  siteAssessment   SiteAssessment @relation(fields: [siteAssessmentId], references: [id], onDelete: Cascade)
+
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id])
+
+  assignedAt DateTime @default(now())
+  notes      String?
+
+  @@unique([siteAssessmentId, userId])
+  @@index([userId])
+  @@map("site_assessment_assignees")
+}
+
+//  INSTALLATION 
+
 model Installation {
   id String @id @default(uuid()) @db.Uuid
 
-  projectId String @db.Uuid
-
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   installationDate DateTime
 
@@ -525,13 +635,13 @@ model Installation {
   @@map("installations")
 }
 
-// SERVICE REQUEST
+//  SERVICE REQUEST 
+
 model ServiceRequest {
   id String @id @default(uuid()) @db.Uuid
 
-  projectId String @db.Uuid
-
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   title String @db.VarChar(255)
 
@@ -540,8 +650,7 @@ model ServiceRequest {
   status ServiceStatus @default(OPEN)
 
   assignedToId String? @db.Uuid
-
-  assignedTo User? @relation(fields: [assignedToId], references: [id])
+  assignedTo   User?   @relation(fields: [assignedToId], references: [id])
 
   createdAt DateTime @default(now())
 
@@ -552,7 +661,8 @@ model ServiceRequest {
   @@map("service_requests")
 }
 
-// DOCUMENT MASTER
+//  DOCUMENT MASTER 
+
 model DocumentMaster {
   id String @id @default(uuid()) @db.Uuid
 
@@ -572,7 +682,8 @@ model DocumentMaster {
   @@map("documents_master")
 }
 
-// CUSTOMER DOCUMENT
+//  CUSTOMER DOCUMENT 
+
 model CustomerDocument {
   id String @id @default(uuid()) @db.Uuid
 
@@ -600,38 +711,20 @@ model CustomerDocument {
   @@map("customer_documents")
 }
 
-// MATERIAL MASTER
-// model MaterialMaster {
-//   id              String                   @id @default(uuid()) @db.Uuid
-//   systemKw        Decimal                  @db.Decimal(10, 2)
-//   materialName    String                   @db.VarChar(255)
-//   quantity        Decimal                  @db.Decimal(10, 2)
-//   unit            String                   @db.VarChar(50)
-//   createdAt       DateTime                 @default(now())
-//   updatedAt       DateTime                 @updatedAt
-//   reconciliations MaterialReconciliation[]
-// 
-//   @@map("materials_master")
-// }
+//  MATERIAL RECONCILIATION 
 
-// MATERIAL RECONCILIATION
 model MaterialReconciliation {
   id String @id @default(uuid()) @db.Uuid
 
-  projectId String @db.Uuid
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  materialId String   @db.Uuid
+  material   Material @relation(fields: [materialId], references: [id])
 
-  materialId String @db.Uuid
-
-  material Material @relation(fields: [materialId], references: [id])
-
-  requiredQty Decimal @db.Decimal(10, 2)
-
-  issuedQty Decimal @db.Decimal(10, 2)
-
-  usedQty Decimal @db.Decimal(10, 2)
-
+  requiredQty  Decimal @db.Decimal(10, 2)
+  issuedQty    Decimal @db.Decimal(10, 2)
+  usedQty      Decimal @db.Decimal(10, 2)
   remainingQty Decimal @db.Decimal(10, 2)
 
   createdAt DateTime @default(now())
@@ -642,83 +735,140 @@ model MaterialReconciliation {
   @@map("material_reconciliation")
 }
 
-// QUOTATION
+//  QUOTATION 
+// Versioning: each revision creates a new row with an incremented version number.
+// isLatestVersion=true marks the currently active quotation.
+// After approval: status=APPROVED and isLocked=true — no further edits allowed.
+// History is maintained via quotationNumber + version + isLatestVersion.
+
+// model Quotation {
+//   id String @id @default(uuid()) @db.Uuid
+// 
+//   projectId String  @db.Uuid
+//   project   Project @relation(fields: [projectId], references: [id])
+// 
+//   quotationNumber String @db.VarChar(100)
+// 
+//   version         Int     @default(1)
+//   isLatestVersion Boolean @default(true)
+// 
+//   revisionCode  String? @db.VarChar(50)
+//   revisionNotes String?
+// 
+//   amount      Decimal @db.Decimal(12, 2)
+//   discount    Decimal @db.Decimal(12, 2)
+//   gst         Decimal @db.Decimal(12, 2)
+//   finalAmount Decimal @db.Decimal(12, 2)
+// 
+//   status QuotationStatus @default(DRAFT)
+// 
+//   // Locking and approval
+//   isLocked      Boolean   @default(false)
+//   approvedById  String?   @db.Uuid
+//   approvedBy    User?     @relation("QuotationApprovedBy", fields: [approvedById], references: [id])
+//   approvedAt    DateTime?
+//   approvalNotes String?
+// 
+//   // PDF
+//   pdfUrl         String?
+//   pdfGeneratedAt DateTime?
+// 
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// 
+//   items    QuotationItem[]
+//   invoices Invoice[]
+// 
+//   @@unique([quotationNumber, version])
+//   @@index([projectId])
+//   @@index([approvedById])
+//   @@index([isLatestVersion])
+//   @@map("quotations")
+// }
+
 model Quotation {
   id String @id @default(uuid()) @db.Uuid
 
-  projectId String @db.Uuid
-
-  project Project @relation(fields: [projectId], references: [id])
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id])
 
   quotationNumber String @db.VarChar(100)
 
-  version Int @default(1)
-
+  version         Int     @default(1)
   isLatestVersion Boolean @default(true)
 
-  amount Decimal @db.Decimal(12, 2)
+  revisionCode  String? @db.VarChar(50)
+  revisionNotes String?
 
-  discount Decimal @db.Decimal(12, 2)
-
-  gst Decimal @db.Decimal(12, 2)
-
+  amount      Decimal @db.Decimal(12, 2)
+  discount    Decimal @db.Decimal(12, 2)
+  gst         Decimal @db.Decimal(12, 2)
   finalAmount Decimal @db.Decimal(12, 2)
 
   status QuotationStatus @default(DRAFT)
 
-  pdfUrl String?
+  issuedAt DateTime?
+
+  isLocked      Boolean   @default(false)
+  lockedAt      DateTime?
+  approvedById  String?   @db.Uuid
+  approvedBy    User?     @relation("QuotationApprovedBy", fields: [approvedById], references: [id])
+  approvedAt    DateTime?
+  approvalNotes String?
+
+  pdfUrl         String?
+  pdfGeneratedAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  items QuotationItem[]
-
+  items    QuotationItem[]
   invoices Invoice[]
 
   @@unique([quotationNumber, version])
   @@index([projectId])
+  @@index([approvedById])
+  @@index([isLatestVersion])
   @@map("quotations")
 }
 
-// QUOTATION ITEM
+//  QUOTATION ITEM 
+
 model QuotationItem {
   id String @id @default(uuid()) @db.Uuid
 
-  quotationId String @db.Uuid
+  quotationId String    @db.Uuid
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
 
-  quotation Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
-
-  itemName String @db.VarChar(255)
-
-  quantity Decimal @db.Decimal(10, 2)
-
+  itemName  String  @db.VarChar(255)
+  quantity  Decimal @db.Decimal(10, 2)
   unitPrice Decimal @db.Decimal(12, 2)
-
-  total Decimal @db.Decimal(12, 2)
+  total     Decimal @db.Decimal(12, 2)
 
   @@index([quotationId])
   @@map("quotation_items")
 }
 
-// INVOICE
+//  INVOICE 
+
 model Invoice {
   id String @id @default(uuid()) @db.Uuid
 
-  projectId String @db.Uuid
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id])
 
-  project Project @relation(fields: [projectId], references: [id])
-
-  quotationId String? @db.Uuid
-
-  quotation Quotation? @relation(fields: [quotationId], references: [id])
+  quotationId String?    @db.Uuid
+  quotation   Quotation? @relation(fields: [quotationId], references: [id])
 
   invoiceNumber String @db.VarChar(100)
 
-  version Int @default(1)
-
+  version         Int     @default(1)
   isLatestVersion Boolean @default(true)
 
+  // Amount is after tax (label set in UI).
   amount Decimal @db.Decimal(12, 2)
+
+  invoiceDate DateTime?
 
   status InvoiceStatus @default(PENDING)
 
@@ -734,19 +884,18 @@ model Invoice {
   @@map("invoices")
 }
 
-// PAYMENT
+//  PAYMENT 
+
 model Payment {
   id String @id @default(uuid()) @db.Uuid
 
-  invoiceId String @db.Uuid
+  invoiceId String  @db.Uuid
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
 
-  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-
-  amount Decimal @db.Decimal(12, 2)
-
-  paymentMode PaymentMode
-
+  amount        Decimal     @db.Decimal(12, 2)
+  paymentMode   PaymentMode
   transactionId String?
+  receiptNumber String?     @db.VarChar(100)
 
   paidAt DateTime
 
@@ -756,24 +905,21 @@ model Payment {
   @@map("payments")
 }
 
-// ACTIVITY LOG
+//  ACTIVITY LOG 
+
 model ActivityLog {
   id String @id @default(uuid()) @db.Uuid
 
   userId String @db.Uuid
-
-  user User @relation(fields: [userId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
 
   entityType String @db.VarChar(100)
-
-  entityId String @db.Uuid
+  entityId   String @db.Uuid
 
   action ActivityAction
 
-  oldData Json?
-
-  newData Json?
-
+  oldData  Json?
+  newData  Json?
   metadata Json?
 
   createdAt DateTime @default(now())
@@ -784,38 +930,20 @@ model ActivityLog {
   @@map("activity_logs")
 }
 
-// inventory model
-// model Inventory {
-//   id String @id @default(uuid()) @db.Uuid
-//   cityId String @db.Uuid
-//   city City @relation(fields: [cityId], references: [id])
-//   minimumStock Decimal? @db.Decimal(12, 2)
-//   materialId String @db.Uuid
-//   material Material @relation(fields: [materialId], references: [id])
-//   brand String @db.VarChar(150)
-//   specification String? @db.VarChar(255)
-//   purchaseCost Decimal? @db.Decimal(12, 2)
-//   quantity Decimal @default(0) @db.Decimal(12, 2)
-//   isActive Boolean @default(true)
-//   createdAt DateTime @default(now())
-//   updatedAt DateTime @updatedAt
-//   transactions InventoryTransaction[]
-//   issueItems MaterialIssueItem[]
-// 
-//   @@unique([cityId, materialId, brand, specification])
-//   @@index([cityId])
-//   @@index([materialId])
-//   @@index([quantity])
-//   @@map("inventory")
-// }
+//  INVENTORY 
+// cityId is now optional — inventory HQ is Madurai.
+// Existing city-linked records remain valid.
+// New records can be created without a city (cityId = null).
+// @@unique([cityId, materialId]) removed to avoid migration failures with null cityId
+// and to allow HQ + city records for the same material during transition.
+// Duplicate prevention is enforced in application code.
 
-// new inventory model (after including brand)
 model Inventory {
-  id         String @id @default(uuid()) @db.Uuid
-  cityId     String @db.Uuid
-  materialId String @db.Uuid
+  id         String  @id @default(uuid()) @db.Uuid
+  cityId     String? @db.Uuid
+  materialId String  @db.Uuid
 
-  city     City     @relation(fields: [cityId], references: [id])
+  city     City?    @relation(fields: [cityId], references: [id])
   material Material @relation(fields: [materialId], references: [id])
 
   quantity     Decimal  @default(0) @db.Decimal(12, 2)
@@ -836,7 +964,6 @@ model Inventory {
   transactions InventoryTransaction[]
   issueItems   MaterialIssueItem[]
 
-  @@unique([cityId, materialId])
   @@index([cityId])
   @@index([materialId])
   @@index([quantity])
@@ -845,23 +972,20 @@ model Inventory {
   @@map("inventory")
 }
 
-// inventory transaction
+//  INVENTORY TRANSACTION 
+
 model InventoryTransaction {
   id String @id @default(uuid()) @db.Uuid
 
-  inventoryId String @db.Uuid
+  inventoryId String    @db.Uuid
+  inventory   Inventory @relation(fields: [inventoryId], references: [id])
 
-  inventory Inventory @relation(fields: [inventoryId], references: [id])
-
-  type InventoryTransactionType
-
-  quantity Decimal @db.Decimal(12, 2)
-
-  remarks String?
+  type     InventoryTransactionType
+  quantity Decimal                  @db.Decimal(12, 2)
+  remarks  String?
 
   createdById String @db.Uuid
-
-  createdBy User @relation(fields: [createdById], references: [id])
+  createdBy   User   @relation(fields: [createdById], references: [id])
 
   createdAt DateTime @default(now())
 
@@ -870,19 +994,56 @@ model InventoryTransaction {
   @@map("inventory_transactions")
 }
 
-// issue materials to project
+//  MATERIAL ISSUE 
+// Records a batch of materials issued to a project.
+// Includes delivery and receipt details.
+
+// model MaterialIssue {
+//   id String @id @default(uuid()) @db.Uuid
+// 
+//   projectId String  @db.Uuid
+//   project   Project @relation(fields: [projectId], references: [id])
+// 
+//   issuedById String @db.Uuid
+//   issuedBy   User   @relation(fields: [issuedById], references: [id])
+// 
+//   issuedAt DateTime @default(now())
+// 
+//   // Delivery details
+//   deliveryPersonName  String? @db.VarChar(150)
+//   deliveryPersonPhone String? @db.VarChar(20)
+//   deliveryAddress     String?
+// 
+//   // Receipt details
+//   receivedByName  String? @db.VarChar(150)
+//   receivedByPhone String? @db.VarChar(20)
+// 
+//   remarks String?
+// 
+//   items MaterialIssueItem[]
+// 
+//   @@index([projectId])
+//   @@map("material_issues")
+// }
+
 model MaterialIssue {
   id String @id @default(uuid()) @db.Uuid
 
-  projectId String @db.Uuid
-
-  project Project @relation(fields: [projectId], references: [id])
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id])
 
   issuedById String @db.Uuid
-
-  issuedBy User @relation(fields: [issuedById], references: [id])
+  issuedBy   User   @relation(fields: [issuedById], references: [id])
 
   issuedAt DateTime @default(now())
+
+  deliveryPersonName  String? @db.VarChar(150)
+  deliveryPersonPhone String? @db.VarChar(20)
+  deliveryVehicleNo   String? @db.VarChar(50)
+  deliveryAddress     String?
+
+  receivedByName  String? @db.VarChar(150)
+  receivedByPhone String? @db.VarChar(20)
 
   remarks String?
 
@@ -892,61 +1053,27 @@ model MaterialIssue {
   @@map("material_issues")
 }
 
-// track issue / use / return 
+//  MATERIAL ISSUE ITEM 
+
 model MaterialIssueItem {
   id String @id @default(uuid()) @db.Uuid
 
-  issueId String @db.Uuid
+  issueId String        @db.Uuid
+  issue   MaterialIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
 
-  issue MaterialIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  inventoryId String    @db.Uuid
+  inventory   Inventory @relation(fields: [inventoryId], references: [id])
 
-  inventoryId String @db.Uuid
-
-  inventory Inventory @relation(fields: [inventoryId], references: [id])
-
-  issuedQty Decimal @db.Decimal(12, 2)
-
-  usedQty Decimal @default(0) @db.Decimal(12, 2)
-
+  issuedQty   Decimal @db.Decimal(12, 2)
+  usedQty     Decimal @default(0) @db.Decimal(12, 2)
   returnedQty Decimal @default(0) @db.Decimal(12, 2)
 
   @@index([issueId])
   @@map("material_issue_items")
 }
 
-// master list of materials
-// model Material {
-//   id String @id @default(uuid()) @db.Uuid
-//   name String @unique @db.VarChar(255)
-//   unit String @db.VarChar(50)
-//   isActive Boolean @default(true)
-//   createdAt DateTime @default(now())
-//   updatedAt DateTime @updatedAt
-//   inventory Inventory[]
-//   @@map("materials")
-// }
+//  MATERIAL 
 
-// master list of materials
-// model Material {
-//   id                      String                   @id @default(uuid()) @db.Uuid
-//   categoryId              String                   @db.Uuid
-//   category                MaterialCategory         @relation(fields: [categoryId], references: [id])
-//   name                    String                   @db.VarChar(255)
-//   unit                    String                   @db.VarChar(50)
-//   isActive                Boolean                  @default(true)
-//   createdAt               DateTime                 @default(now())
-//   updatedAt               DateTime                 @updatedAt
-//   inventory               Inventory[]
-//   materialReconciliations MaterialReconciliation[]
-//   brand                   Brand?                   @relation(fields: [brandId], references: [id])
-//   brandId                 String?                  @db.Uuid
-// 
-//   @@unique([categoryId, name])
-//   @@index([categoryId])
-//   @@map("materials")
-// }
-
-// new material model (after including brand)
 model Material {
   id         String @id @default(uuid()) @db.Uuid
   categoryId String @db.Uuid
@@ -971,7 +1098,8 @@ model Material {
   @@map("materials")
 }
 
-// MATERIAL CATEGORY
+//  MATERIAL CATEGORY 
+
 model MaterialCategory {
   id        String   @id @default(uuid()) @db.Uuid
   name      String   @unique @db.VarChar(100)
@@ -985,7 +1113,8 @@ model MaterialCategory {
   @@map("material_categories")
 }
 
-// brand
+//  BRAND 
+
 model Brand {
   id        String   @id @default(uuid()) @db.Uuid
   name      String   @unique @db.VarChar(150)
@@ -999,7 +1128,38 @@ model Brand {
   @@map("brands")
 }
 
-// conversation model
+//  PROJECT CONTRACTOR WORK 
+// Tracks outsourced work on a project (structure fitting, wiring, electrical, etc.).
+// Contractor details are stored inline — no separate Contractor master table.
+
+model ProjectContractorWork {
+  id String @id @default(uuid()) @db.Uuid
+
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  workType ContractorWorkType
+
+  contractorName  String  @db.VarChar(150)
+  companyName     String? @db.VarChar(150)
+  phone           String? @db.VarChar(20)
+  address         String?
+  workDescription String?
+
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  remarks String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+  @@map("project_contractor_works")
+}
+
+//  CONVERSATION 
+
 model Conversation {
   id             String               @id @default(uuid()) @db.Uuid
   platform       ConversationPlatform
@@ -1020,7 +1180,8 @@ model Conversation {
   @@map("conversations")
 }
 
-// to store the message
+//  MESSAGE 
+
 model Message {
   id             String           @id @default(uuid()) @db.Uuid
   conversationId String           @db.Uuid
@@ -1037,7 +1198,8 @@ model Message {
   @@map("messages")
 }
 
-// model to store the password reset codes, emails and attempts
+//  PASSWORD RESET CODE 
+
 model PasswordResetCode {
   id     String @id @default(uuid()) @db.Uuid
   userId String @db.Uuid
@@ -1057,6 +1219,8 @@ model PasswordResetCode {
   @@index([expiresAt])
   @@map("password_reset_codes")
 }
+
+//  TASK 
 
 model Task {
   id String @id @default(uuid()) @db.Uuid
@@ -1099,12 +1263,7 @@ model Task {
   @@map("tasks")
 }
 
-enum CampaignStatus {
-  ACTIVE
-  PAUSED
-  COMPLETED
-  CANCELLED
-}
+//  MARKETING CAMPAIGN 
 
 model MarketingCampaign {
   id String @id @default(uuid()) @db.Uuid
