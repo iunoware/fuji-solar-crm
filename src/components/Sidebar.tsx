@@ -374,6 +374,37 @@ export default function Sidebar() {
         },
       ],
     },
+    {
+      title: "WORK",
+      items: [
+        {
+          link: "/my-projects",
+          title: "My Projects",
+          icon: <CheckSquare size={18} className="shrink-0" />,
+        },
+      ],
+    },
+    {
+      title: "OPERATIONS",
+      items: [
+        {
+          link: "/tasks",
+          title: "Tasks",
+          icon: <CheckSquare size={18} className="shrink-0" />,
+        },
+      ],
+    },
+
+    {
+      title: "REMINDERS",
+      items: [
+        {
+          link: "/reminders",
+          title: "Reminders",
+          icon: <BellDot size={18} className="shrink-0" />,
+        },
+      ],
+    },
   ];
 
   const sectionsByRole: Record<CurrentUser["role"], NavSection[]> = {

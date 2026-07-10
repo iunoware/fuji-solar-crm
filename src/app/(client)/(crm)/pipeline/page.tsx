@@ -3252,14 +3252,18 @@ function checkClientPermission(currentUser: any, customer: any) {
     };
   }
 
-  if (currentUser.role === "SUPER_ADMIN" || currentUser.role === "CITY_ADMIN") {
-    if (currentUser.cityId && customer.cityId !== currentUser.cityId) {
-      return {
-        allowed: false,
-        reason: "You can only manage customers in your assigned city.",
-      };
-    }
+  // if (currentUser.role === "SUPER_ADMIN" || currentUser.role === "CITY_ADMIN") {
+  //   if (currentUser.cityId && customer.cityId !== currentUser.cityId) {
+  //     return {
+  //       allowed: false,
+  //       reason: "You can only manage customers in your assigned city.",
+  //     };
+  //   }
 
+  //   return { allowed: true };
+  // }
+
+  if (currentUser.role === "SUPER_ADMIN" || currentUser.role === "CITY_ADMIN") {
     return { allowed: true };
   }
 
@@ -4053,7 +4057,7 @@ export default function Pipeline() {
                 )}
               </div>
               {/* Solid Add Deal Button */}
-              {canManagePipeline && (
+              {/* {canManagePipeline && (
                 <button
                   onClick={() => setIsAddDealOpen(true)}
                   className="h-9 bg-[#A32D2D] hover:bg-[#852525] text-white text-xs font-semibold px-4.5 rounded-lg flex items-center gap-1.5 transition-all border-none cursor-pointer shadow-sm"
@@ -4061,7 +4065,7 @@ export default function Pipeline() {
                   <Plus size={14} />
                   Add Deal
                 </button>
-              )}
+              )} */}
             </div>
           </div>
         </div>

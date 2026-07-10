@@ -17,7 +17,11 @@ function mapLegacyStageToDbStage(stage: string | undefined): PipelineStage {
     QUOTATION_ISSUED: PipelineStage.QUOTATION_DRAFTED,
     QUOTATION_APPROVED: PipelineStage.QUOTATION_APPROVED,
   };
-  return (stage ? map[stage] : undefined) || (stage as PipelineStage) || PipelineStage.LEAD_REGISTRATION;
+  return (
+    (stage ? map[stage] : undefined) ||
+    (stage as PipelineStage) ||
+    PipelineStage.LEAD_REGISTRATION
+  );
 }
 
 function mapReminder(r: any) {
@@ -43,14 +47,22 @@ const STAGES_ORDER: PipelineStage[] = [
   PipelineStage.LOST,
 ];
 
-function checkTransitionPermission(user: any, customer: any, fromStage: PipelineStage, toStage: PipelineStage) {
+function checkTransitionPermission(
+  user: any,
+  customer: any,
+  fromStage: PipelineStage,
+  toStage: PipelineStage,
+) {
   if (user.role === UserRole.SUPER_ADMIN) {
     return { allowed: true };
   }
 
   if (user.role === UserRole.CITY_ADMIN) {
     if (user.cityId && customer.cityId !== user.cityId) {
-      return { allowed: false, reason: "You can only manage customers in your assigned city." };
+      return {
+        allowed: false,
+        reason: "You can only manage customers in your assigned city.",
+      };
     }
 
     const isSalesperson = customer.assignedUserId === user.id;
@@ -96,7 +108,10 @@ function checkTransitionPermission(user: any, customer: any, fromStage: Pipeline
 
   if (user.role === UserRole.SITE_ENGINEER) {
     if (user.cityId && customer.cityId !== user.cityId) {
-      return { allowed: false, reason: "You can only manage customers in your assigned city." };
+      return {
+        allowed: false,
+        reason: "You can only manage customers in your assigned city.",
+      };
     }
 
     const allowedOpsStages: PipelineStage[] = [
@@ -112,7 +127,8 @@ function checkTransitionPermission(user: any, customer: any, fromStage: Pipeline
     if (!allowedOpsStages.includes(fromStage) || !allowedOpsStages.includes(toStage)) {
       return {
         allowed: false,
-        reason: "Operations Team can only manage projects from Quotation Approved onward.",
+        reason:
+          "Operations Team can only manage projects from Quotation Approved onward.",
       };
     }
 
@@ -169,11 +185,7 @@ export async function GET(request: Request, { params }: RouteParams) {
     return NextResponse.json(serialize(mappedCustomer));
   } catch (error: any) {
     const status =
-      error.message === "UNAUTHORIZED"
-        ? 401
-        : error.message === "FORBIDDEN"
-          ? 403
-          : 500;
+      error.message === "UNAUTHORIZED" ? 401 : error.message === "FORBIDDEN" ? 403 : 500;
     return NextResponse.json(
       { error: error.message || "Failed to fetch lead details" },
       { status },
@@ -198,7 +210,14 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     }
 
     const body = await request.json();
-    const { currentStage, assignedUserId, lostAt, followUpDate, address, channelPartnerId } = body;
+    const {
+      currentStage,
+      assignedUserId,
+      lostAt,
+      followUpDate,
+      address,
+      channelPartnerId,
+    } = body;
 
     const updateData: any = {};
     let shouldLogPipeline = false;
@@ -209,11 +228,22 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       if (existing.currentStage !== targetStage) {
         const note = body.note;
         if (!note || note.trim().length < 10) {
-          return NextResponse.json({ error: "A note of at least 10 characters is required to move stages." }, { status: 400 });
+          return NextResponse.json(
+            { error: "A note of at least 10 characters is required to move stages." },
+            { status: 400 },
+          );
         }
-        const perm = checkTransitionPermission(user, existing, existing.currentStage, targetStage);
+        const perm = checkTransitionPermission(
+          user,
+          existing,
+          existing.currentStage,
+          targetStage,
+        );
         if (!perm.allowed) {
-          return NextResponse.json({ error: perm.reason || "Transition not allowed." }, { status: 403 });
+          return NextResponse.json(
+            { error: perm.reason || "Transition not allowed." },
+            { status: 403 },
+          );
         }
 
         updateData.currentStage = targetStage;
@@ -225,10 +255,8 @@ export async function PATCH(request: Request, { params }: RouteParams) {
         shouldLogPipeline = true;
       }
     }
-    if (assignedUserId !== undefined)
-      updateData.assignedUserId = assignedUserId;
-    if (address !== undefined)
-      updateData.address = address ? address.trim() : null;
+    if (assignedUserId !== undefined) updateData.assignedUserId = assignedUserId;
+    if (address !== undefined) updateData.address = address ? address.trim() : null;
     if (channelPartnerId !== undefined)
       updateData.channelPartnerId = channelPartnerId || null;
 
@@ -261,10 +289,10 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       if (followUpDate === null || followUpDate === "Done") {
         await prisma.reminder.updateMany({
           where: { customerId: id, status: "PENDING" },
-          data: { 
+          data: {
             status: "COMPLETED",
             completedAt: new Date(),
-            completedById: user.id
+            completedById: user.id,
           },
         });
       } else {
@@ -317,11 +345,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     return NextResponse.json(serialize(mappedUpdated));
   } catch (error: any) {
     const status =
-      error.message === "UNAUTHORIZED"
-        ? 401
-        : error.message === "FORBIDDEN"
-          ? 403
-          : 500;
+      error.message === "UNAUTHORIZED" ? 401 : error.message === "FORBIDDEN" ? 403 : 500;
     return NextResponse.json(
       { error: error.message || "Failed to update lead" },
       { status },
@@ -356,11 +380,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
     });
   } catch (error: any) {
     const status =
-      error.message === "UNAUTHORIZED"
-        ? 401
-        : error.message === "FORBIDDEN"
-          ? 403
-          : 500;
+      error.message === "UNAUTHORIZED" ? 401 : error.message === "FORBIDDEN" ? 403 : 500;
     return NextResponse.json(
       { error: error.message || "Failed to delete lead" },
       { status },
