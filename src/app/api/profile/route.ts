@@ -77,7 +77,12 @@ function validatePassword(password: string) {
 
 export async function GET() {
   try {
-    const currentUser = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    const currentUser = await requireRole(
+      "SUPER_ADMIN",
+      "CITY_ADMIN",
+      "SITE_ENGINEER",
+      "SITE_ASSESSOR",
+    );
 
     const user = await prisma.user.findUnique({
       where: {

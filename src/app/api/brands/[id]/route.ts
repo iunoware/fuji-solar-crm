@@ -11,20 +11,6 @@ interface RouteContext {
   }>;
 }
 
-// async function checkAccess() {
-//   const user = await getCurrentUser();
-
-//   if (!user) {
-//     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-//   }
-
-//   if (user.role !== "SUPER_ADMIN" && user.role !== "CITY_ADMIN") {
-//     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-//   }
-
-//   return null;
-// }
-
 export async function GET(_request: NextRequest, { params }: RouteContext) {
   // const accessError = await checkAccess();
   // if (accessError) return accessError;
@@ -64,7 +50,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   // if (accessError) return accessError;
 
   try {
-    await requireRole("SUPER_ADMIN");
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const { id } = await params;
     const body = await request.json();
@@ -229,7 +215,7 @@ export async function DELETE(_request: NextRequest, { params }: RouteContext) {
   // if (accessError) return accessError;
 
   try {
-    await requireRole("SUPER_ADMIN");
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const { id } = await params;
 

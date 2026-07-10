@@ -97,13 +97,6 @@ export default function City() {
     }
   };
 
-  // Redirect if not SUPER_ADMIN
-  // useEffect(() => {
-  //   if (currentUser.role !== "SUPER_ADMIN") {
-  //     router.replace("/");
-  //   }
-  // }, [currentUser.role, router]);
-
   const [cities, setCities] = useState<City[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -157,10 +150,6 @@ export default function City() {
       toast.error("Network error updating city status");
     }
   }
-
-  // if (currentUser.role !== "SUPER_ADMIN") {
-  //   return null;
-  // }
 
   return (
     // <div className="flex flex-col h-fit bg-white relative overflow-hidden md:pt-0 pt-15">

@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
 // POST /api/material-categories
 export async function POST(req: NextRequest) {
   try {
-    await requireRole("SUPER_ADMIN");
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const body = await req.json();
     const { name, isActive } = body;

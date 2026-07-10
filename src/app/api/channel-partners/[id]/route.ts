@@ -92,23 +92,23 @@ function optionalEmail(value: unknown) {
   return email.toLowerCase();
 }
 
-function parseCommissionPercentage(value: unknown) {
-  if (value === undefined || value === null || value === "") {
-    throw new ApiError(400, "Commission percentage is required");
-  }
+// function parseCommissionPercentage(value: unknown) {
+//   if (value === undefined || value === null || value === "") {
+//     throw new ApiError(400, "Commission percentage is required");
+//   }
 
-  const commission = Number(value);
+//   const commission = Number(value);
 
-  if (!Number.isFinite(commission)) {
-    throw new ApiError(400, "Commission percentage must be a valid number");
-  }
+//   if (!Number.isFinite(commission)) {
+//     throw new ApiError(400, "Commission percentage must be a valid number");
+//   }
 
-  if (commission < 0 || commission > 100) {
-    throw new ApiError(400, "Commission percentage must be between 0 and 100");
-  }
+//   if (commission < 0 || commission > 100) {
+//     throw new ApiError(400, "Commission percentage must be between 0 and 100");
+//   }
 
-  return new Prisma.Decimal(commission.toFixed(2));
-}
+//   return new Prisma.Decimal(commission.toFixed(2));
+// }
 
 function uniqueErrorMessage(error: unknown) {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -173,7 +173,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
 
 export async function PUT(request: Request, { params }: RouteContext) {
   try {
-    await requireRole("SUPER_ADMIN");
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const { id } = await params;
     validateId(id);
@@ -198,11 +198,11 @@ export async function PUT(request: Request, { params }: RouteContext) {
       updateData.address = optionalString(body.address);
     }
 
-    if (hasOwn(body, "commissionPercentage")) {
-      updateData.commissionPercentage = parseCommissionPercentage(
-        body.commissionPercentage,
-      );
-    }
+    // if (hasOwn(body, "commissionPercentage")) {
+    //   updateData.commissionPercentage = parseCommissionPercentage(
+    //     body.commissionPercentage,
+    //   );
+    // }
 
     if (hasOwn(body, "isActive")) {
       if (typeof body.isActive !== "boolean") {
@@ -258,7 +258,7 @@ export async function PUT(request: Request, { params }: RouteContext) {
 
 export async function DELETE(_request: Request, { params }: RouteContext) {
   try {
-    await requireRole("SUPER_ADMIN");
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const { id } = await params;
     validateId(id);

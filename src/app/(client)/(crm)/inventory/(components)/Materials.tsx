@@ -105,52 +105,7 @@ export default function Materials() {
   const [isActive, setIsActive] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Guard
-  // useEffect(() => {
-  //   if (currentUser.role !== "SUPER_ADMIN" && currentUser.role !== "CITY_ADMIN") {
-  //     router.replace("/");
-  //   }
-  // }, [currentUser.role, router]);
-
-  // Fetch categories for dropdown
-  // useEffect(() => {
-  //   if (currentUser.role !== "SUPER_ADMIN" && currentUser.role !== "CITY_ADMIN") return;
-  //   (async () => {
-  //     try {
-  //       const { data } = await axios.get<MaterialCategory[]>(
-  //         "/api/material-categories?status=active",
-  //       );
-  //       setCategories(data);
-  //     } catch {
-  //       toast.error("Failed to load categories");
-  //     }
-  //   })();
-  // }, []);
-
-  // — Fetch materials —
-  // useEffect(() => {
-  //   if (currentUser.role !== "SUPER_ADMIN" && currentUser.role !== "CITY_ADMIN") return;
-  //   (async () => {
-  //     try {
-  //       setIsLoading(true);
-  //       const { data } = await axios.get<Material[]>(
-  //         // `/api/materials?status=${statusFilter}&search=${encodeURIComponent(searchQuery)}&categoryId=${categoryFilter}`,
-  //         `/api/materials?status=${statusFilter}&search=${searchQuery}&categoryId=${categoryFilter}&brandId=${brandFilter}`,
-  //       );
-  //       setMaterials(data);
-  //     } catch {
-  //       toast.error("Error loading materials");
-  //     } finally {
-  //       setIsLoading(false);
-  //     }
-  //   })();
-  // }, [statusFilter, searchQuery, categoryFilter]);
-
   useEffect(() => {
-    // if (currentUser.role !== "SUPER_ADMIN" && currentUser.role !== "CITY_ADMIN") {
-    //   return;
-    // }
-
     async function loadMaterials() {
       try {
         setIsLoading(true);
@@ -177,10 +132,6 @@ export default function Materials() {
   }, [statusFilter, searchQuery, categoryFilter, brandFilter]);
 
   useEffect(() => {
-    // if (currentUser.role !== "SUPER_ADMIN" && currentUser.role !== "CITY_ADMIN") {
-    //   return;
-    // }
-
     async function fetchFormOptions() {
       try {
         const [categoryResponse, brandResponse] = await Promise.all([
@@ -199,23 +150,6 @@ export default function Materials() {
     fetchFormOptions();
   }, []);
 
-  // if (currentUser.role !== "SUPER_ADMIN" && currentUser.role !== "CITY_ADMIN")
-  //   return null;
-
-  // — Manual refetch after mutations —
-  // async function fetchMaterials() {
-  //   try {
-  //     setIsLoading(true);
-  //     const { data } = await axios.get<Material[]>(
-  //       `/api/materials?status=${statusFilter}&search=${encodeURIComponent(searchQuery)}&categoryId=${categoryFilter}`,
-  //     );
-  //     setMaterials(data);
-  //   } catch {
-  //     toast.error("Error loading materials");
-  //   } finally {
-  //     setIsLoading(false);
-  //   }
-  // }
   async function fetchMaterials() {
     try {
       setIsLoading(true);
