@@ -13,12 +13,16 @@ function mapLegacyStageToDbStage(stage: string | undefined): PipelineStage {
     QUOTATION_ISSUED: PipelineStage.QUOTATION_DRAFTED,
     QUOTATION_APPROVED: PipelineStage.QUOTATION_APPROVED,
   };
-  return (stage ? map[stage] : undefined) || (stage as PipelineStage) || PipelineStage.LEAD_REGISTRATION;
+  return (
+    (stage ? map[stage] : undefined) ||
+    (stage as PipelineStage) ||
+    PipelineStage.LEAD_REGISTRATION
+  );
 }
 
 export async function GET() {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN");
 
     const customers = await prisma.customer.findMany({
       where: {
@@ -65,7 +69,9 @@ export async function GET() {
 
     const filteredCustomers = customers.filter((c) => {
       if (c.currentStage !== PipelineStage.LOST) return true;
-      const lostHistory = c.pipelineHistory?.find((h: any) => h.toStage === PipelineStage.LOST);
+      const lostHistory = c.pipelineHistory?.find(
+        (h: any) => h.toStage === PipelineStage.LOST,
+      );
       if (!lostHistory) return true;
       return !lostHistory.fromStage || leadStages.includes(lostHistory.fromStage);
     });
@@ -116,11 +122,7 @@ export async function GET() {
     });
   } catch (error: any) {
     const status =
-      error.message === "UNAUTHORIZED"
-        ? 401
-        : error.message === "FORBIDDEN"
-          ? 403
-          : 500;
+      error.message === "UNAUTHORIZED" ? 401 : error.message === "FORBIDDEN" ? 403 : 500;
     return NextResponse.json(
       { error: error.message || "Failed to fetch leads" },
       { status },
@@ -130,11 +132,20 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN");
 
     const body = await request.json();
-    const { name, phone, email, cityId, assignedUserId, source, currentStage, address, channelPartnerId } =
-      body;
+    const {
+      name,
+      phone,
+      email,
+      cityId,
+      assignedUserId,
+      source,
+      currentStage,
+      address,
+      channelPartnerId,
+    } = body;
 
     // CITY_ADMIN cannot create leads outside their city
     if (user.role === "CITY_ADMIN" && cityId !== user.cityId) {
@@ -147,17 +158,10 @@ export async function POST(request: Request) {
     if (!name?.trim())
       return NextResponse.json({ error: "Name is required" }, { status: 400 });
     if (!phone?.trim())
-      return NextResponse.json(
-        { error: "Phone number is required" },
-        { status: 400 },
-      );
-    if (!cityId)
-      return NextResponse.json({ error: "City is required" }, { status: 400 });
+      return NextResponse.json({ error: "Phone number is required" }, { status: 400 });
+    if (!cityId) return NextResponse.json({ error: "City is required" }, { status: 400 });
     if (!source)
-      return NextResponse.json(
-        { error: "Source is required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Source is required" }, { status: 400 });
 
     const finalAssignedUserId = assignedUserId || user.id;
 
@@ -186,7 +190,7 @@ export async function POST(request: Request) {
       if (!allowedSalesStages.includes(stage)) {
         return NextResponse.json(
           { error: "Sales Team can only create leads up to Quotation Drafted." },
-          { status: 403 }
+          { status: 403 },
         );
       }
     }
@@ -251,11 +255,7 @@ export async function POST(request: Request) {
     return NextResponse.json(serialize(mappedLead));
   } catch (error: any) {
     const status =
-      error.message === "UNAUTHORIZED"
-        ? 401
-        : error.message === "FORBIDDEN"
-          ? 403
-          : 500;
+      error.message === "UNAUTHORIZED" ? 401 : error.message === "FORBIDDEN" ? 403 : 500;
     return NextResponse.json(
       { error: error.message || "Failed to create lead" },
       { status },

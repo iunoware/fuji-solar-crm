@@ -3,7 +3,7 @@ import "server-only";
 import { getCurrentUser } from "./current-user";
 
 export async function requireRole(
-  ...roles: Array<"SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER">
+  ...roles: Array<"SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR">
 ) {
   const user = await getCurrentUser();
 

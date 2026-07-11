@@ -11,20 +11,13 @@ interface RouteParams {
 export async function POST(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = await requireRole(
-      "SUPER_ADMIN",
-      "CITY_ADMIN",
-      "SITE_ENGINEER",
-    );
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
 
     const body = await request.json();
     const { remark } = body;
 
     if (!remark?.trim()) {
-      return NextResponse.json(
-        { error: "Remark text is required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Remark text is required" }, { status: 400 });
     }
 
     const customer = await prisma.customer.findUnique({ where: { id } });
@@ -55,11 +48,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     return NextResponse.json(serialize(newRemark));
   } catch (error: any) {
     const status =
-      error.message === "UNAUTHORIZED"
-        ? 401
-        : error.message === "FORBIDDEN"
-          ? 403
-          : 500;
+      error.message === "UNAUTHORIZED" ? 401 : error.message === "FORBIDDEN" ? 403 : 500;
     return NextResponse.json(
       { error: error.message || "Failed to add remark" },
       { status },

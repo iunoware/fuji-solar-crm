@@ -51,7 +51,7 @@ type CurrentUser = {
   id: string;
   name: string;
   email: string;
-  role: "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER";
+  role: "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
   cityId: string | null;
   city: {
     id: string;
@@ -63,6 +63,7 @@ const roleLabels: Record<CurrentUser["role"], string> = {
   SUPER_ADMIN: "Super Admin",
   CITY_ADMIN: "City Admin",
   SITE_ENGINEER: "Site Engineer",
+  SITE_ASSESSOR: "Site Assessor",
 };
 
 export default function Sidebar() {
@@ -72,116 +73,6 @@ export default function Sidebar() {
   const router = useRouter();
 
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
-
-  // const sections: NavSection[] = [
-  //   {
-  //     title: "MAIN",
-  //     items: [
-  // {
-  //   link: "/home",
-  //   title: "Home",
-  //   icon: <Home size={18} className="shrink-0" />,
-  // },
-  //       {
-  //         link: "/dashboard",
-  //         title: "Dashboard",
-  //         icon: <Grid size={18} className="shrink-0" />,
-  //       },
-  //     ],
-  //   },
-  //   {
-  //     title: "CRM & SALES",
-  //     items: [
-  //       {
-  //         link: "/leads",
-  //         title: "Leads",
-  //         icon: <Users size={18} className="shrink-0" />,
-  //       },
-  //       {
-  //         link: "/conversations",
-  //         title: "Conversations",
-  //         icon: <MessageSquare size={18} className="shrink-0" />,
-  //       },
-  //       {
-  //         link: "/pipeline",
-  //         title: "Pipeline",
-  //         icon: <GitBranch size={18} className="shrink-0" />,
-  //       },
-  //       {
-  //         link: "/quotations",
-  //         title: "Quotations",
-  //         icon: <FileText size={18} className="shrink-0" />,
-  //       },
-  //       {
-  //         link: "/payments",
-  //         title: "Payments",
-  //         icon: <CreditCard size={18} className="shrink-0" />,
-  //       },
-  //     ],
-  //   },
-  //   {
-  //     title: "OPERATIONS",
-  //     items: [
-  //       {
-  //         link: "/projects",
-  //         title: "Projects",
-  //         icon: <FolderKanban size={18} className="shrink-0" />,
-  //       },
-  //       {
-  //         link: "/tasks",
-  //         title: "Tasks",
-  //         icon: <CheckSquare size={18} className="shrink-0" />,
-  //       },
-  //       {
-  //         link: "/documents",
-  //         title: "Documents",
-  //         icon: <Files size={18} className="shrink-0" />,
-  //       },
-  //     ],
-  //   },
-  //   {
-  //     title: "ERP & INVENTORY",
-  //     items: [
-  //       ...[
-  //         {
-  //           link: "/materials",
-  //           title: "Materials",
-  //           icon: <Package size={18} className="shrink-0" />,
-  //         },
-  //       ],
-  //       {
-  //         link: "/inventory",
-  //         title: "Inventory",
-  //         icon: <Boxes size={18} className="shrink-0" />,
-  //       },
-  //       {
-  //         link: "/invoices",
-  //         title: "Invoices",
-  //         icon: <ReceiptText size={18} className="shrink-0" />,
-  //       },
-  //     ],
-  //   },
-  //   {
-  //     title: "ANALYTICS",
-  //     items: [
-  //       {
-  //         link: "/reminders",
-  //         title: "Reminders",
-  //         icon: <BellDot size={18} className="shrink-0" />,
-  //       },
-  //     ],
-  //   },
-  //   {
-  //     title: "SYSTEM",
-  //     items: [
-  //       {
-  //         link: "/settings",
-  //         title: "Settings",
-  //         icon: <Settings size={18} className="shrink-0" />,
-  //       },
-  //     ],
-  //   },
-  // ];
 
   const superAdminSections: NavSection[] = [
     {
@@ -315,11 +206,11 @@ export default function Sidebar() {
     {
       title: "CRM & SALES",
       items: [
-        {
-          link: "/leads",
-          title: "Leads",
-          icon: <Users size={18} className="shrink-0" />,
-        },
+        // {
+        //   link: "/leads",
+        //   title: "Leads",
+        //   icon: <Users size={18} className="shrink-0" />,
+        // },
         {
           link: "/marketing",
           title: "Marketing",
@@ -389,6 +280,16 @@ export default function Sidebar() {
           link: "/reminders",
           title: "Reminders",
           icon: <BellDot size={18} className="shrink-0" />,
+        },
+      ],
+    },
+    {
+      title: "SYSTEM",
+      items: [
+        {
+          link: "/settings",
+          title: "Settings",
+          icon: <Settings size={18} className="shrink-0" />,
         },
       ],
     },
@@ -462,10 +363,55 @@ export default function Sidebar() {
     },
   ];
 
+  const siteAssessorSections: NavSection[] = [
+    {
+      title: "MAIN",
+      items: [
+        {
+          link: "/",
+          title: "Home",
+          icon: <Home size={18} className="shrink-0" />,
+        },
+      ],
+    },
+    {
+      title: "WORK",
+      items: [
+        {
+          link: "/my-projects",
+          title: "My Projects",
+          icon: <CheckSquare size={18} className="shrink-0" />,
+        },
+      ],
+    },
+    {
+      title: "OPERATIONS",
+      items: [
+        {
+          link: "/tasks",
+          title: "Tasks",
+          icon: <CheckSquare size={18} className="shrink-0" />,
+        },
+      ],
+    },
+
+    {
+      title: "REMINDERS",
+      items: [
+        {
+          link: "/reminders",
+          title: "Reminders",
+          icon: <BellDot size={18} className="shrink-0" />,
+        },
+      ],
+    },
+  ];
+
   const sectionsByRole: Record<CurrentUser["role"], NavSection[]> = {
     SUPER_ADMIN: superAdminSections,
     CITY_ADMIN: cityAdminSections,
     SITE_ENGINEER: siteEngineerSections,
+    SITE_ASSESSOR: siteAssessorSections,
   };
 
   const sections = currentUser ? sectionsByRole[currentUser.role] : [];

@@ -7,7 +7,7 @@ import { Edit, Eye, EyeOff, Loader2, Plus, Search, Trash2, X } from "lucide-reac
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-type UserRole = "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER";
+type UserRole = "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
 
 interface City {
   id: string;
@@ -35,6 +35,7 @@ const roleLabels: Record<UserRole, string> = {
   SUPER_ADMIN: "Super Admin",
   CITY_ADMIN: "City Admin",
   SITE_ENGINEER: "Site Engineer",
+  SITE_ASSESSOR: "Site Assessor",
 };
 
 function getAxiosErrorMessage(error: unknown, fallback: string) {
@@ -234,7 +235,7 @@ export default function Users() {
               Users
             </h2>
             <span className="mt-1 text-xs text-gray-400">
-              Manage City Admins and Site Engineers
+              Manage City Admins, Site Engineers, and Site Assessors
             </span>
           </div>
 
@@ -311,6 +312,7 @@ export default function Users() {
               <option value="SUPER_ADMIN">Super Admin</option>
               <option value="CITY_ADMIN">City Admin</option>
               <option value="SITE_ENGINEER">Site Engineer</option>
+              <option value="SITE_ASSESSOR">Site Assessor</option>
             </select>
 
             <span className="whitespace-nowrap text-xs font-medium text-gray-500">
@@ -662,6 +664,7 @@ function UserModal({
             >
               <option value="CITY_ADMIN">City Admin</option>
               <option value="SITE_ENGINEER">Site Engineer</option>
+              <option value="SITE_ASSESSOR">Site Assessor</option>
             </select>
           </div>
 

@@ -1,30 +1,16 @@
 import { NextResponse } from "next/server";
+
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 
 const serialize = (data: unknown) => JSON.parse(JSON.stringify(data));
 
-export async function GET(request: Request) {
+export async function GET() {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
-
-    const { searchParams } = new URL(request.url);
-    const cityId = searchParams.get("cityId");
-
-    if (!cityId) {
-      return NextResponse.json({ error: "City ID is required" }, { status: 400 });
-    }
-
-    if (user.role !== "SUPER_ADMIN" && user.cityId !== cityId) {
-      return NextResponse.json(
-        { error: "Access denied to this city's inventory" },
-        { status: 403 },
-      );
-    }
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const inventory = await prisma.inventory.findMany({
       where: {
-        cityId,
         deletedAt: null,
         isActive: true,
         quantity: {
@@ -60,7 +46,6 @@ export async function GET(request: Request) {
 
     const result = inventory.map((item) => ({
       id: item.id,
-      cityId: item.cityId,
       materialId: item.materialId,
       quantity: Number(item.quantity),
       purchaseCost: item.purchaseCost === null ? null : Number(item.purchaseCost),

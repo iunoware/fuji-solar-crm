@@ -62,7 +62,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
 
 export async function PUT(request: NextRequest, { params }: RouteContext) {
   try {
-    await requireRole("SUPER_ADMIN");
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const { id } = await params;
 
@@ -332,7 +332,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
 
 export async function DELETE(_request: NextRequest, { params }: RouteContext) {
   try {
-    await requireRole("SUPER_ADMIN");
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const { id } = await params;
 

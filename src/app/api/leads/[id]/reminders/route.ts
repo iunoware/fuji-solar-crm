@@ -28,10 +28,7 @@ export async function POST(request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Title is required" }, { status: 400 });
     }
     if (!reminderDate) {
-      return NextResponse.json(
-        { error: "Reminder date is required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Reminder date is required" }, { status: 400 });
     }
 
     const customer = await prisma.customer.findUnique({ where: { id } });
@@ -59,11 +56,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     return NextResponse.json(serialize(mapReminder(reminder)));
   } catch (error: any) {
     const status =
-      error.message === "UNAUTHORIZED"
-        ? 401
-        : error.message === "FORBIDDEN"
-          ? 403
-          : 500;
+      error.message === "UNAUTHORIZED" ? 401 : error.message === "FORBIDDEN" ? 403 : 500;
     return NextResponse.json(
       { error: error.message || "Failed to create reminder" },
       { status },
@@ -80,10 +73,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     const { reminderId, isCompleted, reminderDate, title } = body;
 
     if (!reminderId) {
-      return NextResponse.json(
-        { error: "Reminder ID is required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Reminder ID is required" }, { status: 400 });
     }
 
     const customer = await prisma.customer.findUnique({ where: { id } });
@@ -103,10 +93,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
     // Also ensure the reminder actually belongs to this lead
     if (!existingReminder || existingReminder.customerId !== id) {
-      return NextResponse.json(
-        { error: "Reminder not found" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: "Reminder not found" }, { status: 404 });
     }
 
     const updateData: any = {};
@@ -115,8 +102,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       updateData.completedAt = isCompleted ? new Date() : null;
       updateData.completedById = isCompleted ? user.id : null;
     }
-    if (reminderDate !== undefined)
-      updateData.dueAt = new Date(reminderDate);
+    if (reminderDate !== undefined) updateData.dueAt = new Date(reminderDate);
     if (title !== undefined) updateData.title = title.trim();
 
     const updated = await prisma.reminder.update({
@@ -127,11 +113,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     return NextResponse.json(serialize(mapReminder(updated)));
   } catch (error: any) {
     const status =
-      error.message === "UNAUTHORIZED"
-        ? 401
-        : error.message === "FORBIDDEN"
-          ? 403
-          : 500;
+      error.message === "UNAUTHORIZED" ? 401 : error.message === "FORBIDDEN" ? 403 : 500;
     return NextResponse.json(
       { error: error.message || "Failed to update reminder" },
       { status },
