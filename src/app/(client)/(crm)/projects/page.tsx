@@ -645,7 +645,7 @@ export interface ProjectItem {
 
 function AccessDeniedScreen() {
   return (
-    <div className="grid min-h-screen place-items-center bg-slate-50 px-6 py-10 text-slate-900 [color-scheme:light]">
+    <div className="grid min-h-screen place-items-center bg-slate-50 px-6 py-10 text-slate-900 scheme:light">
       <div className="mx-auto max-w-xl rounded-2xl border border-red-100 bg-white p-8 text-center shadow-sm">
         <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
           <ShieldAlert size={24} />
