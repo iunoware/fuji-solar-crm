@@ -1,4 +1,5 @@
 // import { NextResponse } from "next/server";
+
 // import { prisma } from "@/db/prisma";
 // import { requireRole } from "@/lib/auth-guard";
 
@@ -9,7 +10,7 @@
 //   { params }: { params: Promise<{ id: string }> },
 // ) {
 //   try {
-//     const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+//     await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
 
 //     const { id } = await params;
 
@@ -20,19 +21,11 @@
 //       },
 //       select: {
 //         id: true,
-//         cityId: true,
 //       },
 //     });
 
 //     if (!inventory) {
 //       return NextResponse.json({ error: "Inventory item not found" }, { status: 404 });
-//     }
-
-//     if (user.role !== "SUPER_ADMIN" && inventory.cityId !== user.cityId) {
-//       return NextResponse.json(
-//         { error: "Access denied to this city's inventory" },
-//         { status: 403 },
-//       );
 //     }
 
 //     const transactions = await prisma.inventoryTransaction.findMany({
@@ -112,9 +105,6 @@ export async function GET(
       where: {
         inventoryId: id,
       },
-      orderBy: {
-        createdAt: "desc",
-      },
       include: {
         createdBy: {
           select: {
@@ -122,6 +112,22 @@ export async function GET(
             name: true,
           },
         },
+        materialIssue: {
+          select: {
+            id: true,
+            issueNumber: true,
+            project: {
+              select: {
+                id: true,
+                projectCode: true,
+                projectName: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
       },
     });
 
@@ -130,7 +136,9 @@ export async function GET(
       quantity: Number(transaction.quantity),
     }));
 
-    return NextResponse.json(serialize(result));
+    return NextResponse.json({
+      transactions: serialize(result),
+    });
   } catch (error: unknown) {
     console.error("GET /api/inventory/[id]/transactions error:", error);
 
@@ -145,7 +153,9 @@ export async function GET(
     }
 
     return NextResponse.json(
-      { error: "Failed to load inventory transactions" },
+      {
+        error: "Failed to load inventory transactions",
+      },
       { status: 500 },
     );
   }

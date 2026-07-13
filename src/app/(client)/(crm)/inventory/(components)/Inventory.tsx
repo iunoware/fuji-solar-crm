@@ -50,20 +50,6 @@ interface Material {
   brand: MaterialBrand;
 }
 
-// interface InventoryItem {
-//   id: string;
-//   cityId: string;
-//   materialId: string;
-//   quantity: number;
-//   minimumStock: number;
-//   purchaseCost: number | null;
-//   isActive: boolean;
-//   createdAt?: string;
-//   updatedAt?: string;
-//   city: City;
-//   material: Material;
-// }
-
 interface InventoryItem {
   id: string;
   cityId: string;
@@ -201,23 +187,6 @@ function normalizeInventoryItem(raw: unknown): InventoryItem {
   const item = isRecord(raw) ? raw : {};
   const city = normalizeCity(item.city);
   const material = normalizeMaterial(item.material);
-
-  // return {
-  //   id: getText(item.id),
-  //   cityId: getText(item.cityId, city.id),
-  //   materialId: getText(item.materialId, material.id),
-  //   quantity: toNumber(item.quantity),
-  //   minimumStock: toNumber(item.minimumStock),
-  //   purchaseCost:
-  //     item.purchaseCost === null || item.purchaseCost === undefined
-  //       ? null
-  //       : toNumber(item.purchaseCost),
-  //   isActive: item.isActive !== false,
-  //   createdAt: getText(item.createdAt) || undefined,
-  //   updatedAt: getText(item.updatedAt) || undefined,
-  //   city,
-  //   material,
-  // };
 
   return {
     id: getText(item.id),
@@ -609,50 +578,6 @@ export default function InventoryPage() {
 
     setInventory(records);
   }, []);
-
-  // const loadInitialData = useCallback(async () => {
-  //   setIsLoading(true);
-
-  //   try {
-  //     const [inventoryResponse, materialsPayload, citiesPayload] = await Promise.all([
-  //       apiRequest<InventoryListResponse>(API.inventory),
-  //       apiRequest<unknown>(API.materials),
-  //       apiRequest<unknown>(API.cities),
-  //     ]);
-
-  //     const inventoryRecords = inventoryResponse.inventory
-  //       .map(normalizeInventoryItem)
-  //       .filter((item) => item.id && item.city.id && item.material.id);
-
-  //     const materialRecords = extractArray<unknown>(materialsPayload, [
-  //       "materials",
-  //       "items",
-  //       "data",
-  //     ])
-  //       .map(normalizeMaterial)
-  //       .filter((material) => material.id && material.isActive);
-
-  //     const cityRecords = extractArray<unknown>(citiesPayload, [
-  //       "cities",
-  //       "items",
-  //       "data",
-  //     ])
-  //       .map(normalizeCity)
-  //       .filter((city) => city.id && city.isActive);
-
-  //     setInventory(inventoryRecords);
-  //     setMaterials(materialRecords);
-  //     setCities(cityRecords);
-  //   } catch (error) {
-  //     toast.error(getErrorMessage(error));
-  //   } finally {
-  //     setIsLoading(false);
-  //   }
-  // }, []);
-
-  // useEffect(() => {
-  //   void loadInitialData();
-  // }, [loadInitialData]);
 
   useEffect(() => {
     let isMounted = true;
@@ -1598,21 +1523,6 @@ export default function InventoryPage() {
             </div>
 
             <div className="md:col-span-2">
-              {/* <Label>Search Material</Label>
-              <div className="relative mb-4">
-                <Search
-                  size={14}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                />
-                <input
-                  type="text"
-                  value={createMaterialSearch}
-                  onChange={(event) => setCreateMaterialSearch(event.target.value)}
-                  placeholder="Search material, brand or category..."
-                  className={`${INPUT_CLASS} pl-9`}
-                />
-              </div> */}
-
               <Label>Select Material</Label>
               <select
                 value={createMaterialId}
@@ -1887,81 +1797,7 @@ export default function InventoryPage() {
           maxWidthClass="max-w-7xl"
           onClose={closeHistoryModal}
         >
-          {/* <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-7">
-            <div className="relative md:col-span-2 xl:col-span-2">
-              <Search
-                size={14}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
-              />
-              <input
-                type="text"
-                value={historySearch}
-                onChange={(event) => setHistorySearch(event.target.value)}
-                placeholder="Search material, brand or remarks..."
-                className={`${INPUT_CLASS} pl-9`}
-              />
-            </div>
-
-            <FilterSelect
-              value={historyTypeFilter}
-              onChange={setHistoryTypeFilter}
-              options={[
-                { value: "all", label: "All Types" },
-                { value: "STOCK_IN", label: "Stock In" },
-                { value: "ISSUE", label: "Issue" },
-                { value: "RETURN", label: "Return" },
-                { value: "ADJUSTMENT", label: "Adjustment" },
-              ]}
-            />
-
-            <FilterSelect
-              value={historyCityFilter}
-              onChange={setHistoryCityFilter}
-              options={[
-                { value: "all", label: "All Cities" },
-                ...inventoryCities.map((city) => ({
-                  value: city.id,
-                  label: city.name,
-                })),
-              ]}
-            />
-
-            <FilterSelect
-              value={historyCategoryFilter}
-              onChange={setHistoryCategoryFilter}
-              options={[
-                { value: "all", label: "All Categories" },
-                ...categories.map((category) => ({
-                  value: category,
-                  label: category,
-                })),
-              ]}
-            />
-
-            <FilterSelect
-              value={historyBrandFilter}
-              onChange={setHistoryBrandFilter}
-              options={[
-                { value: "all", label: "All Brands" },
-                ...brands.map((brand) => ({ value: brand, label: brand })),
-              ]}
-            />
-
-            <button
-              type="button"
-              onClick={resetHistoryFilters}
-              className="flex h-8.5 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 transition-colors hover:bg-gray-50"
-            >
-              <RotateCcw size={14} />
-              Clear
-            </button>
-          </div> */}
-          <div
-            // className={`grid grid-cols-1 gap-2 ${
-            //   historyItem ? "sm:grid-cols-4" : "md:grid-cols-2 xl:grid-cols-7"
-            // }`}
-            className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-7"
-          >
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-7">
             {!historyItem && (
               <div className="relative md:col-span-2 xl:col-span-2">
                 <Search
