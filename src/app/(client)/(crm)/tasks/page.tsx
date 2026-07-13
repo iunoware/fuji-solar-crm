@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-type UserRole = "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER";
+type UserRole = "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
 type TaskPriority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
 type TaskStatus = "PENDING" | "COMPLETED" | "CANCELLED";
 type TaskTab = "my" | "team" | "completed" | "cancelled" | "all";

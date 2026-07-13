@@ -1,3 +1,5 @@
+/* eslint-disable react-hooks/set-state-in-effect */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
@@ -25,12 +27,13 @@ import Link from "next/link";
 import SuperAdminHome from "./(components)/SuperAdminHome";
 import CityAdminHome from "./(components)/CityAdminHome";
 import SiteEngineerHome from "./(components)/SiteEngineerHome";
+import SiteAssessorHome from "./(components)/SiteAssessorHome";
 
 interface ProfileUser {
   id: string;
   name: string;
   email: string;
-  role: "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER";
+  role: "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
   cityId?: string | null;
 }
 
@@ -139,6 +142,8 @@ export default function HomePage() {
 
   const [callRemark, setCallRemark] = useState("");
 
+  const [siteAssessments, setSiteAssessments] = useState<any[]>([]);
+
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
 
   // Super Admin / City Admin specific state
@@ -165,8 +170,10 @@ export default function HomePage() {
         cities: homeCities,
         paymentsData: homePaymentsData,
         allTasks: homeTasks,
+        siteAssessments: homeSiteAssessments,
       } = response.data;
 
+      setSiteAssessments(homeSiteAssessments || []);
       setProfile(userProfile);
       setLeads(homeLeads || []);
       setProjects(homeProjects || []);
@@ -512,7 +519,7 @@ export default function HomePage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-full flex-col gap-6 bg-gray-50 text-gray-800 p-4 pb-10 pt-15 md:pt-4 select-none">
+      <div className="flex min-h-full flex-col gap-6 bg-gray-50 text-gray-800 p-4 pb-10 pt-15 md:pt-4 ">
         {/* Welcome Header Skeleton */}
         <div
           className="bg-white rounded-[20px] p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 animate-pulse"
@@ -650,8 +657,23 @@ export default function HomePage() {
         />
       );
     }
+
+    if (profile?.role === "SITE_ASSESSOR") {
+      return (
+        <SiteAssessorHome
+          profile={profile}
+          projects={projects}
+          siteAssessments={siteAssessments}
+          allTasks={allTasks}
+          setIsAddTaskOpen={setIsAddTaskOpen}
+          setTaskCustomer={setTaskCustomer}
+          handleToggleTask={handleToggleTask}
+        />
+      );
+    }
+
     return (
-      <div className="flex min-h-full flex-col gap-6 bg-gray-50 text-gray-800 p-4 pb-10 pt-15 md:pt-4 select-none animate-in fade-in duration-200">
+      <div className="flex min-h-full flex-col gap-6 bg-gray-50 text-gray-800 p-4 pb-10 pt-15 md:pt-4  animate-in fade-in duration-200">
         {/* SECTION 1: Welcome Header */}
         <header
           className="bg-white rounded-[20px] p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition-all duration-300"
@@ -824,9 +846,7 @@ export default function HomePage() {
                             onClick={() => handleToggleTask(task)}
                             className={`mt-0.5 cursor-pointer flex h-4 w-4 items-center justify-center rounded border transition-colors ${task.isCompleted ? "bg-emerald-500 border-emerald-500 text-white" : "border-gray-300 bg-white hover:border-[#1d6fa4]"}`}
                           >
-                            {task.isCompleted && (
-                              <Check size={11} className="stroke-[3]" />
-                            )}
+                            {task.isCompleted && <Check size={11} className="stroke-3" />}
                           </button>
                           <div className="flex flex-col">
                             <span
@@ -989,7 +1009,7 @@ export default function HomePage() {
                       No upcoming site surveys scheduled.
                     </div>
                   ) : (
-                    upcomingSiteVisits.map((visit, i) => (
+                    upcomingSiteVisits.map((visit) => (
                       <div
                         key={visit.id}
                         className="relative pl-6 before:absolute before:left-2 before:top-2 before:bottom-0 before:w-0.5 before:bg-[rgba(0,0,0,0.06)] last:before:hidden"
@@ -1113,7 +1133,7 @@ export default function HomePage() {
                         setLeadAgent(profile?.id || "");
                         setIsAddLeadOpen(true);
                       }}
-                      className="flex w-full items-center gap-3 cursor-pointer rounded-xl bg-gray-50/70 hover:bg-white p-3.5 text-xs font-bold text-gray-750 transition-all select-none hover:-translate-y-[2px] hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)] border-0"
+                      className="flex w-full items-center gap-3 cursor-pointer rounded-xl bg-gray-50/70 hover:bg-white p-3.5 text-xs font-bold text-gray-750 transition-all  hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)] border-0"
                     >
                       <UserPlus size={15} className="text-[#1d6fa4]" />
                       Register New Lead
@@ -1128,7 +1148,7 @@ export default function HomePage() {
                         setTaskCustomer(leads[0]?.id || "");
                         setIsAddTaskOpen(true);
                       }}
-                      className="flex w-full items-center gap-3 cursor-pointer rounded-xl bg-gray-50/70 hover:bg-white p-3.5 text-xs font-bold text-gray-750 transition-all select-none hover:-translate-y-[2px] hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)] border-0"
+                      className="flex w-full items-center gap-3 cursor-pointer rounded-xl bg-gray-50/70 hover:bg-white p-3.5 text-xs font-bold text-gray-750 transition-all  hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)] border-0"
                     >
                       <ClipboardList size={15} className="text-amber-500" />
                       Add Task / Reminder
@@ -1138,7 +1158,7 @@ export default function HomePage() {
 
                 <Link
                   href="/projects"
-                  className="flex w-full items-center gap-3 cursor-pointer rounded-xl bg-gray-50/70 hover:bg-white p-3.5 text-xs font-bold text-gray-750 transition-all select-none hover:-translate-y-[2px] hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)] border-0"
+                  className="flex w-full items-center gap-3 cursor-pointer rounded-xl bg-gray-50/70 hover:bg-white p-3.5 text-xs font-bold text-gray-750 transition-all  hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)] border-0"
                 >
                   <FolderKanban size={15} className="text-emerald-500" />
                   Manage Projects Pipeline
@@ -1147,7 +1167,7 @@ export default function HomePage() {
                 {profile?.role !== "SITE_ENGINEER" && (
                   <Link
                     href="/payments"
-                    className="flex w-full items-center gap-3 cursor-pointer rounded-xl bg-gray-50/70 hover:bg-white p-3.5 text-xs font-bold text-gray-755 transition-all select-none hover:-translate-y-[2px] hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)] border-0"
+                    className="flex w-full items-center gap-3 cursor-pointer rounded-xl bg-gray-50/70 hover:bg-white p-3.5 text-xs font-bold text-gray-755 transition-all  hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)] border-0"
                   >
                     <Landmark size={15} className="text-purple-500" />
                     Record Inbound Payment
@@ -1211,7 +1231,9 @@ export default function HomePage() {
   };
 
   const isForcedLight =
-    profile?.role === "CITY_ADMIN" || profile?.role === "SITE_ENGINEER";
+    profile?.role === "CITY_ADMIN" ||
+    profile?.role === "SITE_ENGINEER" ||
+    profile?.role === "SITE_ASSESSOR";
 
   return (
     <div
@@ -1227,7 +1249,7 @@ export default function HomePage() {
 
       {/* Add Lead Modal */}
       {isAddLeadOpen && (
-        <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs select-none">
+        <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs ">
           <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150">
             <div className="mb-5 flex items-center justify-between border-b border-gray-100 pb-3">
               <h2 className="text-sm font-extrabold text-gray-900">
@@ -1381,7 +1403,7 @@ export default function HomePage() {
 
       {/* Add Task Modal */}
       {isAddTaskOpen && (
-        <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs select-none">
+        <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs ">
           <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150">
             <div className="mb-5 flex items-center justify-between border-b border-gray-100 pb-3">
               <h2 className="text-sm font-extrabold text-gray-900">
@@ -1466,7 +1488,7 @@ export default function HomePage() {
 
       {/* Log Call Modal */}
       {isLogCallOpen && selectedLeadForCall && (
-        <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs select-none">
+        <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs ">
           <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150">
             <div className="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
               <h2 className="text-sm font-extrabold text-gray-900">
