@@ -1,4 +1,5 @@
 // import { NextResponse } from "next/server";
+
 // import { prisma } from "@/db/prisma";
 // import { requireRole } from "@/lib/auth-guard";
 
@@ -6,27 +7,9 @@
 
 // export async function GET() {
 //   try {
-//     const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
-
-//     let cityId: string | undefined;
-
-//     if (user.role !== "SUPER_ADMIN") {
-//       if (!user.cityId) {
-//         return NextResponse.json({ transactions: [] });
-//       }
-
-//       cityId = user.cityId;
-//     }
+//     await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
 
 //     const transactions = await prisma.inventoryTransaction.findMany({
-//       where: cityId
-//         ? {
-//             inventory: {
-//               cityId,
-//             },
-//           }
-//         : undefined,
-
 //       include: {
 //         createdBy: {
 //           select: {
@@ -34,18 +17,9 @@
 //             name: true,
 //           },
 //         },
-
 //         inventory: {
 //           select: {
 //             id: true,
-
-//             city: {
-//               select: {
-//                 id: true,
-//                 name: true,
-//               },
-//             },
-
 //             material: {
 //               include: {
 //                 category: true,
@@ -55,7 +29,6 @@
 //           },
 //         },
 //       },
-
 //       orderBy: {
 //         createdAt: "desc",
 //       },
@@ -66,9 +39,11 @@
 //       quantity: Number(transaction.quantity),
 //     }));
 
-//     return NextResponse.json({ transactions: serialize(result) });
+//     return NextResponse.json({
+//       transactions: serialize(result),
+//     });
 //   } catch (error: unknown) {
-//     console.error("GET /api/inventory/transactions error:", error);
+//     console.error("GET /api/inventory/transaction error:", error);
 
 //     const message = error instanceof Error ? error.message : "Internal Server Error";
 
@@ -117,6 +92,19 @@ export async function GET() {
             },
           },
         },
+        materialIssue: {
+          select: {
+            id: true,
+            issueNumber: true,
+            project: {
+              select: {
+                id: true,
+                projectCode: true,
+                projectName: true,
+              },
+            },
+          },
+        },
       },
       orderBy: {
         createdAt: "desc",
@@ -145,7 +133,9 @@ export async function GET() {
     }
 
     return NextResponse.json(
-      { error: "Failed to load inventory transactions" },
+      {
+        error: "Failed to load inventory transactions",
+      },
       { status: 500 },
     );
   }

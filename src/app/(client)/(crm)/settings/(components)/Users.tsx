@@ -46,6 +46,30 @@ function getAxiosErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
+function getPasswordError(password: string) {
+  if (password.length < 8) {
+    return "Password must contain at least 8 characters";
+  }
+
+  if (!/[A-Z]/.test(password)) {
+    return "Password must contain at least one uppercase letter";
+  }
+
+  if (!/[a-z]/.test(password)) {
+    return "Password must contain at least one lowercase letter";
+  }
+
+  if (!/\d/.test(password)) {
+    return "Password must contain at least one number";
+  }
+
+  if (!/[!@#$%^&*(),.?":{}|<>_\-+=]/.test(password)) {
+    return "Password must contain at least one special character";
+  }
+
+  return null;
+}
+
 export default function Users() {
   const [users, setUsers] = useState<User[]>([]);
   const [cities, setCities] = useState<City[]>([]);
@@ -127,7 +151,38 @@ export default function Users() {
     fetchUsers();
   }, [searchQuery, statusFilter, roleFilter]);
 
+  // async function handleCreateUser() {
+  //   try {
+  //     setIsSubmitting(true);
+
+  //     await axios.post("/api/users", {
+  //       name: name.trim(),
+  //       email: email.trim(),
+  //       phone: phone.trim(),
+  //       role,
+  //       cityId,
+  //       password,
+  //       isActive,
+  //     });
+
+  //     toast.success("User created successfully");
+  //     setCreateModalOpen(false);
+  //     resetForm();
+  //     fetchUsers();
+  //   } catch (error) {
+  //     toast.error(getAxiosErrorMessage(error, "Failed to create user"));
+  //   } finally {
+  //     setIsSubmitting(false);
+  //   }
+  // }
   async function handleCreateUser() {
+    const passwordError = getPasswordError(password);
+
+    if (passwordError) {
+      toast.error(passwordError);
+      return;
+    }
+
     try {
       setIsSubmitting(true);
 
@@ -152,8 +207,43 @@ export default function Users() {
     }
   }
 
+  // async function handleEditUser() {
+  //   if (!selectedUser) return;
+
+  //   try {
+  //     setIsSubmitting(true);
+
+  //     await axios.patch(`/api/users/${selectedUser.id}`, {
+  //       name: name.trim(),
+  //       email: email.trim(),
+  //       phone: phone.trim(),
+  //       role,
+  //       cityId,
+  //       password,
+  //       isActive,
+  //     });
+
+  //     toast.success("User updated successfully");
+  //     setEditModalOpen(false);
+  //     resetForm();
+  //     fetchUsers();
+  //   } catch (error) {
+  //     toast.error(getAxiosErrorMessage(error, "Failed to update user"));
+  //   } finally {
+  //     setIsSubmitting(false);
+  //   }
+  // }
   async function handleEditUser() {
     if (!selectedUser) return;
+
+    if (password) {
+      const passwordError = getPasswordError(password);
+
+      if (passwordError) {
+        toast.error(passwordError);
+        return;
+      }
+    }
 
     try {
       setIsSubmitting(true);
@@ -708,6 +798,10 @@ function UserModal({
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
+            <p className="text-[11px] leading-4 text-gray-500">
+              Password must contain at least 8 characters, including an uppercase letter,
+              lowercase letter, number, and special character.
+            </p>
           </div>
 
           <label className="flex items-center gap-2 text-sm text-gray-900">

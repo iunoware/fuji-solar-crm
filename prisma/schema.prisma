@@ -202,7 +202,7 @@ model City {
 
   users              User[]
   customers          Customer[]
-  inventory          Inventory[]
+  // inventory          Inventory[]
   reminders          Reminder[]
   tasks              Task[]
   marketingCampaigns MarketingCampaign[]
@@ -938,12 +938,44 @@ model ActivityLog {
 // and to allow HQ + city records for the same material during transition.
 // Duplicate prevention is enforced in application code.
 
-model Inventory {
-  id         String  @id @default(uuid()) @db.Uuid
-  cityId     String? @db.Uuid
-  materialId String  @db.Uuid
+// model Inventory {
+//   id         String  @id @default(uuid()) @db.Uuid
+//   cityId     String? @db.Uuid
+//   materialId String  @db.Uuid
+// 
+//   city     City?    @relation(fields: [cityId], references: [id])
+//   material Material @relation(fields: [materialId], references: [id])
+// 
+//   quantity     Decimal  @default(0) @db.Decimal(12, 2)
+//   purchaseCost Decimal? @db.Decimal(12, 2)
+//   minimumStock Decimal? @db.Decimal(12, 2)
+// 
+//   isActive Boolean @default(true)
+// 
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// 
+//   deletedAt    DateTime?
+//   deletedById  String?   @db.Uuid
+//   deleteReason String?
+// 
+//   deletedBy User? @relation("InventoryDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+// 
+//   transactions InventoryTransaction[]
+//   issueItems   MaterialIssueItem[]
+// 
+//   @@index([cityId])
+//   @@index([materialId])
+//   @@index([quantity])
+//   @@index([deletedAt])
+//   @@index([deletedById])
+//   @@map("inventory")
+// }
 
-  city     City?    @relation(fields: [cityId], references: [id])
+model Inventory {
+  id         String @id @default(uuid()) @db.Uuid
+  materialId String @unique @db.Uuid
+
   material Material @relation(fields: [materialId], references: [id])
 
   quantity     Decimal  @default(0) @db.Decimal(12, 2)
@@ -964,8 +996,6 @@ model Inventory {
   transactions InventoryTransaction[]
   issueItems   MaterialIssueItem[]
 
-  @@index([cityId])
-  @@index([materialId])
   @@index([quantity])
   @@index([deletedAt])
   @@index([deletedById])
@@ -974,11 +1004,34 @@ model Inventory {
 
 //  INVENTORY TRANSACTION 
 
+// model InventoryTransaction {
+//   id String @id @default(uuid()) @db.Uuid
+// 
+//   inventoryId String    @db.Uuid
+//   inventory   Inventory @relation(fields: [inventoryId], references: [id])
+// 
+//   type     InventoryTransactionType
+//   quantity Decimal                  @db.Decimal(12, 2)
+//   remarks  String?
+// 
+//   createdById String @db.Uuid
+//   createdBy   User   @relation(fields: [createdById], references: [id])
+// 
+//   createdAt DateTime @default(now())
+// 
+//   @@index([inventoryId])
+//   @@index([createdById])
+//   @@map("inventory_transactions")
+// }
+
 model InventoryTransaction {
   id String @id @default(uuid()) @db.Uuid
 
   inventoryId String    @db.Uuid
   inventory   Inventory @relation(fields: [inventoryId], references: [id])
+
+  materialIssueId String?        @db.Uuid
+  materialIssue   MaterialIssue? @relation(fields: [materialIssueId], references: [id], onDelete: SetNull)
 
   type     InventoryTransactionType
   quantity Decimal                  @db.Decimal(12, 2)
@@ -990,7 +1043,9 @@ model InventoryTransaction {
   createdAt DateTime @default(now())
 
   @@index([inventoryId])
+  @@index([materialIssueId])
   @@index([createdById])
+  @@index([createdAt])
   @@map("inventory_transactions")
 }
 
@@ -1026,8 +1081,40 @@ model InventoryTransaction {
 //   @@map("material_issues")
 // }
 
+// model MaterialIssue {
+//   id String @id @default(uuid()) @db.Uuid
+// 
+//   projectId String  @db.Uuid
+//   project   Project @relation(fields: [projectId], references: [id])
+// 
+//   issuedById String @db.Uuid
+//   issuedBy   User   @relation(fields: [issuedById], references: [id])
+// 
+//   issuedAt DateTime @default(now())
+// 
+//   deliveryPersonName  String? @db.VarChar(150)
+//   deliveryPersonPhone String? @db.VarChar(20)
+//   deliveryVehicleNo   String? @db.VarChar(50)
+//   deliveryAddress     String?
+// 
+//   receivedByName  String? @db.VarChar(150)
+//   receivedByPhone String? @db.VarChar(20)
+// 
+//   remarks String?
+// 
+//   items MaterialIssueItem[]
+// 
+//   @@index([projectId])
+//   @@map("material_issues")
+// }
+
+//  MATERIAL ISSUE
+// Represents one project material delivery.
+// A single issue may contain multiple inventory items.
+
 model MaterialIssue {
-  id String @id @default(uuid()) @db.Uuid
+  id          String @id @default(uuid()) @db.Uuid
+  issueNumber String @unique @db.VarChar(100)
 
   projectId String  @db.Uuid
   project   Project @relation(fields: [projectId], references: [id])
@@ -1037,23 +1124,44 @@ model MaterialIssue {
 
   issuedAt DateTime @default(now())
 
+  // Delivery details
   deliveryPersonName  String? @db.VarChar(150)
   deliveryPersonPhone String? @db.VarChar(20)
   deliveryVehicleNo   String? @db.VarChar(50)
   deliveryAddress     String?
 
+  // Receiver details
   receivedByName  String? @db.VarChar(150)
   receivedByPhone String? @db.VarChar(20)
 
   remarks String?
 
-  items MaterialIssueItem[]
+  items        MaterialIssueItem[]
+  transactions InventoryTransaction[]
 
   @@index([projectId])
+  @@index([issuedAt])
   @@map("material_issues")
 }
 
 //  MATERIAL ISSUE ITEM 
+
+// model MaterialIssueItem {
+//   id String @id @default(uuid()) @db.Uuid
+// 
+//   issueId String        @db.Uuid
+//   issue   MaterialIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+// 
+//   inventoryId String    @db.Uuid
+//   inventory   Inventory @relation(fields: [inventoryId], references: [id])
+// 
+//   issuedQty   Decimal @db.Decimal(12, 2)
+//   usedQty     Decimal @default(0) @db.Decimal(12, 2)
+//   returnedQty Decimal @default(0) @db.Decimal(12, 2)
+// 
+//   @@index([issueId])
+//   @@map("material_issue_items")
+// }
 
 model MaterialIssueItem {
   id String @id @default(uuid()) @db.Uuid
@@ -1068,7 +1176,9 @@ model MaterialIssueItem {
   usedQty     Decimal @default(0) @db.Decimal(12, 2)
   returnedQty Decimal @default(0) @db.Decimal(12, 2)
 
+  @@unique([issueId, inventoryId])
   @@index([issueId])
+  @@index([inventoryId])
   @@map("material_issue_items")
 }
 
