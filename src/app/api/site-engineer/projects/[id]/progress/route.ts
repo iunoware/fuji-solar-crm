@@ -217,6 +217,17 @@ export async function POST(
               note: `Site engineer completed work: ${stage.label}`,
             },
           });
+
+          await tx.leadActivity.create({
+            data: {
+              leadId: project.customerId,
+              userId: currentUser.id,
+              action: "STAGE_CHANGED",
+              fromStage: project.customer.currentStage,
+              toStage: targetPipelineStage,
+              notes: `Site engineer completed work: ${stage.label}`,
+            },
+          });
         }
 
         if (isInstallationStage(stageId) || projectStatus === ProjectStatus.COMPLETED) {

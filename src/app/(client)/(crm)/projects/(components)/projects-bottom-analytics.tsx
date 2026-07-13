@@ -63,7 +63,7 @@ function ChartPeriodSelect({
       onChange={(e) => onChange(e.target.value)}
       className="h-7.5 rounded-lg border border-gray-200 bg-white px-2.5 pr-6 text-[10px] font-bold text-gray-500 outline-none focus:border-[#1d6fa4] transition-all cursor-pointer appearance-none hover:border-gray-300 shadow-xs"
       style={{
-        backgroundImage: `url("data:image/svg+xml;utf8,<svg fill='none' height='24' stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' strokeWidth='2' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
+        backgroundImage: `url("data:image/svg+xml;utf8,<svg fill='none' height='24' stroke='%236B7280' stroke-linecap='round' strokeLinejoin='round' strokeWidth='2' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
         backgroundSize: "10px",
         backgroundRepeat: "no-repeat",
         backgroundPosition: "right 6px center",

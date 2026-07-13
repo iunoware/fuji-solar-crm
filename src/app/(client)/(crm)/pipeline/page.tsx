@@ -4421,11 +4421,32 @@ export default function Pipeline() {
                                     <span className="text-gray-400">Engineer:</span>
                                     <span>{engineerName}</span>
                                   </div>
-                                </div>
-                                <div
-                                  className={`text-[10px] font-semibold ${ageColorClass} mt-0.5`}
-                                >
-                                  Updated {daysAge} {daysAge === 1 ? "day" : "days"} ago
+                                  {c.leadActivities && c.leadActivities.length > 0 ? (() => {
+                                    const latestAct = c.leadActivities[0];
+                                    const relativeTime = getDaysSinceUpdate(latestAct.createdAt);
+                                    const timeLabel = relativeTime === 0
+                                      ? "Today"
+                                      : relativeTime === 1
+                                      ? "Yesterday"
+                                      : `${relativeTime} days ago`;
+                                    return (
+                                      <div className="flex flex-col gap-0.5 mt-1 border-t border-gray-100/50 pt-1 text-[9.5px]">
+                                        <span className="text-gray-400 font-bold uppercase tracking-wider text-[8px] leading-none">Last Updated</span>
+                                        <div className="flex items-center justify-between text-gray-500 font-medium">
+                                          <span className="truncate max-w-[125px]">
+                                            {latestAct.action === "STAGE_CHANGED" ? "Stage Changed" : latestAct.action === "LEAD_CREATED" ? "Lead Created" : latestAct.action.replace(/_/g, " ")} by <span className="font-semibold text-gray-700">{latestAct.user?.name || "System"}</span>
+                                          </span>
+                                          <span className="shrink-0 font-semibold text-gray-450">{timeLabel}</span>
+                                        </div>
+                                      </div>
+                                    );
+                                  })() : (
+                                    <div
+                                      className={`text-[10px] font-semibold ${ageColorClass} mt-0.5`}
+                                    >
+                                      Updated {daysAge} {daysAge === 1 ? "day" : "days"} ago
+                                    </div>
+                                  )}
                                 </div>
                               </div>
 
