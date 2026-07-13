@@ -143,7 +143,7 @@ export async function GET(request: Request, { params }: RouteParams) {
     const { id } = await params;
     const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
-    const customer = await prisma.customer.findUnique({
+    const customer = (await prisma.customer.findUnique({
       where: { id },
       include: {
         city: true,
@@ -164,9 +164,33 @@ export async function GET(request: Request, { params }: RouteParams) {
           orderBy: { changedAt: "desc" },
         },
         reminders: { orderBy: { dueAt: "asc" } },
-        projects: { select: { systemKw: true } },
+        projects: {
+          include: {
+            invoices: {
+              include: {
+                payments: {
+                  orderBy: { paidAt: "desc" }
+                }
+              }
+            }
+          }
+        },
+        leadActivities: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                role: true,
+              }
+            }
+          },
+          orderBy: {
+            createdAt: "desc"
+          }
+        },
       },
-    });
+    })) as any;
 
     if (!customer || customer.deletedAt) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
@@ -260,79 +284,121 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     if (channelPartnerId !== undefined)
       updateData.channelPartnerId = channelPartnerId || null;
 
-    const updated = await prisma.customer.update({
-      where: { id },
-      data: updateData,
-      include: {
-        city: true,
-        assignedUser: true,
-        channelPartner: true,
-        conversations: true,
-        projects: true,
-        reminders: true,
-      },
-    });
-
-    if (shouldLogPipeline && targetStage) {
-      await prisma.pipelineHistory.create({
-        data: {
-          customerId: id,
-          fromStage: existing.currentStage,
-          toStage: targetStage,
-          changedById: user.id,
-          note: (body.note || "").trim(),
-        },
+    const finalCustomer = await prisma.$transaction(async (tx) => {
+      const updated = await tx.customer.update({
+        where: { id },
+        data: updateData,
       });
-    }
 
-    if (followUpDate !== undefined) {
-      if (followUpDate === null || followUpDate === "Done") {
-        await prisma.reminder.updateMany({
-          where: { customerId: id, status: "PENDING" },
+      if (shouldLogPipeline && targetStage) {
+        await tx.pipelineHistory.create({
           data: {
-            status: "COMPLETED",
-            completedAt: new Date(),
-            completedById: user.id,
+            customerId: id,
+            fromStage: existing.currentStage,
+            toStage: targetStage,
+            changedById: user.id,
+            note: (body.note || "").trim(),
           },
         });
-      } else {
-        const dueDate = new Date(followUpDate);
-        const earliestActive = await prisma.reminder.findFirst({
-          where: { customerId: id, status: "PENDING" },
-          orderBy: { dueAt: "asc" },
-        });
 
-        if (earliestActive) {
-          await prisma.reminder.update({
-            where: { id: earliestActive.id },
-            data: { dueAt: dueDate },
-          });
-        } else {
-          await prisma.reminder.create({
+        await tx.leadActivity.create({
+          data: {
+            leadId: id,
+            userId: user.id,
+            action: "STAGE_CHANGED",
+            fromStage: existing.currentStage,
+            toStage: targetStage,
+            notes: (body.note || "").trim(),
+          },
+        });
+      }
+
+      if (followUpDate !== undefined) {
+        if (followUpDate === null || followUpDate === "Done") {
+          await tx.reminder.updateMany({
+            where: { customerId: id, status: "PENDING" },
             data: {
-              customerId: id,
-              createdById: user.id,
-              assignedToId: updated.assignedUserId,
-              title: `Follow-up with customer`,
-              dueAt: dueDate,
-              status: "PENDING",
+              status: "COMPLETED",
+              completedAt: new Date(),
+              completedById: user.id,
             },
           });
+        } else {
+          const dueDate = new Date(followUpDate);
+          const earliestActive = await tx.reminder.findFirst({
+            where: { customerId: id, status: "PENDING" },
+            orderBy: { dueAt: "asc" },
+          });
+
+          if (earliestActive) {
+            await tx.reminder.update({
+              where: { id: earliestActive.id },
+              data: { dueAt: dueDate },
+            });
+          } else {
+            await tx.reminder.create({
+              data: {
+                customerId: id,
+                createdById: user.id,
+                assignedToId: updated.assignedUserId,
+                title: `Follow-up with customer`,
+                dueAt: dueDate,
+                status: "PENDING",
+              },
+            });
+          }
         }
       }
-    }
 
-    // Refetch update with correct reminders list
-    const finalCustomer = await prisma.customer.findUnique({
-      where: { id },
-      include: {
-        city: true,
-        assignedUser: true,
-        channelPartner: true,
-        conversations: true,
-        projects: true,
-        reminders: { orderBy: { dueAt: "asc" } },
-      },
+      // Refetch update with correct reminders and detailed relations
+      return (await tx.customer.findUnique({
+        where: { id },
+        include: {
+          city: true,
+          assignedUser: true,
+          channelPartner: true,
+          conversations: {
+            orderBy: { lastMessageAt: "desc" },
+            include: {
+              messages: { orderBy: { createdAt: "desc" }, take: 1 },
+            },
+          },
+          remarks: {
+            include: { createdBy: { select: { name: true } } },
+            orderBy: { createdAt: "desc" },
+          },
+          pipelineHistory: {
+            include: { changedBy: { select: { name: true } } },
+            orderBy: { changedAt: "desc" },
+          },
+          reminders: { orderBy: { dueAt: "asc" } },
+          projects: {
+            include: {
+              invoices: {
+                include: {
+                  payments: {
+                    orderBy: { paidAt: "desc" }
+                  }
+                }
+              }
+            }
+          },
+          leadActivities: {
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                  role: true,
+                }
+              }
+            },
+            orderBy: {
+              createdAt: "desc"
+            }
+          },
+        },
+      })) as any;
     });
 
     const mappedUpdated = finalCustomer
@@ -340,7 +406,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
           ...finalCustomer,
           reminders: finalCustomer.reminders.map(mapReminder),
         }
-      : updated;
+      : null;
 
     return NextResponse.json(serialize(mappedUpdated));
   } catch (error: any) {

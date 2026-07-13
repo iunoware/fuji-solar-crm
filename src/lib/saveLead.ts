@@ -77,6 +77,18 @@ export async function saveLeadToCRM(lead: LeadInput) {
       },
     });
 
+    // Create LeadActivity for LEAD_CREATED
+    await prisma.leadActivity.create({
+      data: {
+        leadId: saved.id,
+        userId: rep.id,
+        action: "LEAD_CREATED",
+        fromStage: null,
+        toStage: PipelineStage.LEAD_REGISTRATION,
+        notes: `Lead created from ${lead.source}`,
+      },
+    });
+
     // Create follow-up reminder
     const dueAt = new Date();
     dueAt.setHours(dueAt.getHours() + 2);

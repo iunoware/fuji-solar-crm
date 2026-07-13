@@ -13,7 +13,8 @@ import {
   Users,
   MessageSquare,
   GitBranch,
-  // FileText,
+  FileText,
+  LayoutTemplate,
   CreditCard,
   FolderKanban,
   CheckSquare,
@@ -113,11 +114,16 @@ export default function Sidebar() {
           title: "Pipeline",
           icon: <GitBranch size={18} className="shrink-0" />,
         },
-        // {
-        //   link: "/quotations",
-        //   title: "Quotations",
-        //   icon: <FileText size={18} className="shrink-0" />,
-        // },
+        {
+          link: "/quotations",
+          title: "Quotations",
+          icon: <FileText size={18} className="shrink-0" />,
+        },
+        {
+          link: "/quotations/templates",
+          title: "Quotation Templates",
+          icon: <LayoutTemplate size={18} className="shrink-0" />,
+        },
         {
           link: "/payments",
           title: "Payments",
@@ -226,11 +232,16 @@ export default function Sidebar() {
           title: "Pipeline",
           icon: <GitBranch size={18} className="shrink-0" />,
         },
-        // {
-        //   link: "/quotations",
-        //   title: "Quotations",
-        //   icon: <FileText size={18} className="shrink-0" />,
-        // },
+        {
+          link: "/quotations",
+          title: "Quotations",
+          icon: <FileText size={18} className="shrink-0" />,
+        },
+        {
+          link: "/quotations/templates",
+          title: "Quotation Templates",
+          icon: <LayoutTemplate size={18} className="shrink-0" />,
+        },
         {
           link: "/payments",
           title: "Payments",

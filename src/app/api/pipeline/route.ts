@@ -171,6 +171,21 @@ export async function GET() {
             changedAt: "desc",
           },
         },
+        leadActivities: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                role: true,
+              },
+            },
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+          take: 1,
+        },
       },
       orderBy: {
         createdAt: "desc",
@@ -278,6 +293,21 @@ export async function PATCH(request: Request) {
               changedAt: "desc",
             },
           },
+          leadActivities: {
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                  role: true,
+                },
+              },
+            },
+            orderBy: {
+              createdAt: "desc",
+            },
+            take: 1,
+          },
         },
       });
 
@@ -289,6 +319,18 @@ export async function PATCH(request: Request) {
           toStage: toStage,
           changedById: user.id,
           note: note.trim(),
+        },
+      });
+
+      // 2b. Log lead activity log
+      await tx.leadActivity.create({
+        data: {
+          leadId: customerId,
+          userId: user.id,
+          action: "STAGE_CHANGED",
+          fromStage: fromStage,
+          toStage: toStage,
+          notes: note.trim(),
         },
       });
 

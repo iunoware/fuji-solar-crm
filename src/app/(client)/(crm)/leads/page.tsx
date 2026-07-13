@@ -84,8 +84,26 @@ interface DBConversation {
   messages?: { text: string; direction: string }[];
 }
 
+interface DBLeadActivity {
+  id: string;
+  leadId: string;
+  userId: string;
+  user?: {
+    id: string;
+    name: string;
+    role: string;
+  };
+  action: string;
+  fromStage: string | null;
+  toStage: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+
 interface DBCustomer {
   channelPartner: any;
+  channelPartnerId?: string | null;
+  address?: string | null;
   id: string;
   assignedUserId: string;
   assignedUser: DBUser;
@@ -103,8 +121,30 @@ interface DBCustomer {
   remarks?: DBRemark[];
   reminders?: DBReminder[];
   pipelineHistory?: DBTimelineEvent[];
-  projects?: { systemKw: number }[];
+  projects?: {
+    id: string;
+    projectCode: string;
+    projectName: string;
+    systemKw: number;
+    status: string;
+    invoices?: {
+      id: string;
+      invoiceNumber: string;
+      amount: number;
+      status: string;
+      payments?: {
+        id: string;
+        amount: number;
+        paymentMode: string;
+        transactionId: string | null;
+        receiptNumber: string | null;
+        paidAt: string;
+        createdAt: string;
+      }[];
+    }[];
+  }[];
   conversations?: DBConversation[];
+  leadActivities?: DBLeadActivity[];
 }
 
 const SOURCE_MAP: Record<string, string> = {
@@ -192,7 +232,8 @@ const getCustomerFollowUpDate = (customer: DBCustomer) => {
   const active = customer.reminders.filter((r) => !r.isCompleted);
   if (active.length === 0) return "Done";
   const sorted = [...active].sort(
-    (a, b) => new Date(a.reminderDate).getTime() - new Date(b.reminderDate).getTime(),
+    (a, b) =>
+      new Date(a.reminderDate).getTime() - new Date(b.reminderDate).getTime(),
   );
   return sorted[0].reminderDate.split("T")[0];
 };
@@ -263,7 +304,8 @@ function checkClientPermission(
       if (!allowedToStages.includes(toStage)) {
         return {
           allowed: false,
-          reason: "Sales Team can only transition up to Quotation Approved or Lost.",
+          reason:
+            "Sales Team can only transition up to Quotation Approved or Lost.",
         };
       }
 
@@ -291,7 +333,10 @@ function checkClientPermission(
       "LOST",
     ];
 
-    if (!allowedOpsStages.includes(fromStage) || !allowedOpsStages.includes(toStage)) {
+    if (
+      !allowedOpsStages.includes(fromStage) ||
+      !allowedOpsStages.includes(toStage)
+    ) {
       return {
         allowed: false,
         reason:
@@ -304,6 +349,57 @@ function checkClientPermission(
 
   return { allowed: false, reason: "Insufficient permissions to move stages." };
 }
+
+const formatTimelineTimestamp = (dateInput: Date | string) => {
+  const date = new Date(dateInput);
+  const now = new Date();
+
+  // Reset hours to compare calendar days
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  const compareDate = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  );
+
+  const timeStr = date.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+
+  if (compareDate.getTime() === today.getTime()) {
+    return `Today • ${timeStr}`;
+  } else if (compareDate.getTime() === yesterday.getTime()) {
+    return `Yesterday • ${timeStr}`;
+  } else {
+    const day = date.getDate();
+    const month = date.toLocaleDateString("en-US", { month: "short" });
+    const year = date.getFullYear();
+    return `${day} ${month} ${year} • ${timeStr}`;
+  }
+};
+
+const formatActivityAction = (action: string) => {
+  if (!action) return "";
+  const map: Record<string, string> = {
+    STAGE_CHANGED: "Stage Changed",
+    LEAD_CREATED: "Lead Created",
+    LEAD_UPDATED: "Lead Updated",
+    QUOTATION_CREATED: "Quotation Created",
+    PAYMENT_ADDED: "Payment Added",
+    PROJECT_STARTED: "Project Started",
+    DOCUMENT_UPLOADED: "Document Uploaded",
+    NOTE_ADDED: "Note Added",
+  };
+  return (
+    map[action] ||
+    action.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+  );
+};
 
 export default function Leads() {
   const router = useRouter();
@@ -330,12 +426,21 @@ export default function Leads() {
   // Search and select tabs
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStatusTab, setSelectedStatusTab] = useState<string>("new");
-  const [selectedLeadIds, setSelectedLeadIds] = useState<Set<string>>(new Set());
+  const [selectedLeadIds, setSelectedLeadIds] = useState<Set<string>>(
+    new Set(),
+  );
 
   // Drawer active detail references
-  const [activeDetailLead, setActiveDetailLead] = useState<DBCustomer | null>(null);
+  const [activeDetailLead, setActiveDetailLead] = useState<DBCustomer | null>(
+    null,
+  );
   const [detailedLead, setDetailedLead] = useState<DBCustomer | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+  const [activeTab, setActiveTab] = useState<
+    "overview" | "timeline" | "documents" | "payments" | "activity"
+  >("overview");
+  const [leadDocs, setLeadDocs] = useState<any[]>([]);
+  const [isLoadingDocs, setIsLoadingDocs] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   // Collapsible filter panel states
@@ -361,7 +466,9 @@ export default function Leads() {
 
   // Channel Partner states
   const [channelPartners, setChannelPartners] = useState<any[]>([]);
-  const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(null);
+  const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(
+    null,
+  );
   const [partnerSearch, setPartnerSearch] = useState("");
   const [isPartnerDropdownOpen, setIsPartnerDropdownOpen] = useState(false);
 
@@ -444,11 +551,29 @@ export default function Leads() {
     }
   };
 
+  const fetchLeadDocs = async (customerId: string) => {
+    setIsLoadingDocs(true);
+    try {
+      const res = await fetch(`/api/documents/customer/${customerId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setLeadDocs(data.assignedDocuments || []);
+      }
+    } catch (err) {
+      console.error("Error fetching lead documents:", err);
+    } finally {
+      setIsLoadingDocs(false);
+    }
+  };
+
   useEffect(() => {
     if (activeDetailLead) {
+      setActiveTab("overview");
       fetchLeadDetail(activeDetailLead.id);
+      fetchLeadDocs(activeDetailLead.id);
     } else {
       setDetailedLead(null);
+      setLeadDocs([]);
     }
   }, [activeDetailLead]);
 
@@ -556,7 +681,9 @@ export default function Leads() {
   const stats = useMemo(() => {
     const total = leads.length;
     const newCount = leads.filter((l) => getLeadStatus(l) === "new").length;
-    const contactedCount = leads.filter((l) => getLeadStatus(l) === "contacted").length;
+    const contactedCount = leads.filter(
+      (l) => getLeadStatus(l) === "contacted",
+    ).length;
     const visits = leads.filter((l) => getLeadStatus(l) === "sitevisit").length;
     const quotes = leads.filter((l) => getLeadStatus(l) === "quoted").length;
     const lostCount = leads.filter((l) => getLeadStatus(l) === "lost").length;
@@ -579,16 +706,19 @@ export default function Leads() {
       const matchesSearch =
         lead.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         lead.phone.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (lead.email && lead.email.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        (lead.email &&
+          lead.email.toLowerCase().includes(searchQuery.toLowerCase())) ||
         lead.city.name.toLowerCase().includes(searchQuery.toLowerCase());
 
       const matchesStatus =
-        selectedStatusTab === "all" || getLeadStatus(lead) === selectedStatusTab;
+        selectedStatusTab === "all" ||
+        getLeadStatus(lead) === selectedStatusTab;
 
       const matchesPartner =
         filterPartner === "all" || lead.channelPartnerId === filterPartner;
 
-      const matchesSource = filterSource === "all" || lead.source === filterSource;
+      const matchesSource =
+        filterSource === "all" || lead.source === filterSource;
 
       return matchesSearch && matchesStatus && matchesPartner && matchesSource;
     });
@@ -665,7 +795,9 @@ export default function Leads() {
 
   // Checkbox select all visible rows toggle
   const toggleAllRows = () => {
-    const allVisibleSelected = filteredLeads.every((l) => selectedLeadIds.has(l.id));
+    const allVisibleSelected = filteredLeads.every((l) =>
+      selectedLeadIds.has(l.id),
+    );
     setSelectedLeadIds((prev) => {
       const next = new Set(prev);
       if (allVisibleSelected) {
@@ -752,7 +884,9 @@ export default function Leads() {
               <button
                 onClick={() => {
                   // alert(`Assigning Agent for ${selectedLeadIds.size} leads`);
-                  toast.success(`Assigning Agent for ${selectedLeadIds.size} leads`);
+                  toast.success(
+                    `Assigning Agent for ${selectedLeadIds.size} leads`,
+                  );
                   clearSelection();
                 }}
                 className="bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold px-3.5 py-1.5 rounded-lg transition-colors border-none cursor-pointer"
@@ -762,7 +896,9 @@ export default function Leads() {
               <button
                 onClick={() => {
                   // alert(`Changing Status for ${selectedLeadIds.size} leads`);
-                  toast.success(`Changing Status for ${selectedLeadIds.size} leads`);
+                  toast.success(
+                    `Changing Status for ${selectedLeadIds.size} leads`,
+                  );
                   clearSelection();
                 }}
                 className="bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold px-3.5 py-1.5 rounded-lg transition-colors border-none cursor-pointer"
@@ -772,7 +908,9 @@ export default function Leads() {
               <button
                 onClick={() => {
                   // alert(`Scheduling Follow-up for ${selectedLeadIds.size} leads`);
-                  toast.success(`Scheduling Follow-up for ${selectedLeadIds.size} leads`);
+                  toast.success(
+                    `Scheduling Follow-up for ${selectedLeadIds.size} leads`,
+                  );
                   clearSelection();
                 }}
                 className="bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold px-3.5 py-1.5 rounded-lg transition-colors border-none cursor-pointer"
@@ -782,7 +920,9 @@ export default function Leads() {
               <button
                 onClick={() => {
                   // alert(`Exporting ${selectedLeadIds.size} selected leads`);
-                  toast.success(`Exporting ${selectedLeadIds.size} selected leads`);
+                  toast.success(
+                    `Exporting ${selectedLeadIds.size} selected leads`,
+                  );
                   clearSelection();
                 }}
                 className="bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold px-3.5 py-1.5 rounded-lg transition-colors border-none cursor-pointer"
@@ -836,7 +976,9 @@ export default function Leads() {
             <button
               onClick={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
               className={`p-2 border rounded-lg transition-colors flex items-center justify-center shrink-0 cursor-pointer ${
-                isFilterPanelOpen || filterPartner !== "all" || filterSource !== "all"
+                isFilterPanelOpen ||
+                filterPartner !== "all" ||
+                filterSource !== "all"
                   ? "bg-blue-50 border-blue-200 text-[#1d6fa4] hover:bg-blue-100"
                   : "border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-gray-700"
               }`}
@@ -943,43 +1085,47 @@ export default function Leads() {
         <div className="flex items-center justify-between gap-4 border-t border-gray-50 pt-3">
           {/* Status filter pill tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
-            {["all", "new", "contacted", "sitevisit", "quoted", "lost"].map((tab) => {
-              const isActive = selectedStatusTab === tab;
+            {["all", "new", "contacted", "sitevisit", "quoted", "lost"].map(
+              (tab) => {
+                const isActive = selectedStatusTab === tab;
 
-              const countMap: Record<string, number> = {
-                all: stats.total,
-                new: stats.newCount,
-                contacted: stats.contactedCount,
-                sitevisit: stats.visits,
-                quoted: stats.quotes,
-                lost: stats.lostCount,
-              };
-              const count = countMap[tab] || 0;
+                const countMap: Record<string, number> = {
+                  all: stats.total,
+                  new: stats.newCount,
+                  contacted: stats.contactedCount,
+                  sitevisit: stats.visits,
+                  quoted: stats.quotes,
+                  lost: stats.lostCount,
+                };
+                const count = countMap[tab] || 0;
 
-              const labelMap: Record<string, string> = {
-                all: "All Leads",
-                new: "New",
-                contacted: "Contacted",
-                sitevisit: "Site Visit",
-                quoted: "Quoted",
-                lost: "Lost",
-              };
+                const labelMap: Record<string, string> = {
+                  all: "All Leads",
+                  new: "New",
+                  contacted: "Contacted",
+                  sitevisit: "Site Visit",
+                  quoted: "Quoted",
+                  lost: "Lost",
+                };
 
-              return (
-                <button
-                  key={tab}
-                  onClick={() => setSelectedStatusTab(tab)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium border-none cursor-pointer transition-colors whitespace-nowrap ${
-                    isActive
-                      ? "bg-gray-100 text-gray-900 font-semibold"
-                      : "text-gray-500 hover:bg-gray-50 hover:text-gray-800 bg-transparent"
-                  }`}
-                >
-                  {labelMap[tab]}{" "}
-                  <span className="text-gray-400 font-normal ml-0.5">{count}</span>
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={tab}
+                    onClick={() => setSelectedStatusTab(tab)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium border-none cursor-pointer transition-colors whitespace-nowrap ${
+                      isActive
+                        ? "bg-gray-100 text-gray-900 font-semibold"
+                        : "text-gray-500 hover:bg-gray-50 hover:text-gray-800 bg-transparent"
+                    }`}
+                  >
+                    {labelMap[tab]}{" "}
+                    <span className="text-gray-400 font-normal ml-0.5">
+                      {count}
+                    </span>
+                  </button>
+                );
+              },
+            )}
           </div>
 
           {/* <div className="flex items-center gap-3.5 shrink-0">
@@ -1009,7 +1155,9 @@ export default function Leads() {
             <span className="text-[20px] font-bold text-gray-900 leading-tight">
               {stats.total}
             </span>
-            <span className="text-[10px] text-gray-400 font-medium">this month</span>
+            <span className="text-[10px] text-gray-400 font-medium">
+              this month
+            </span>
           </div>
         </div>
 
@@ -1022,7 +1170,9 @@ export default function Leads() {
             <span className="text-[20px] font-bold text-gray-900 leading-tight">
               {stats.visits}
             </span>
-            <span className="text-[10px] text-amber-600 font-medium">scheduled</span>
+            <span className="text-[10px] text-amber-600 font-medium">
+              scheduled
+            </span>
           </div>
         </div>
 
@@ -1035,7 +1185,9 @@ export default function Leads() {
             <span className="text-[20px] font-bold text-gray-900 leading-tight">
               {stats.quotes}
             </span>
-            <span className="text-[10px] text-[#3c3489] font-medium">pending reply</span>
+            <span className="text-[10px] text-[#3c3489] font-medium">
+              pending reply
+            </span>
           </div>
         </div>
 
@@ -1124,7 +1276,9 @@ export default function Leads() {
                       💼
                     </div> */}
                     <div className="flex flex-col gap-1">
-                      <h4 className="text-xs font-bold text-gray-800">No leads found</h4>
+                      <h4 className="text-xs font-bold text-gray-800">
+                        No leads found
+                      </h4>
                       <p className="text-[11px] text-gray-400 leading-normal">
                         Leads converted from Conversations will appear here.
                       </p>
@@ -1217,7 +1371,8 @@ export default function Leads() {
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide leading-none ${STATUS_BADGE_CLASSES[getLeadStatus(lead)] || "bg-gray-50 text-gray-700 border border-gray-100/80"}`}
                       >
-                        {STATUS_BADGES[getLeadStatus(lead)]?.label || getLeadStatus(lead)}
+                        {STATUS_BADGES[getLeadStatus(lead)]?.label ||
+                          getLeadStatus(lead)}
                       </span>
                     </td>
 
@@ -1232,7 +1387,10 @@ export default function Leads() {
                     </td>
 
                     {/* Action Buttons Cell */}
-                    <td className="py-2.5 px-3" onClick={(e) => e.stopPropagation()}>
+                    <td
+                      className="py-2.5 px-3"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <div className="flex items-center justify-center gap-1.5">
                         <a
                           href={`tel:${lead.phone}`}
@@ -1258,8 +1416,8 @@ export default function Leads() {
                             <g id="SVGRepo_bgCarrier" strokeWidth="0"></g>
                             <g
                               id="SVGRepo_tracerCarrier"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
                             ></g>
                             <g id="SVGRepo_iconCarrier">
                               {" "}
@@ -1294,7 +1452,9 @@ export default function Leads() {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center z-9999 animate-[fadeIn_0.2s_ease-out] p-4 sm:p-6">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-md sm:max-w-lg md:max-w-xl max-h-[90vh] overflow-hidden border border-gray-200 animate-[zoomIn_0.25s_ease-out] flex flex-col">
             <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50 shrink-0">
-              <h3 className="text-sm font-semibold text-gray-900 m-0">Add New Lead</h3>
+              <h3 className="text-sm font-semibold text-gray-900 m-0">
+                Add New Lead
+              </h3>
               <button
                 onClick={() => setIsAddModalOpen(false)}
                 className="text-gray-600 hover:text-gray-800 bg-transparent border-none cursor-pointer p-1"
@@ -1423,13 +1583,16 @@ export default function Leads() {
                     <div className="relative">
                       <button
                         type="button"
-                        onClick={() => setIsPartnerDropdownOpen(!isPartnerDropdownOpen)}
+                        onClick={() =>
+                          setIsPartnerDropdownOpen(!isPartnerDropdownOpen)
+                        }
                         className="w-full text-left px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 flex items-center justify-between cursor-pointer focus:border-[#1d6fa4]"
                       >
                         <span>
                           {selectedPartnerId
-                            ? channelPartners.find((cp) => cp.id === selectedPartnerId)
-                                ?.name
+                            ? channelPartners.find(
+                                (cp) => cp.id === selectedPartnerId,
+                              )?.name
                             : "None (Direct)"}
                         </span>
                         <span className="text-gray-400">▼</span>
@@ -1526,12 +1689,18 @@ export default function Leads() {
 
           const avatarStyle = getAvatarStyle(activeDetailLead.name);
           const hasConversation =
-            detailedLead?.conversations && detailedLead.conversations.length > 0;
-          const firstConvId = hasConversation ? detailedLead.conversations![0].id : null;
+            detailedLead?.conversations &&
+            detailedLead.conversations.length > 0;
+          const firstConvId = hasConversation
+            ? detailedLead.conversations![0].id
+            : null;
 
           // System size is the sum of systemKw in associated projects
           const totalSystemKw =
-            detailedLead?.projects?.reduce((acc, p) => acc + Number(p.systemKw), 0) || 0;
+            detailedLead?.projects?.reduce(
+              (acc, p) => acc + Number(p.systemKw),
+              0,
+            ) || 0;
           const systemSizeStr = totalSystemKw > 0 ? `${totalSystemKw} kW` : "—";
           const followUpDateVal = detailedLead
             ? getCustomerFollowUpDate(detailedLead)
@@ -1539,7 +1708,6 @@ export default function Leads() {
 
           return (
             <div className="fixed inset-0 z-9990 flex justify-end select-none">
-              {/* Drawer backdrop overlay */}
               <div
                 className="absolute inset-0 bg-black/20 backdrop-blur-[1px] animate-[fadeIn_0.2s_ease-out]"
                 onClick={() => setActiveDetailLead(null)}
@@ -1560,16 +1728,15 @@ export default function Leads() {
                   </button>
                 </div>
 
-                {/* Drawer Content Area */}
-                <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6 scrollbar-none">
-                  {/* Profile Card Summary */}
-                  <div className="flex items-center gap-3.5 pb-5 border-b border-gray-100">
+                {/* Sticky Profile Card Summary */}
+                <div className="px-5 py-4 border-b border-gray-100 bg-white shrink-0">
+                  <div className="flex items-center gap-3.5">
                     <div
                       style={{
                         backgroundColor: avatarStyle.bg,
                         color: avatarStyle.text,
                       }}
-                      className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm shrink-0 shadow-sm shadow-black/10"
+                      className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm shrink-0 shadow-sm shadow-black/10 select-none"
                     >
                       {getInitials(activeDetailLead.name)}
                     </div>
@@ -1582,7 +1749,36 @@ export default function Leads() {
                       </span>
                     </div>
                   </div>
+                </div>
 
+                {/* Tabs Row */}
+                <div className="flex border-b border-gray-100 bg-gray-50 text-center shrink-0">
+                  {(
+                    [
+                      { id: "overview", label: "Overview" },
+                      { id: "timeline", label: "Timeline" },
+                      { id: "documents", label: "Documents" },
+                      { id: "payments", label: "Payments" },
+                      { id: "activity", label: "Activity Log" },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`flex-1 cursor-pointer border-b-2 py-3 text-[10px] font-bold uppercase tracking-wider transition ${
+                        activeTab === tab.id
+                          ? "border-[#1d6fa4] text-[#1d6fa4] bg-white font-extrabold"
+                          : "border-transparent text-gray-400 hover:text-gray-650 hover:bg-gray-100/50"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Drawer Content Area (Scrollable) */}
+                <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6 scrollbar-none">
                   {isLoadingDetail ? (
                     <div className="flex-1 flex flex-col items-center justify-center gap-2 py-20 text-xs text-gray-400 font-medium">
                       <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-[#1d6fa4]"></div>
@@ -1594,310 +1790,146 @@ export default function Leads() {
                     </div>
                   ) : (
                     <>
-                      {/* Quick Actions Bar */}
-                      <div className="flex items-center gap-2 border-b border-gray-100 pb-5 justify-between">
-                        <a
-                          href={`tel:${detailedLead.phone}`}
-                          title="Call Lead"
-                          className="flex-1 py-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg text-blue-500 transition-colors flex items-center justify-center shrink-0"
-                        >
-                          <Phone size={13} className="mr-1" />
-                          <span className="text-[10px] font-semibold">Call</span>
-                        </a>
-                        <a
-                          href={`https://wa.me/${detailedLead.phone.replace(/[^0-9]/g, "")}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="Message on WhatsApp"
-                          className="flex-1 py-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg text-[#25D366] transition-colors flex items-center justify-center shrink-0"
-                        >
-                          <MessageCircle size={13} className="mr-1" />
-                          <span className="text-[10px] font-semibold">WhatsApp</span>
-                        </a>
-                        {/* <a
-                          href={
-                            detailedLead.email
-                              ? `mailto:${detailedLead.email}`
-                              : `mailto:${detailedLead.name.toLowerCase().replace(/\s+/g, "")}@gmail.com`
-                          }
-                          title="Email Lead"
-                          className="flex-1 py-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg text-red-500 transition-colors flex items-center justify-center shrink-0"
-                        >
-                          <Mail size={13} className="mr-1" />
-                          <span className="text-[10px] font-semibold">
-                            Email
-                          </span>
-                        </a> */}
-                      </div>
-
-                      {/* Open Conversation Button */}
-                      <button
-                        disabled={!hasConversation}
-                        onClick={() => {
-                          if (firstConvId) {
-                            router.push(`/conversations?id=${firstConvId}`);
-                          }
-                        }}
-                        className={`w-full text-white text-xs font-semibold py-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors border-none shrink-0 ${
-                          hasConversation
-                            ? "bg-[#1d6fa4] hover:bg-[#15537c] cursor-pointer"
-                            : "bg-gray-300 cursor-not-allowed opacity-60"
-                        }`}
-                      >
-                        <MessageSquare size={13} />
-                        Open Conversation
-                      </button>
-
-                      {/* Status Update Select */}
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                          Update Lead Status
-                        </label>
-                        <select
-                          value={getLeadStatus(detailedLead)}
-                          onChange={(e) => {
-                            const toStatus = e.target.value;
-                            let targetStage = "LEAD_REGISTRATION";
-                            if (toStatus === "new") targetStage = "LEAD_REGISTRATION";
-                            else if (toStatus === "contacted") targetStage = "QUALIFIED";
-                            else if (toStatus === "sitevisit")
-                              targetStage = "SITE_VISIT_SCHEDULED";
-                            else if (toStatus === "quoted")
-                              targetStage = "QUOTATION_DRAFTED";
-                            else if (toStatus === "won")
-                              targetStage = "QUOTATION_APPROVED";
-                            else if (toStatus === "lost") targetStage = "LOST";
-
-                            if (targetStage === detailedLead.currentStage) return;
-
-                            const perm = checkClientPermission(
-                              currentUser,
-                              detailedLead,
-                              detailedLead.currentStage,
-                              targetStage,
-                            );
-                            if (!perm.allowed) {
-                              // alert(perm.reason || "Transition not allowed.");
-                              toast.error(perm.reason || "Transition not allowed.");
-                            } else {
-                              setPendingTransition({
-                                customer: detailedLead,
-                                fromStage: detailedLead.currentStage,
-                                toStage: targetStage,
-                              });
-                              setTransitionNote("");
-                              setNotifyAssignedUser(false);
-                            }
-                          }}
-                          className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 font-semibold cursor-pointer focus:border-[#1d6fa4] transition-colors"
-                        >
-                          {Object.entries(STATUS_BADGES).map(([key, details]) => {
-                            let targetStage = "LEAD_REGISTRATION";
-                            if (key === "new") targetStage = "LEAD_REGISTRATION";
-                            else if (key === "contacted") targetStage = "QUALIFIED";
-                            else if (key === "sitevisit")
-                              targetStage = "SITE_VISIT_SCHEDULED";
-                            else if (key === "quoted") targetStage = "QUOTATION_DRAFTED";
-                            else if (key === "won") targetStage = "QUOTATION_APPROVED";
-                            else if (key === "lost") targetStage = "LOST";
-
-                            const perm = checkClientPermission(
-                              currentUser,
-                              detailedLead,
-                              detailedLead.currentStage,
-                              targetStage,
-                            );
-                            return (
-                              <option key={key} value={key} disabled={!perm.allowed}>
-                                {details.label} {!perm.allowed ? "(Restricted)" : ""}
-                              </option>
-                            );
-                          })}
-                        </select>
-                      </div>
-
-                      {/* Channel Partner Update Select */}
-                      <div className="flex flex-col gap-1.5 mt-2">
-                        <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                          Update Channel Partner
-                        </label>
-                        <select
-                          value={detailedLead.channelPartnerId || ""}
-                          onChange={async (e) => {
-                            const newPartnerId = e.target.value || null;
-                            try {
-                              const res = await fetch(`/api/leads/${detailedLead.id}`, {
-                                method: "PATCH",
-                                headers: {
-                                  "Content-Type": "application/json",
-                                },
-                                body: JSON.stringify({
-                                  channelPartnerId: newPartnerId,
-                                }),
-                              });
-                              if (res.ok) {
-                                // alert("Channel Partner updated successfully.");
-                                toast.success("Channel Partner updated successfully.");
-                                await refreshLeadsList();
-                                fetchLeadDetail(detailedLead.id);
-                              } else {
-                                const data = await res.json();
-                                // alert(data.error || "Failed to update Channel Partner.");
-                                toast.error(
-                                  data.error || "Failed to update Channel Partner.",
-                                );
-                              }
-                            } catch (err: any) {
-                              // alert(err.message || "Error updating Channel Partner.");
-                              toast.error(
-                                err.message || "Error updating Channel Partner.",
-                              );
-                            }
-                          }}
-                          className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 font-semibold cursor-pointer focus:border-[#1d6fa4] transition-colors"
-                        >
-                          <option value="">None (Direct)</option>
-                          {channelPartners.map((cp) => (
-                            <option key={cp.id} value={cp.id}>
-                              {cp.name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      {/* Lead Origin Information & kW system size */}
-                      <div className="flex flex-col gap-4 border-b border-gray-100 pb-5">
-                        <h4 className="text-[10px] font-bold tracking-wider text-gray-800 uppercase m-0">
-                          Lead Origin & Information
-                        </h4>
-
-                        {/* Lead Source */}
-                        <div className="flex items-start gap-3 text-xs">
-                          <div className="flex items-start gap-3 text-xs">
-                            <Pin size={15} className="text-gray-600 shrink-0 mt-0.5" />
-                          </div>
-                          <div className="flex flex-col">
-                            <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
-                              Lead Source
-                            </span>
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide leading-none ${SOURCE_BADGE_CLASSES[detailedLead.source] || "bg-gray-50 text-gray-700 border border-gray-100/80"}`}
+                      {/* Overview Tab Content */}
+                      {activeTab === "overview" && (
+                        <>
+                          {/* Quick Actions Bar */}
+                          <div className="flex items-center gap-2 border-b border-gray-100 pb-5 justify-between">
+                            <a
+                              href={`tel:${detailedLead.phone}`}
+                              title="Call Lead"
+                              className="flex-1 py-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg text-blue-500 transition-colors flex items-center justify-center shrink-0"
                             >
-                              {leadSource}
-                            </span>
+                              <Phone size={13} className="mr-1" />
+                              <span className="text-[10px] font-semibold">
+                                Call
+                              </span>
+                            </a>
+                            <a
+                              href={`https://wa.me/${detailedLead.phone.replace(/[^0-9]/g, "")}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Message on WhatsApp"
+                              className="flex-1 py-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg text-[#25D366] transition-colors flex items-center justify-center shrink-0"
+                            >
+                              <MessageCircle size={13} className="mr-1" />
+                              <span className="text-[10px] font-semibold">
+                                WhatsApp
+                              </span>
+                            </a>
                           </div>
-                        </div>
 
-                        {/* Conversation Started */}
-                        <div className="flex items-start gap-3 text-xs">
-                          <Calendar size={15} className="text-gray-600 shrink-0 mt-0.5" />
-                          <div className="flex flex-col">
-                            <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
-                              Conversation Started
-                            </span>
-                            <span className="text-gray-700 font-medium">
-                              {conversationStarted}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Last Message */}
-                        <div className="flex items-start gap-3 text-xs">
-                          <MessageSquare
-                            size={15}
-                            className="text-gray-600 shrink-0 mt-0.5"
-                          />
-                          <div className="flex flex-col min-w-0">
-                            <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
-                              Last Message
-                            </span>
-                            <span className="text-gray-600 pt-1 italic font-medium truncate max-w-70">
-                              &quot;{lastMessage}&quot;
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* System Size (Moved from Table) */}
-                        <div className="flex items-start gap-3 text-xs">
-                          <div className="flex items-start gap-3 text-xs">
-                            <Ruler size={15} className="text-gray-600 shrink-0 mt-0.5" />
-                          </div>
-                          <div className="flex flex-col">
-                            <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
-                              System Size
-                            </span>
-                            <span className="text-gray-900 font-bold text-xs">
-                              {systemSizeStr}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Channel Partner */}
-                        <div className="flex items-start gap-3 text-xs">
-                          <User size={15} className="text-gray-500 shrink-0 mt-0.5" />
-                          <div className="flex flex-col">
-                            <span className="text-gray-500 text-[10px] uppercase font-bold tracking-wider mb-0.5">
-                              Channel Partner
-                            </span>
-                            <span className="text-gray-700 font-semibold">
-                              {detailedLead.channelPartner?.name || "Direct (None)"}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Address */}
-                        <div className="flex items-start gap-3 text-xs">
-                          <MapPin size={15} className="text-gray-500 shrink-0 mt-0.5" />
-                          <div className="flex flex-col">
-                            <span className="text-gray-500 text-[10px] uppercase font-bold tracking-wider mb-0.5">
-                              Address
-                            </span>
-                            <span className="text-gray-700 font-medium">
-                              {detailedLead.address || "N/A"}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Location */}
-                        <div className="flex items-start gap-3 text-xs">
-                          <MapPin size={15} className="text-gray-600 shrink-0 mt-0.5" />
-                          <div className="flex flex-col">
-                            <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
-                              Location
-                            </span>
-                            <span className="text-gray-700 font-semibold">
-                              {detailedLead.city?.name || "N/A"}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Created Date */}
-                        <div className="flex items-start gap-3 text-xs">
-                          <Calendar size={15} className="text-gray-600 shrink-0 mt-0.5" />
-                          <div className="flex flex-col">
-                            <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
-                              Created Date
-                            </span>
-                            <span className="text-gray-700 font-medium">
-                              {new Date(detailedLead.createdAt).toLocaleString()}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Field Follow-up Date */}
-                        <div className="flex items-start gap-3 text-xs">
-                          <Calendar size={15} className="text-gray-600 shrink-0 mt-0.5" />
-                          <div className="flex flex-col">
-                            <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
-                              Follow-Up Date
-                            </span>
-                            <input
-                              type="date"
-                              value={
-                                followUpDateVal === "Done" ? "" : followUpDateVal || ""
+                          {/* Open Conversation Button */}
+                          <button
+                            disabled={!hasConversation}
+                            onClick={() => {
+                              if (firstConvId) {
+                                router.push(`/conversations?id=${firstConvId}`);
                               }
+                            }}
+                            className={`w-full text-white text-xs font-semibold py-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors border-none shrink-0 ${
+                              hasConversation
+                                ? "bg-[#1d6fa4] hover:bg-[#15537c] cursor-pointer"
+                                : "bg-gray-300 cursor-not-allowed opacity-60"
+                            }`}
+                          >
+                            <MessageSquare size={13} />
+                            Open Conversation
+                          </button>
+
+                          {/* Status Update Select */}
+                          <div className="flex flex-col gap-1.5">
+                            <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                              Update Lead Status
+                            </label>
+                            <select
+                              value={getLeadStatus(detailedLead)}
+                              onChange={(e) => {
+                                const toStatus = e.target.value;
+                                let targetStage = "LEAD_REGISTRATION";
+                                if (toStatus === "new")
+                                  targetStage = "LEAD_REGISTRATION";
+                                else if (toStatus === "contacted")
+                                  targetStage = "QUALIFIED";
+                                else if (toStatus === "sitevisit")
+                                  targetStage = "SITE_VISIT_SCHEDULED";
+                                else if (toStatus === "quoted")
+                                  targetStage = "QUOTATION_DRAFTED";
+                                else if (toStatus === "won")
+                                  targetStage = "QUOTATION_APPROVED";
+                                else if (toStatus === "lost")
+                                  targetStage = "LOST";
+
+                                if (targetStage === detailedLead.currentStage)
+                                  return;
+
+                                const perm = checkClientPermission(
+                                  currentUser,
+                                  detailedLead,
+                                  detailedLead.currentStage,
+                                  targetStage,
+                                );
+                                if (!perm.allowed) {
+                                  toast.error(
+                                    perm.reason || "Transition not allowed.",
+                                  );
+                                } else {
+                                  setPendingTransition({
+                                    customer: detailedLead,
+                                    fromStage: detailedLead.currentStage,
+                                    toStage: targetStage,
+                                  });
+                                  setTransitionNote("");
+                                  setNotifyAssignedUser(false);
+                                }
+                              }}
+                              className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 font-semibold cursor-pointer focus:border-[#1d6fa4] transition-colors"
+                            >
+                              {Object.entries(STATUS_BADGES).map(
+                                ([key, details]) => {
+                                  let targetStage = "LEAD_REGISTRATION";
+                                  if (key === "new")
+                                    targetStage = "LEAD_REGISTRATION";
+                                  else if (key === "contacted")
+                                    targetStage = "QUALIFIED";
+                                  else if (key === "sitevisit")
+                                    targetStage = "SITE_VISIT_SCHEDULED";
+                                  else if (key === "quoted")
+                                    targetStage = "QUOTATION_DRAFTED";
+                                  else if (key === "won")
+                                    targetStage = "QUOTATION_APPROVED";
+                                  else if (key === "lost") targetStage = "LOST";
+
+                                  const perm = checkClientPermission(
+                                    currentUser,
+                                    detailedLead,
+                                    detailedLead.currentStage,
+                                    targetStage,
+                                  );
+                                  return (
+                                    <option
+                                      key={key}
+                                      value={key}
+                                      disabled={!perm.allowed}
+                                    >
+                                      {details.label}{" "}
+                                      {!perm.allowed ? "(Restricted)" : ""}
+                                    </option>
+                                  );
+                                },
+                              )}
+                            </select>
+                          </div>
+
+                          {/* Channel Partner Update Select */}
+                          <div className="flex flex-col gap-1.5 mt-2">
+                            <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                              Update Channel Partner
+                            </label>
+                            <select
+                              value={detailedLead.channelPartnerId || ""}
                               onChange={async (e) => {
-                                const selectedVal = e.target.value || null;
+                                const newPartnerId = e.target.value || null;
                                 try {
                                   const res = await fetch(
                                     `/api/leads/${detailedLead.id}`,
@@ -1907,264 +1939,754 @@ export default function Leads() {
                                         "Content-Type": "application/json",
                                       },
                                       body: JSON.stringify({
-                                        followUpDate: selectedVal,
+                                        channelPartnerId: newPartnerId,
                                       }),
                                     },
                                   );
                                   if (res.ok) {
+                                    toast.success(
+                                      "Channel Partner updated successfully.",
+                                    );
                                     await refreshLeadsList();
                                     fetchLeadDetail(detailedLead.id);
+                                  } else {
+                                    const data = await res.json();
+                                    toast.error(
+                                      data.error ||
+                                        "Failed to update Channel Partner.",
+                                    );
                                   }
-                                } catch (err) {
-                                  console.error("Error setting follow up date:", err);
+                                } catch (err: any) {
+                                  toast.error(
+                                    err.message ||
+                                      "Error updating Channel Partner.",
+                                  );
                                 }
                               }}
-                              className="px-2 py-1 rounded border border-gray-500 outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5"
-                            />
+                              className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 font-semibold cursor-pointer focus:border-[#1d6fa4] transition-colors"
+                            >
+                              <option value="">None (Direct)</option>
+                              {channelPartners.map((cp) => (
+                                <option key={cp.id} value={cp.id}>
+                                  {cp.name}
+                                </option>
+                              ))}
+                            </select>
                           </div>
-                        </div>
-                      </div>
 
-                      {/* NOTES SECTION */}
-                      <div className="flex flex-col gap-4 border-b border-gray-100 pb-5">
-                        <h4 className="text-[10px] font-bold tracking-wider text-gray-800 uppercase m-0 flex items-center justify-between">
-                          <span>Notes</span>
-                          <span className="text-gray-600 font-normal">
-                            ({(detailedLead.remarks || []).length})
-                          </span>
-                        </h4>
+                          {/* Lead Origin Information & kW system size */}
+                          <div className="flex flex-col gap-4 border-b border-gray-100 pb-5">
+                            <h4 className="text-[10px] font-bold tracking-wider text-gray-800 uppercase m-0">
+                              Lead Origin & Information
+                            </h4>
 
-                        {/* Add Note Form */}
-                        <div className="flex flex-col gap-2 bg-gray-50 p-2.5 rounded-lg border border-gray-200/60">
-                          <textarea
-                            value={newNoteText}
-                            onChange={(e) => setNewNoteText(e.target.value)}
-                            placeholder="Type a new sales note..."
-                            rows={2}
-                            className="w-full text-xs bg-white border border-gray-200 rounded-md p-2 outline-none text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] resize-none"
-                          />
-                          <button
-                            onClick={handleAddNote}
-                            disabled={!newNoteText.trim()}
-                            className="self-end px-3 py-1 bg-[#1d6fa4] hover:bg-[#15537c] text-white text-[11px] font-bold rounded-md transition-colors border-none cursor-pointer flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            <Send size={10} />
-                            Add Note
-                          </button>
-                        </div>
+                            {/* Lead Source */}
+                            <div className="flex items-start gap-3 text-xs">
+                              <div className="flex items-start gap-3 text-xs">
+                                <Pin
+                                  size={15}
+                                  className="text-gray-600 shrink-0 mt-0.5"
+                                />
+                              </div>
+                              <div className="flex flex-col">
+                                <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                                  Lead Source
+                                </span>
+                                <span
+                                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide leading-none ${SOURCE_BADGE_CLASSES[detailedLead.source] || "bg-gray-50 text-gray-700 border border-gray-100/80"}`}
+                                >
+                                  {leadSource}
+                                </span>
+                              </div>
+                            </div>
 
-                        {/* Notes List */}
-                        <div className="flex flex-col gap-3 max-h-50 overflow-y-auto pr-1 scrollbar-none">
-                          {!(detailedLead.remarks && detailedLead.remarks.length) ? (
+                            {/* Conversation Started */}
+                            <div className="flex items-start gap-3 text-xs">
+                              <Calendar
+                                size={15}
+                                className="text-gray-600 shrink-0 mt-0.5"
+                              />
+                              <div className="flex flex-col">
+                                <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                                  Conversation Started
+                                </span>
+                                <span className="text-gray-700 font-medium">
+                                  {conversationStarted}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Last Message */}
+                            <div className="flex items-start gap-3 text-xs">
+                              <MessageSquare
+                                size={15}
+                                className="text-gray-600 shrink-0 mt-0.5"
+                              />
+                              <div className="flex flex-col min-w-0">
+                                <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                                  Last Message
+                                </span>
+                                <span className="text-gray-600 pt-1 italic font-medium truncate max-w-70">
+                                  &quot;{lastMessage}&quot;
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* System Size */}
+                            <div className="flex items-start gap-3 text-xs">
+                              <div className="flex items-start gap-3 text-xs">
+                                <Ruler
+                                  size={15}
+                                  className="text-gray-600 shrink-0 mt-0.5"
+                                />
+                              </div>
+                              <div className="flex flex-col">
+                                <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                                  System Size
+                                </span>
+                                <span className="text-gray-900 font-bold text-xs">
+                                  {systemSizeStr}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Channel Partner */}
+                            <div className="flex items-start gap-3 text-xs">
+                              <User
+                                size={15}
+                                className="text-gray-500 shrink-0 mt-0.5"
+                              />
+                              <div className="flex flex-col">
+                                <span className="text-gray-500 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                                  Channel Partner
+                                </span>
+                                <span className="text-gray-700 font-semibold">
+                                  {detailedLead.channelPartner?.name ||
+                                    "Direct (None)"}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Address */}
+                            <div className="flex items-start gap-3 text-xs">
+                              <MapPin
+                                size={15}
+                                className="text-gray-500 shrink-0 mt-0.5"
+                              />
+                              <div className="flex flex-col">
+                                <span className="text-gray-500 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                                  Address
+                                </span>
+                                <span className="text-gray-700 font-medium">
+                                  {detailedLead.address || "N/A"}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Location */}
+                            <div className="flex items-start gap-3 text-xs">
+                              <MapPin
+                                size={15}
+                                className="text-gray-600 shrink-0 mt-0.5"
+                              />
+                              <div className="flex flex-col">
+                                <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                                  Location
+                                </span>
+                                <span className="text-gray-700 font-semibold">
+                                  {detailedLead.city?.name || "N/A"}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Created Date */}
+                            <div className="flex items-start gap-3 text-xs">
+                              <Calendar
+                                size={15}
+                                className="text-gray-600 shrink-0 mt-0.5"
+                              />
+                              <div className="flex flex-col">
+                                <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                                  Created Date
+                                </span>
+                                <span className="text-gray-700 font-medium">
+                                  {new Date(
+                                    detailedLead.createdAt,
+                                  ).toLocaleString()}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Field Follow-up Date */}
+                            <div className="flex items-start gap-3 text-xs">
+                              <Calendar
+                                size={15}
+                                className="text-gray-600 shrink-0 mt-0.5"
+                              />
+                              <div className="flex flex-col">
+                                <span className="text-gray-600 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                                  Follow-Up Date
+                                </span>
+                                <input
+                                  type="date"
+                                  value={
+                                    followUpDateVal === "Done"
+                                      ? ""
+                                      : followUpDateVal || ""
+                                  }
+                                  onChange={async (e) => {
+                                    const selectedVal = e.target.value || null;
+                                    try {
+                                      const res = await fetch(
+                                        `/api/leads/${detailedLead.id}`,
+                                        {
+                                          method: "PATCH",
+                                          headers: {
+                                            "Content-Type": "application/json",
+                                          },
+                                          body: JSON.stringify({
+                                            followUpDate: selectedVal,
+                                          }),
+                                        },
+                                      );
+                                      if (res.ok) {
+                                        await refreshLeadsList();
+                                        fetchLeadDetail(detailedLead.id);
+                                      }
+                                    } catch (err) {
+                                      console.error(
+                                        "Error setting follow up date:",
+                                        err,
+                                      );
+                                    }
+                                  }}
+                                  className="px-2 py-1 rounded border border-gray-500 outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5"
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* NOTES SECTION */}
+                          <div className="flex flex-col gap-4">
+                            <h4 className="text-[10px] font-bold tracking-wider text-gray-800 uppercase m-0 flex items-center justify-between">
+                              <span>Notes</span>
+                              <span className="text-gray-600 font-normal">
+                                ({(detailedLead.remarks || []).length})
+                              </span>
+                            </h4>
+
+                            {/* Add Note Form */}
+                            <div className="flex flex-col gap-2 bg-gray-50 p-2.5 rounded-lg border border-gray-200/60">
+                              <textarea
+                                value={newNoteText}
+                                onChange={(e) => setNewNoteText(e.target.value)}
+                                placeholder="Type a new sales note..."
+                                rows={2}
+                                className="w-full text-xs bg-white border border-gray-200 rounded-md p-2 outline-none text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] resize-none"
+                              />
+                              <button
+                                onClick={handleAddNote}
+                                disabled={!newNoteText.trim()}
+                                className="self-end px-3 py-1 bg-[#1d6fa4] hover:bg-[#15537c] text-white text-[11px] font-bold rounded-md transition-colors border-none cursor-pointer flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                <Send size={10} />
+                                Add Note
+                              </button>
+                            </div>
+
+                            {/* Notes List */}
+                            <div className="flex flex-col gap-3 max-h-50 overflow-y-auto pr-1 scrollbar-none">
+                              {!(
+                                detailedLead.remarks &&
+                                detailedLead.remarks.length
+                              ) ? (
+                                <span className="text-xs text-gray-400 italic">
+                                  No notes created yet.
+                                </span>
+                              ) : (
+                                detailedLead.remarks.map((note) => {
+                                  return (
+                                    <div
+                                      key={note.id}
+                                      className="flex flex-col gap-1 border border-gray-100 bg-white p-2.5 rounded-lg shadow-sm hover:shadow-md transition-shadow relative group"
+                                    >
+                                      <div className="flex items-start justify-between">
+                                        <span className="text-[10px] text-gray-400 font-semibold">
+                                          {new Date(
+                                            note.createdAt,
+                                          ).toLocaleString()}
+                                        </span>
+                                        <span className="text-[9px] text-[#1d6fa4] font-bold bg-blue-50 px-1.5 py-0.5 rounded-full">
+                                          {note.createdBy?.name || "Rep"}
+                                        </span>
+                                      </div>
+                                      <p className="text-xs text-gray-700 m-0 whitespace-pre-wrap font-medium mt-1">
+                                        {note.remark}
+                                      </p>
+                                    </div>
+                                  );
+                                })
+                              )}
+                            </div>
+                          </div>
+                        </>
+                      )}
+
+                      {/* Timeline Tab Content */}
+                      {activeTab === "timeline" && (
+                        <>
+                          {/* FOLLOW UPS / REMINDERS */}
+                          <div className="flex flex-col gap-4 border-b border-gray-100 pb-5">
+                            <h4 className="text-[10px] font-bold tracking-wider text-gray-800 uppercase m-0 flex items-center justify-between">
+                              <span>Follow-Ups & Reminders</span>
+                              <span className="text-gray-400 font-normal">
+                                ({(detailedLead.reminders || []).length})
+                              </span>
+                            </h4>
+
+                            {/* Add Reminder Form */}
+                            <div className="flex flex-col gap-2 bg-gray-50 p-2.5 rounded-lg border border-gray-200/60">
+                              <input
+                                type="text"
+                                placeholder="Reminder title..."
+                                value={newReminderTitle}
+                                onChange={(e) =>
+                                  setNewReminderTitle(e.target.value)
+                                }
+                                className="w-full text-xs bg-white border border-gray-200 rounded-md p-1.5 outline-none text-gray-800 focus:border-[#1d6fa4]"
+                              />
+                              <input
+                                type="datetime-local"
+                                value={newReminderDate}
+                                onChange={(e) =>
+                                  setNewReminderDate(e.target.value)
+                                }
+                                className="w-full text-xs bg-white border border-gray-200 rounded-md p-1.5 outline-none text-gray-800 focus:border-[#1d6fa4]"
+                              />
+                              <button
+                                onClick={async () => {
+                                  if (
+                                    !newReminderTitle.trim() ||
+                                    !newReminderDate
+                                  )
+                                    return;
+                                  try {
+                                    const res = await fetch(
+                                      `/api/leads/${detailedLead.id}/reminders`,
+                                      {
+                                        method: "POST",
+                                        headers: {
+                                          "Content-Type": "application/json",
+                                        },
+                                        body: JSON.stringify({
+                                          title: newReminderTitle.trim(),
+                                          reminderDate: newReminderDate,
+                                        }),
+                                      },
+                                    );
+                                    if (res.ok) {
+                                      setNewReminderTitle("");
+                                      setNewReminderDate("");
+                                      fetchLeadDetail(detailedLead.id);
+                                      refreshLeadsList();
+                                      toast.success(
+                                        "Reminder set successfully",
+                                      );
+                                    }
+                                  } catch (err) {
+                                    console.error(
+                                      "Error creating reminder:",
+                                      err,
+                                    );
+                                    toast.error("Error creating reminder");
+                                  }
+                                }}
+                                disabled={
+                                  !newReminderTitle.trim() || !newReminderDate
+                                }
+                                className="self-end px-3 py-1 bg-[#1d6fa4] hover:bg-[#15537c] text-white text-[11px] font-bold rounded-md transition-colors border-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                Add Reminder
+                              </button>
+                            </div>
+
+                            {/* Reminders list by category */}
+                            <div className="flex flex-col gap-3 max-h-62.5 overflow-y-auto pr-1 scrollbar-none">
+                              {Object.entries(remindersByCategory).map(
+                                ([category, items]) => {
+                                  if (items.length === 0) return null;
+                                  return (
+                                    <div
+                                      key={category}
+                                      className="flex flex-col gap-1.5"
+                                    >
+                                      <span className="text-[9px] uppercase font-extrabold tracking-wider text-gray-700">
+                                        {category}
+                                      </span>
+                                      <div className="flex flex-col gap-1.5">
+                                        {items.map((reminder) => (
+                                          <div
+                                            key={reminder.id}
+                                            className={`flex items-start justify-between border p-2.5 rounded-lg shadow-sm transition-shadow ${
+                                              reminder.isCompleted
+                                                ? "bg-gray-50/50 border-gray-100 opacity-70"
+                                                : "bg-white border-gray-100"
+                                            }`}
+                                          >
+                                            <div className="flex items-start gap-2.5">
+                                              <input
+                                                type="checkbox"
+                                                checked={reminder.isCompleted}
+                                                onChange={async (e) => {
+                                                  try {
+                                                    const res = await fetch(
+                                                      `/api/leads/${detailedLead.id}/reminders`,
+                                                      {
+                                                        method: "PATCH",
+                                                        headers: {
+                                                          "Content-Type":
+                                                            "application/json",
+                                                        },
+                                                        body: JSON.stringify({
+                                                          reminderId:
+                                                            reminder.id,
+                                                          isCompleted:
+                                                            e.target.checked,
+                                                        }),
+                                                      },
+                                                    );
+                                                    if (res.ok) {
+                                                      fetchLeadDetail(
+                                                        detailedLead.id,
+                                                      );
+                                                      refreshLeadsList();
+                                                    }
+                                                  } catch (err) {
+                                                    console.error(
+                                                      "Error toggling reminder status:",
+                                                      err,
+                                                    );
+                                                  }
+                                                }}
+                                                className="mt-0.5 rounded border-gray-300 text-[#1d6fa4] focus:ring-[#1d6fa4] w-3.5 h-3.5 cursor-pointer"
+                                              />
+                                              <div className="flex flex-col min-w-0">
+                                                <span
+                                                  className={`text-xs font-semibold text-gray-800 ${reminder.isCompleted ? "line-through text-gray-600" : ""}`}
+                                                >
+                                                  {reminder.title}
+                                                </span>
+                                                <span className="text-[10px] text-gray-650 mt-0.5 font-medium">
+                                                  {new Date(
+                                                    reminder.reminderDate,
+                                                  ).toLocaleString()}
+                                                </span>
+                                              </div>
+                                            </div>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  );
+                                },
+                              )}
+                            </div>
+                          </div>
+
+                          {/* TIMELINE SECTION (pipeline history) */}
+                          <div className="flex flex-col gap-4">
+                            <h4 className="text-[10px] font-bold tracking-wider text-gray-600 uppercase m-0 flex items-center gap-1.5">
+                              <Clock size={12} />
+                              Lead Timeline
+                            </h4>
+
+                            <div className="relative pl-4 border-l border-gray-200 flex flex-col gap-4 text-xs ml-1.5">
+                              {!(
+                                detailedLead.pipelineHistory &&
+                                detailedLead.pipelineHistory.length
+                              ) ? (
+                                <span className="text-xs text-gray-400 italic">
+                                  No activity logs recorded.
+                                </span>
+                              ) : (
+                                detailedLead.pipelineHistory.map((event) => {
+                                  return (
+                                    <div key={event.id} className="relative">
+                                      {/* Dot indicator */}
+                                      <div className="absolute -left-5.75 top-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[8px] bg-purple-400 text-white shadow-sm font-bold">
+                                        ⚙️
+                                      </div>
+
+                                      <div className="flex flex-col">
+                                        <span className="text-gray-700 font-medium">
+                                          Stage changed from{" "}
+                                          <span className="font-semibold text-gray-900">
+                                            {getStageLabel(event.fromStage)}
+                                          </span>{" "}
+                                          to{" "}
+                                          <span className="font-semibold text-gray-900">
+                                            {getStageLabel(event.toStage)}
+                                          </span>
+                                        </span>
+                                        <span className="text-[10px] text-gray-450 mt-0.5 font-semibold">
+                                          {new Date(
+                                            event.changedAt,
+                                          ).toLocaleString()}{" "}
+                                          by {event.changedBy?.name || "System"}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  );
+                                })
+                              )}
+                            </div>
+                          </div>
+                        </>
+                      )}
+
+                      {/* Documents Tab Content */}
+                      {activeTab === "documents" && (
+                        <div className="flex flex-col gap-4">
+                          <h4 className="text-[10px] font-bold tracking-wider text-gray-800 uppercase m-0 flex items-center justify-between">
+                            <span>Assigned Documents</span>
+                            <span className="text-gray-600 font-normal">
+                              ({leadDocs.length})
+                            </span>
+                          </h4>
+                          {isLoadingDocs ? (
+                            <div className="py-10 text-center text-xs text-gray-400 font-medium">
+                              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-[#1d6fa4] mx-auto mb-2"></div>
+                              <span>Loading documents...</span>
+                            </div>
+                          ) : leadDocs.length === 0 ? (
                             <span className="text-xs text-gray-400 italic">
-                              No notes created yet.
+                              No documents assigned to this lead.
                             </span>
                           ) : (
-                            detailedLead.remarks.map((note) => {
-                              return (
+                            <div className="flex flex-col gap-2.5">
+                              {leadDocs.map((doc) => (
                                 <div
-                                  key={note.id}
-                                  className="flex flex-col gap-1 border border-gray-100 bg-white p-2.5 rounded-lg shadow-sm hover:shadow-md transition-shadow relative group"
+                                  key={doc.id}
+                                  className={`border p-3 rounded-lg shadow-sm transition-all flex items-start justify-between ${
+                                    doc.isCompleted
+                                      ? "bg-emerald-50/25 border-emerald-100/60"
+                                      : "bg-white border-gray-150"
+                                  }`}
                                 >
-                                  <div className="flex items-start justify-between">
-                                    <span className="text-[10px] text-gray-400 font-semibold">
-                                      {new Date(note.createdAt).toLocaleString()}
+                                  <div className="flex flex-col gap-0.5 min-w-0">
+                                    <span className="text-xs font-semibold text-gray-800 truncate">
+                                      {doc.documentName}
                                     </span>
-                                    <span className="text-[9px] text-[#1d6fa4] font-bold bg-blue-50 px-1.5 py-0.5 rounded-full">
-                                      {note.createdBy?.name || "Rep"}
+                                    {doc.remarks && (
+                                      <span className="text-[10px] text-gray-500 italic mt-0.5">
+                                        {doc.remarks}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    {doc.isRequired && !doc.isCompleted && (
+                                      <span className="text-[9px] font-bold text-red-500 bg-red-50 border border-red-100 px-1.5 py-0.2 rounded-full uppercase">
+                                        Required
+                                      </span>
+                                    )}
+                                    <span
+                                      className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${
+                                        doc.isCompleted
+                                          ? "bg-green-150/30 text-green-700 border-green-200"
+                                          : "bg-gray-50 text-gray-450 border-gray-200"
+                                      }`}
+                                    >
+                                      {doc.isCompleted
+                                        ? "Completed"
+                                        : "Pending"}
                                     </span>
                                   </div>
-                                  <p className="text-xs text-gray-700 m-0 whitespace-pre-wrap font-medium mt-1">
-                                    {note.remark}
-                                  </p>
                                 </div>
-                              );
-                            })
+                              ))}
+                            </div>
                           )}
                         </div>
-                      </div>
+                      )}
 
-                      {/* FOLLOW UPS / REMINDERS */}
-                      <div className="flex flex-col gap-4 border-b border-gray-100 pb-5">
-                        <h4 className="text-[10px] font-bold tracking-wider text-gray-800 uppercase m-0 flex items-center justify-between">
-                          <span>Follow-Ups & Reminders</span>
-                          <span className="text-gray-400 font-normal">
-                            ({(detailedLead.reminders || []).length})
-                          </span>
-                        </h4>
+                      {/* Payments Tab Content */}
+                      {activeTab === "payments" &&
+                        (() => {
+                          const paymentsList =
+                            detailedLead.projects?.flatMap(
+                              (p) =>
+                                p.invoices?.flatMap(
+                                  (inv) =>
+                                    inv.payments?.map((pmt) => ({
+                                      ...pmt,
+                                      invoiceNumber: inv.invoiceNumber,
+                                      projectName: p.projectName,
+                                    })) || [],
+                                ) || [],
+                            ) || [];
 
-                        {/* Add Reminder Form */}
-                        <div className="flex flex-col gap-2 bg-gray-50 p-2.5 rounded-lg border border-gray-200/60">
-                          <input
-                            type="text"
-                            placeholder="Reminder title..."
-                            value={newReminderTitle}
-                            onChange={(e) => setNewReminderTitle(e.target.value)}
-                            className="w-full text-xs bg-white border border-gray-200 rounded-md p-1.5 outline-none text-gray-800 focus:border-[#1d6fa4]"
-                          />
-                          <input
-                            type="datetime-local"
-                            value={newReminderDate}
-                            onChange={(e) => setNewReminderDate(e.target.value)}
-                            className="w-full text-xs bg-white border border-gray-200 rounded-md p-1.5 outline-none text-gray-800 focus:border-[#1d6fa4]"
-                          />
-                          <button
-                            onClick={async () => {
-                              if (!newReminderTitle.trim() || !newReminderDate) return;
-                              try {
-                                const res = await fetch(
-                                  `/api/leads/${detailedLead.id}/reminders`,
-                                  {
-                                    method: "POST",
-                                    headers: {
-                                      "Content-Type": "application/json",
-                                    },
-                                    body: JSON.stringify({
-                                      title: newReminderTitle.trim(),
-                                      reminderDate: newReminderDate,
-                                    }),
-                                  },
-                                );
-                                if (res.ok) {
-                                  setNewReminderTitle("");
-                                  setNewReminderDate("");
-                                  fetchLeadDetail(detailedLead.id);
-                                  refreshLeadsList();
-                                  toast.success("Reminder set successfully");
-                                }
-                              } catch (err) {
-                                console.error("Error creating reminder:", err);
-                                toast.error("Error creating reminder");
-                              }
-                            }}
-                            disabled={!newReminderTitle.trim() || !newReminderDate}
-                            className="self-end px-3 py-1 bg-[#1d6fa4] hover:bg-[#15537c] text-white text-[11px] font-bold rounded-md transition-colors border-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            Add Reminder
-                          </button>
-                        </div>
-
-                        {/* Reminders list by category */}
-                        <div className="flex flex-col gap-3 max-h-62.5 overflow-y-auto pr-1 scrollbar-none">
-                          {Object.entries(remindersByCategory).map(
-                            ([category, items]) => {
-                              if (items.length === 0) return null;
-                              return (
-                                <div key={category} className="flex flex-col gap-1.5">
-                                  <span className="text-[9px] uppercase font-extrabold tracking-wider text-gray-700">
-                                    {category}
-                                  </span>
-                                  <div className="flex flex-col gap-1.5">
-                                    {items.map((reminder) => (
-                                      <div
-                                        key={reminder.id}
-                                        className={`flex items-start justify-between border p-2.5 rounded-lg shadow-sm transition-shadow ${
-                                          reminder.isCompleted
-                                            ? "bg-gray-50/50 border-gray-100 opacity-70"
-                                            : "bg-white border-gray-100"
-                                        }`}
-                                      >
-                                        <div className="flex items-start gap-2.5">
-                                          <input
-                                            type="checkbox"
-                                            checked={reminder.isCompleted}
-                                            onChange={async (e) => {
-                                              try {
-                                                const res = await fetch(
-                                                  `/api/leads/${detailedLead.id}/reminders`,
-                                                  {
-                                                    method: "PATCH",
-                                                    headers: {
-                                                      "Content-Type": "application/json",
-                                                    },
-                                                    body: JSON.stringify({
-                                                      reminderId: reminder.id,
-                                                      isCompleted: e.target.checked,
-                                                    }),
-                                                  },
-                                                );
-                                                if (res.ok) {
-                                                  fetchLeadDetail(detailedLead.id);
-                                                  refreshLeadsList();
-                                                }
-                                              } catch (err) {
-                                                console.error(
-                                                  "Error toggling reminder status:",
-                                                  err,
-                                                );
-                                              }
-                                            }}
-                                            className="mt-0.5 rounded border-gray-300 text-[#1d6fa4] focus:ring-[#1d6fa4] w-3.5 h-3.5 cursor-pointer"
-                                          />
-                                          <div className="flex flex-col min-w-0">
-                                            <span
-                                              className={`text-xs font-semibold text-gray-800 ${reminder.isCompleted ? "line-through text-gray-600" : ""}`}
-                                            >
-                                              {reminder.title}
-                                            </span>
-                                            <span className="text-[10px] text-gray-600 mt-0.5 font-medium">
-                                              {new Date(
-                                                reminder.reminderDate,
-                                              ).toLocaleString()}
+                          return (
+                            <div className="flex flex-col gap-4">
+                              <h4 className="text-[10px] font-bold tracking-wider text-gray-800 uppercase m-0 flex items-center justify-between">
+                                <span>Payment Records</span>
+                                <span className="text-gray-600 font-normal">
+                                  ({paymentsList.length})
+                                </span>
+                              </h4>
+                              {paymentsList.length === 0 ? (
+                                <span className="text-xs text-gray-400 italic">
+                                  No payments recorded for this lead.
+                                </span>
+                              ) : (
+                                <div className="flex flex-col gap-3">
+                                  {paymentsList.map((pmt: any) => (
+                                    <div
+                                      key={pmt.id}
+                                      className="bg-white border border-gray-150 p-3 rounded-lg shadow-sm hover:shadow-md transition-all flex flex-col gap-1.5"
+                                    >
+                                      <div className="flex items-center justify-between">
+                                        <span className="text-sm font-bold text-slate-800">
+                                          ₹
+                                          {Number(pmt.amount).toLocaleString(
+                                            "en-IN",
+                                          )}
+                                        </span>
+                                        <span className="text-[9px] font-extrabold uppercase bg-blue-50 text-blue-700 border border-blue-100/80 px-2 py-0.5 rounded-full">
+                                          {pmt.paymentMode.replace(/_/g, " ")}
+                                        </span>
+                                      </div>
+                                      <div className="flex flex-col gap-0.5 text-[10.5px] text-gray-500 font-medium">
+                                        <div>
+                                          Project:{" "}
+                                          <span className="font-semibold text-gray-700">
+                                            {pmt.projectName}
+                                          </span>
+                                        </div>
+                                        <div>
+                                          Invoice:{" "}
+                                          <span className="font-semibold text-gray-700">
+                                            {pmt.invoiceNumber}
+                                          </span>
+                                        </div>
+                                        {pmt.transactionId && (
+                                          <div>
+                                            Txn ID:{" "}
+                                            <span className="font-mono text-gray-700">
+                                              {pmt.transactionId}
                                             </span>
                                           </div>
-                                        </div>
+                                        )}
                                       </div>
-                                    ))}
-                                  </div>
+                                      <div className="text-[9.5px] text-gray-450 border-t border-gray-100 pt-1.5 mt-0.5 font-semibold">
+                                        Paid At:{" "}
+                                        {new Date(
+                                          pmt.paidAt,
+                                        ).toLocaleDateString()}
+                                      </div>
+                                    </div>
+                                  ))}
                                 </div>
-                              );
-                            },
-                          )}
-                        </div>
-                      </div>
+                              )}
+                            </div>
+                          );
+                        })()}
 
-                      {/* TIMELINE SECTION */}
-                      <div className="flex flex-col gap-4">
-                        <h4 className="text-[10px] font-bold tracking-wider text-gray-600 uppercase m-0 flex items-center gap-1.5">
-                          <Clock size={12} />
-                          Lead Timeline
-                        </h4>
-
-                        <div className="relative pl-4 border-l border-gray-200 flex flex-col gap-4 text-xs ml-1.5">
-                          {!(
-                            detailedLead.pipelineHistory &&
-                            detailedLead.pipelineHistory.length
-                          ) ? (
-                            <span className="text-xs text-gray-400 italic">
-                              No activity logs recorded.
+                      {/* Activity Log Tab Content */}
+                      {activeTab === "activity" && (
+                        <div className="flex flex-col gap-4">
+                          <h4 className="text-[10px] font-bold tracking-wider text-gray-800 uppercase m-0 flex items-center justify-between">
+                            <span>Activity Audit Trail</span>
+                            <span className="text-gray-600 font-normal">
+                              ({(detailedLead.leadActivities || []).length})
                             </span>
-                          ) : (
-                            detailedLead.pipelineHistory.map((event) => {
-                              return (
-                                <div key={event.id} className="relative">
-                                  {/* Dot indicator */}
-                                  <div className="absolute -left-5.75 top-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[8px] bg-purple-400 text-white shadow-sm font-bold">
-                                    ⚙️
-                                  </div>
+                          </h4>
+                          <div className="relative pl-5 border-l-2 border-gray-150 flex flex-col gap-6 ml-3 my-2 text-xs">
+                            {!(
+                              detailedLead.leadActivities &&
+                              detailedLead.leadActivities.length
+                            ) ? (
+                              <span className="text-xs text-gray-400 italic">
+                                No activities logged yet.
+                              </span>
+                            ) : (
+                              detailedLead.leadActivities.map((act) => {
+                                const initials = getInitials(
+                                  act.user?.name || "System",
+                                );
+                                const avatarCol = getAvatarStyle(
+                                  act.user?.name || "System",
+                                );
+                                return (
+                                  <div
+                                    key={act.id}
+                                    className="relative flex gap-3.5 items-start"
+                                  >
+                                    {/* Avatar circle */}
+                                    <div
+                                      className="absolute -left-9.5 top-0.5 w-7 h-7 rounded-full flex items-center justify-center font-bold text-[10px] shadow-sm border-2 border-white select-none"
+                                      style={{
+                                        backgroundColor: avatarCol.bg,
+                                        color: avatarCol.text,
+                                      }}
+                                    >
+                                      {initials}
+                                    </div>
 
-                                  <div className="flex flex-col">
-                                    <span className="text-gray-700 font-medium">
-                                      Stage changed from{" "}
-                                      <span className="font-semibold text-gray-900">
-                                        {getStageLabel(event.fromStage)}
-                                      </span>{" "}
-                                      to{" "}
-                                      <span className="font-semibold text-gray-900">
-                                        {getStageLabel(event.toStage)}
+                                    <div className="flex flex-col gap-1 flex-1 min-w-0">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="font-bold text-slate-800 text-[12.5px] leading-tight">
+                                          {act.user?.name || "System"}
+                                        </span>
+                                        <span className="text-[8.5px] uppercase font-bold text-gray-400 leading-none">
+                                          ({act.user?.role || "USER"})
+                                        </span>
+                                        <span
+                                          className={`px-1.5 py-0.5 text-[8px] font-bold tracking-wider rounded-md uppercase border select-none ${
+                                            act.action === "STAGE_CHANGED"
+                                              ? "bg-blue-50 text-blue-700 border-blue-150"
+                                              : act.action === "LEAD_CREATED"
+                                                ? "bg-emerald-50/60 text-emerald-800 border-emerald-150"
+                                                : "bg-gray-50 text-gray-700 border-gray-200"
+                                          }`}
+                                        >
+                                          {formatActivityAction(act.action)}
+                                        </span>
+                                      </div>
+
+                                      {act.action === "STAGE_CHANGED" && (
+                                        <div className="flex items-center gap-1.5 text-xs text-gray-700 font-semibold my-0.5 flex-wrap leading-none">
+                                          {act.fromStage ? (
+                                            <>
+                                              <span className="px-1.5 py-0.5 bg-gray-50 border border-gray-200 rounded font-bold text-gray-500 text-[9.5px]">
+                                                {getStageLabel(act.fromStage)}
+                                              </span>
+                                              <span className="text-gray-455 font-bold">
+                                                →
+                                              </span>
+                                            </>
+                                          ) : null}
+                                          <span className="px-1.5 py-0.5 bg-emerald-50/60 border border-emerald-200 rounded font-bold text-emerald-800 text-[9.5px]">
+                                            {getStageLabel(act.toStage)}
+                                          </span>
+                                        </div>
+                                      )}
+
+                                      {act.notes && (
+                                        <p className="text-[11.5px] text-gray-650 bg-gray-50/80 border border-gray-150 rounded-lg px-2.5 py-1.5 m-0 italic font-medium max-w-full whitespace-pre-wrap mt-0.5 leading-relaxed shadow-3xs">
+                                          &quot;{act.notes}&quot;
+                                        </p>
+                                      )}
+
+                                      <span className="text-[9.5px] text-gray-450 font-semibold mt-0.5 leading-none">
+                                        {formatTimelineTimestamp(act.createdAt)}
                                       </span>
-                                    </span>
-                                    <span className="text-[10px] text-gray-400 mt-0.5 font-semibold">
-                                      {new Date(event.changedAt).toLocaleString()} by{" "}
-                                      {event.changedBy?.name || "System"}
-                                    </span>
+                                    </div>
                                   </div>
-                                </div>
-                              );
-                            })
-                          )}
+                                );
+                              })
+                            )}
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </>
                   )}
                 </div>
@@ -2176,12 +2698,17 @@ export default function Leads() {
                     onClick={async () => {
                       if (!detailedLead) return;
                       if (
-                        confirm(`Are you sure you want to delete ${detailedLead.name}?`)
+                        confirm(
+                          `Are you sure you want to delete ${detailedLead.name}?`,
+                        )
                       ) {
                         try {
-                          const res = await fetch(`/api/leads/${detailedLead.id}`, {
-                            method: "DELETE",
-                          });
+                          const res = await fetch(
+                            `/api/leads/${detailedLead.id}`,
+                            {
+                              method: "DELETE",
+                            },
+                          );
                           if (res.ok) {
                             setActiveDetailLead(null);
                             refreshLeadsList();
@@ -2248,7 +2775,8 @@ export default function Leads() {
 
               <div className="flex flex-col gap-1.5 mt-1">
                 <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                  Transition Comment (Note) <span className="text-red-500">*</span>
+                  Transition Comment (Note){" "}
+                  <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   value={transitionNote}
@@ -2297,7 +2825,9 @@ export default function Leads() {
               </button>
               <button
                 type="button"
-                disabled={transitionNote.trim().length < 10 || isSubmittingTransition}
+                disabled={
+                  transitionNote.trim().length < 10 || isSubmittingTransition
+                }
                 onClick={async () => {
                   if (!pendingTransition) return;
                   setIsSubmittingTransition(true);
@@ -2315,7 +2845,9 @@ export default function Leads() {
 
                     if (!res.ok) {
                       const data = await res.json();
-                      throw new Error(data.error || "Failed to transition stage");
+                      throw new Error(
+                        data.error || "Failed to transition stage",
+                      );
                     }
 
                     // alert(

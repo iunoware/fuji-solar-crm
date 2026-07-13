@@ -99,7 +99,7 @@ function FilterSelect({
       // className={`h-8.5 min-w-0 rounded-lg border text-gray-700 border-gray-200 bg-gray-50 px-3 pr-7 text-xs text-gray-750 font-semibold outline-none transition-colors focus:border-[#1d6fa4] focus:bg-white cursor-pointer appearance-none ${className}`}
       className={`h-8.5 min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 pr-7 text-xs font-semibold text-gray-700 outline-none transition-colors focus:border-[#1d6fa4] focus:bg-white cursor-pointer appearance-none scheme:light ${className}`}
       style={{
-        backgroundImage: `url("data:image/svg+xml;utf8,<svg fill='none' height='24' stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' strokeWidth='2' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
+        backgroundImage: `url("data:image/svg+xml;utf8,<svg fill='none' height='24' stroke='%236B7280' stroke-linecap='round' strokeLinejoin='round' strokeWidth='2' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
         backgroundSize: "12px",
         backgroundRepeat: "no-repeat",
         backgroundPosition: "right 6px center",
