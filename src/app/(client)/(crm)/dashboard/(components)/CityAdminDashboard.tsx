@@ -69,7 +69,7 @@ export default function CityAdminDashboard({
 
   // Sorting state for Engineer Performance
   const [engineerSortField, setEngineerSortField] = useState<
-    "projects" | "completed" | "active" | "rate" | "time"
+    "name" | "projects" | "completed" | "active" | "rate" | "time"
   >("rate");
   const [engineerSortAsc, setEngineerSortAsc] = useState<boolean>(false);
 
@@ -686,7 +686,7 @@ export default function CityAdminDashboard({
                   <>
                     {/* Horizontal Segment Bar Stack */}
                     <div className="w-full flex h-5 rounded-full overflow-hidden mb-5">
-                      {leadSources.map((src) => (
+                      {leadSources.map((src: any) => (
                         <div
                           key={src.name}
                           style={{
@@ -701,7 +701,7 @@ export default function CityAdminDashboard({
 
                     {/* Legend list */}
                     <div className="space-y-2 overflow-y-auto max-h-50 pr-1">
-                      {leadSources.map((src) => (
+                      {leadSources.map((src: any) => (
                         <div
                           key={src.name}
                           className="flex justify-between items-center text-xs"

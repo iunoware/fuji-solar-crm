@@ -37,6 +37,7 @@ interface QuotationHistory {
 
 interface Quotation {
   id: string;
+  quotationNumber?: string;
   customerName: string;
   mobileNumber: string;
   address: string;
@@ -327,81 +328,114 @@ export default function QuotationsPage() {
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [dateFilter, setDateFilter] = useState("");
+  const [startDateFilter, setStartDateFilter] = useState("");
+  const [endDateFilter, setEndDateFilter] = useState("");
+  const [createdByFilter, setCreatedByFilter] = useState("");
+  const [sortByFilter, setSortByFilter] = useState("newest");
   const [isLoading, setIsLoading] = useState(true);
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [users, setUsers] = useState<any[]>([]);
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+
+  const [kpiTotals, setKpiTotals] = useState({ total: 0, pending: 0, approved: 0, sent: 0 });
 
   useEffect(() => {
-    const stored = localStorage.getItem("fuji_quotations");
-    if (stored) {
+    const fetchUser = async () => {
       try {
-        setQuotations(JSON.parse(stored));
+        const res = await fetch("/api/auth/me");
+        if (res.ok) {
+          const u = await res.json();
+          setCurrentUser(u);
+        }
       } catch (e) {
-        setQuotations(INITIAL_QUOTATIONS);
+        console.error("Error loading user profile", e);
       }
-    } else {
-      setQuotations(INITIAL_QUOTATIONS);
-      localStorage.setItem("fuji_quotations", JSON.stringify(INITIAL_QUOTATIONS));
-    }
-    setIsLoading(false);
+    };
+    const fetchUsers = async () => {
+      try {
+        const res = await fetch("/api/users");
+        if (res.ok) {
+          const data = await res.json();
+          setUsers(data || []);
+        }
+      } catch (e) {
+        console.error("Error loading users list", e);
+      }
+    };
+    fetchUser();
+    fetchUsers();
   }, []);
 
-  const saveQuotationsToStorage = (updated: Quotation[]) => {
-    setQuotations(updated);
-    localStorage.setItem("fuji_quotations", JSON.stringify(updated));
-  };
-
-  const handleRefresh = () => {
+  const fetchQuotations = async () => {
     setIsLoading(true);
-    setTimeout(() => {
-      const stored = localStorage.getItem("fuji_quotations");
-      if (stored) {
-        setQuotations(JSON.parse(stored));
-      } else {
-        setQuotations(INITIAL_QUOTATIONS);
-      }
-      setIsLoading(false);
-      toast.success("Quotations reloaded.");
-    }, 400);
-  };
+    try {
+      const params = new URLSearchParams();
+      if (searchQuery) params.set("search", searchQuery);
+      if (statusFilter !== "all") params.set("status", statusFilter);
+      if (startDateFilter) params.set("startDate", startDateFilter);
+      if (endDateFilter) params.set("endDate", endDateFilter);
+      if (createdByFilter) params.set("createdBy", createdByFilter);
+      if (sortByFilter) params.set("sortBy", sortByFilter);
+      params.set("page", String(currentPage));
+      params.set("limit", "10");
 
-  const handleDelete = (id: string) => {
-    if (confirm(`Are you sure you want to delete quotation ${id}?`)) {
-      const updated = quotations.filter((q) => q.id !== id);
-      saveQuotationsToStorage(updated);
-      toast.error(`Quotation ${id} deleted.`);
+      const res = await fetch(`/api/quotations?${params.toString()}`);
+      if (!res.ok) {
+        throw new Error(await res.text());
+      }
+      const data = await res.json();
+      setQuotations(data.items || []);
+      setTotalCount(data.total || 0);
+      setTotalPages(Math.ceil((data.total || 0) / 10) || 1);
+      setKpiTotals({
+        total: data.total || 0,
+        pending: data.pendingCount || 0,
+        approved: data.approvedCount || 0,
+        sent: data.sentCount || 0,
+      });
+    } catch (error: any) {
+      console.error(error);
+      toast.error("Failed to load quotations.");
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  // KPI Calculations
-  const kpis = useMemo(() => {
-    return quotations.reduce(
-      (acc, q) => {
-        acc.total += 1;
-        if (q.status === "Pending Approval") acc.pending += 1;
-        if (q.status === "Approved") acc.approved += 1;
-        if (q.status === "Sent") acc.sent += 1;
-        return acc;
-      },
-      { total: 0, pending: 0, approved: 0, sent: 0 }
-    );
-  }, [quotations]);
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, statusFilter, startDateFilter, endDateFilter, createdByFilter, sortByFilter]);
 
-  // Filters application
-  const filteredQuotations = useMemo(() => {
-    return quotations.filter((q) => {
-      const matchesSearch =
-        q.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        q.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        q.city.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        q.createdBy.toLowerCase().includes(searchQuery.toLowerCase());
+  useEffect(() => {
+    fetchQuotations();
+  }, [currentPage, searchQuery, statusFilter, startDateFilter, endDateFilter, createdByFilter, sortByFilter]);
 
-      const matchesStatus = statusFilter === "all" || q.status === statusFilter;
+  const handleRefresh = () => {
+    fetchQuotations();
+    toast.success("Quotations reloaded.");
+  };
 
-      const matchesDate = !dateFilter || q.quotationDate === dateFilter;
+  const handleDelete = async (id: string) => {
+    if (confirm(`Are you sure you want to delete this quotation?`)) {
+      try {
+        const res = await fetch(`/api/quotations/${id}`, {
+          method: "DELETE",
+        });
+        if (!res.ok) {
+          throw new Error(await res.text());
+        }
+        toast.error("Quotation deleted successfully.");
+        fetchQuotations();
+      } catch (error: any) {
+        console.error(error);
+        toast.error("Failed to delete quotation.");
+      }
+    }
+  };
 
-      return matchesSearch && matchesStatus && matchesDate;
-    });
-  }, [quotations, searchQuery, statusFilter, dateFilter]);
+  const filteredQuotations = quotations;
 
   const getStatusBadgeStyle = (status: Quotation["status"]) => {
     const base = "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold select-none uppercase tracking-wider border border-transparent";
@@ -496,7 +530,7 @@ export default function QuotationsPage() {
               </div>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-extrabold text-gray-900 tracking-tight">{kpis.total}</span>
+              <span className="text-2xl font-extrabold text-gray-900 tracking-tight">{kpiTotals.total}</span>
               <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">Active</span>
             </div>
             <span className="text-[10px] text-gray-400 font-medium">All database quotations</span>
@@ -511,23 +545,23 @@ export default function QuotationsPage() {
               </div>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-extrabold text-amber-600 tracking-tight">{kpis.pending}</span>
-              <span className="text-[9px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded">Review</span>
+              <span className="text-2xl font-extrabold text-amber-800 tracking-tight">{kpiTotals.pending}</span>
+              <span className="text-[9px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded">Review Required</span>
             </div>
-            <span className="text-[10px] text-gray-400 font-medium">Requires admin signature</span>
+            <span className="text-[10px] text-gray-400 font-medium">Awaiting admin review</span>
           </div>
 
           {/* Card 3 */}
           <div className="bg-white border border-gray-200/50 rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col gap-2.5">
             <div className="flex items-center justify-between text-gray-400">
               <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Approved</span>
-              <div className="p-2 bg-emerald-50/50 rounded-lg text-emerald-700">
+              <div className="p-2 bg-emerald-50/50 rounded-lg text-emerald-600">
                 <FileCheck size={16} />
               </div>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-extrabold text-emerald-800 tracking-tight">{kpis.approved}</span>
-              <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">Signed</span>
+              <span className="text-2xl font-extrabold text-emerald-800 tracking-tight">{kpiTotals.approved}</span>
+              <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">Ready to Send</span>
             </div>
             <span className="text-[10px] text-gray-400 font-medium">Ready to dispatch</span>
           </div>
@@ -541,7 +575,7 @@ export default function QuotationsPage() {
               </div>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-extrabold text-blue-800 tracking-tight">{kpis.sent}</span>
+              <span className="text-2xl font-extrabold text-blue-800 tracking-tight">{kpiTotals.sent}</span>
               <span className="text-[9px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">Dispatched</span>
             </div>
             <span className="text-[10px] text-gray-400 font-medium">Shared with customers</span>
@@ -549,59 +583,103 @@ export default function QuotationsPage() {
         </div>
 
         {/* Compact Single Floating Filter Bar */}
-        <div className="bg-white border border-gray-200/50 rounded-xl px-4 py-3 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="relative w-full md:w-[40%] shrink-0">
-            <Search className="absolute left-3 top-2.5 text-gray-400 shrink-0" size={14} />
-            <input
-              type="text"
-              placeholder="Search by customer, id, or creator..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-1.5 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/50 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] placeholder-gray-400 text-gray-800 transition-colors"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4 w-full md:w-auto justify-end">
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">Status</span>
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-2.5 py-1.5 border border-gray-200 bg-white rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] text-gray-700 cursor-pointer font-medium"
-              >
-                <option value="all">All</option>
-                <option value="Draft">Draft</option>
-                <option value="Pending Approval">Pending Approval</option>
-                <option value="Approved">Approved</option>
-                <option value="Changes Requested">Changes Requested</option>
-                <option value="Sent">Sent</option>
-              </select>
+        <div className="bg-white border border-gray-200/50 rounded-xl px-4 py-3 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col gap-4">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="relative w-full md:w-[40%] shrink-0">
+              <Search className="absolute left-3 top-2.5 text-gray-400 shrink-0" size={14} />
+              <input
+                type="text"
+                placeholder="Search by quotation no, customer, phone, creator, project..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-4 py-1.5 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/50 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] placeholder-gray-400 text-gray-800 transition-colors"
+              />
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">Date</span>
-              <div className="relative flex items-center">
+            <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">Status</span>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="px-2 py-1.5 border border-gray-200 bg-white rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] text-gray-700 cursor-pointer font-medium"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="Draft">Draft</option>
+                  <option value="Pending Approval">Pending Approval</option>
+                  <option value="Approved">Approved</option>
+                  <option value="Changes Requested">Changes Requested</option>
+                  <option value="Sent">Sent</option>
+                </select>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">Created By</span>
+                <select
+                  value={createdByFilter}
+                  onChange={(e) => setCreatedByFilter(e.target.value)}
+                  className="px-2 py-1.5 border border-gray-200 bg-white rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] text-gray-700 cursor-pointer font-medium max-w-[130px]"
+                >
+                  <option value="">All Users</option>
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">Sort</span>
+                <select
+                  value={sortByFilter}
+                  onChange={(e) => setSortByFilter(e.target.value)}
+                  className="px-2 py-1.5 border border-gray-200 bg-white rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] text-gray-700 cursor-pointer font-medium"
+                >
+                  <option value="newest">Newest First</option>
+                  <option value="oldest">Oldest First</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-t border-gray-100 pt-3 gap-3">
+            <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">From</span>
                 <input
                   type="date"
-                  value={dateFilter}
-                  onChange={(e) => setDateFilter(e.target.value)}
-                  className="px-2.5 py-1.5 pl-8 border border-gray-200 bg-white rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] text-gray-700 cursor-pointer font-medium"
+                  value={startDateFilter}
+                  onChange={(e) => setStartDateFilter(e.target.value)}
+                  className="px-2 py-1 border border-gray-200 bg-white rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] text-gray-700 cursor-pointer font-medium"
                 />
-                <Calendar className="absolute left-2.5 text-gray-400" size={13} />
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">To</span>
+                <input
+                  type="date"
+                  value={endDateFilter}
+                  onChange={(e) => setEndDateFilter(e.target.value)}
+                  className="px-2 py-1 border border-gray-200 bg-white rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] text-gray-700 cursor-pointer font-medium"
+                />
               </div>
             </div>
 
-            {(searchQuery || statusFilter !== "all" || dateFilter) && (
+            {(searchQuery || statusFilter !== "all" || startDateFilter || endDateFilter || createdByFilter || sortByFilter !== "newest") && (
               <button
                 type="button"
                 onClick={() => {
                   setSearchQuery("");
                   setStatusFilter("all");
-                  setDateFilter("");
+                  setStartDateFilter("");
+                  setEndDateFilter("");
+                  setCreatedByFilter("");
+                  setSortByFilter("newest");
                 }}
                 className="text-[10px] font-bold text-red-500 hover:text-red-700 border-none bg-transparent cursor-pointer p-1"
               >
-                Clear
+                Reset Filters
               </button>
             )}
           </div>
@@ -642,14 +720,23 @@ export default function QuotationsPage() {
               <tbody className="divide-y divide-gray-100 text-xs">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={8} className="py-16 text-center text-xs text-gray-400 italic">
-                      Loading quotations...
+                    <td colSpan={8} className="py-12 text-center text-xs text-gray-400 select-none">
+                      <div className="flex items-center justify-center gap-2">
+                        <RefreshCw size={14} className="animate-spin text-[#1d6fa4]" />
+                        <span>Loading quotations...</span>
+                      </div>
                     </td>
                   </tr>
                 ) : filteredQuotations.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-16 text-center text-xs text-gray-400 italic">
-                      No quotations found matching the filters.
+                    <td colSpan={8} className="py-16 text-center text-xs text-gray-400 select-none">
+                      <div className="max-w-md mx-auto flex flex-col items-center gap-2 py-4">
+                        <FileText size={32} className="text-gray-300" />
+                        <span className="font-bold text-gray-800 text-sm mt-2">No Quotations Found</span>
+                        <p className="text-xs text-gray-400 m-0 leading-relaxed px-4 text-center">
+                          There are no quotations matching your current filters or search query.
+                        </p>
+                      </div>
                     </td>
                   </tr>
                 ) : (
@@ -659,7 +746,7 @@ export default function QuotationsPage() {
                       <tr key={q.id} className="hover:bg-slate-50/50 transition-colors duration-150">
                         <td className="py-4 px-5 font-bold text-xs text-gray-900">
                           <Link href={`/quotations/${q.id}`} className="text-[#1d6fa4] hover:text-[#15537c] hover:underline decoration-transparent">
-                            {q.id}
+                            {q.quotationNumber || q.id}
                           </Link>
                         </td>
                         <td className="py-4 px-5">
@@ -717,13 +804,24 @@ export default function QuotationsPage() {
                             </Link>
 
                             {/* Edit Button */}
-                            <Link
-                              href={`/quotations/new?edit=${q.id}`}
-                              title="Edit proposal"
-                              className="p-1.5 text-gray-400 hover:text-blue-700 hover:bg-blue-50/50 rounded-lg transition-colors cursor-pointer inline-flex"
-                            >
-                              <Edit size={13.5} />
-                            </Link>
+                            {q.status !== "Approved" && (q.status !== "Pending Approval" || currentUser?.role === "SUPER_ADMIN") ? (
+                              <Link
+                                href={`/quotations/new?edit=${q.id}`}
+                                title="Edit proposal"
+                                className="p-1.5 text-gray-400 hover:text-blue-700 hover:bg-blue-50/50 rounded-lg transition-colors cursor-pointer inline-flex"
+                              >
+                                <Edit size={13.5} />
+                              </Link>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled
+                                title="Locked for editing"
+                                className="p-1.5 text-gray-250 border-none bg-transparent cursor-not-allowed inline-flex"
+                              >
+                                <Edit size={13.5} />
+                              </button>
+                            )}
 
                             {/* Comments Shortcut */}
                             <Link
@@ -759,14 +857,25 @@ export default function QuotationsPage() {
                             </button>
 
                             {/* Delete Button */}
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(q.id)}
-                              title="Delete proposal"
-                              className="p-1.5 text-gray-400 hover:text-red-750 hover:bg-red-50/50 rounded-lg transition-colors border-none bg-transparent cursor-pointer inline-flex"
-                            >
-                              <Trash2 size={13.5} />
-                            </button>
+                            {q.status !== "Approved" ? (
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(q.id)}
+                                title="Delete proposal"
+                                className="p-1.5 text-gray-400 hover:text-red-750 hover:bg-red-50/50 rounded-lg transition-colors border-none bg-transparent cursor-pointer inline-flex"
+                              >
+                                <Trash2 size={13.5} />
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled
+                                title="Approved quotations cannot be deleted"
+                                className="p-1.5 text-gray-250 border-none bg-transparent cursor-not-allowed inline-flex"
+                              >
+                                <Trash2 size={13.5} />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -777,6 +886,49 @@ export default function QuotationsPage() {
             </table>
           </div>
         </div>
+
+        {/* Pagination bar */}
+        {totalCount > 0 && (
+          <div className="bg-white border border-gray-200/50 rounded-xl px-4 py-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row items-center justify-between gap-4">
+            <span className="text-xs text-gray-500 font-medium">
+              Showing <span className="font-semibold text-gray-800">{Math.min(totalCount, (currentPage - 1) * 10 + 1)}</span> to{" "}
+              <span className="font-semibold text-gray-800">{Math.min(totalCount, currentPage * 10)}</span> of{" "}
+              <span className="font-semibold text-gray-800">{totalCount}</span> entries
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg text-xs font-semibold text-gray-650 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white bg-white transition"
+              >
+                Previous
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setCurrentPage(p)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer border ${
+                    currentPage === p
+                      ? "bg-[#1d6fa4] border-[#1d6fa4] text-white"
+                      : "border-gray-200 hover:bg-gray-50 text-gray-650 bg-white"
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+              <button
+                type="button"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                className="px-3 py-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg text-xs font-semibold text-gray-650 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white bg-white transition"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
