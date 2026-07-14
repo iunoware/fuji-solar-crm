@@ -297,7 +297,6 @@ export async function getSuperAdminDashboardData(
         purchaseCost: true,
         minimumStock: true,
         material: { select: { name: true } },
-        city: { select: { name: true } },
       },
     }),
     prisma.$queryRaw<Array<{ average_days: string | null }>>`
@@ -381,7 +380,7 @@ export async function getSuperAdminDashboardData(
     .map((item) => ({
       id: item.id,
       material: item.material.name,
-      city: item.city.name,
+      city: "Madurai",
       quantity: toNumber(item.quantity),
       minimumStock: toNumber(item.minimumStock),
       purchaseCost: toNumber(item.purchaseCost),
@@ -440,6 +439,7 @@ export async function getSuperAdminDashboardData(
     const projects = toNumber(row.projects);
     const revenue = toNumber(row.revenue);
     return {
+      id: row.city_id,
       city: row.city,
       leads,
       projects,

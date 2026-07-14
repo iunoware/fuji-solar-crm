@@ -110,7 +110,7 @@ export function getTrendIntervals(range: string, customStart?: string | null, cu
       const start = new Date(now);
       start.setHours(now.getHours() - (i + 1) * 4, 0, 0, 0);
       const end = new Date(now);
-      end.setHours(now.getHours() - i * 4, 23, 59, 59, 999);
+      end.setHours(now.getHours() - i * 4, 59, 59, 999);
       const label = `${start.getHours()}:00`;
       intervals.push({ start, end, label });
     }

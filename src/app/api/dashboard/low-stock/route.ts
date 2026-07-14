@@ -6,25 +6,17 @@ const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
 export async function GET() {
   try {
-    const user = getCurrentUser();
-    if (!["SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER"].includes(user.role)) {
+    const user = await getCurrentUser();
+    if (!user || !["SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER"].includes(user.role)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const whereClause: any = { isActive: true };
-    if (user.role === "CITY_ADMIN") {
-      if (user.cityId) {
-        whereClause.cityId = user.cityId;
-      } else {
-        return NextResponse.json([]);
-      }
-    }
 
     const items = await prisma.inventory.findMany({
       where: whereClause,
       include: {
         material: true,
-        city: true,
       },
       orderBy: {
         updatedAt: "desc",
@@ -34,6 +26,7 @@ export async function GET() {
     const lowStockItems = items
       .map((item: any) => ({
         ...item,
+        city: { name: "Madurai" },
         quantity: Number(item.quantity),
         minimumStock: item.minimumStock ? Number(item.minimumStock) : null,
         purchaseCost: item.purchaseCost ? Number(item.purchaseCost) : null,

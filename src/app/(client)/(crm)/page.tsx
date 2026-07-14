@@ -44,6 +44,7 @@ interface LeadItem {
   email: string | null;
   currentStage: string;
   createdAt: string;
+  source: string;
   city?: {
     id: string;
     name: string;
@@ -688,7 +689,7 @@ export default function HomePage() {
             </h1>
             <p className="text-xs text-gray-400 font-semibold mt-1">
               Role:{" "}
-              <span className="text-gray-650">{profile?.role.replace("_", " ")}</span> •
+              <span className="text-gray-650">{String(profile?.role || "").replace("_", " ")}</span> •
               Welcome back to your solar workspace.
             </p>
           </div>
