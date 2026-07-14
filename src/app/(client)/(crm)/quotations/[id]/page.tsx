@@ -40,6 +40,7 @@ interface QuotationHistory {
 
 interface Quotation {
   id: string;
+  quotationNumber?: string;
   customerName: string;
   mobileNumber: string;
   address: string;
@@ -76,6 +77,11 @@ interface Quotation {
   status: "Draft" | "Pending Approval" | "Approved" | "Changes Requested" | "Sent";
   comments: QuotationComment[];
   history: QuotationHistory[];
+  approvalNotes?: string;
+  approvedBy?: string;
+  approvedDate?: string;
+  projectName?: string;
+  projectCode?: string;
 }
 
 const INITIAL_QUOTATIONS: Quotation[] = [
@@ -136,123 +142,182 @@ export default function ViewQuotationPage() {
   const params = useParams();
   const id = params.id as string;
 
-  const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [quotation, setQuotation] = useState<Quotation | null>(null);
-  
+  const [currentUser, setCurrentUser] = useState<any>(null);
+
   // Right sidebar comment input
   const [commentInput, setCommentInput] = useState("");
   // Sticky panel admin comment input
   const [adminCommentInput, setAdminCommentInput] = useState("");
   const [isAdminCommentOpen, setIsAdminCommentOpen] = useState(false);
 
+  const [isLoading, setIsLoading] = useState(true);
+
   useEffect(() => {
-    const stored = localStorage.getItem("fuji_quotations");
-    let currentList = INITIAL_QUOTATIONS;
-    if (stored) {
+    const fetchUser = async () => {
       try {
-        currentList = JSON.parse(stored);
-      } catch (e) {}
-    } else {
-      localStorage.setItem("fuji_quotations", JSON.stringify(INITIAL_QUOTATIONS));
-    }
-    setQuotations(currentList);
-    const found = currentList.find((q) => q.id === id);
-    if (found) {
-      setQuotation(found);
+        const res = await fetch("/api/auth/me");
+        if (res.ok) {
+          const u = await res.json();
+          setCurrentUser(u);
+        }
+      } catch (e) {
+        console.error("Error loading user profile", e);
+      }
+    };
+    fetchUser();
+  }, []);
+
+  useEffect(() => {
+    if (id) {
+      const fetchQuotation = async () => {
+        setIsLoading(true);
+        try {
+          const res = await fetch(`/api/quotations/${id}`);
+          if (!res.ok) throw new Error(await res.text());
+          const found = await res.json();
+          setQuotation(found);
+        } catch (error) {
+          console.error("Error loading quotation", error);
+          toast.error("Failed to load quotation details.");
+        } finally {
+          setIsLoading(false);
+        }
+      };
+      fetchQuotation();
     }
   }, [id]);
 
-  const updateQuotationState = (updated: Quotation) => {
-    setQuotation(updated);
-    const newList = quotations.map((q) => (q.id === updated.id ? updated : q));
-    setQuotations(newList);
-    localStorage.setItem("fuji_quotations", JSON.stringify(newList));
-  };
-
-  const handleAddComment = (commentText: string, isFromAdminPanel = false) => {
+  const handleAddComment = async (commentText: string, isFromAdminPanel = false) => {
     if (!quotation || !commentText.trim()) return;
 
-    const nowStr = new Date().toLocaleString("en-US", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
+    try {
+      const res = await fetch(`/api/quotations/${quotation.id}/comments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ comment: commentText.trim() }),
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        let parsedErr = errText;
+        try {
+          const jsonErr = JSON.parse(errText);
+          parsedErr = jsonErr.error || errText;
+        } catch {}
+        throw new Error(parsedErr);
+      }
+      const newComment = await res.json();
 
-    const newComment: QuotationComment = {
-      id: `c-${Date.now()}`,
-      userName: isFromAdminPanel ? "Super Admin" : "Chennai Rep",
-      role: isFromAdminPanel ? "Super Admin" : "City Admin",
-      time: nowStr,
-      comment: commentText.trim(),
-    };
+      const updated = {
+        ...quotation,
+        comments: [...(quotation.comments || []), newComment],
+      };
 
-    const updated = {
-      ...quotation,
-      comments: [...(quotation.comments || []), newComment],
-    };
-
-    updateQuotationState(updated);
-    if (isFromAdminPanel) {
-      setAdminCommentInput("");
-      setIsAdminCommentOpen(false);
-    } else {
-      setCommentInput("");
+      setQuotation(updated);
+      if (isFromAdminPanel) {
+        setAdminCommentInput("");
+        setIsAdminCommentOpen(false);
+      } else {
+        setCommentInput("");
+      }
+      toast.success("Comment added successfully.");
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err?.message || "Failed to add comment.");
     }
-    toast.success("Comment added.");
   };
 
-  const handleAdminAction = (actionType: "Approve" | "Request Changes") => {
+  const handleSubmitForApproval = async () => {
     if (!quotation) return;
-
-    const nowStr = new Date().toLocaleString("en-US", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
-
-    let newStatus: Quotation["status"] = "Approved";
-    let actionLabel = "Approved";
-    if (actionType === "Request Changes") {
-      newStatus = "Changes Requested";
-      actionLabel = "Changes Requested";
+    try {
+      const res = await fetch(`/api/quotations/${quotation.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "Pending Approval" }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const updated = await res.json();
+      setQuotation(updated);
+      toast.success("Submitted for approval successfully.");
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err?.message || "Failed to submit for approval.");
     }
+  };
 
-    const updatedHistory: QuotationHistory[] = [
-      ...(quotation.history || []),
-      { id: `h-${Date.now()}`, action: actionLabel, time: nowStr },
-    ];
-
-    let updatedComments = quotation.comments || [];
-    if (actionType === "Request Changes" && adminCommentInput.trim()) {
-      updatedComments = [
-        ...updatedComments,
-        {
-          id: `c-${Date.now()}`,
-          userName: "Super Admin",
-          role: "Super Admin",
-          time: nowStr,
-          comment: adminCommentInput.trim(),
-        },
-      ];
+  const handleApprove = async () => {
+    if (!quotation) return;
+    try {
+      const res = await fetch(`/api/quotations/${quotation.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "Approved" }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const updated = await res.json();
+      setQuotation(updated);
+      toast.success("Quotation approved successfully.");
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err?.message || "Failed to approve quotation.");
     }
+  };
 
-    const updated: Quotation = {
-      ...quotation,
-      status: newStatus,
-      history: updatedHistory,
-      comments: updatedComments,
-    };
+  const handleRequestChanges = async () => {
+    if (!quotation) return;
+    if (!adminCommentInput.trim()) {
+      toast.error("Please enter a reason for requesting changes.");
+      return;
+    }
+    try {
+      const res = await fetch(`/api/quotations/${quotation.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: "Changes Requested",
+          approvalNotes: adminCommentInput.trim(),
+        }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const updated = await res.json();
+      setQuotation(updated);
+      setAdminCommentInput("");
+      setIsAdminCommentOpen(false);
+      toast.success("Quotation changes requested successfully.");
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err?.message || "Failed to request changes.");
+    }
+  };
 
-    updateQuotationState(updated);
-    setAdminCommentInput("");
-    setIsAdminCommentOpen(false);
-    toast.success(`Quotation ${newStatus.toLowerCase()} successfully.`);
+  const onDownloadClick = async () => {
+    if (!quotation) return;
+    try {
+      const res = await fetch(`/api/quotations/${quotation.id}/download`, {
+        method: "POST",
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        let parsedErr = errText;
+        try {
+          const jsonErr = JSON.parse(errText);
+          parsedErr = jsonErr.error || errText;
+        } catch {}
+        throw new Error(parsedErr);
+      }
+      const data = await res.json();
+      toast.success(data.message || "PDF download initiated.");
+      
+      // Refetch to refresh history log
+      const refetch = await fetch(`/api/quotations/${quotation.id}`);
+      if (refetch.ok) {
+        const found = await refetch.json();
+        setQuotation(found);
+      }
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err?.message || "Failed to download PDF.");
+    }
   };
 
   const getStatusBadgeStyle = (status: Quotation["status"]) => {
@@ -279,7 +344,7 @@ export default function ViewQuotationPage() {
     const historyActions = quotation.history.map((h) => h.action.toLowerCase());
 
     if (action === "Quotation Created") return "completed";
-    
+
     if (action === "Submitted") {
       return historyActions.includes("submitted for approval") ? "completed" : "pending";
     }
@@ -326,7 +391,7 @@ export default function ViewQuotationPage() {
             <div>
               <div className="flex items-center gap-3.5 flex-wrap">
                 <h1 className="text-xl font-bold tracking-tight text-slate-950 m-0">
-                  {quotation.id}
+                  {quotation.quotationNumber || quotation.id}
                 </h1>
                 <span className={getStatusBadgeStyle(quotation.status)}>
                   {quotation.status}
@@ -343,22 +408,43 @@ export default function ViewQuotationPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <Link
-              href={`/quotations/new?edit=${quotation.id}`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-3xs hover:bg-slate-50 transition cursor-pointer decoration-transparent"
-            >
-              <Edit size={14} />
-              Edit
-            </Link>
+            {/* Submit for Approval Button */}
+            {(quotation.status === "Draft" || quotation.status === "Changes Requested") &&
+              quotation.createdRole !== "Super Admin" &&
+              currentUser?.role !== "SUPER_ADMIN" && (
+                <button
+                  type="button"
+                  onClick={handleSubmitForApproval}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#1d6fa4] hover:bg-[#15537c] text-white px-4 py-2 text-xs font-bold shadow-3xs transition cursor-pointer border-none"
+                >
+                  <Send size={14} />
+                  Submit for Approval
+                </button>
+              )}
 
-            <button
-              type="button"
-              disabled
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-gray-50 text-gray-400 px-3.5 py-2 text-xs font-semibold cursor-not-allowed select-none"
-            >
-              <Download size={14} />
-              Download PDF
-            </button>
+            {/* Show Edit button only if allowed */}
+            {((quotation.status !== "Approved" && quotation.status !== "Pending Approval") ||
+              (currentUser?.role === "SUPER_ADMIN")) && (
+                <Link
+                  href={`/quotations/new?edit=${quotation.id}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-3xs hover:bg-slate-50 transition cursor-pointer decoration-transparent"
+                >
+                  <Edit size={14} />
+                  Edit
+                </Link>
+              )}
+
+            {/* Download PDF button (Show for Super Admin always, or City Admin only if Approved) */}
+            {(currentUser?.role === "SUPER_ADMIN" || quotation.status === "Approved") && (
+              <button
+                type="button"
+                onClick={onDownloadClick}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-3xs hover:bg-slate-50 transition cursor-pointer decoration-transparent"
+              >
+                <Download size={14} />
+                Download PDF
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -367,8 +453,43 @@ export default function ViewQuotationPage() {
       <div className="mx-auto max-w-7xl w-full px-5 lg:px-8 mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Left Columns - Details cards */}
         <div className="lg:col-span-2 flex flex-col gap-5">
+          {/* Approval Details Card */}
+          {(quotation.status === "Approved" || quotation.approvalNotes) && (
+            <div className="bg-white rounded-xl p-5 shadow-sm">
+              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0 mb-4">
+                Approval Information
+              </h3>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 text-xs">
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Current Status</span>
+                  <span className="font-bold text-slate-850 mt-1 uppercase tracking-wider">{quotation.status}</span>
+                </div>
+                {quotation.approvedBy && (
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Approved By</span>
+                    <span className="font-semibold text-slate-800 mt-1">{quotation.approvedBy}</span>
+                  </div>
+                )}
+                {quotation.approvedDate && (
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Approved Date</span>
+                    <span className="font-semibold text-slate-850 mt-1">{quotation.approvedDate}</span>
+                  </div>
+                )}
+                {quotation.approvalNotes && (
+                  <div className="flex flex-col gap-0.5 col-span-2 md:col-span-3">
+                    <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Approval / Revision Notes</span>
+                    <p className="font-medium text-slate-650 m-0 bg-slate-50 border border-slate-100 rounded-lg p-2.5 mt-1.5 leading-relaxed">
+                      {quotation.approvalNotes}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Card 1: Customer Details */}
-          <div className="bg-white border border-slate-150 rounded-xl p-5 shadow-3xs">
+          <div className="bg-white rounded-xl p-5 shadow-sm">
             <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0 mb-4">
               Customer Details
             </h3>
@@ -401,11 +522,19 @@ export default function ViewQuotationPage() {
           </div>
 
           {/* Card 2: Project & Solar System Details */}
-          <div className="bg-white border border-slate-150 rounded-xl p-5 shadow-3xs">
+          <div className="bg-white rounded-xl p-5 shadow-sm">
             <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0 mb-4">
               Project & System Specifications
             </h3>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 text-xs">
+              {quotation.projectCode && (
+                <div className="flex flex-col gap-0.5 col-span-2 md:col-span-3 border-b border-dashed border-slate-100 pb-3 mb-2">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Linked CRM Project</span>
+                  <span className="font-bold text-[#1d6fa4] text-xs mt-1">
+                    {quotation.projectName} ({quotation.projectCode})
+                  </span>
+                </div>
+              )}
               <div className="flex flex-col gap-0.5">
                 <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Project Type</span>
                 <span className="font-semibold text-slate-800 mt-1">{quotation.projectType}</span>
@@ -448,7 +577,7 @@ export default function ViewQuotationPage() {
           </div>
 
           {/* Card 3: Commercial & ROI details */}
-          <div className="bg-white border border-slate-150 rounded-xl p-5 shadow-3xs">
+          <div className="bg-white rounded-xl p-5 shadow-sm">
             <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0 mb-4">
               Commercial Details & ROI
             </h3>
@@ -502,7 +631,7 @@ export default function ViewQuotationPage() {
 
           {/* Card 4: Remarks */}
           {(quotation.notes || quotation.internalRemarks) && (
-            <div className="bg-white border border-slate-150 rounded-xl p-5 shadow-3xs flex flex-col gap-4">
+            <div className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
               {quotation.notes && (
                 <div className="flex flex-col gap-1 text-xs">
                   <span className="text-[10px] uppercase font-bold text-gray-400">Printed Notes</span>
@@ -526,7 +655,7 @@ export default function ViewQuotationPage() {
         {/* Right Sidebar: Timeline + Comments */}
         <div className="flex flex-col gap-5">
           {/* Approval History panel */}
-          <div id="history" className="bg-white border border-slate-150 rounded-xl p-5 shadow-3xs flex flex-col gap-4 scroll-mt-6">
+          <div id="history" className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4 scroll-mt-6">
             <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0 flex items-center gap-1.5">
               <History size={14} className="text-slate-500" />
               Approval History
@@ -618,7 +747,7 @@ export default function ViewQuotationPage() {
           </div>
 
           {/* Comments panel */}
-          <div id="comments" className="bg-white border border-slate-150 rounded-xl p-5 shadow-3xs flex flex-col gap-4 scroll-mt-6">
+          <div id="comments" className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4 scroll-mt-6">
             <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
                 <MessageSquare size={14} className="text-slate-500" />
@@ -637,9 +766,8 @@ export default function ViewQuotationPage() {
                   return (
                     <div key={c.id} className="flex gap-2.5 items-start">
                       {/* Avatar */}
-                      <div className={`h-7 w-7 rounded-full flex items-center justify-center font-bold text-[10px] shrink-0 ${
-                        isSuperAdmin ? "bg-amber-500 text-white" : "bg-[#1d6fa4] text-white"
-                      }`}>
+                      <div className={`h-7 w-7 rounded-full flex items-center justify-center font-bold text-[10px] shrink-0 ${isSuperAdmin ? "bg-amber-500 text-white" : "bg-[#1d6fa4] text-white"
+                        }`}>
                         {isSuperAdmin ? "SA" : "CA"}
                       </div>
                       <div className="flex flex-col gap-1 min-w-0 bg-slate-50 rounded-lg p-2 flex-1">
@@ -683,7 +811,7 @@ export default function ViewQuotationPage() {
       </div>
 
       {/* Sticky Bottom Panel (Super Admin approval tools) */}
-      {quotation.status === "Pending Approval" && (
+      {quotation.status === "Pending Approval" && currentUser?.role === "SUPER_ADMIN" && (
         <footer className="fixed bottom-0 left-0 right-0 border-t border-slate-200 bg-white/95 backdrop-blur-xs py-3.5 px-6 shadow-md z-9990 flex flex-col items-center">
           <div className="max-w-7xl w-full flex flex-col md:flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-2 shrink-0">
@@ -707,7 +835,7 @@ export default function ViewQuotationPage() {
                   />
                   <button
                     type="button"
-                    onClick={() => handleAdminAction("Request Changes")}
+                    onClick={handleRequestChanges}
                     className="px-3 py-1.5 bg-red-650 hover:bg-red-800 text-white rounded-lg font-bold text-xs border-none cursor-pointer shrink-0"
                   >
                     Confirm Change Request
@@ -731,8 +859,8 @@ export default function ViewQuotationPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleAdminAction("Approve")}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-800 text-white border-none rounded-xl font-bold text-xs cursor-pointer shadow-3xs transition"
+                    onClick={handleApprove}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-650 hover:bg-emerald-800 text-white border-none rounded-xl font-bold text-xs cursor-pointer shadow-3xs transition"
                   >
                     <UserCheck size={14} />
                     Approve Quotation

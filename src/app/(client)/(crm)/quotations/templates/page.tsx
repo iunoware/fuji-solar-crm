@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   LayoutTemplate,
   Upload,
@@ -59,31 +59,110 @@ const INITIAL_TEMPLATES: TemplateItem[] = [
 ];
 
 export default function QuotationTemplatesPage() {
-  const [templates, setTemplates] = useState<TemplateItem[]>(INITIAL_TEMPLATES);
+  const [templates, setTemplates] = useState<TemplateItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const fetchTemplates = async () => {
+    setIsLoading(true);
+    try {
+      const res = await fetch("/api/quotations/templates");
+      if (!res.ok) throw new Error("Failed to load templates list.");
+      const data = await res.json();
+      setTemplates(data.templates || []);
+    } catch (e: any) {
+      console.error(e);
+      toast.error(e?.message || "Failed to load templates list.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const res = await fetch("/api/auth/me");
+        if (res.ok) {
+          const u = await res.json();
+          setCurrentUser(u);
+        }
+      } catch (e) {
+        console.error("Error loading user profile", e);
+      }
+    };
+    fetchUser();
+    fetchTemplates();
+  }, []);
 
   const handleRefresh = () => {
-    setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      toast.success("Templates list refreshed.");
-    }, 300);
+    fetchTemplates();
+    toast.success("Templates list refreshed.");
   };
 
   const handleUploadClick = () => {
-    toast.info("Upload Template interface is a placeholder (Client-only mode).");
+    if (currentUser?.role !== "SUPER_ADMIN") {
+      toast.error("Only Super Admins can upload templates.");
+      return;
+    }
+    fileInputRef.current?.click();
   };
 
-  const handleToggleStatus = (id: string) => {
-    const updated = templates.map((temp) => {
-      if (temp.id === id) {
-        const nextStatus: "Active" | "Inactive" = temp.status === "Active" ? "Inactive" : "Active";
-        toast.success(`Template ${temp.name} is now ${nextStatus.toLowerCase()}.`);
-        return { ...temp, status: nextStatus };
-      }
-      return temp;
-    });
-    setTemplates(updated);
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const ext = file.name.substring(file.name.lastIndexOf(".")).toLowerCase();
+    if (ext !== ".docx" && ext !== ".pdf") {
+      toast.error("Invalid file type. Only DOCX and PDF layouts are supported.");
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch("/api/quotations/templates", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to upload template.");
+
+      toast.success("Template uploaded successfully!");
+      fetchTemplates();
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err?.message || "Failed to upload template.");
+    } finally {
+      setIsLoading(false);
+      if (e.target) e.target.value = "";
+    }
+  };
+
+  const handleToggleStatus = async (id: string) => {
+    if (currentUser?.role !== "SUPER_ADMIN") {
+      toast.error("Only Super Admins can toggle template status.");
+      return;
+    }
+    setIsLoading(true);
+    try {
+      const res = await fetch(`/api/quotations/templates/${id}/toggle`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to toggle template status.");
+
+      toast.success("Template status updated successfully.");
+      fetchTemplates();
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err?.message || "Failed to update template status.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleActionPlaceholder = (actionName: string) => {
@@ -111,6 +190,14 @@ export default function QuotationTemplatesPage() {
           </div>
 
           <div className="flex items-center gap-2.5">
+            <input
+              type="file"
+              ref={fileInputRef}
+              className="hidden"
+              accept=".docx,.pdf"
+              onChange={handleFileChange}
+            />
+
             <button
               type="button"
               onClick={handleRefresh}
@@ -120,14 +207,16 @@ export default function QuotationTemplatesPage() {
               Refresh
             </button>
 
-            <button
-              type="button"
-              onClick={handleUploadClick}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#1d6fa4] hover:bg-[#15537c] text-white px-4 py-2 text-xs font-bold shadow-[0_1px_3px_rgba(0,0,0,0.1)] transition border-none cursor-pointer"
-            >
-              <Upload size={14} />
-              Upload Template
-            </button>
+            {currentUser?.role === "SUPER_ADMIN" && (
+              <button
+                type="button"
+                onClick={handleUploadClick}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#1d6fa4] hover:bg-[#15537c] text-white px-4 py-2 text-xs font-bold shadow-[0_1px_3px_rgba(0,0,0,0.1)] transition border-none cursor-pointer"
+              >
+                <Upload size={14} />
+                Upload Template
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -175,8 +264,30 @@ export default function QuotationTemplatesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 text-xs">
-                {templates.map((temp) => (
-                  <tr key={temp.id} className="hover:bg-slate-50/50 transition-colors duration-150">
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={6} className="py-12 text-center text-xs text-gray-400 select-none">
+                      <div className="flex items-center justify-center gap-2">
+                        <RefreshCw size={14} className="animate-spin text-[#1d6fa4]" />
+                        <span>Loading templates...</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : templates.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-16 text-center text-xs text-gray-400 select-none">
+                      <div className="max-w-md mx-auto flex flex-col items-center gap-2 py-4">
+                        <LayoutTemplate size={36} className="text-gray-300" />
+                        <span className="font-bold text-gray-800 text-sm mt-2">No Templates Uploaded</span>
+                        <p className="text-xs text-gray-400 m-0 leading-relaxed px-4 text-center">
+                          There are no quotation templates uploaded to the CRM. Only Super Admins can upload Docx or Pdf proposal templates.
+                        </p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  templates.map((temp) => (
+                    <tr key={temp.id} className="hover:bg-slate-50/50 transition-colors duration-150">
                     <td className="py-4 px-5">
                       <div className="flex items-center gap-3">
                         <div className="p-2 bg-[#1d6fa4]/5 text-[#1d6fa4] border border-[#1d6fa4]/10 rounded-lg shrink-0">
@@ -229,21 +340,28 @@ export default function QuotationTemplatesPage() {
                           <FileSpreadsheet size={14} />
                         </button>
 
-                        <button
-                          type="button"
-                          onClick={() => handleToggleStatus(temp.id)}
-                          title={temp.status === "Active" ? "Disable blueprint" : "Enable blueprint"}
-                          className={`p-1.5 rounded-lg border-none bg-transparent cursor-pointer inline-flex transition-colors ${
-                            temp.status === "Active" ? "text-emerald-700 hover:bg-emerald-50" : "text-gray-400 hover:bg-gray-100"
-                          }`}
-                        >
-                          {temp.status === "Active" ? <ToggleRight size={17} /> : <ToggleLeft size={17} />}
-                        </button>
+                        {currentUser?.role === "SUPER_ADMIN" ? (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleStatus(temp.id)}
+                            title={temp.status === "Active" ? "Disable blueprint" : "Enable blueprint"}
+                            className={`p-1.5 rounded-lg border-none bg-transparent cursor-pointer inline-flex transition-colors ${
+                              temp.status === "Active" ? "text-emerald-700 hover:bg-emerald-50" : "text-gray-400 hover:bg-gray-100"
+                            }`}
+                          >
+                            {temp.status === "Active" ? <ToggleRight size={17} /> : <ToggleLeft size={17} />}
+                          </button>
+                        ) : (
+                          <span className="p-1.5 text-gray-300 inline-flex cursor-not-allowed select-none" title="Only Super Admin can activate templates">
+                            {temp.status === "Active" ? <ToggleRight size={17} className="opacity-50" /> : <ToggleLeft size={17} className="opacity-50" />}
+                          </span>
+                        )}
                       </div>
                     </td>
                   </tr>
-                ))}
-              </tbody>
+                ))
+              )}
+            </tbody>
             </table>
           </div>
         </div>

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Save, ShieldCheck, X } from "lucide-react";
+import { ArrowLeft, Save, ShieldCheck, X, AlertCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 interface QuotationComment {
@@ -22,6 +22,7 @@ interface QuotationHistory {
 
 interface Quotation {
   id: string;
+  quotationNumber?: string;
   customerName: string;
   mobileNumber: string;
   address: string;
@@ -60,14 +61,101 @@ interface Quotation {
   history: QuotationHistory[];
 }
 
-export default function NewQuotationPage() {
+function NewQuotationPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const editId = searchParams.get("edit");
 
+  // Relations State
+  const [relations, setRelations] = useState<{ customers: any[]; projects: any[] }>({ customers: [], projects: [] });
+  const [selectedCustomerId, setSelectedCustomerId] = useState("");
+  const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [loadedQuotation, setLoadedQuotation] = useState<any>(null);
+
   // Form Fields State
   const [quotationId, setQuotationId] = useState("");
+  const [quotationNumber, setQuotationNumber] = useState("");
+  const [currentUser, setCurrentUser] = useState<any>(null);
   const [customerName, setCustomerName] = useState("");
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const res = await fetch("/api/auth/me");
+        if (res.ok) {
+          const u = await res.json();
+          setCurrentUser(u);
+        }
+      } catch (e) {
+        console.error("Error loading user profile", e);
+      }
+    };
+    const fetchRelations = async () => {
+      try {
+        const res = await fetch("/api/quotations/relations");
+        if (res.ok) {
+          const data = await res.json();
+          setRelations(data);
+        }
+      } catch (e) {
+        console.error("Error loading relations", e);
+      }
+    };
+    fetchUser();
+    fetchRelations();
+  }, []);
+
+  const filteredProjects = useMemo(() => {
+    if (!selectedCustomerId) return [];
+    return relations.projects.filter((p) => p.customerId === selectedCustomerId);
+  }, [selectedCustomerId, relations.projects]);
+
+  const handleCustomerChange = (customerId: string) => {
+    setSelectedCustomerId(customerId);
+    setSelectedProjectId("");
+    
+    const cust = relations.customers.find((c) => c.id === customerId);
+    if (cust) {
+      setCustomerName(cust.name);
+      setMobileNumber(cust.phone);
+      setAddress(cust.address || "");
+      setCity(cust.cityName || "Chennai");
+    } else {
+      setCustomerName("");
+      setMobileNumber("");
+      setAddress("");
+      setCity("Chennai");
+    }
+  };
+
+  const handleProjectChange = (projectId: string) => {
+    setSelectedProjectId(projectId);
+    
+    const proj = relations.projects.find((p) => p.id === projectId);
+    if (proj) {
+      if (proj.systemKw) {
+        setSystemSizeKw(Number(proj.systemKw));
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (loadedQuotation && relations.customers.length > 0) {
+      const cleanMobile = loadedQuotation.mobileNumber.replace(/\D/g, "");
+      const match = relations.customers.find(
+        (c) =>
+          c.phone.trim() === loadedQuotation.mobileNumber.trim() ||
+          c.phone.replace(/\D/g, "").endsWith(cleanMobile.slice(-10))
+      );
+      if (match) {
+        setSelectedCustomerId(match.id);
+      }
+      if (loadedQuotation.projectId) {
+        setSelectedProjectId(loadedQuotation.projectId);
+      }
+    }
+  }, [loadedQuotation, relations]);
+
   const [mobileNumber, setMobileNumber] = useState("");
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("Chennai");
@@ -112,6 +200,13 @@ export default function NewQuotationPage() {
   const [createdBy, setCreatedBy] = useState("Chennai Rep");
   const [createdRole, setCreatedRole] = useState("City Admin");
 
+  const isEditable = useMemo(() => {
+    if (!editId) return true;
+    if (originalStatus === "Draft" || originalStatus === "Changes Requested") return true;
+    if (currentUser?.role === "SUPER_ADMIN") return true;
+    return false;
+  }, [editId, originalStatus, currentUser]);
+
   // Calculate panel quantities and total amount on inputs changes
   useEffect(() => {
     // Basic calculation for panels quantity: (Size in Watts) / (Panel wattage)
@@ -152,72 +247,71 @@ export default function NewQuotationPage() {
 
   useEffect(() => {
     if (editId) {
-      const stored = localStorage.getItem("fuji_quotations");
-      if (stored) {
+      const loadQuotation = async () => {
         try {
-          const list = JSON.parse(stored) as Quotation[];
-          const found = list.find((q) => q.id === editId);
-          if (found) {
-            setQuotationId(found.id);
-            setCustomerName(found.customerName);
-            setMobileNumber(found.mobileNumber);
-            setAddress(found.address);
-            setCity(found.city);
-            setEbNumber(found.ebNumber);
-            setGstNumber(found.gstNumber);
-            setQuotationDate(found.quotationDate);
-            setProjectType(found.projectType);
-            setSubsidyScheme(found.subsidyScheme);
-            setSystemSizeKw(found.systemSizeKw);
-            setPanelBrand(found.panelBrand);
-            setPanelWattage(found.panelWattage);
-            setPanelQuantity(found.panelQuantity);
-            setInverterBrand(found.inverterBrand);
-            setInverterModel(found.inverterModel);
-            setStructureType(found.structureType);
-            setBatteryIncluded(found.batteryIncluded);
-            setRatePerKw(found.ratePerKw);
-            setDiscount(found.discount);
-            setGst(found.gst);
-            setPaymentTerms(found.paymentTerms);
-            setValidity(found.validity);
-            setAnnualGeneration(found.annualGeneration);
-            setMonthlySavings(found.monthlySavings);
-            setPaybackPeriod(found.paybackPeriod);
-            setPlantLife(found.plantLife);
-            setNotes(found.notes);
-            setInternalRemarks(found.internalRemarks);
-            setTemplate(found.template);
-            setExistingComments(found.comments || []);
-            setExistingHistory(found.history || []);
-            setOriginalStatus(found.status);
-            setCreatedBy(found.createdBy);
-            setCreatedRole(found.createdRole);
-          }
-        } catch (e) {
-          console.error("Error loading quotation for edit", e);
+          const res = await fetch(`/api/quotations/${editId}`);
+          if (!res.ok) throw new Error(await res.text());
+          const found = await res.json();
+          
+          setQuotationId(found.id);
+          setQuotationNumber(found.quotationNumber || "");
+          setCustomerName(found.customerName);
+          setMobileNumber(found.mobileNumber);
+          setAddress(found.address);
+          setCity(found.city);
+          setEbNumber(found.ebNumber);
+          setGstNumber(found.gstNumber);
+          setQuotationDate(found.quotationDate);
+          setProjectType(found.projectType);
+          setSubsidyScheme(found.subsidyScheme);
+          setSystemSizeKw(found.systemSizeKw);
+          setPanelBrand(found.panelBrand);
+          setPanelWattage(found.panelWattage);
+          setPanelQuantity(found.panelQuantity);
+          setInverterBrand(found.inverterBrand);
+          setInverterModel(found.inverterModel);
+          setStructureType(found.structureType);
+          setBatteryIncluded(found.batteryIncluded);
+          setRatePerKw(found.ratePerKw);
+          setDiscount(found.discount);
+          setGst(found.gst);
+          setPaymentTerms(found.paymentTerms);
+          setValidity(found.validity);
+          setAnnualGeneration(found.annualGeneration);
+          setMonthlySavings(found.monthlySavings);
+          setPaybackPeriod(found.paybackPeriod);
+          setPlantLife(found.plantLife);
+          setNotes(found.notes);
+          setInternalRemarks(found.internalRemarks);
+          setTemplate(found.template);
+          setExistingComments(found.comments || []);
+          setExistingHistory(found.history || []);
+          setOriginalStatus(found.status);
+          setCreatedBy(found.createdBy);
+          setCreatedRole(found.createdRole);
+          
+          setLoadedQuotation(found);
+        } catch (err: any) {
+          console.error("Error loading quotation for edit", err);
+          toast.error("Failed to load quotation for edit.");
         }
-      }
+      };
+      loadQuotation();
     } else {
-      // Generate standard sequential Quotation ID
-      const stored = localStorage.getItem("fuji_quotations");
-      let nextNum = 6;
-      if (stored) {
-        try {
-          const list = JSON.parse(stored) as Quotation[];
-          const numbers = list
-            .map((q) => parseInt(q.id.split("-")[2]))
-            .filter((num) => !isNaN(num));
-          if (numbers.length > 0) {
-            nextNum = Math.max(...numbers) + 1;
-          }
-        } catch (e) {}
-      }
-      setQuotationId(`Q-2026-${String(nextNum).padStart(3, "0")}`);
+      setQuotationId("");
+      setQuotationNumber("Auto Generated");
     }
   }, [editId]);
 
-  const handleSave = (targetStatus: Quotation["status"]) => {
+  const handleSave = async (targetStatus: Quotation["status"]) => {
+    if (!selectedCustomerId) {
+      toast.error("Please select a registered customer.");
+      return;
+    }
+    if (!selectedProjectId) {
+      toast.error("Please select a project.");
+      return;
+    }
     if (!customerName.trim()) {
       toast.error("Customer name is required.");
       return;
@@ -226,36 +320,16 @@ export default function NewQuotationPage() {
       toast.error("Mobile number is required.");
       return;
     }
-
-    const stored = localStorage.getItem("fuji_quotations");
-    let list: Quotation[] = [];
-    if (stored) {
-      try {
-        list = JSON.parse(stored);
-      } catch (e) {}
+    if (!systemSizeKw || systemSizeKw <= 0) {
+      toast.error("System size is required and must be positive.");
+      return;
+    }
+    if (!ratePerKw || ratePerKw <= 0) {
+      toast.error("Rate per KW is required and must be positive.");
+      return;
     }
 
-    const nowStr = new Date().toLocaleString("en-US", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
-
-    const isEdit = !!editId;
-    const resolvedHistory = [...existingHistory];
-    
-    if (!isEdit) {
-      resolvedHistory.push({ id: `h-${Date.now()}-1`, action: "Quotation Created", time: nowStr });
-    }
-    if (targetStatus === "Pending Approval" && originalStatus !== "Pending Approval") {
-      resolvedHistory.push({ id: `h-${Date.now()}-2`, action: "Submitted for Approval", time: nowStr });
-    }
-
-    const newQuotation: Quotation = {
-      id: quotationId,
+    const payload = {
       customerName,
       mobileNumber,
       address,
@@ -276,7 +350,6 @@ export default function NewQuotationPage() {
       ratePerKw,
       discount,
       gst,
-      totalAmount: computedTotalAmount,
       paymentTerms,
       validity,
       annualGeneration,
@@ -286,25 +359,38 @@ export default function NewQuotationPage() {
       notes,
       internalRemarks,
       template,
-      createdBy: isEdit ? createdBy : "Chennai Rep",
-      createdRole: isEdit ? createdRole : "City Admin",
-      createdDate: isEdit ? quotationDate : new Date().toISOString().split("T")[0],
       status: targetStatus,
-      comments: existingComments,
-      history: resolvedHistory,
+      projectId: selectedProjectId || null,
     };
 
-    let updatedList: Quotation[];
-    if (isEdit) {
-      updatedList = list.map((item) => (item.id === editId ? newQuotation : item));
-      toast.success(`Quotation ${quotationId} updated successfully.`);
-    } else {
-      updatedList = [newQuotation, ...list];
-      toast.success(`Quotation ${quotationId} created successfully.`);
-    }
+    try {
+      const isEdit = !!editId;
+      const url = isEdit ? `/api/quotations/${editId}` : "/api/quotations";
+      const method = isEdit ? "PATCH" : "POST";
 
-    localStorage.setItem("fuji_quotations", JSON.stringify(updatedList));
-    router.push("/quotations");
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        let parsedErr = errText;
+        try {
+          const jsonErr = JSON.parse(errText);
+          parsedErr = jsonErr.error || errText;
+        } catch {}
+        throw new Error(parsedErr);
+      }
+
+      const result = await res.json();
+      toast.success(`Quotation ${result.quotationNumber} saved successfully.`);
+      router.push("/quotations");
+    } catch (error: any) {
+      console.error(error);
+      toast.error(error?.message || "Failed to save quotation.");
+    }
   };
 
   return (
@@ -331,21 +417,61 @@ export default function NewQuotationPage() {
 
       {/* Forms Grid Area */}
       <main className="mx-auto max-w-5xl w-full px-5 mt-6 flex flex-col gap-5">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-          {/* Section 1: Customer Details */}
-          <section className="bg-white border border-slate-150 rounded-xl p-5 shadow-3xs flex flex-col gap-4">
+        {!isEditable && (
+          <div className="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-xl flex items-center gap-3 text-xs font-semibold shadow-3xs">
+            <AlertCircle size={16} className="text-amber-600 shrink-0" />
+            <span>This quotation is currently &quot;{originalStatus}&quot; and is locked for editing.</span>
+          </div>
+        )}
+        <fieldset disabled={!isEditable} className="border-none p-0 m-0 contents">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+            {/* Section 1: Customer Details */}
+          <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
             <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
               Customer Details
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <div className="flex flex-col gap-1.5 md:col-span-2">
+                <label className="text-[10px] font-bold uppercase text-slate-500">Select Customer *</label>
+                <select
+                  value={selectedCustomerId}
+                  onChange={(e) => handleCustomerChange(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-250 bg-white rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 cursor-pointer font-bold"
+                >
+                  <option value="">-- Choose Registered Customer --</option>
+                  {relations.customers.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.phone})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1.5 md:col-span-2">
+                <label className="text-[10px] font-bold uppercase text-slate-500">Select Project *</label>
+                <select
+                  value={selectedProjectId}
+                  onChange={(e) => handleProjectChange(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-250 bg-white rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 cursor-pointer font-bold"
+                >
+                  <option value="">-- Choose Customer Project --</option>
+                  {filteredProjects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.projectName} ({p.projectCode})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1.5 md:col-span-2">
                 <label className="text-[10px] font-bold uppercase text-slate-500">Customer Name *</label>
                 <input
                   type="text"
                   placeholder="e.g. Aditi Sharma"
+                  readOnly={!!selectedCustomerId}
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
+                  className={`w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] ${!!selectedCustomerId ? "bg-slate-100 text-gray-500 cursor-not-allowed" : "bg-slate-50/20 text-slate-800"}`}
                 />
               </div>
 
@@ -355,9 +481,10 @@ export default function NewQuotationPage() {
                   type="tel"
                   maxLength={10}
                   placeholder="e.g. 9876543210"
+                  readOnly={!!selectedCustomerId}
                   value={mobileNumber}
                   onChange={(e) => setMobileNumber(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
+                  className={`w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] ${!!selectedCustomerId ? "bg-slate-100 text-gray-500 cursor-not-allowed" : "bg-slate-50/20 text-slate-800"}`}
                 />
               </div>
 
@@ -365,8 +492,9 @@ export default function NewQuotationPage() {
                 <label className="text-[10px] font-bold uppercase text-slate-500">City</label>
                 <select
                   value={city}
+                  disabled={!!selectedCustomerId}
                   onChange={(e) => setCity(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 cursor-pointer"
+                  className={`w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] cursor-pointer ${!!selectedCustomerId ? "bg-slate-100 text-gray-500 cursor-not-allowed" : "bg-slate-50/20 text-slate-800"}`}
                 >
                   <option value="Chennai">Chennai</option>
                   <option value="Madurai">Madurai</option>
@@ -378,9 +506,10 @@ export default function NewQuotationPage() {
                 <input
                   type="text"
                   placeholder="e.g. 12, Gandhi Street, T. Nagar"
+                  readOnly={!!selectedCustomerId}
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
+                  className={`w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] ${!!selectedCustomerId ? "bg-slate-100 text-gray-500 cursor-not-allowed" : "bg-slate-50/20 text-slate-800"}`}
                 />
               </div>
 
@@ -409,7 +538,7 @@ export default function NewQuotationPage() {
           </section>
 
           {/* Section 2: Project Details */}
-          <section className="bg-white border border-slate-150 rounded-xl p-5 shadow-3xs flex flex-col gap-4">
+          <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
             <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
               Project Details
             </h3>
@@ -419,7 +548,7 @@ export default function NewQuotationPage() {
                 <input
                   type="text"
                   readOnly
-                  value={quotationId}
+                  value={quotationNumber || "Auto Generated"}
                   className="w-full px-3 py-2 border border-gray-150 bg-slate-55 rounded-lg text-xs text-gray-500 font-bold outline-none cursor-not-allowed select-all"
                 />
               </div>
@@ -461,7 +590,7 @@ export default function NewQuotationPage() {
           </section>
 
           {/* Section 3: Solar System Specifications */}
-          <section className="bg-white border border-slate-150 rounded-xl p-5 shadow-3xs flex flex-col gap-4">
+          <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
             <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
               Solar System Specifications
             </h3>
@@ -554,7 +683,7 @@ export default function NewQuotationPage() {
           </section>
 
           {/* Section 4: Commercial Offer */}
-          <section className="bg-white border border-slate-150 rounded-xl p-5 shadow-3xs flex flex-col gap-4">
+          <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
             <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
               Commercial Offer
             </h3>
@@ -620,7 +749,7 @@ export default function NewQuotationPage() {
           </section>
 
           {/* Section 5: ROI Projection */}
-          <section className="bg-white border border-slate-150 rounded-xl p-5 shadow-3xs flex flex-col gap-4">
+          <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
             <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
               ROI Projection (Estimated)
             </h3>
@@ -669,7 +798,7 @@ export default function NewQuotationPage() {
           </section>
 
           {/* Section 6: Additional Information */}
-          <section className="bg-white border border-slate-150 rounded-xl p-5 shadow-3xs flex flex-col gap-4">
+          <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
             <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
               Additional Information
             </h3>
@@ -712,6 +841,7 @@ export default function NewQuotationPage() {
             </div>
           </section>
         </div>
+        </fieldset>
       </main>
 
       {/* Sticky Bottom Action bar */}
@@ -725,26 +855,56 @@ export default function NewQuotationPage() {
             Cancel
           </Link>
 
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => handleSave("Draft")}
-              className="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-250 bg-white hover:bg-slate-50 text-slate-800 rounded-xl font-bold text-xs cursor-pointer"
-            >
-              <Save size={14} />
-              Save Draft
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSave("Pending Approval")}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl font-bold text-xs cursor-pointer shadow-3xs"
-            >
-              <ShieldCheck size={14} />
-              Request Approval
-            </button>
-          </div>
+          {isEditable && (
+            <div className="flex items-center gap-3">
+              {currentUser?.role === "SUPER_ADMIN" ? (
+                <button
+                  type="button"
+                  onClick={() => handleSave("Approved")}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl font-bold text-xs cursor-pointer shadow-3xs"
+                >
+                  <Save size={14} />
+                  Save Quotation
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleSave("Draft")}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-250 bg-white hover:bg-slate-55 text-slate-800 rounded-xl font-bold text-xs cursor-pointer"
+                  >
+                    <Save size={14} />
+                    Save Draft
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSave("Pending Approval")}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl font-bold text-xs cursor-pointer shadow-3xs"
+                  >
+                    <ShieldCheck size={14} />
+                    Request Approval
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
       </footer>
     </div>
+  );
+}
+
+export default function NewQuotationPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen grid place-items-center bg-slate-50 text-slate-900 forced-light">
+        <div className="text-center p-8 bg-white border border-slate-150 rounded-xl shadow-xs">
+          <RefreshCw size={24} className="animate-spin mx-auto text-[#1d6fa4] mb-2" />
+          <h2 className="text-xs font-bold text-slate-800 m-0">Loading quotation editor...</h2>
+        </div>
+      </div>
+    }>
+      <NewQuotationPageInner />
+    </Suspense>
   );
 }
