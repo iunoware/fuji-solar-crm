@@ -51,6 +51,22 @@ function getRequiredPositiveAmount(body: Record<string, unknown>, key: string) {
   return value;
 }
 
+function getRequiredDate(body: Record<string, unknown>, key: string) {
+  const rawValue = body[key];
+
+  if (typeof rawValue !== "string" || rawValue.trim() === "") {
+    throw new Error(`${key} is required`);
+  }
+
+  const date = new Date(`${rawValue}T00:00:00`);
+
+  if (Number.isNaN(date.getTime())) {
+    throw new Error(`${key} must be a valid date`);
+  }
+
+  return date;
+}
+
 function toNumber(value: Prisma.Decimal | number | string | null | undefined) {
   if (value === null || value === undefined) return 0;
   return Number(value);
@@ -82,6 +98,7 @@ export async function PATCH(
 
     const invoiceNumber = getRequiredString(body, "invoiceNumber");
     const amount = getRequiredPositiveAmount(body, "amount");
+    const invoiceDate = getRequiredDate(body, "invoiceDate");
 
     const invoice = await prisma.invoice.findUnique({
       where: {
@@ -130,6 +147,7 @@ export async function PATCH(
       data: {
         invoiceNumber,
         amount: new Prisma.Decimal(amount),
+        invoiceDate,
         status,
       },
     });

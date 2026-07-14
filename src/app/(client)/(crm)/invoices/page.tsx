@@ -53,6 +53,7 @@ interface InvoiceRow {
     id: string;
     invoiceNumber: string;
     amount: number;
+    invoiceDate: string | null;
     status: string;
     displayStatus: InvoiceDisplayStatus;
     createdAt: string;
@@ -142,6 +143,20 @@ function formatDate(value?: string | null) {
     month: "short",
     year: "numeric",
   });
+}
+
+function formatDateInput(value?: string | null) {
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
 }
 
 function getErrorMessage(error: unknown) {
@@ -356,6 +371,7 @@ export default function InvoicesPage() {
   const [selectedInvoiceRow, setSelectedInvoiceRow] = useState<InvoiceRow | null>(null);
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [invoiceAmount, setInvoiceAmount] = useState("");
+  const [invoiceDate, setInvoiceDate] = useState("");
 
   const fetchInvoices = useCallback(async () => {
     const response = await axios.get<InvoiceApiResponse>(API.invoices, {
@@ -484,6 +500,11 @@ export default function InvoicesPage() {
     setSelectedInvoiceRow(row);
     setInvoiceNumber(row.invoice?.invoiceNumber || "");
     setInvoiceAmount(row.invoice ? String(row.invoice.amount) : "");
+    setInvoiceDate(
+      row.invoice?.invoiceDate
+        ? formatDateInput(row.invoice.invoiceDate)
+        : formatDateInput(new Date().toISOString()),
+    );
     setInvoiceModalOpen(true);
   }
 
@@ -494,6 +515,7 @@ export default function InvoicesPage() {
     setSelectedInvoiceRow(null);
     setInvoiceNumber("");
     setInvoiceAmount("");
+    setInvoiceDate("");
   }
 
   async function handleSaveInvoice() {
@@ -512,6 +534,11 @@ export default function InvoicesPage() {
       return;
     }
 
+    if (!invoiceDate) {
+      toast.error("Select invoice date");
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -519,6 +546,7 @@ export default function InvoicesPage() {
         await axios.patch(API.invoiceById(selectedInvoiceRow.invoice.id), {
           invoiceNumber: trimmedInvoiceNumber,
           amount,
+          invoiceDate,
         });
 
         toast.success("Invoice updated successfully");
@@ -527,6 +555,7 @@ export default function InvoicesPage() {
           projectId: selectedInvoiceRow.projectId,
           invoiceNumber: trimmedInvoiceNumber,
           amount,
+          invoiceDate,
         });
 
         toast.success("Invoice saved successfully");
@@ -796,7 +825,7 @@ export default function InvoicesPage() {
                           {row.invoice?.invoiceNumber || "—"}
                         </p>
                         <p className="mt-0.5 text-[11px] font-medium text-gray-400">
-                          {formatDate(row.invoice?.createdAt)}
+                          {formatDate(row.invoice?.invoiceDate)}
                         </p>
                       </td>
 
@@ -919,7 +948,7 @@ export default function InvoicesPage() {
             </div>
 
             <div>
-              <Label>Invoice Amount</Label>
+              <Label>Invoice Amount (after tax)</Label>
               <input
                 type="number"
                 min="1"
@@ -927,6 +956,16 @@ export default function InvoicesPage() {
                 value={invoiceAmount}
                 onChange={(event) => setInvoiceAmount(event.target.value)}
                 placeholder="Enter invoice amount"
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <Label>Invoice Date</Label>
+              <input
+                type="date"
+                value={invoiceDate}
+                onChange={(event) => setInvoiceDate(event.target.value)}
                 className={INPUT_CLASS}
               />
             </div>
@@ -943,7 +982,7 @@ export default function InvoicesPage() {
                 />
                 <ReadOnlyValue
                   label="Invoice Date"
-                  value={formatDate(selectedInvoiceRow.invoice.createdAt)}
+                  value={formatDate(selectedInvoiceRow.invoice.invoiceDate)}
                 />
               </div>
             )}

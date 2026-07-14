@@ -83,6 +83,22 @@ function getRequiredPositiveAmount(body: Record<string, unknown>, key: string) {
   return value;
 }
 
+function getRequiredDate(body: Record<string, unknown>, key: string) {
+  const rawValue = body[key];
+
+  if (typeof rawValue !== "string" || rawValue.trim() === "") {
+    throw new Error(`${key} is required`);
+  }
+
+  const date = new Date(`${rawValue}T00:00:00`);
+
+  if (Number.isNaN(date.getTime())) {
+    throw new Error(`${key} must be a valid date`);
+  }
+
+  return date;
+}
+
 export async function GET(request: Request) {
   try {
     const currentUser = await getRequiredCurrentUser();
@@ -284,6 +300,7 @@ export async function GET(request: Request) {
               id: latestInvoice.id,
               invoiceNumber: latestInvoice.invoiceNumber,
               amount: invoiceAmount,
+              invoiceDate: latestInvoice.invoiceDate,
               status: latestInvoice.status,
               displayStatus: invoiceStatus,
               createdAt: latestInvoice.createdAt,
@@ -401,6 +418,7 @@ export async function POST(request: Request) {
     const projectId = getRequiredString(body, "projectId");
     const invoiceNumber = getRequiredString(body, "invoiceNumber");
     const amount = getRequiredPositiveAmount(body, "amount");
+    const invoiceDate = getRequiredDate(body, "invoiceDate");
 
     const project = await prisma.project.findFirst({
       where: {
@@ -458,6 +476,7 @@ export async function POST(request: Request) {
         projectId,
         invoiceNumber,
         amount: new Prisma.Decimal(amount),
+        invoiceDate,
         status: InvoiceStatus.PENDING,
       },
     });

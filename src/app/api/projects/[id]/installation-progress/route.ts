@@ -12,7 +12,7 @@ const WORKFLOW_STAGES = [
   { id: "MATERIAL", label: "Material Received" },
   { id: "FRAME", label: "Frame Installation" },
   { id: "PANEL", label: "Panel Installation" },
-  { id: "INVERTER", label: "Inverter Installation" },
+  { id: "INVERTER", label: "Inverter Installation" }, 
   { id: "WIRING", label: "Wiring Completed" },
   { id: "TESTING", label: "Testing Completed" },
   { id: "NET_METER", label: "Net Meter Applied" },
