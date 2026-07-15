@@ -348,6 +348,8 @@ model Customer {
   customerDocuments CustomerDocument[]
   conversations     Conversation[]
   leadActivities    LeadActivity[]
+  quotations        Quotation[]
+  invoices          Invoice[]
 
   @@index([assignedUserId])
   @@index([cityId])
@@ -478,7 +480,8 @@ model Project {
   statusHistory           ProjectStatusHistory[]
   siteVisits              SiteVisit[]
   installations           Installation[]
-  quotations              Quotation[]
+  quotationId             String?                 @unique @db.Uuid
+  quotation               Quotation?              @relation(fields: [quotationId], references: [id])
   invoices                Invoice[]
   materialReconciliations MaterialReconciliation[]
   materialIssues          MaterialIssue[]
@@ -798,8 +801,9 @@ model MaterialReconciliation {
 model Quotation {
   id String @id @default(uuid()) @db.Uuid
 
-  projectId String?  @db.Uuid
-  project   Project? @relation(fields: [projectId], references: [id])
+  customerId String   @db.Uuid
+  customer   Customer @relation(fields: [customerId], references: [id])
+  project    Project?
 
   quotationNumber String @db.VarChar(100)
 
@@ -888,7 +892,7 @@ model Quotation {
   approvalHistory QuotationApprovalHistory[] @relation("QuotationApprovalHistory")
 
   @@unique([quotationNumber, version])
-  @@index([projectId])
+  @@index([customerId])
   @@index([approvedById])
   @@index([templateId])
   @@index([isLatestVersion])
@@ -917,8 +921,11 @@ model QuotationItem {
 model Invoice {
   id String @id @default(uuid()) @db.Uuid
 
-  projectId String  @db.Uuid
-  project   Project @relation(fields: [projectId], references: [id])
+  projectId String?  @db.Uuid
+  project   Project? @relation(fields: [projectId], references: [id])
+
+  customerId String?   @db.Uuid
+  customer   Customer? @relation(fields: [customerId], references: [id])
 
   quotationId String?    @db.Uuid
   quotation   Quotation? @relation(fields: [quotationId], references: [id])

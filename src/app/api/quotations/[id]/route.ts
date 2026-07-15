@@ -78,7 +78,7 @@ function mapDbQuotationToFe(q: any) {
     approvedBy: q.approvedBy?.name || "",
     approvedDate: q.approvedAt ? q.approvedAt.toISOString().split("T")[0] : "",
     approvalNotes: q.approvalNotes || "",
-    projectId: q.projectId || "",
+    projectId: q.project?.id || "",
     projectName: q.project?.projectName || "",
     projectCode: q.project?.projectCode || "",
     comments: q.comments ? q.comments.map((c: any) => ({
@@ -178,6 +178,7 @@ export async function PATCH(
     }
 
     const {
+      customerId,
       customerName,
       mobileNumber,
       systemSizeKw,
@@ -217,6 +218,9 @@ export async function PATCH(
     }
 
     // 1. Validation
+    if (customerId !== undefined && (!customerId || !customerId.trim())) {
+      return NextResponse.json({ error: "Customer is required" }, { status: 400 });
+    }
     if (customerName !== undefined && (!customerName || !customerName.trim())) {
       return NextResponse.json({ error: "Customer name is required" }, { status: 400 });
     }
@@ -253,31 +257,14 @@ export async function PATCH(
     }
 
     // 2. Validate Customer Exists
-    const finalMobile = mobileNumber !== undefined ? mobileNumber : existing.mobileNumber;
-    const cleanMobile = finalMobile.replace(/\D/g, "");
+    const finalCustomerId = customerId !== undefined ? customerId : (existing as any).customerId;
     const customerObj = await prisma.customer.findFirst({
       where: {
-        OR: [
-          { phone: finalMobile.trim() },
-          { phone: { endsWith: cleanMobile.length >= 10 ? cleanMobile.slice(-10) : cleanMobile } },
-        ],
+        id: finalCustomerId,
       },
     });
     if (!customerObj) {
       return NextResponse.json({ error: "Customer not found. Please register the customer as a lead first." }, { status: 400 });
-    }
-
-    // 3. Validate Project Exists if provided
-    if (body.projectId !== undefined && body.projectId !== null) {
-      const project = await prisma.project.findFirst({
-        where: { id: body.projectId },
-      });
-      if (!project) {
-        return NextResponse.json({ error: "Linked project not found" }, { status: 400 });
-      }
-      if (project.customerId !== customerObj.id) {
-        return NextResponse.json({ error: "The selected project does not belong to the selected customer." }, { status: 400 });
-      }
     }
 
     const systemKw = systemSizeKw !== undefined ? Number(systemSizeKw) : Number(existing.systemKw);
@@ -424,7 +411,7 @@ export async function PATCH(
           notes: body.notes !== undefined ? body.notes : undefined,
           internalRemarks: body.internalRemarks !== undefined ? body.internalRemarks : undefined,
           issuedAt: body.quotationDate ? new Date(body.quotationDate) : undefined,
-          projectId: body.projectId !== undefined ? body.projectId : undefined,
+          customerId: customerObj.id,
         },
       });
 
