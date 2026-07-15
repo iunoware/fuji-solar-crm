@@ -110,6 +110,11 @@ export async function PATCH(
             amount: true,
           },
         },
+        customer: {
+          select: {
+            cityId: true,
+          },
+        },
         project: {
           include: {
             customer: {
@@ -126,9 +131,11 @@ export async function PATCH(
       return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
     }
 
+    const cityId = invoice.project?.customer?.cityId ?? invoice.customer?.cityId;
+
     if (
       currentUser.role === UserRole.CITY_ADMIN &&
-      invoice.project.customer.cityId !== currentUser.cityId
+      cityId !== currentUser.cityId
     ) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }

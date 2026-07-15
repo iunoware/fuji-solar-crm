@@ -250,6 +250,7 @@ async function syncInvoiceAfterPayment(
           amount: true,
         },
       },
+      customer: true,
       project: {
         include: {
           customer: true,
@@ -274,7 +275,11 @@ async function syncInvoiceAfterPayment(
     },
   });
 
-  const customer = invoice.project.customer;
+  const customer = invoice.project?.customer ?? invoice.customer;
+
+  if (!customer) {
+    throw new ApiError(404, "Customer not found");
+  }
 
   if (
     nextStatus === InvoiceStatus.PAID &&
@@ -411,7 +416,7 @@ export async function GET() {
     const partnerMap = new Map<string, { id: string; name: string }>();
 
     invoices.forEach((invoice) => {
-      const partner = invoice.project.customer.channelPartner;
+      const partner = invoice.project?.customer.channelPartner;
 
       if (partner) {
         partnerMap.set(partner.id, partner);

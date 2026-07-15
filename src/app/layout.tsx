@@ -21,6 +21,9 @@ export const metadata: Metadata = {
   title: "Fuji CRM",
   description:
     "Manage leads, projects, inventory, payments, and team operations from one powerful platform.",
+  icons: {
+    icon: "/images/image.png",
+  },
 };
 
 export default function RootLayout({

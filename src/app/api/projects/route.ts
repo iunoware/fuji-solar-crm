@@ -106,7 +106,7 @@ const projectInclude = {
   assignedEngineer: true,
   siteVisits: true,
   installations: true,
-  quotations: {
+  quotation: {
     include: {
       items: true,
     },
@@ -1138,12 +1138,9 @@ export async function PATCH(request: Request) {
             installationDate: "desc",
           },
         },
-        quotations: {
+        quotation: {
           include: {
             items: true,
-          },
-          orderBy: {
-            createdAt: "desc",
           },
         },
         invoices: {

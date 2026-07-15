@@ -539,6 +539,11 @@ export default function InvoicesPage() {
       return;
     }
 
+    if (!selectedInvoiceRow.quotation?.id) {
+      toast.error("Approved quotation is required to save an invoice");
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -552,7 +557,7 @@ export default function InvoicesPage() {
         toast.success("Invoice updated successfully");
       } else {
         await axios.post(API.invoices, {
-          projectId: selectedInvoiceRow.projectId,
+          quotationId: selectedInvoiceRow.quotation.id,
           invoiceNumber: trimmedInvoiceNumber,
           amount,
           invoiceDate,
