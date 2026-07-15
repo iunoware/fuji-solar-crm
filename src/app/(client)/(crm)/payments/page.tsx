@@ -319,8 +319,9 @@ export default function PaymentsPage() {
           invoice.project.customer.channelPartner?.id === selectedPartnerId;
 
         const matchesStatus =
-          selectedStatus === "ALL" ||
-          summary.displayStatus.toUpperCase() === selectedStatus;
+          selectedStatus === "ALL"
+            ? summary.displayStatus !== "Paid"
+            : summary.displayStatus.toUpperCase() === selectedStatus;
 
         const invoiceDate = new Date(invoice.createdAt).toISOString().split("T")[0];
 
@@ -647,7 +648,7 @@ export default function PaymentsPage() {
           <div className="overflow-x-auto">
             <table className="min-w-287.5 w-full text-left">
               <thead className="bg-slate-50">
-                <tr className="border-b border-slate-200">
+                <tr className="border-b border-slate-200 text-nowrap">
                   <th className="px-5 py-3 text-xs font-bold uppercase tracking-wide text-slate-500">
                     Customer / Invoice
                   </th>
@@ -672,7 +673,7 @@ export default function PaymentsPage() {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-100 bg-white">
+              <tbody className="divide-y divide-slate-100 text-nowrap bg-white">
                 {isLoading ? (
                   Array.from({ length: 5 }).map((_, index) => (
                     <tr key={index}>
@@ -702,7 +703,11 @@ export default function PaymentsPage() {
                     const canAddPayment = summary.balanceAmount > 0.01;
 
                     return (
-                      <tr key={invoice.id} className="transition hover:bg-slate-50">
+                      <tr
+                        key={invoice.id}
+                        onClick={() => setActiveInvoice(invoice)}
+                        className="transition text-sm hover:bg-slate-50 cursor-pointer"
+                      >
                         <td className="px-5 py-4">
                           <div className="flex items-start gap-3">
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-700">
@@ -872,7 +877,7 @@ function PaymentDetailsDrawer({
   const canAddPayment = summary.balanceAmount > 0.01;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/30">
+    <div className="fixed inset-0 z-99999 bg-slate-950/30 backdrop-blur-xs">
       <div className="absolute right-0 top-0 h-full w-full max-w-xl overflow-y-auto bg-white shadow-2xl">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
           <div>

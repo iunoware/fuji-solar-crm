@@ -784,7 +784,8 @@ export default function InvoicesPage() {
                   {invoices.map((row) => (
                     <tr
                       key={row.projectId}
-                      className="transition-colors duration-150 hover:bg-gray-50/80"
+                      onClick={() => openInvoiceModal(row)}
+                      className="transition-colors cursor-pointer duration-150 hover:bg-gray-50/80"
                     >
                       <td className="px-4 py-3 text-nowrap text-sm font-semibold text-gray-900">
                         {row.customer.name}

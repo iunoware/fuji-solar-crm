@@ -1,5 +1,6 @@
 import { InvoiceStatus, PipelineStage, Prisma, UserRole } from "@prisma/client";
 import { NextResponse } from "next/server";
+
 import { prisma } from "@/db/prisma";
 import { getRequiredCurrentUser } from "@/lib/current-user";
 
@@ -38,7 +39,10 @@ function isAllowedInvoiceUser(role: UserRole) {
 }
 
 function toNumber(value: Prisma.Decimal | number | string | null | undefined) {
-  if (value === null || value === undefined) return 0;
+  if (value === null || value === undefined) {
+    return 0;
+  }
+
   return Number(value);
 }
 
@@ -47,9 +51,18 @@ function getDerivedInvoiceStatus(
   amount: number,
   paidAmount: number,
 ): InvoiceDisplayStatus {
-  if (invoiceStatus === InvoiceStatus.CANCELLED) return "CANCELLED";
-  if (paidAmount <= 0) return "PENDING";
-  if (paidAmount >= amount) return "PAID";
+  if (invoiceStatus === InvoiceStatus.CANCELLED) {
+    return "CANCELLED";
+  }
+
+  if (paidAmount <= 0) {
+    return "PENDING";
+  }
+
+  if (paidAmount >= amount) {
+    return "PAID";
+  }
+
   return "PARTIALLY_PAID";
 }
 
@@ -69,6 +82,7 @@ function getRequiredString(body: Record<string, unknown>, key: string) {
 
 function getRequiredPositiveAmount(body: Record<string, unknown>, key: string) {
   const rawValue = body[key];
+
   const value =
     typeof rawValue === "number"
       ? rawValue
@@ -115,6 +129,7 @@ export async function GET(request: Request) {
     const status = searchParams.get("status") || "All";
 
     const page = Math.max(Number(searchParams.get("page") || "1"), 1);
+
     const limit = Math.min(Math.max(Number(searchParams.get("limit") || "10"), 1), 50);
 
     const customerWhere: Prisma.CustomerWhereInput = {
@@ -124,16 +139,8 @@ export async function GET(request: Request) {
       },
     };
 
-    if (currentUser.role === UserRole.CITY_ADMIN) {
-      if (!currentUser.cityId) {
-        return NextResponse.json(
-          { error: "City admin is not assigned to a city" },
-          { status: 403 },
-        );
-      }
-
-      customerWhere.cityId = currentUser.cityId;
-    } else if (city !== "All") {
+    // Both Super Admin and City Admin can filter and view every city.
+    if (city !== "All") {
       customerWhere.cityId = city;
     }
 
@@ -252,6 +259,7 @@ export async function GET(request: Request) {
                 amount: true,
                 paymentMode: true,
                 transactionId: true,
+                receiptNumber: true,
                 paidAt: true,
               },
               orderBy: {
@@ -274,6 +282,7 @@ export async function GET(request: Request) {
         ) || 0;
 
       const invoiceAmount = latestInvoice ? toNumber(latestInvoice.amount) : 0;
+
       const balanceAmount = Math.max(invoiceAmount - paidAmount, 0);
 
       const invoiceStatus: InvoiceDisplayStatus = latestInvoice
@@ -315,13 +324,15 @@ export async function GET(request: Request) {
 
     const filteredRows =
       status === "All"
-        ? invoiceRows
+        ? invoiceRows.filter((row) => row.invoiceStatus !== "PAID")
         : invoiceRows.filter((row) => row.invoiceStatus === status);
 
     const totalCount = filteredRows.length;
     const totalPages = Math.max(Math.ceil(totalCount / limit), 1);
+
     const safePage = Math.min(page, totalPages);
     const startIndex = (safePage - 1) * limit;
+
     const paginatedRows = filteredRows.slice(startIndex, startIndex + limit);
 
     const summary = filteredRows.reduce(
@@ -337,10 +348,21 @@ export async function GET(request: Request) {
           acc.invoicePendingEntry += 1;
         }
 
-        if (row.invoiceStatus === "PENDING") acc.paymentPending += 1;
-        if (row.invoiceStatus === "PARTIALLY_PAID") acc.partiallyPaid += 1;
-        if (row.invoiceStatus === "PAID") acc.fullyPaid += 1;
-        if (row.invoiceStatus === "CANCELLED") acc.cancelled += 1;
+        if (row.invoiceStatus === "PENDING") {
+          acc.paymentPending += 1;
+        }
+
+        if (row.invoiceStatus === "PARTIALLY_PAID") {
+          acc.partiallyPaid += 1;
+        }
+
+        if (row.invoiceStatus === "PAID") {
+          acc.fullyPaid += 1;
+        }
+
+        if (row.invoiceStatus === "CANCELLED") {
+          acc.cancelled += 1;
+        }
 
         return acc;
       },
@@ -358,15 +380,11 @@ export async function GET(request: Request) {
       },
     );
 
+    // Both roles receive all active cities.
     const cities = await prisma.city.findMany({
-      where:
-        currentUser.role === UserRole.CITY_ADMIN
-          ? {
-              id: currentUser.cityId || undefined,
-            }
-          : {
-              isActive: true,
-            },
+      where: {
+        isActive: true,
+      },
       select: {
         id: true,
         name: true,
@@ -393,7 +411,10 @@ export async function GET(request: Request) {
     );
   } catch (error) {
     const authError = authErrorResponse(error);
-    if (authError) return authError;
+
+    if (authError) {
+      return authError;
+    }
 
     console.error("GET /api/invoices error:", error);
 
@@ -416,8 +437,11 @@ export async function POST(request: Request) {
     }
 
     const projectId = getRequiredString(body, "projectId");
+
     const invoiceNumber = getRequiredString(body, "invoiceNumber");
+
     const amount = getRequiredPositiveAmount(body, "amount");
+
     const invoiceDate = getRequiredDate(body, "invoiceDate");
 
     const project = await prisma.project.findFirst({
@@ -431,27 +455,18 @@ export async function POST(request: Request) {
           },
         },
       },
-      include: {
-        customer: {
-          select: {
-            cityId: true,
-          },
-        },
+      select: {
+        id: true,
       },
     });
 
     if (!project) {
       return NextResponse.json(
-        { error: "Invoice can be entered only for invoice-stage projects" },
+        {
+          error: "Invoice can be entered only for invoice-stage projects",
+        },
         { status: 404 },
       );
-    }
-
-    if (
-      currentUser.role === UserRole.CITY_ADMIN &&
-      project.customer.cityId !== currentUser.cityId
-    ) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const existingInvoice = await prisma.invoice.findFirst({
@@ -466,7 +481,9 @@ export async function POST(request: Request) {
 
     if (existingInvoice) {
       return NextResponse.json(
-        { error: "Invoice already exists. Use update instead." },
+        {
+          error: "Invoice already exists. Use update instead.",
+        },
         { status: 409 },
       );
     }
@@ -484,7 +501,10 @@ export async function POST(request: Request) {
     return NextResponse.json(serialize({ invoice }), { status: 201 });
   } catch (error) {
     const authError = authErrorResponse(error);
-    if (authError) return authError;
+
+    if (authError) {
+      return authError;
+    }
 
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return NextResponse.json(
