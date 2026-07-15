@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
@@ -33,6 +34,7 @@ interface PaymentItem {
   amount: MoneyValue;
   paymentMode: PaymentMode;
   transactionId?: string | null;
+  receiptNumber?: string | null;
   paidAt: string;
   createdAt: string;
 }
@@ -487,9 +489,9 @@ export default function PaymentsPage() {
               </h1>
               <p className="mt-1 text-sm text-slate-500">
                 Track invoices, collect payments, and update payment records.
-                {user?.role === "CITY_ADMIN" && user.city?.name
+                {/* {user?.role === "CITY_ADMIN" && user.city?.name
                   ? ` Showing ${user.city.name} records only.`
-                  : ""}
+                  : ""} */}
               </p>
             </div>
           </div>
@@ -962,6 +964,11 @@ function PaymentDetailsDrawer({
                           Ref: {payment.transactionId}
                         </p>
                       )}
+                      {payment.receiptNumber && (
+                        <p className="mt-1 text-xs text-slate-500">
+                          Receipt No: {payment.receiptNumber}
+                        </p>
+                      )}
                     </div>
 
                     <button
@@ -1015,6 +1022,7 @@ function PaymentModal({
     editingPayment?.paymentMode || "UPI",
   );
   const [transactionId, setTransactionId] = useState(editingPayment?.transactionId || "");
+  const [receiptNumber, setReceiptNumber] = useState(editingPayment?.receiptNumber || "");
   const [paidAt, setPaidAt] = useState(toInputDate(editingPayment?.paidAt));
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -1086,6 +1094,7 @@ function PaymentModal({
           amount: numericAmount,
           paymentMode,
           transactionId: transactionId.trim() || null,
+          receiptNumber: receiptNumber.trim() || null,
           paidAt,
         }),
       });
@@ -1107,8 +1116,8 @@ function PaymentModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/30 px-4">
-      <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/30 px-4 py-6">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div>
             <h2 className="text-lg font-bold text-slate-950">
@@ -1213,6 +1222,22 @@ function PaymentModal({
               value={transactionId}
               onChange={(event) => setTransactionId(event.target.value)}
               placeholder={paymentMode === "CASH" ? "Optional for cash" : "Required"}
+              className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+              Receipt Number <span className="text-red-500">*</span>
+            </label>
+
+            <input
+              type="text"
+              value={receiptNumber}
+              required
+              maxLength={100}
+              onChange={(event) => setReceiptNumber(event.target.value)}
+              placeholder="Enter receipt number"
               className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
             />
           </div>
