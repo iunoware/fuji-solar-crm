@@ -72,283 +72,283 @@ interface Quotation {
   createdRole: string;
   createdDate: string;
   status:
-    | "Draft"
-    | "Pending Approval"
-    | "Approved"
-    | "Changes Requested"
-    | "Sent";
+  | "Draft"
+  | "Pending Approval"
+  | "Approved"
+  | "Changes Requested"
+  | "Sent";
   comments: QuotationComment[];
   history: QuotationHistory[];
 }
 
-const INITIAL_QUOTATIONS: Quotation[] = [
-  {
-    id: "Q-2026-001",
-    customerName: "Aditi Sharma",
-    mobileNumber: "9876543210",
-    address: "12, Gandhi Street, T. Nagar",
-    city: "Chennai",
-    ebNumber: "EB-CH-9988",
-    gstNumber: "",
-    quotationDate: "2026-07-10",
-    projectType: "Residential",
-    subsidyScheme: "PM Surya Ghar Yojana",
-    systemSizeKw: 5.0,
-    panelBrand: "Waaree",
-    panelWattage: 540,
-    panelQuantity: 10,
-    inverterBrand: "Growatt",
-    inverterModel: "MIN 5000TL-X",
-    structureType: "Roof Mount (Standard Aluminium)",
-    batteryIncluded: false,
-    ratePerKw: 55000,
-    discount: 10000,
-    gst: 13.8,
-    totalAmount: 301570,
-    paymentTerms: "40% Advance, 50% Delivery, 10% Installation",
-    validity: "15 Days",
-    annualGeneration: 7200,
-    monthlySavings: 4500,
-    paybackPeriod: 5.5,
-    plantLife: 25,
-    notes: "Requires net metering coordination with TANGEDCO.",
-    internalRemarks:
-      "Customer requested quick execution before subsidy revisions.",
-    template: "Residential Template",
-    createdBy: "Chennai Rep",
-    createdRole: "City Admin",
-    createdDate: "2026-07-10",
-    status: "Pending Approval",
-    comments: [
-      {
-        id: "c-1",
-        userName: "Chennai Rep",
-        role: "City Admin",
-        time: "Jul 10, 2026 02:30 PM",
-        comment: "Please review the commercial discount layout.",
-      },
-    ],
-    history: [
-      { id: "h-1", action: "Quotation Created", time: "Jul 10, 2026 02:15 PM" },
-      {
-        id: "h-2",
-        action: "Submitted for Approval",
-        time: "Jul 10, 2026 02:30 PM",
-      },
-    ],
-  },
-  {
-    id: "Q-2026-002",
-    customerName: "Sun Clean Industries",
-    mobileNumber: "9988776655",
-    address: "Plot 42, Madurai SIPCOT Industrial Estate",
-    city: "Madurai",
-    ebNumber: "EB-MDU-7744",
-    gstNumber: "33AABCS1234F1Z0",
-    quotationDate: "2026-07-08",
-    projectType: "Industrial",
-    subsidyScheme: "None",
-    systemSizeKw: 50.0,
-    panelBrand: "Adani Solar",
-    panelWattage: 550,
-    panelQuantity: 91,
-    inverterBrand: "Solis",
-    inverterModel: "S5-GC50K",
-    structureType: "Elevated Structure (HDG Steel)",
-    batteryIncluded: false,
-    ratePerKw: 42000,
-    discount: 50000,
-    gst: 13.8,
-    totalAmount: 2332900,
-    paymentTerms: "50% Advance, 40% Delivery, 10% Commissioning",
-    validity: "30 Days",
-    annualGeneration: 75000,
-    monthlySavings: 48000,
-    paybackPeriod: 4.2,
-    plantLife: 25,
-    notes: "Requires standard structural load stability certificate.",
-    internalRemarks: "High priority commercial client. Negotiated heavily.",
-    template: "Industrial Template",
-    createdBy: "Madurai Rep",
-    createdRole: "City Admin",
-    createdDate: "2026-07-08",
-    status: "Approved",
-    comments: [
-      {
-        id: "c-1",
-        userName: "Madurai Rep",
-        role: "City Admin",
-        time: "Jul 08, 2026 11:00 AM",
-        comment: "Structure design load is certified by engineer.",
-      },
-      {
-        id: "c-2",
-        userName: "Super Admin",
-        role: "Super Admin",
-        time: "Jul 08, 2026 04:00 PM",
-        comment: "Discount approved. Good project value.",
-      },
-    ],
-    history: [
-      { id: "h-1", action: "Quotation Created", time: "Jul 08, 2026 10:45 AM" },
-      {
-        id: "h-2",
-        action: "Submitted for Approval",
-        time: "Jul 08, 2026 11:00 AM",
-      },
-      { id: "h-3", action: "Approved", time: "Jul 08, 2026 04:00 PM" },
-    ],
-  },
-  {
-    id: "Q-2026-003",
-    customerName: "Vijay Kumar",
-    mobileNumber: "9123456789",
-    address: "45, Luz Church Road, Mylapore",
-    city: "Chennai",
-    ebNumber: "EB-CH-1122",
-    gstNumber: "",
-    quotationDate: "2026-07-12",
-    projectType: "Residential",
-    subsidyScheme: "PM Surya Ghar Yojana",
-    systemSizeKw: 3.0,
-    panelBrand: "Waaree",
-    panelWattage: 540,
-    panelQuantity: 6,
-    inverterBrand: "Growatt",
-    inverterModel: "MIN 3000TL-X",
-    structureType: "Roof Mount (Standard Aluminium)",
-    batteryIncluded: false,
-    ratePerKw: 58000,
-    discount: 5000,
-    gst: 13.8,
-    totalAmount: 192322,
-    paymentTerms: "40% Advance, 60% Delivery",
-    validity: "7 Days",
-    annualGeneration: 4320,
-    monthlySavings: 2700,
-    paybackPeriod: 5.9,
-    plantLife: 25,
-    notes: "Basic system configuration.",
-    internalRemarks: "Draft created for initial talk.",
-    template: "Residential Template",
-    createdBy: "Chennai Rep",
-    createdRole: "City Admin",
-    createdDate: "2026-07-12",
-    status: "Draft",
-    comments: [],
-    history: [
-      { id: "h-1", action: "Quotation Created", time: "Jul 12, 2026 05:00 PM" },
-    ],
-  },
-  {
-    id: "Q-2026-004",
-    customerName: "Hotel Grand Residency",
-    mobileNumber: "9444332211",
-    address: "100 Feet Road, Vadapalani",
-    city: "Chennai",
-    ebNumber: "EB-CH-5544",
-    gstNumber: "33AABCH5544R1ZA",
-    quotationDate: "2026-07-05",
-    projectType: "Commercial",
-    subsidyScheme: "None",
-    systemSizeKw: 25.0,
-    panelBrand: "Adani Solar",
-    panelWattage: 550,
-    panelQuantity: 46,
-    inverterBrand: "Solis",
-    inverterModel: "S5-GR3P25K",
-    structureType: "Roof Mount (Standard Aluminium)",
-    batteryIncluded: false,
-    ratePerKw: 45000,
-    discount: 30000,
-    gst: 13.8,
-    totalAmount: 1246110,
-    paymentTerms: "30% Advance, 60% Delivery, 10% Installation",
-    validity: "20 Days",
-    annualGeneration: 36000,
-    monthlySavings: 24000,
-    paybackPeriod: 4.8,
-    plantLife: 25,
-    notes: "Requires net-metering support and structural load checks.",
-    internalRemarks: "Corporate account with reference.",
-    template: "Commercial Template",
-    createdBy: "Chennai Rep",
-    createdRole: "City Admin",
-    createdDate: "2026-07-05",
-    status: "Sent",
-    comments: [],
-    history: [
-      { id: "h-1", action: "Quotation Created", time: "Jul 05, 2026 10:00 AM" },
-      {
-        id: "h-2",
-        action: "Submitted for Approval",
-        time: "Jul 05, 2026 10:15 AM",
-      },
-      { id: "h-3", action: "Approved", time: "Jul 05, 2026 03:00 PM" },
-      {
-        id: "h-4",
-        action: "Quotation Sent to Client",
-        time: "Jul 05, 2026 04:30 PM",
-      },
-    ],
-  },
-  {
-    id: "Q-2026-005",
-    customerName: "Rajesh Patel",
-    mobileNumber: "9555667788",
-    address: "24, Kalavasal Main Road",
-    city: "Madurai",
-    ebNumber: "EB-MDU-1188",
-    gstNumber: "",
-    quotationDate: "2026-07-06",
-    projectType: "Residential",
-    subsidyScheme: "PM Surya Ghar Yojana",
-    systemSizeKw: 10.0,
-    panelBrand: "Waaree",
-    panelWattage: 540,
-    panelQuantity: 19,
-    inverterBrand: "Growatt",
-    inverterModel: "MIN 10000TL-X",
-    structureType: "Roof Mount (Standard Aluminium)",
-    batteryIncluded: true,
-    ratePerKw: 62000,
-    discount: 20000,
-    gst: 13.8,
-    totalAmount: 682800,
-    paymentTerms: "40% Advance, 50% Delivery, 10% Installation",
-    validity: "15 Days",
-    annualGeneration: 14400,
-    monthlySavings: 9000,
-    paybackPeriod: 6.2,
-    plantLife: 25,
-    notes: "Requires additional battery backup storage setup.",
-    internalRemarks: "Customer requested changes on batteries.",
-    template: "Subsidy Template",
-    createdBy: "Madurai Rep",
-    createdRole: "City Admin",
-    createdDate: "2026-07-06",
-    status: "Changes Requested",
-    comments: [
-      {
-        id: "c-1",
-        userName: "Super Admin",
-        role: "Super Admin",
-        time: "Jul 07, 2026 11:30 AM",
-        comment:
-          "Please revise discount to max ₹15k, battery storage costs are high.",
-      },
-    ],
-    history: [
-      { id: "h-1", action: "Quotation Created", time: "Jul 06, 2026 09:30 AM" },
-      {
-        id: "h-2",
-        action: "Submitted for Approval",
-        time: "Jul 06, 2026 10:00 AM",
-      },
-      { id: "h-3", action: "Changes Requested", time: "Jul 07, 2026 11:30 AM" },
-    ],
-  },
-];
+// const INITIAL_QUOTATIONS: Quotation[] = [
+//   {
+//     id: "Q-2026-001",
+//     customerName: "Aditi Sharma",
+//     mobileNumber: "9876543210",
+//     address: "12, Gandhi Street, T. Nagar",
+//     city: "Chennai",
+//     ebNumber: "EB-CH-9988",
+//     gstNumber: "",
+//     quotationDate: "2026-07-10",
+//     projectType: "Residential",
+//     subsidyScheme: "PM Surya Ghar Yojana",
+//     systemSizeKw: 5.0,
+//     panelBrand: "Waaree",
+//     panelWattage: 540,
+//     panelQuantity: 10,
+//     inverterBrand: "Growatt",
+//     inverterModel: "MIN 5000TL-X",
+//     structureType: "Roof Mount (Standard Aluminium)",
+//     batteryIncluded: false,
+//     ratePerKw: 55000,
+//     discount: 10000,
+//     gst: 13.8,
+//     totalAmount: 301570,
+//     paymentTerms: "40% Advance, 50% Delivery, 10% Installation",
+//     validity: "15 Days",
+//     annualGeneration: 7200,
+//     monthlySavings: 4500,
+//     paybackPeriod: 5.5,
+//     plantLife: 25,
+//     notes: "Requires net metering coordination with TANGEDCO.",
+//     internalRemarks:
+//       "Customer requested quick execution before subsidy revisions.",
+//     template: "Residential Template",
+//     createdBy: "Chennai Rep",
+//     createdRole: "City Admin",
+//     createdDate: "2026-07-10",
+//     status: "Pending Approval",
+//     comments: [
+//       {
+//         id: "c-1",
+//         userName: "Chennai Rep",
+//         role: "City Admin",
+//         time: "Jul 10, 2026 02:30 PM",
+//         comment: "Please review the commercial discount layout.",
+//       },
+//     ],
+//     history: [
+//       { id: "h-1", action: "Quotation Created", time: "Jul 10, 2026 02:15 PM" },
+//       {
+//         id: "h-2",
+//         action: "Submitted for Approval",
+//         time: "Jul 10, 2026 02:30 PM",
+//       },
+//     ],
+//   },
+//   {
+//     id: "Q-2026-002",
+//     customerName: "Sun Clean Industries",
+//     mobileNumber: "9988776655",
+//     address: "Plot 42, Madurai SIPCOT Industrial Estate",
+//     city: "Madurai",
+//     ebNumber: "EB-MDU-7744",
+//     gstNumber: "33AABCS1234F1Z0",
+//     quotationDate: "2026-07-08",
+//     projectType: "Industrial",
+//     subsidyScheme: "None",
+//     systemSizeKw: 50.0,
+//     panelBrand: "Adani Solar",
+//     panelWattage: 550,
+//     panelQuantity: 91,
+//     inverterBrand: "Solis",
+//     inverterModel: "S5-GC50K",
+//     structureType: "Elevated Structure (HDG Steel)",
+//     batteryIncluded: false,
+//     ratePerKw: 42000,
+//     discount: 50000,
+//     gst: 13.8,
+//     totalAmount: 2332900,
+//     paymentTerms: "50% Advance, 40% Delivery, 10% Commissioning",
+//     validity: "30 Days",
+//     annualGeneration: 75000,
+//     monthlySavings: 48000,
+//     paybackPeriod: 4.2,
+//     plantLife: 25,
+//     notes: "Requires standard structural load stability certificate.",
+//     internalRemarks: "High priority commercial client. Negotiated heavily.",
+//     template: "Industrial Template",
+//     createdBy: "Madurai Rep",
+//     createdRole: "City Admin",
+//     createdDate: "2026-07-08",
+//     status: "Approved",
+//     comments: [
+//       {
+//         id: "c-1",
+//         userName: "Madurai Rep",
+//         role: "City Admin",
+//         time: "Jul 08, 2026 11:00 AM",
+//         comment: "Structure design load is certified by engineer.",
+//       },
+//       {
+//         id: "c-2",
+//         userName: "Super Admin",
+//         role: "Super Admin",
+//         time: "Jul 08, 2026 04:00 PM",
+//         comment: "Discount approved. Good project value.",
+//       },
+//     ],
+//     history: [
+//       { id: "h-1", action: "Quotation Created", time: "Jul 08, 2026 10:45 AM" },
+//       {
+//         id: "h-2",
+//         action: "Submitted for Approval",
+//         time: "Jul 08, 2026 11:00 AM",
+//       },
+//       { id: "h-3", action: "Approved", time: "Jul 08, 2026 04:00 PM" },
+//     ],
+//   },
+//   {
+//     id: "Q-2026-003",
+//     customerName: "Vijay Kumar",
+//     mobileNumber: "9123456789",
+//     address: "45, Luz Church Road, Mylapore",
+//     city: "Chennai",
+//     ebNumber: "EB-CH-1122",
+//     gstNumber: "",
+//     quotationDate: "2026-07-12",
+//     projectType: "Residential",
+//     subsidyScheme: "PM Surya Ghar Yojana",
+//     systemSizeKw: 3.0,
+//     panelBrand: "Waaree",
+//     panelWattage: 540,
+//     panelQuantity: 6,
+//     inverterBrand: "Growatt",
+//     inverterModel: "MIN 3000TL-X",
+//     structureType: "Roof Mount (Standard Aluminium)",
+//     batteryIncluded: false,
+//     ratePerKw: 58000,
+//     discount: 5000,
+//     gst: 13.8,
+//     totalAmount: 192322,
+//     paymentTerms: "40% Advance, 60% Delivery",
+//     validity: "7 Days",
+//     annualGeneration: 4320,
+//     monthlySavings: 2700,
+//     paybackPeriod: 5.9,
+//     plantLife: 25,
+//     notes: "Basic system configuration.",
+//     internalRemarks: "Draft created for initial talk.",
+//     template: "Residential Template",
+//     createdBy: "Chennai Rep",
+//     createdRole: "City Admin",
+//     createdDate: "2026-07-12",
+//     status: "Draft",
+//     comments: [],
+//     history: [
+//       { id: "h-1", action: "Quotation Created", time: "Jul 12, 2026 05:00 PM" },
+//     ],
+//   },
+//   {
+//     id: "Q-2026-004",
+//     customerName: "Hotel Grand Residency",
+//     mobileNumber: "9444332211",
+//     address: "100 Feet Road, Vadapalani",
+//     city: "Chennai",
+//     ebNumber: "EB-CH-5544",
+//     gstNumber: "33AABCH5544R1ZA",
+//     quotationDate: "2026-07-05",
+//     projectType: "Commercial",
+//     subsidyScheme: "None",
+//     systemSizeKw: 25.0,
+//     panelBrand: "Adani Solar",
+//     panelWattage: 550,
+//     panelQuantity: 46,
+//     inverterBrand: "Solis",
+//     inverterModel: "S5-GR3P25K",
+//     structureType: "Roof Mount (Standard Aluminium)",
+//     batteryIncluded: false,
+//     ratePerKw: 45000,
+//     discount: 30000,
+//     gst: 13.8,
+//     totalAmount: 1246110,
+//     paymentTerms: "30% Advance, 60% Delivery, 10% Installation",
+//     validity: "20 Days",
+//     annualGeneration: 36000,
+//     monthlySavings: 24000,
+//     paybackPeriod: 4.8,
+//     plantLife: 25,
+//     notes: "Requires net-metering support and structural load checks.",
+//     internalRemarks: "Corporate account with reference.",
+//     template: "Commercial Template",
+//     createdBy: "Chennai Rep",
+//     createdRole: "City Admin",
+//     createdDate: "2026-07-05",
+//     status: "Sent",
+//     comments: [],
+//     history: [
+//       { id: "h-1", action: "Quotation Created", time: "Jul 05, 2026 10:00 AM" },
+//       {
+//         id: "h-2",
+//         action: "Submitted for Approval",
+//         time: "Jul 05, 2026 10:15 AM",
+//       },
+//       { id: "h-3", action: "Approved", time: "Jul 05, 2026 03:00 PM" },
+//       {
+//         id: "h-4",
+//         action: "Quotation Sent to Client",
+//         time: "Jul 05, 2026 04:30 PM",
+//       },
+//     ],
+//   },
+//   {
+//     id: "Q-2026-005",
+//     customerName: "Rajesh Patel",
+//     mobileNumber: "9555667788",
+//     address: "24, Kalavasal Main Road",
+//     city: "Madurai",
+//     ebNumber: "EB-MDU-1188",
+//     gstNumber: "",
+//     quotationDate: "2026-07-06",
+//     projectType: "Residential",
+//     subsidyScheme: "PM Surya Ghar Yojana",
+//     systemSizeKw: 10.0,
+//     panelBrand: "Waaree",
+//     panelWattage: 540,
+//     panelQuantity: 19,
+//     inverterBrand: "Growatt",
+//     inverterModel: "MIN 10000TL-X",
+//     structureType: "Roof Mount (Standard Aluminium)",
+//     batteryIncluded: true,
+//     ratePerKw: 62000,
+//     discount: 20000,
+//     gst: 13.8,
+//     totalAmount: 682800,
+//     paymentTerms: "40% Advance, 50% Delivery, 10% Installation",
+//     validity: "15 Days",
+//     annualGeneration: 14400,
+//     monthlySavings: 9000,
+//     paybackPeriod: 6.2,
+//     plantLife: 25,
+//     notes: "Requires additional battery backup storage setup.",
+//     internalRemarks: "Customer requested changes on batteries.",
+//     template: "Subsidy Template",
+//     createdBy: "Madurai Rep",
+//     createdRole: "City Admin",
+//     createdDate: "2026-07-06",
+//     status: "Changes Requested",
+//     comments: [
+//       {
+//         id: "c-1",
+//         userName: "Super Admin",
+//         role: "Super Admin",
+//         time: "Jul 07, 2026 11:30 AM",
+//         comment:
+//           "Please revise discount to max ₹15k, battery storage costs are high.",
+//       },
+//     ],
+//     history: [
+//       { id: "h-1", action: "Quotation Created", time: "Jul 06, 2026 09:30 AM" },
+//       {
+//         id: "h-2",
+//         action: "Submitted for Approval",
+//         time: "Jul 06, 2026 10:00 AM",
+//       },
+//       { id: "h-3", action: "Changes Requested", time: "Jul 07, 2026 11:30 AM" },
+//     ],
+//   },
+// ];
 
 export default function QuotationsPage() {
   const router = useRouter();
@@ -780,21 +780,21 @@ export default function QuotationsPage() {
               endDateFilter ||
               createdByFilter ||
               sortByFilter !== "newest") && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery("");
-                  setStatusFilter("all");
-                  setStartDateFilter("");
-                  setEndDateFilter("");
-                  setCreatedByFilter("");
-                  setSortByFilter("newest");
-                }}
-                className="text-[10px] font-bold text-red-500 hover:text-red-700 border-none bg-transparent cursor-pointer p-1"
-              >
-                Reset Filters
-              </button>
-            )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setStatusFilter("all");
+                    setStartDateFilter("");
+                    setEndDateFilter("");
+                    setCreatedByFilter("");
+                    setSortByFilter("newest");
+                  }}
+                  className="text-[10px] font-bold text-red-500 hover:text-red-700 border-none bg-transparent cursor-pointer p-1"
+                >
+                  Reset Filters
+                </button>
+              )}
           </div>
         </div>
 
@@ -941,8 +941,8 @@ export default function QuotationsPage() {
 
                             {/* Edit Button */}
                             {q.status !== "Approved" &&
-                            (q.status !== "Pending Approval" ||
-                              currentUser?.role === "SUPER_ADMIN") ? (
+                              (q.status !== "Pending Approval" ||
+                                currentUser?.role === "SUPER_ADMIN") ? (
                               <Link
                                 href={`/quotations/new?edit=${q.id}`}
                                 title="Edit proposal"
@@ -986,8 +986,8 @@ export default function QuotationsPage() {
 
                             {/* PDF Download Button */}
                             {currentUser?.role === "SUPER_ADMIN" ||
-                            q.status === "Approved" ||
-                            q.createdRole === "Super Admin" ? (
+                              q.status === "Approved" ||
+                              q.createdRole === "Super Admin" ? (
                               <button
                                 type="button"
                                 disabled={!!downloadingId}
@@ -1073,11 +1073,10 @@ export default function QuotationsPage() {
                   key={p}
                   type="button"
                   onClick={() => setCurrentPage(p)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer border ${
-                    currentPage === p
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer border ${currentPage === p
                       ? "bg-[#1d6fa4] border-[#1d6fa4] text-white"
                       : "border-gray-200 hover:bg-gray-50 text-gray-650 bg-white"
-                  }`}
+                    }`}
                 >
                   {p}
                 </button>

@@ -111,16 +111,35 @@ const STAGES_ORDER: PipelineStage[] = [
 
 //   return { allowed: false, reason: "Insufficient permissions to move stages." };
 // }
-function checkTransitionPermission(user: any, customer: any) {
-  if (user.role === UserRole.SUPER_ADMIN || user.role === UserRole.CITY_ADMIN) {
+function checkTransitionPermission(user: any, customer: any, toStage?: PipelineStage) {
+  if (user.role === UserRole.SUPER_ADMIN) {
+    return { allowed: true };
+  }
+
+  if (user.role === UserRole.CITY_ADMIN) {
     if (user.cityId && customer.cityId !== user.cityId) {
       return {
         allowed: false,
         reason: "You can only manage customers in your assigned city.",
       };
     }
-
     return { allowed: true };
+  }
+
+  // Allow Site Engineer or Site Assessor if they are transitioning to SITE_VISIT_COMPLETED
+  // and are assigned to this customer/project.
+  if (toStage === PipelineStage.SITE_VISIT_COMPLETED) {
+    const isAssignedAssessor = customer.siteAssessorId === user.id;
+    const isAssignedEngineer = customer.projects?.some((p: any) => p.assignedEngineerId === user.id);
+    if (isAssignedAssessor || isAssignedEngineer) {
+      if (user.cityId && customer.cityId !== user.cityId) {
+        return {
+          allowed: false,
+          reason: "You can only manage customers in your assigned city.",
+        };
+      }
+      return { allowed: true };
+    }
   }
 
   return {
@@ -131,14 +150,14 @@ function checkTransitionPermission(user: any, customer: any) {
 
 export async function GET() {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER", "SITE_ASSESSOR");
 
     // Fetch all customers with their projects, city, salesperson, site visits, installations, invoices, and timeline history
     const customers = await prisma.customer.findMany({
       where: {
         deletedAt: null,
         // ...(user.role === UserRole.CITY_ADMIN && { cityId: user.cityId ?? undefined }),
-        ...((user.role === UserRole.CITY_ADMIN || user.role === UserRole.SITE_ENGINEER) &&
+        ...((user.role === UserRole.CITY_ADMIN || user.role === UserRole.SITE_ENGINEER || user.role === UserRole.SITE_ASSESSOR) &&
         user.cityId
           ? { cityId: user.cityId }
           : {}),
@@ -146,6 +165,21 @@ export async function GET() {
       include: {
         city: true,
         assignedUser: true, // Sales person
+        siteAssessor: true,
+        siteAssessments: {
+          include: {
+            assessedBy: {
+              select: {
+                id: true,
+                name: true,
+                role: true,
+              },
+            },
+          },
+          orderBy: {
+            completedAt: "desc",
+          },
+        },
         projects: {
           include: {
             assignedEngineer: true, // Site engineer
@@ -221,9 +255,9 @@ export async function GET() {
 
 export async function PATCH(request: Request) {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER", "SITE_ASSESSOR");
     const body = await request.json();
-    const { customerId, currentStage, note, notifyUser } = body;
+    const { customerId, currentStage, note, notifyUser, siteAssessorId, siteAssessmentData } = body;
 
     if (!customerId || !currentStage) {
       return NextResponse.json(
@@ -251,23 +285,72 @@ export async function PATCH(request: Request) {
     const fromStage = customer.currentStage;
     const toStage = currentStage as PipelineStage;
 
-    // const perm = checkTransitionPermission(user, customer, fromStage, toStage);
-    const perm = checkTransitionPermission(user, customer);
+    const perm = checkTransitionPermission(user, customer, toStage);
     if (!perm.allowed) {
       return NextResponse.json({ error: perm.reason }, { status: 403 });
     }
 
     const updatedCustomer = await prisma.$transaction(async (tx) => {
+      const isVisitScheduled = toStage === PipelineStage.SITE_VISIT_SCHEDULED;
+      const isVisitCompleted = toStage === PipelineStage.SITE_VISIT_COMPLETED;
+
+      if (isVisitCompleted) {
+        if (!siteAssessmentData) {
+          throw new Error("Site assessment data is required to move to this stage.");
+        }
+
+        // Create SiteAssessment linked to customer
+        await tx.siteAssessment.create({
+          data: {
+            customerId: customerId,
+            assessedById: user.id,
+            buildingOwnerName: siteAssessmentData.buildingOwnerName,
+            area: siteAssessmentData.area,
+            entranceFacing: siteAssessmentData.entranceFacing,
+            numberOfFloors: parseInt(siteAssessmentData.numberOfFloors, 10),
+            mainBoxLocation: siteAssessmentData.mainBoxLocation,
+            inverterPlacement: siteAssessmentData.inverterPlacement,
+            roofAreaSqFt: parseFloat(siteAssessmentData.roofAreaSqFt),
+            shadowIssue: siteAssessmentData.shadowIssue,
+            structureRequirement: siteAssessmentData.structureRequirement,
+            structureDirection: siteAssessmentData.structureDirection,
+            earthPitSpace: siteAssessmentData.earthPitSpace,
+            panelUploadingFeasibility: siteAssessmentData.panelUploadingFeasibility,
+            recommendedSystemCapacity: siteAssessmentData.recommendedSystemCapacity === "Custom" 
+              ? siteAssessmentData.customSystemCapacity 
+              : siteAssessmentData.recommendedSystemCapacity,
+            customerInstructions: siteAssessmentData.customerInstructions || null,
+            transitionNote: note.trim(),
+          },
+        });
+      }
+
       // 1. Update Customer stage
       const cust = await tx.customer.update({
         where: { id: customerId },
         data: {
           currentStage: toStage,
+          ...(isVisitScheduled ? { siteAssessorId: siteAssessorId || null } : {}),
           ...(toStage === PipelineStage.LOST ? { lostAt: new Date() } : { lostAt: null }),
         },
         include: {
           city: true,
           assignedUser: true,
+          siteAssessor: true,
+          siteAssessments: {
+            include: {
+              assessedBy: {
+                select: {
+                  id: true,
+                  name: true,
+                  role: true,
+                },
+              },
+            },
+            orderBy: {
+              completedAt: "desc",
+            },
+          },
           projects: {
             include: {
               assignedEngineer: true,

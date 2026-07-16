@@ -254,10 +254,8 @@ model User {
 
   marketingCampaigns MarketingCampaign[]
 
-  // Site assessments where this user is the primary assessor
-  siteAssessments           SiteAssessment[]         @relation("SiteAssessmentPrimaryAssessor")
-  // Site assessments where this user is an additional assignee
-  siteAssessmentAssignments SiteAssessmentAssignee[]
+  siteAssessorCustomers     Customer[]               @relation("CustomerSiteAssessor")
+  submittedSiteAssessments  SiteAssessment[]         @relation("SiteAssessmentAssessedBy")
 
   // Quotations approved by this user
   approvedQuotations Quotation[] @relation("QuotationApprovedBy")
@@ -340,6 +338,10 @@ model Customer {
   createdAt            DateTime        @default(now())
   updatedAt            DateTime        @updatedAt
   deletedAt            DateTime?
+
+  siteAssessorId       String?         @db.Uuid
+  siteAssessor         User?           @relation("CustomerSiteAssessor", fields: [siteAssessorId], references: [id])
+  siteAssessments      SiteAssessment[]
 
   remarks           CustomerRemark[]
   reminders         Reminder[]
@@ -488,7 +490,6 @@ model Project {
   serviceRequests         ServiceRequest[]
   reminders               Reminder[]
   tasks                   Task[]
-  siteAssessment          SiteAssessment?
   contractorWorks         ProjectContractorWork[]
 
   @@index([customerId])
@@ -578,51 +579,35 @@ model SiteVisit {
 //}
 
 model SiteAssessment {
-  id String @id @default(uuid()) @db.Uuid
+  id                        String         @id @default(uuid()) @db.Uuid
+  customerId                String         @db.Uuid
+  customer                  Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  assessedById              String         @db.Uuid
+  assessedBy                User           @relation("SiteAssessmentAssessedBy", fields: [assessedById], references: [id])
+  
+  buildingOwnerName         String         @db.VarChar(255)
+  area                      String         @db.VarChar(255)
+  entranceFacing            String         @db.VarChar(100)
+  numberOfFloors            Int
+  mainBoxLocation           String         @db.VarChar(255)
+  inverterPlacement         String         @db.VarChar(255)
+  roofAreaSqFt              Float
+  shadowIssue               String         @db.VarChar(50)
+  structureRequirement      String         @db.VarChar(100)
+  structureDirection        String         @db.VarChar(100)
+  earthPitSpace             String         @db.VarChar(100)
+  panelUploadingFeasibility String         @db.VarChar(100)
+  recommendedSystemCapacity String         @db.VarChar(100)
+  customerInstructions      String?        @db.Text
+  transitionNote            String         @db.Text
 
-  projectId String  @unique @db.Uuid
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  completedAt               DateTime       @default(now())
+  createdAt                 DateTime       @default(now())
+  updatedAt                 DateTime       @updatedAt
 
-  primaryAssessorId String? @db.Uuid
-  primaryAssessor   User?   @relation("SiteAssessmentPrimaryAssessor", fields: [primaryAssessorId], references: [id])
-
-  assessmentDate DateTime?
-
-  systemKw                Decimal?       @db.Decimal(10, 2)
-  installationType        String?        @db.VarChar(100)
-  structureType           StructureType?
-  serviceConnectionNumber String?        @db.VarChar(100)
-
-  assessmentData Json?
-  remarks        String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  assignees SiteAssessmentAssignee[]
-
-  @@index([primaryAssessorId])
+  @@index([customerId])
+  @@index([assessedById])
   @@map("site_assessments")
-}
-
-//  SITE ASSESSMENT ASSIGNEE 
-// Tracks all users involved in a site assessment (beyond the primary assessor).
-
-model SiteAssessmentAssignee {
-  id String @id @default(uuid()) @db.Uuid
-
-  siteAssessmentId String         @db.Uuid
-  siteAssessment   SiteAssessment @relation(fields: [siteAssessmentId], references: [id], onDelete: Cascade)
-
-  userId String @db.Uuid
-  user   User   @relation(fields: [userId], references: [id])
-
-  assignedAt DateTime @default(now())
-  notes      String?
-
-  @@unique([siteAssessmentId, userId])
-  @@index([userId])
-  @@map("site_assessment_assignees")
 }
 
 //  INSTALLATION 
