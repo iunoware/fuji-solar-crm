@@ -1,4 +1,4 @@
-import { InvoiceStatus, PipelineStage, ProjectStatus, Prisma, UserRole } from "@prisma/client";
+import { InvoiceStatus, PipelineStage, Prisma, UserRole } from "@prisma/client";
 import { NextResponse } from "next/server";
 
 import { prisma } from "@/db/prisma";
@@ -71,7 +71,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function getRequiredString(body: Record<string, unknown>, key: string) {
+function getRequiredString(body: Record<string, unknown>, key: string): string {
   const value = body[key];
 
   if (typeof value !== "string" || value.trim() === "") {
@@ -81,7 +81,7 @@ function getRequiredString(body: Record<string, unknown>, key: string) {
   return value.trim();
 }
 
-function getRequiredPositiveAmount(body: Record<string, unknown>, key: string) {
+function getRequiredPositiveAmount(body: Record<string, unknown>, key: string): number {
   const rawValue = body[key];
 
   const value =
@@ -98,14 +98,14 @@ function getRequiredPositiveAmount(body: Record<string, unknown>, key: string) {
   return value;
 }
 
-function getRequiredDate(body: Record<string, unknown>, key: string) {
+function getRequiredDate(body: Record<string, unknown>, key: string): Date {
   const rawValue = body[key];
 
   if (typeof rawValue !== "string" || rawValue.trim() === "") {
     throw new Error(`${key} is required`);
   }
 
-  const date = new Date(`${rawValue}T00:00:00`);
+  const date = new Date(`${rawValue.trim()}T00:00:00`);
 
   if (Number.isNaN(date.getTime())) {
     throw new Error(`${key} must be a valid date`);
@@ -129,9 +129,16 @@ export async function GET(request: Request) {
     const stage = searchParams.get("stage") || "All";
     const status = searchParams.get("status") || "All";
 
-    const page = Math.max(Number(searchParams.get("page") || "1"), 1);
+    const requestedPage = Number(searchParams.get("page") || "1");
+    const requestedLimit = Number(searchParams.get("limit") || "10");
 
-    const limit = Math.min(Math.max(Number(searchParams.get("limit") || "10"), 1), 50);
+    const page =
+      Number.isFinite(requestedPage) && requestedPage > 0 ? Math.floor(requestedPage) : 1;
+
+    const limit =
+      Number.isFinite(requestedLimit) && requestedLimit > 0
+        ? Math.min(Math.floor(requestedLimit), 50)
+        : 10;
 
     const customerWhere: Prisma.CustomerWhereInput = {
       deletedAt: null,
@@ -140,7 +147,6 @@ export async function GET(request: Request) {
       },
     };
 
-    // Both Super Admin and City Admin can filter and view every city.
     if (city !== "All") {
       customerWhere.cityId = city;
     }
@@ -173,6 +179,7 @@ export async function GET(request: Request) {
         {
           projects: {
             some: {
+              deletedAt: null,
               OR: [
                 {
                   projectCode: {
@@ -215,8 +222,10 @@ export async function GET(request: Request) {
             name: true,
           },
         },
+
         quotations: {
           where: {
+            deletedAt: null,
             status: "APPROVED",
             isLatestVersion: true,
           },
@@ -224,7 +233,15 @@ export async function GET(request: Request) {
             createdAt: "desc",
           },
           take: 1,
+          select: {
+            id: true,
+            quotationNumber: true,
+            finalAmount: true,
+            systemKw: true,
+            status: true,
+          },
         },
+
         projects: {
           where: {
             deletedAt: null,
@@ -254,6 +271,7 @@ export async function GET(request: Request) {
                     amount: true,
                     paymentMode: true,
                     transactionId: true,
+                    receiptNumber: true,
                     paidAt: true,
                   },
                   orderBy: {
@@ -268,15 +286,15 @@ export async function GET(request: Request) {
     });
 
     const invoiceRows = customers.map((customer) => {
-      const project = customer.projects[0] || null;
-      const latestInvoice = project?.invoices[0] || null;
-      const latestQuotation = customer.quotations[0] || null;
+      const project = customer.projects[0] ?? null;
+      const latestInvoice = project?.invoices[0] ?? null;
+      const latestQuotation = customer.quotations[0] ?? null;
 
       const paidAmount =
         latestInvoice?.payments.reduce(
           (total, payment) => total + toNumber(payment.amount),
           0,
-        ) || 0;
+        ) ?? 0;
 
       const invoiceAmount = latestInvoice ? toNumber(latestInvoice.amount) : 0;
 
@@ -287,11 +305,18 @@ export async function GET(request: Request) {
         : "NOT_ENTERED";
 
       return {
-        projectId: project?.id || `temp-${customer.id}`,
-        projectCode: project?.projectCode || "—",
-        projectName: project?.projectName || "—",
-        systemKw: project ? toNumber(project.systemKw) : (latestQuotation ? toNumber(latestQuotation.systemKw) : 0),
-        projectStatus: project?.status || "ACTIVE",
+        projectId: project?.id ?? null,
+        projectCode: project?.projectCode ?? "—",
+        projectName: project?.projectName ?? "—",
+
+        systemKw: project
+          ? toNumber(project.systemKw)
+          : latestQuotation
+            ? toNumber(latestQuotation.systemKw)
+            : 0,
+
+        projectStatus: project?.status ?? null,
+
         customer: {
           id: customer.id,
           name: customer.name,
@@ -300,6 +325,7 @@ export async function GET(request: Request) {
           currentStage: customer.currentStage,
           city: customer.city,
         },
+
         quotation: latestQuotation
           ? {
               id: latestQuotation.id,
@@ -308,6 +334,7 @@ export async function GET(request: Request) {
               status: latestQuotation.status,
             }
           : null,
+
         invoice: latestInvoice
           ? {
               id: latestInvoice.id,
@@ -318,14 +345,38 @@ export async function GET(request: Request) {
               displayStatus: invoiceStatus,
               createdAt: latestInvoice.createdAt,
               updatedAt: latestInvoice.updatedAt,
+              payments: latestInvoice.payments,
             }
           : null,
+
         paidAmount,
         balanceAmount,
         invoiceStatus,
       };
     });
 
+    const validStatuses: InvoiceDisplayStatus[] = [
+      "NOT_ENTERED",
+      "PENDING",
+      "PARTIALLY_PAID",
+      "PAID",
+      "CANCELLED",
+    ];
+
+    if (status !== "All" && !validStatuses.includes(status as InvoiceDisplayStatus)) {
+      return NextResponse.json(
+        { error: "Invalid invoice status filter" },
+        { status: 400 },
+      );
+    }
+
+    /*
+     * Default invoice page:
+     * hide fully paid invoices.
+     *
+     * Fully paid invoices appear only when the
+     * PAID option is selected.
+     */
     const filteredRows =
       status === "All"
         ? invoiceRows.filter((row) => row.invoiceStatus !== "PAID")
@@ -384,7 +435,6 @@ export async function GET(request: Request) {
       },
     );
 
-    // Both roles receive all active cities.
     const cities = await prisma.city.findMany({
       where: {
         isActive: true,
@@ -404,7 +454,7 @@ export async function GET(request: Request) {
         summary,
         cities,
         stages: INVOICE_PAGE_STAGES,
-        statuses: ["NOT_ENTERED", "PENDING", "PARTIALLY_PAID", "PAID", "CANCELLED"],
+        statuses: validStatuses,
         pagination: {
           page: safePage,
           limit,
@@ -434,47 +484,82 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const body = await request.json();
+    const body: unknown = await request.json();
 
     if (!isRecord(body)) {
       return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
     }
 
-    const quotationId = getRequiredString(body, "quotationId");
+    const projectId = getRequiredString(body, "projectId");
     const invoiceNumber = getRequiredString(body, "invoiceNumber");
-
     const amount = getRequiredPositiveAmount(body, "amount");
-
     const invoiceDate = getRequiredDate(body, "invoiceDate");
 
-    const quotation = await prisma.quotation.findFirst({
+    const project = await prisma.project.findFirst({
       where: {
-        id: quotationId,
+        id: projectId,
         deletedAt: null,
-        status: "APPROVED",
+        customer: {
+          deletedAt: null,
+          currentStage: {
+            in: INVOICE_PAGE_STAGES,
+          },
+        },
       },
-      include: {
-        customer: true,
+      select: {
+        id: true,
+        customerId: true,
+        quotationId: true,
+        customer: {
+          select: {
+            id: true,
+            currentStage: true,
+          },
+        },
       },
     });
 
-    if (!quotation) {
+    if (!project) {
       return NextResponse.json(
-        { error: "Approved quotation not found" },
+        {
+          error: "Invoice can be entered only for a valid invoice-stage project",
+        },
         { status: 404 },
       );
     }
 
-    if (
-      currentUser.role === UserRole.CITY_ADMIN &&
-      quotation.customer.cityId !== currentUser.cityId
-    ) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!project.quotationId) {
+      return NextResponse.json(
+        {
+          error: "This project does not have an approved quotation",
+        },
+        { status: 400 },
+      );
+    }
+
+    const approvedQuotation = await prisma.quotation.findFirst({
+      where: {
+        id: project.quotationId,
+        deletedAt: null,
+        status: "APPROVED",
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!approvedQuotation) {
+      return NextResponse.json(
+        {
+          error: "Invoice can be created only from an approved quotation",
+        },
+        { status: 400 },
+      );
     }
 
     const existingInvoice = await prisma.invoice.findFirst({
       where: {
-        quotationId,
+        projectId: project.id,
         isLatestVersion: true,
       },
       select: {
@@ -484,97 +569,66 @@ export async function POST(request: Request) {
 
     if (existingInvoice) {
       return NextResponse.json(
-        { error: "Invoice already exists for this quotation. Use update instead." },
+        {
+          error: "Invoice already exists. Use update instead.",
+        },
         { status: 409 },
       );
     }
 
     const result = await prisma.$transaction(async (tx) => {
-      // 1. Generate unique project code
-      const projects = await tx.project.findMany({
-        select: {
-          projectCode: true,
-        },
-      });
-
-      let nextNumber = projects.length + 1;
-      let projectCode = `PROJ-${String(nextNumber).padStart(4, "0")}`;
-      const existingCodes = new Set(projects.map((project) => project.projectCode));
-
-      while (existingCodes.has(projectCode)) {
-        nextNumber += 1;
-        projectCode = `PROJ-${String(nextNumber).padStart(4, "0")}`;
-      }
-
-      const projectName = `${quotation.customerName} ${Number(
-        quotation.systemKw,
-      )}kW ${quotation.projectType || ""}`.trim();
-
-      // 2. Create Project
-      const project = await tx.project.create({
-        data: {
-          projectCode,
-          projectName,
-          systemKw: quotation.systemKw,
-          status: "ACTIVE",
-          customerId: quotation.customerId,
-          quotationId: quotation.id,
-          priority: "NORMAL",
-          installationType: quotation.projectType,
-          structureType: quotation.structureType,
-          notes: quotation.notes || null,
-        },
-      });
-
-      // 3. Create Invoice
       const invoice = await tx.invoice.create({
         data: {
           projectId: project.id,
-          customerId: quotation.customerId,
-          quotationId: quotation.id,
+          customerId: project.customerId,
+          quotationId: approvedQuotation.id,
           invoiceNumber,
           amount: new Prisma.Decimal(amount),
           invoiceDate,
           status: InvoiceStatus.PENDING,
+          version: 1,
+          isLatestVersion: true,
         },
       });
 
-      // 4. Update Customer Stage
-      const fromStage = quotation.customer.currentStage;
-      await tx.customer.update({
-        where: {
-          id: quotation.customerId,
-        },
-        data: {
-          currentStage: PipelineStage.INVOICE_GENERATED,
-          convertedToProjectAt: new Date(),
-        },
-      });
+      const fromStage = project.customer.currentStage;
 
-      // 5. Create History and Logs
-      await tx.pipelineHistory.create({
-        data: {
-          customerId: quotation.customerId,
-          fromStage,
-          toStage: PipelineStage.INVOICE_GENERATED,
-          changedById: currentUser.id,
-          note: `Invoice ${invoiceNumber} generated and Project ${projectCode} created from approved quotation.`,
-        },
-      });
+      if (fromStage !== PipelineStage.INVOICE_GENERATED) {
+        await tx.customer.update({
+          where: {
+            id: project.customerId,
+          },
+          data: {
+            currentStage: PipelineStage.INVOICE_GENERATED,
+          },
+        });
 
-      await tx.projectStatusHistory.create({
-        data: {
-          projectId: project.id,
-          oldStatus: null,
-          newStatus: ProjectStatus.ACTIVE,
-          changedById: currentUser.id,
-        },
-      });
+        await tx.pipelineHistory.create({
+          data: {
+            customerId: project.customerId,
+            fromStage,
+            toStage: PipelineStage.INVOICE_GENERATED,
+            changedById: currentUser.id,
+            note: `Invoice ${invoiceNumber} generated.`,
+          },
+        });
 
-      return { invoice, project };
+        await tx.leadActivity.create({
+          data: {
+            leadId: project.customerId,
+            userId: currentUser.id,
+            action: "STAGE_CHANGED",
+            fromStage,
+            toStage: PipelineStage.INVOICE_GENERATED,
+            notes: `Invoice ${invoiceNumber} generated.`,
+          },
+        });
+      }
+
+      return invoice;
     });
 
-    return NextResponse.json(serialize({ invoice: result.invoice }), { status: 201 });
+    return NextResponse.json(serialize({ invoice: result }), { status: 201 });
   } catch (error) {
     const authError = authErrorResponse(error);
 
@@ -590,6 +644,8 @@ export async function POST(request: Request) {
     }
 
     if (error instanceof Error) {
+      console.error("POST /api/invoices error:", error);
+
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
