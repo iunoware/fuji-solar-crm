@@ -45,12 +45,9 @@ export async function GET(
             createdAt: "desc",
           },
         },
-        quotations: {
+        quotation: {
           include: {
             items: true,
-          },
-          orderBy: {
-            createdAt: "desc",
           },
         },
         invoices: {

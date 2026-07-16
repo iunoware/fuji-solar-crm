@@ -97,7 +97,7 @@ export async function getSiteEngineerDashboardData(
         },
         siteVisits: true,
         installations: true,
-        quotations: true,
+        quotation: true,
         invoices: {
           include: { payments: true },
         },

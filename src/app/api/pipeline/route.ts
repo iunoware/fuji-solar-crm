@@ -154,7 +154,7 @@ export async function GET() {
                 payments: true,
               },
             },
-            quotations: true,
+            quotation: true,
           },
         },
         pipelineHistory: {
@@ -276,7 +276,7 @@ export async function PATCH(request: Request) {
                   payments: true,
                 },
               },
-              quotations: true,
+              quotation: true,
             },
           },
           pipelineHistory: {

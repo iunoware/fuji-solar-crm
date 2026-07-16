@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -14,7 +14,6 @@ import {
   History,
   Download,
   Trash2,
-  Calendar,
   AlertCircle,
   FileCheck,
   Send,
@@ -71,7 +70,12 @@ interface Quotation {
   createdBy: string;
   createdRole: string;
   createdDate: string;
-  status: "Draft" | "Pending Approval" | "Approved" | "Changes Requested" | "Sent";
+  status:
+    | "Draft"
+    | "Pending Approval"
+    | "Approved"
+    | "Changes Requested"
+    | "Sent";
   comments: QuotationComment[];
   history: QuotationHistory[];
 }
@@ -107,7 +111,8 @@ const INITIAL_QUOTATIONS: Quotation[] = [
     paybackPeriod: 5.5,
     plantLife: 25,
     notes: "Requires net metering coordination with TANGEDCO.",
-    internalRemarks: "Customer requested quick execution before subsidy revisions.",
+    internalRemarks:
+      "Customer requested quick execution before subsidy revisions.",
     template: "Residential Template",
     createdBy: "Chennai Rep",
     createdRole: "City Admin",
@@ -124,7 +129,11 @@ const INITIAL_QUOTATIONS: Quotation[] = [
     ],
     history: [
       { id: "h-1", action: "Quotation Created", time: "Jul 10, 2026 02:15 PM" },
-      { id: "h-2", action: "Submitted for Approval", time: "Jul 10, 2026 02:30 PM" },
+      {
+        id: "h-2",
+        action: "Submitted for Approval",
+        time: "Jul 10, 2026 02:30 PM",
+      },
     ],
   },
   {
@@ -181,7 +190,11 @@ const INITIAL_QUOTATIONS: Quotation[] = [
     ],
     history: [
       { id: "h-1", action: "Quotation Created", time: "Jul 08, 2026 10:45 AM" },
-      { id: "h-2", action: "Submitted for Approval", time: "Jul 08, 2026 11:00 AM" },
+      {
+        id: "h-2",
+        action: "Submitted for Approval",
+        time: "Jul 08, 2026 11:00 AM",
+      },
       { id: "h-3", action: "Approved", time: "Jul 08, 2026 04:00 PM" },
     ],
   },
@@ -265,9 +278,17 @@ const INITIAL_QUOTATIONS: Quotation[] = [
     comments: [],
     history: [
       { id: "h-1", action: "Quotation Created", time: "Jul 05, 2026 10:00 AM" },
-      { id: "h-2", action: "Submitted for Approval", time: "Jul 05, 2026 10:15 AM" },
+      {
+        id: "h-2",
+        action: "Submitted for Approval",
+        time: "Jul 05, 2026 10:15 AM",
+      },
       { id: "h-3", action: "Approved", time: "Jul 05, 2026 03:00 PM" },
-      { id: "h-4", action: "Quotation Sent to Client", time: "Jul 05, 2026 04:30 PM" },
+      {
+        id: "h-4",
+        action: "Quotation Sent to Client",
+        time: "Jul 05, 2026 04:30 PM",
+      },
     ],
   },
   {
@@ -312,12 +333,17 @@ const INITIAL_QUOTATIONS: Quotation[] = [
         userName: "Super Admin",
         role: "Super Admin",
         time: "Jul 07, 2026 11:30 AM",
-        comment: "Please revise discount to max ₹15k, battery storage costs are high.",
+        comment:
+          "Please revise discount to max ₹15k, battery storage costs are high.",
       },
     ],
     history: [
       { id: "h-1", action: "Quotation Created", time: "Jul 06, 2026 09:30 AM" },
-      { id: "h-2", action: "Submitted for Approval", time: "Jul 06, 2026 10:00 AM" },
+      {
+        id: "h-2",
+        action: "Submitted for Approval",
+        time: "Jul 06, 2026 10:00 AM",
+      },
       { id: "h-3", action: "Changes Requested", time: "Jul 07, 2026 11:30 AM" },
     ],
   },
@@ -340,7 +366,12 @@ export default function QuotationsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
 
-  const [kpiTotals, setKpiTotals] = useState({ total: 0, pending: 0, approved: 0, sent: 0 });
+  const [kpiTotals, setKpiTotals] = useState({
+    total: 0,
+    pending: 0,
+    approved: 0,
+    sent: 0,
+  });
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -406,11 +437,26 @@ export default function QuotationsPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, statusFilter, startDateFilter, endDateFilter, createdByFilter, sortByFilter]);
+  }, [
+    searchQuery,
+    statusFilter,
+    startDateFilter,
+    endDateFilter,
+    createdByFilter,
+    sortByFilter,
+  ]);
 
   useEffect(() => {
     fetchQuotations();
-  }, [currentPage, searchQuery, statusFilter, startDateFilter, endDateFilter, createdByFilter, sortByFilter]);
+  }, [
+    currentPage,
+    searchQuery,
+    statusFilter,
+    startDateFilter,
+    endDateFilter,
+    createdByFilter,
+    sortByFilter,
+  ]);
 
   const handleRefresh = () => {
     fetchQuotations();
@@ -438,7 +484,8 @@ export default function QuotationsPage() {
   const filteredQuotations = quotations;
 
   const getStatusBadgeStyle = (status: Quotation["status"]) => {
-    const base = "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold select-none uppercase tracking-wider border border-transparent";
+    const base =
+      "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold select-none uppercase tracking-wider border border-transparent";
     switch (status) {
       case "Draft":
         return `${base} bg-gray-100 text-gray-600`;
@@ -490,7 +537,8 @@ export default function QuotationsPage() {
                 Quotations
               </h1>
               <p className="mt-1 text-xs text-gray-450 m-0 leading-relaxed font-medium">
-                Design custom solar project proposals, request approvals, and manage templates.
+                Design custom solar project proposals, request approvals, and
+                manage templates.
               </p>
             </div>
           </div>
@@ -501,7 +549,10 @@ export default function QuotationsPage() {
               onClick={handleRefresh}
               className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-650 shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-gray-50 transition cursor-pointer"
             >
-              <RefreshCw size={13} className={isLoading ? "animate-spin" : ""} />
+              <RefreshCw
+                size={13}
+                className={isLoading ? "animate-spin" : ""}
+              />
               Refresh
             </button>
 
@@ -518,67 +569,98 @@ export default function QuotationsPage() {
 
       {/* Main Container Area with Spacious Whitespace */}
       <div className="mx-auto max-w-7xl w-full px-6 mt-8 flex flex-col gap-8">
-        
         {/* KPI Panel */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {/* Card 1 */}
           <div className="bg-white border border-gray-200/50 rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col gap-2.5">
             <div className="flex items-center justify-between text-gray-400">
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Total Quotations</span>
+              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
+                Total Quotations
+              </span>
               <div className="p-2 bg-gray-50 rounded-lg text-gray-500">
                 <FileText size={16} />
               </div>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-extrabold text-gray-900 tracking-tight">{kpiTotals.total}</span>
-              <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">Active</span>
+              <span className="text-2xl font-extrabold text-gray-900 tracking-tight">
+                {kpiTotals.total}
+              </span>
+              <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
+                Active
+              </span>
             </div>
-            <span className="text-[10px] text-gray-400 font-medium">All database quotations</span>
+            <span className="text-[10px] text-gray-400 font-medium">
+              All database quotations
+            </span>
           </div>
 
           {/* Card 2 */}
           <div className="bg-white border border-gray-200/50 rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col gap-2.5">
             <div className="flex items-center justify-between text-gray-400">
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Pending Approval</span>
+              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
+                Pending Approval
+              </span>
               <div className="p-2 bg-amber-50/50 rounded-lg text-amber-600">
                 <AlertCircle size={16} />
               </div>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-extrabold text-amber-800 tracking-tight">{kpiTotals.pending}</span>
-              <span className="text-[9px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded">Review Required</span>
+              <span className="text-2xl font-extrabold text-amber-800 tracking-tight">
+                {kpiTotals.pending}
+              </span>
+              <span className="text-[9px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded">
+                Review Required
+              </span>
             </div>
-            <span className="text-[10px] text-gray-400 font-medium">Awaiting admin review</span>
+            <span className="text-[10px] text-gray-400 font-medium">
+              Awaiting admin review
+            </span>
           </div>
 
           {/* Card 3 */}
           <div className="bg-white border border-gray-200/50 rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col gap-2.5">
             <div className="flex items-center justify-between text-gray-400">
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Approved</span>
+              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
+                Approved
+              </span>
               <div className="p-2 bg-emerald-50/50 rounded-lg text-emerald-600">
                 <FileCheck size={16} />
               </div>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-extrabold text-emerald-800 tracking-tight">{kpiTotals.approved}</span>
-              <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">Ready to Send</span>
+              <span className="text-2xl font-extrabold text-emerald-800 tracking-tight">
+                {kpiTotals.approved}
+              </span>
+              <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
+                Ready to Send
+              </span>
             </div>
-            <span className="text-[10px] text-gray-400 font-medium">Ready to dispatch</span>
+            <span className="text-[10px] text-gray-400 font-medium">
+              Ready to dispatch
+            </span>
           </div>
 
           {/* Card 4 */}
           <div className="bg-white border border-gray-200/50 rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col gap-2.5">
             <div className="flex items-center justify-between text-gray-400">
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Sent</span>
+              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
+                Sent
+              </span>
               <div className="p-2 bg-blue-50/60 rounded-lg text-blue-700">
                 <Send size={16} />
               </div>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-extrabold text-blue-800 tracking-tight">{kpiTotals.sent}</span>
-              <span className="text-[9px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">Dispatched</span>
+              <span className="text-2xl font-extrabold text-blue-800 tracking-tight">
+                {kpiTotals.sent}
+              </span>
+              <span className="text-[9px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">
+                Dispatched
+              </span>
             </div>
-            <span className="text-[10px] text-gray-400 font-medium">Shared with customers</span>
+            <span className="text-[10px] text-gray-400 font-medium">
+              Shared with customers
+            </span>
           </div>
         </div>
 
@@ -586,7 +668,10 @@ export default function QuotationsPage() {
         <div className="bg-white border border-gray-200/50 rounded-xl px-4 py-3 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col gap-4">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="relative w-full md:w-[40%] shrink-0">
-              <Search className="absolute left-3 top-2.5 text-gray-400 shrink-0" size={14} />
+              <Search
+                className="absolute left-3 top-2.5 text-gray-400 shrink-0"
+                size={14}
+              />
               <input
                 type="text"
                 placeholder="Search by quotation no, customer, phone, creator, project..."
@@ -598,7 +683,9 @@ export default function QuotationsPage() {
 
             <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">Status</span>
+                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">
+                  Status
+                </span>
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
@@ -614,7 +701,9 @@ export default function QuotationsPage() {
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">Created By</span>
+                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">
+                  Created By
+                </span>
                 <select
                   value={createdByFilter}
                   onChange={(e) => setCreatedByFilter(e.target.value)}
@@ -630,7 +719,9 @@ export default function QuotationsPage() {
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">Sort</span>
+                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">
+                  Sort
+                </span>
                 <select
                   value={sortByFilter}
                   onChange={(e) => setSortByFilter(e.target.value)}
@@ -646,7 +737,9 @@ export default function QuotationsPage() {
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-t border-gray-100 pt-3 gap-3">
             <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">From</span>
+                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">
+                  From
+                </span>
                 <input
                   type="date"
                   value={startDateFilter}
@@ -656,7 +749,9 @@ export default function QuotationsPage() {
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">To</span>
+                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">
+                  To
+                </span>
                 <input
                   type="date"
                   value={endDateFilter}
@@ -666,7 +761,12 @@ export default function QuotationsPage() {
               </div>
             </div>
 
-            {(searchQuery || statusFilter !== "all" || startDateFilter || endDateFilter || createdByFilter || sortByFilter !== "newest") && (
+            {(searchQuery ||
+              statusFilter !== "all" ||
+              startDateFilter ||
+              endDateFilter ||
+              createdByFilter ||
+              sortByFilter !== "newest") && (
               <button
                 type="button"
                 onClick={() => {
@@ -720,21 +820,33 @@ export default function QuotationsPage() {
               <tbody className="divide-y divide-gray-100 text-xs">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={8} className="py-12 text-center text-xs text-gray-400 select-none">
+                    <td
+                      colSpan={8}
+                      className="py-12 text-center text-xs text-gray-400 select-none"
+                    >
                       <div className="flex items-center justify-center gap-2">
-                        <RefreshCw size={14} className="animate-spin text-[#1d6fa4]" />
+                        <RefreshCw
+                          size={14}
+                          className="animate-spin text-[#1d6fa4]"
+                        />
                         <span>Loading quotations...</span>
                       </div>
                     </td>
                   </tr>
                 ) : filteredQuotations.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-16 text-center text-xs text-gray-400 select-none">
+                    <td
+                      colSpan={8}
+                      className="py-16 text-center text-xs text-gray-400 select-none"
+                    >
                       <div className="max-w-md mx-auto flex flex-col items-center gap-2 py-4">
                         <FileText size={32} className="text-gray-300" />
-                        <span className="font-bold text-gray-800 text-sm mt-2">No Quotations Found</span>
+                        <span className="font-bold text-gray-800 text-sm mt-2">
+                          No Quotations Found
+                        </span>
                         <p className="text-xs text-gray-400 m-0 leading-relaxed px-4 text-center">
-                          There are no quotations matching your current filters or search query.
+                          There are no quotations matching your current filters
+                          or search query.
                         </p>
                       </div>
                     </td>
@@ -743,9 +855,15 @@ export default function QuotationsPage() {
                   filteredQuotations.map((q) => {
                     const avatarColor = getAvatarColors(q.createdBy);
                     return (
-                      <tr key={q.id} className="hover:bg-slate-50/50 transition-colors duration-150">
+                      <tr
+                        key={q.id}
+                        className="hover:bg-slate-50/50 transition-colors duration-150"
+                      >
                         <td className="py-4 px-5 font-bold text-xs text-gray-900">
-                          <Link href={`/quotations/${q.id}`} className="text-[#1d6fa4] hover:text-[#15537c] hover:underline decoration-transparent">
+                          <Link
+                            href={`/quotations/${q.id}`}
+                            className="text-[#1d6fa4] hover:text-[#15537c] hover:underline decoration-transparent"
+                          >
                             {q.quotationNumber || q.id}
                           </Link>
                         </td>
@@ -767,7 +885,9 @@ export default function QuotationsPage() {
                         </td>
                         <td className="py-4 px-5">
                           <div className="flex items-center gap-2.5 min-w-[125px]">
-                            <div className={`h-7 w-7 rounded-full flex items-center justify-center font-bold text-[9px] border ${avatarColor.bg} shrink-0`}>
+                            <div
+                              className={`h-7 w-7 rounded-full flex items-center justify-center font-bold text-[9px] border ${avatarColor.bg} shrink-0`}
+                            >
                               {getInitials(q.createdBy)}
                             </div>
                             <div className="flex flex-col gap-0.5">
@@ -781,11 +901,14 @@ export default function QuotationsPage() {
                           </div>
                         </td>
                         <td className="py-4 px-5 text-xs text-gray-500 font-medium">
-                          {new Date(q.quotationDate).toLocaleDateString("en-US", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          })}
+                          {new Date(q.quotationDate).toLocaleDateString(
+                            "en-US",
+                            {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            },
+                          )}
                         </td>
                         <td className="py-4 px-5">
                           <span className={getStatusBadgeStyle(q.status)}>
@@ -804,7 +927,9 @@ export default function QuotationsPage() {
                             </Link>
 
                             {/* Edit Button */}
-                            {q.status !== "Approved" && (q.status !== "Pending Approval" || currentUser?.role === "SUPER_ADMIN") ? (
+                            {q.status !== "Approved" &&
+                            (q.status !== "Pending Approval" ||
+                              currentUser?.role === "SUPER_ADMIN") ? (
                               <Link
                                 href={`/quotations/new?edit=${q.id}`}
                                 title="Edit proposal"
@@ -891,9 +1016,17 @@ export default function QuotationsPage() {
         {totalCount > 0 && (
           <div className="bg-white border border-gray-200/50 rounded-xl px-4 py-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row items-center justify-between gap-4">
             <span className="text-xs text-gray-500 font-medium">
-              Showing <span className="font-semibold text-gray-800">{Math.min(totalCount, (currentPage - 1) * 10 + 1)}</span> to{" "}
-              <span className="font-semibold text-gray-800">{Math.min(totalCount, currentPage * 10)}</span> of{" "}
-              <span className="font-semibold text-gray-800">{totalCount}</span> entries
+              Showing{" "}
+              <span className="font-semibold text-gray-800">
+                {Math.min(totalCount, (currentPage - 1) * 10 + 1)}
+              </span>{" "}
+              to{" "}
+              <span className="font-semibold text-gray-800">
+                {Math.min(totalCount, currentPage * 10)}
+              </span>{" "}
+              of{" "}
+              <span className="font-semibold text-gray-800">{totalCount}</span>{" "}
+              entries
             </span>
             <div className="flex items-center gap-1.5">
               <button
@@ -921,7 +1054,9 @@ export default function QuotationsPage() {
               <button
                 type="button"
                 disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                onClick={() =>
+                  setCurrentPage((p) => Math.min(totalPages, p + 1))
+                }
                 className="px-3 py-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg text-xs font-semibold text-gray-650 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white bg-white transition"
               >
                 Next

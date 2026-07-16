@@ -239,6 +239,7 @@ export default function ProjectDetailsDrawer({
     let isMounted = true;
 
     async function loadInstallationProgress() {
+      if (!project) return;
       try {
         setIsLoadingInstallationProgress(true);
         setInstallationProgressError("");

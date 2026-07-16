@@ -34,7 +34,7 @@ export async function getSiteEngineerDashboardData(user: any) {
         installations: {
           orderBy: { installationDate: "asc" },
         },
-        quotations: true,
+        quotation: true,
         invoices: {
           include: { payments: true },
         },

@@ -3,7 +3,14 @@
 import { useState, useEffect, useMemo, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Save, ShieldCheck, X, AlertCircle, RefreshCw } from "lucide-react";
+import {
+  ArrowLeft,
+  Save,
+  ShieldCheck,
+  X,
+  AlertCircle,
+  RefreshCw,
+} from "lucide-react";
 import { toast } from "sonner";
 
 interface QuotationComment {
@@ -56,7 +63,12 @@ interface Quotation {
   createdBy: string;
   createdRole: string;
   createdDate: string;
-  status: "Draft" | "Pending Approval" | "Approved" | "Changes Requested" | "Sent";
+  status:
+    | "Draft"
+    | "Pending Approval"
+    | "Approved"
+    | "Changes Requested"
+    | "Sent";
   comments: QuotationComment[];
   history: QuotationHistory[];
 }
@@ -67,7 +79,10 @@ function NewQuotationPageInner() {
   const editId = searchParams.get("edit");
 
   // Relations State
-  const [relations, setRelations] = useState<{ customers: any[]; projects: any[] }>({ customers: [], projects: [] });
+  const [relations, setRelations] = useState<{
+    customers: any[];
+    projects: any[];
+  }>({ customers: [], projects: [] });
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const [selectedProjectId, setSelectedProjectId] = useState("");
   const [loadedQuotation, setLoadedQuotation] = useState<any>(null);
@@ -107,13 +122,15 @@ function NewQuotationPageInner() {
 
   const filteredProjects = useMemo(() => {
     if (!selectedCustomerId) return [];
-    return relations.projects.filter((p) => p.customerId === selectedCustomerId);
+    return relations.projects.filter(
+      (p) => p.customerId === selectedCustomerId,
+    );
   }, [selectedCustomerId, relations.projects]);
 
   const handleCustomerChange = (customerId: string) => {
     setSelectedCustomerId(customerId);
     setSelectedProjectId("");
-    
+
     const cust = relations.customers.find((c) => c.id === customerId);
     if (cust) {
       setCustomerName(cust.name);
@@ -130,7 +147,7 @@ function NewQuotationPageInner() {
 
   const handleProjectChange = (projectId: string) => {
     setSelectedProjectId(projectId);
-    
+
     const proj = relations.projects.find((p) => p.id === projectId);
     if (proj) {
       if (proj.systemKw) {
@@ -145,7 +162,7 @@ function NewQuotationPageInner() {
       const match = relations.customers.find(
         (c) =>
           c.phone.trim() === loadedQuotation.mobileNumber.trim() ||
-          c.phone.replace(/\D/g, "").endsWith(cleanMobile.slice(-10))
+          c.phone.replace(/\D/g, "").endsWith(cleanMobile.slice(-10)),
       );
       if (match) {
         setSelectedCustomerId(match.id);
@@ -161,8 +178,11 @@ function NewQuotationPageInner() {
   const [city, setCity] = useState("Chennai");
   const [ebNumber, setEbNumber] = useState("");
   const [gstNumber, setGstNumber] = useState("");
-  const [quotationDate, setQuotationDate] = useState(() => new Date().toISOString().split("T")[0]);
-  const [projectType, setProjectType] = useState<Quotation["projectType"]>("Residential");
+  const [quotationDate, setQuotationDate] = useState(
+    () => new Date().toISOString().split("T")[0],
+  );
+  const [projectType, setProjectType] =
+    useState<Quotation["projectType"]>("Residential");
   const [subsidyScheme, setSubsidyScheme] = useState("PM Surya Ghar Yojana");
 
   // Solar System Specs State
@@ -172,14 +192,18 @@ function NewQuotationPageInner() {
   const [panelQuantity, setPanelQuantity] = useState(10);
   const [inverterBrand, setInverterBrand] = useState("Growatt");
   const [inverterModel, setInverterModel] = useState("MIN 5000TL-X");
-  const [structureType, setStructureType] = useState("Roof Mount (Standard Aluminium)");
+  const [structureType, setStructureType] = useState(
+    "Roof Mount (Standard Aluminium)",
+  );
   const [batteryIncluded, setBatteryIncluded] = useState(false);
 
   // Commercial Offer State
   const [ratePerKw, setRatePerKw] = useState(55000);
   const [discount, setDiscount] = useState(10000);
   const [gst, setGst] = useState(13.8); // standard solar GST in India
-  const [paymentTerms, setPaymentTerms] = useState("40% Advance, 50% Delivery, 10% Installation");
+  const [paymentTerms, setPaymentTerms] = useState(
+    "40% Advance, 50% Delivery, 10% Installation",
+  );
   const [validity, setValidity] = useState("15 Days");
 
   // ROI State
@@ -194,15 +218,21 @@ function NewQuotationPageInner() {
   const [template, setTemplate] = useState("Residential Template");
 
   // Keep track of existing comments and history if editing
-  const [existingComments, setExistingComments] = useState<QuotationComment[]>([]);
-  const [existingHistory, setExistingHistory] = useState<QuotationHistory[]>([]);
-  const [originalStatus, setOriginalStatus] = useState<Quotation["status"]>("Draft");
+  const [existingComments, setExistingComments] = useState<QuotationComment[]>(
+    [],
+  );
+  const [existingHistory, setExistingHistory] = useState<QuotationHistory[]>(
+    [],
+  );
+  const [originalStatus, setOriginalStatus] =
+    useState<Quotation["status"]>("Draft");
   const [createdBy, setCreatedBy] = useState("Chennai Rep");
   const [createdRole, setCreatedRole] = useState("City Admin");
 
   const isEditable = useMemo(() => {
     if (!editId) return true;
-    if (originalStatus === "Draft" || originalStatus === "Changes Requested") return true;
+    if (originalStatus === "Draft" || originalStatus === "Changes Requested")
+      return true;
     if (currentUser?.role === "SUPER_ADMIN") return true;
     return false;
   }, [editId, originalStatus, currentUser]);
@@ -240,7 +270,9 @@ function NewQuotationPageInner() {
   useEffect(() => {
     if (monthlySavings && computedTotalAmount) {
       const annualSavings = monthlySavings * 12;
-      const years = parseFloat((computedTotalAmount / annualSavings).toFixed(1));
+      const years = parseFloat(
+        (computedTotalAmount / annualSavings).toFixed(1),
+      );
       setPaybackPeriod(isNaN(years) || !isFinite(years) ? 0 : years);
     }
   }, [monthlySavings, computedTotalAmount]);
@@ -252,7 +284,7 @@ function NewQuotationPageInner() {
           const res = await fetch(`/api/quotations/${editId}`);
           if (!res.ok) throw new Error(await res.text());
           const found = await res.json();
-          
+
           setQuotationId(found.id);
           setQuotationNumber(found.quotationNumber || "");
           setCustomerName(found.customerName);
@@ -262,7 +294,7 @@ function NewQuotationPageInner() {
           setEbNumber(found.ebNumber);
           setGstNumber(found.gstNumber);
           setQuotationDate(found.quotationDate);
-          setProjectType(found.projectType);
+          // setProjectType(found.projectType);
           setSubsidyScheme(found.subsidyScheme);
           setSystemSizeKw(found.systemSizeKw);
           setPanelBrand(found.panelBrand);
@@ -289,7 +321,7 @@ function NewQuotationPageInner() {
           setOriginalStatus(found.status);
           setCreatedBy(found.createdBy);
           setCreatedRole(found.createdRole);
-          
+
           setLoadedQuotation(found);
         } catch (err: any) {
           console.error("Error loading quotation for edit", err);
@@ -308,10 +340,10 @@ function NewQuotationPageInner() {
       toast.error("Please select a registered customer.");
       return;
     }
-    if (!selectedProjectId) {
-      toast.error("Please select a project.");
-      return;
-    }
+    // if (!selectedProjectId) {
+    //   toast.error("Please select a project.");
+    //   return;
+    // }
     if (!customerName.trim()) {
       toast.error("Customer name is required.");
       return;
@@ -330,6 +362,7 @@ function NewQuotationPageInner() {
     }
 
     const payload = {
+      customerId: selectedCustomerId,
       customerName,
       mobileNumber,
       address,
@@ -337,7 +370,7 @@ function NewQuotationPageInner() {
       ebNumber,
       gstNumber,
       quotationDate,
-      projectType,
+      // projectType,
       subsidyScheme,
       systemSizeKw,
       panelBrand,
@@ -360,7 +393,6 @@ function NewQuotationPageInner() {
       internalRemarks,
       template,
       status: targetStatus,
-      projectId: selectedProjectId || null,
     };
 
     try {
@@ -420,34 +452,42 @@ function NewQuotationPageInner() {
         {!isEditable && (
           <div className="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-xl flex items-center gap-3 text-xs font-semibold shadow-3xs">
             <AlertCircle size={16} className="text-amber-600 shrink-0" />
-            <span>This quotation is currently &quot;{originalStatus}&quot; and is locked for editing.</span>
+            <span>
+              This quotation is currently &quot;{originalStatus}&quot; and is
+              locked for editing.
+            </span>
           </div>
         )}
-        <fieldset disabled={!isEditable} className="border-none p-0 m-0 contents">
+        <fieldset
+          disabled={!isEditable}
+          className="border-none p-0 m-0 contents"
+        >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
             {/* Section 1: Customer Details */}
-          <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
-            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
-              Customer Details
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              <div className="flex flex-col gap-1.5 md:col-span-2">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Select Customer *</label>
-                <select
-                  value={selectedCustomerId}
-                  onChange={(e) => handleCustomerChange(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-250 bg-white rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 cursor-pointer font-bold"
-                >
-                  <option value="">-- Choose Registered Customer --</option>
-                  {relations.customers.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.phone})
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
+              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
+                Customer Details
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div className="flex flex-col gap-1.5 md:col-span-2">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Select Customer *
+                  </label>
+                  <select
+                    value={selectedCustomerId}
+                    onChange={(e) => handleCustomerChange(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-250 bg-white rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 cursor-pointer font-bold"
+                  >
+                    <option value="">-- Choose Registered Customer --</option>
+                    {relations.customers.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.phone})
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <div className="flex flex-col gap-1.5 md:col-span-2">
+                {/* <div className="flex flex-col gap-1.5 md:col-span-2">
                 <label className="text-[10px] font-bold uppercase text-slate-500">Select Project *</label>
                 <select
                   value={selectedProjectId}
@@ -461,386 +501,471 @@ function NewQuotationPageInner() {
                     </option>
                   ))}
                 </select>
-              </div>
+              </div> */}
 
-              <div className="flex flex-col gap-1.5 md:col-span-2">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Customer Name *</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Aditi Sharma"
-                  readOnly={!!selectedCustomerId}
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  className={`w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] ${!!selectedCustomerId ? "bg-slate-100 text-gray-500 cursor-not-allowed" : "bg-slate-50/20 text-slate-800"}`}
-                />
-              </div>
+                <div className="flex flex-col gap-1.5 md:col-span-2">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Customer Name *
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Aditi Sharma"
+                    readOnly={!!selectedCustomerId}
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    className={`w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] ${!!selectedCustomerId ? "bg-slate-100 text-gray-500 cursor-not-allowed" : "bg-slate-50/20 text-slate-800"}`}
+                  />
+                </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Mobile Number *</label>
-                <input
-                  type="tel"
-                  maxLength={10}
-                  placeholder="e.g. 9876543210"
-                  readOnly={!!selectedCustomerId}
-                  value={mobileNumber}
-                  onChange={(e) => setMobileNumber(e.target.value)}
-                  className={`w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] ${!!selectedCustomerId ? "bg-slate-100 text-gray-500 cursor-not-allowed" : "bg-slate-50/20 text-slate-800"}`}
-                />
-              </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Mobile Number *
+                  </label>
+                  <input
+                    type="tel"
+                    maxLength={10}
+                    placeholder="e.g. 9876543210"
+                    readOnly={!!selectedCustomerId}
+                    value={mobileNumber}
+                    onChange={(e) => setMobileNumber(e.target.value)}
+                    className={`w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] ${!!selectedCustomerId ? "bg-slate-100 text-gray-500 cursor-not-allowed" : "bg-slate-50/20 text-slate-800"}`}
+                  />
+                </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">City</label>
-                <select
-                  value={city}
-                  disabled={!!selectedCustomerId}
-                  onChange={(e) => setCity(e.target.value)}
-                  className={`w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] cursor-pointer ${!!selectedCustomerId ? "bg-slate-100 text-gray-500 cursor-not-allowed" : "bg-slate-50/20 text-slate-800"}`}
-                >
-                  <option value="Chennai">Chennai</option>
-                  <option value="Madurai">Madurai</option>
-                </select>
-              </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    City
+                  </label>
+                  <select
+                    value={city}
+                    disabled={!!selectedCustomerId}
+                    onChange={(e) => setCity(e.target.value)}
+                    className={`w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] cursor-pointer ${!!selectedCustomerId ? "bg-slate-100 text-gray-500 cursor-not-allowed" : "bg-slate-50/20 text-slate-800"}`}
+                  >
+                    <option value="Chennai">Chennai</option>
+                    <option value="Madurai">Madurai</option>
+                  </select>
+                </div>
 
-              <div className="flex flex-col gap-1.5 md:col-span-2">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Address</label>
-                <input
-                  type="text"
-                  placeholder="e.g. 12, Gandhi Street, T. Nagar"
-                  readOnly={!!selectedCustomerId}
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className={`w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] ${!!selectedCustomerId ? "bg-slate-100 text-gray-500 cursor-not-allowed" : "bg-slate-50/20 text-slate-800"}`}
-                />
-              </div>
+                <div className="flex flex-col gap-1.5 md:col-span-2">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Address
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 12, Gandhi Street, T. Nagar"
+                    readOnly={!!selectedCustomerId}
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    className={`w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] ${!!selectedCustomerId ? "bg-slate-100 text-gray-500 cursor-not-allowed" : "bg-slate-50/20 text-slate-800"}`}
+                  />
+                </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">EB Connection Number</label>
-                <input
-                  type="text"
-                  placeholder="e.g. EB-CH-9988"
-                  value={ebNumber}
-                  onChange={(e) => setEbNumber(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
-                />
-              </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    EB Connection Number
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. EB-CH-9988"
+                    value={ebNumber}
+                    onChange={(e) => setEbNumber(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
+                  />
+                </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">GST Number</label>
-                <input
-                  type="text"
-                  placeholder="e.g. 33AABCS1234F1Z0"
-                  value={gstNumber}
-                  onChange={(e) => setGstNumber(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 uppercase"
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Section 2: Project Details */}
-          <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
-            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
-              Project Details
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Quotation Number (Readonly)</label>
-                <input
-                  type="text"
-                  readOnly
-                  value={quotationNumber || "Auto Generated"}
-                  className="w-full px-3 py-2 border border-gray-150 bg-slate-55 rounded-lg text-xs text-gray-500 font-bold outline-none cursor-not-allowed select-all"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Quotation Date</label>
-                <input
-                  type="date"
-                  value={quotationDate}
-                  onChange={(e) => setQuotationDate(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 cursor-pointer"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Project Type</label>
-                <select
-                  value={projectType}
-                  onChange={(e) => setProjectType(e.target.value as Quotation["projectType"])}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 cursor-pointer"
-                >
-                  <option value="Residential">Residential</option>
-                  <option value="Commercial">Commercial</option>
-                  <option value="Industrial">Industrial</option>
-                </select>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Subsidy Scheme</label>
-                <input
-                  type="text"
-                  placeholder="e.g. PM Surya Ghar Yojana"
-                  value={subsidyScheme}
-                  onChange={(e) => setSubsidyScheme(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Section 3: Solar System Specifications */}
-          <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
-            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
-              Solar System Specifications
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">System Size (KW) *</label>
-                <input
-                  type="number"
-                  step={0.1}
-                  min={0.1}
-                  value={systemSizeKw}
-                  onChange={(e) => setSystemSizeKw(parseFloat(e.target.value) || 0)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 font-bold"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Panel Brand</label>
-                <input
-                  type="text"
-                  value={panelBrand}
-                  onChange={(e) => setPanelBrand(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Panel Wattage (W)</label>
-                <input
-                  type="number"
-                  value={panelWattage}
-                  onChange={(e) => setPanelWattage(parseInt(e.target.value) || 0)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Panel Quantity (Auto-calc)</label>
-                <input
-                  type="number"
-                  readOnly
-                  value={panelQuantity}
-                  className="w-full px-3 py-2 border border-gray-150 bg-slate-55 rounded-lg text-xs text-gray-500 font-bold outline-none cursor-not-allowed"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Inverter Brand</label>
-                <input
-                  type="text"
-                  value={inverterBrand}
-                  onChange={(e) => setInverterBrand(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Inverter Model</label>
-                <input
-                  type="text"
-                  value={inverterModel}
-                  onChange={(e) => setInverterModel(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Structure Type</label>
-                <input
-                  type="text"
-                  value={structureType}
-                  onChange={(e) => setStructureType(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
-                />
-              </div>
-
-              <div className="flex items-center gap-2 mt-5 select-none">
-                <input
-                  type="checkbox"
-                  id="battery"
-                  checked={batteryIncluded}
-                  onChange={(e) => setBatteryIncluded(e.target.checked)}
-                  className="w-4 h-4 text-[#1d6fa4] border-gray-200 rounded cursor-pointer"
-                />
-                <label htmlFor="battery" className="text-xs font-semibold text-slate-700 cursor-pointer">
-                  Battery Backup Included?
-                </label>
-              </div>
-            </div>
-          </section>
-
-          {/* Section 4: Commercial Offer */}
-          <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
-            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
-              Commercial Offer
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Rate per KW (₹) *</label>
-                <input
-                  type="number"
-                  value={ratePerKw}
-                  onChange={(e) => setRatePerKw(parseInt(e.target.value) || 0)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 font-bold"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Discount (₹)</label>
-                <input
-                  type="number"
-                  value={discount}
-                  onChange={(e) => setDiscount(parseInt(e.target.value) || 0)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 font-bold"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">GST (%)</label>
-                <input
-                  type="number"
-                  step={0.1}
-                  value={gst}
-                  onChange={(e) => setGst(parseFloat(e.target.value) || 0)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 font-bold"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Total Amount (₹, computed)</label>
-                <div className="w-full px-3 py-2 border border-gray-150 bg-slate-55 rounded-lg text-xs text-[#1d6fa4] font-extrabold cursor-not-allowed select-all">
-                  ₹{computedTotalAmount.toLocaleString("en-IN")}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    GST Number
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 33AABCS1234F1Z0"
+                    value={gstNumber}
+                    onChange={(e) => setGstNumber(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 uppercase"
+                  />
                 </div>
               </div>
+            </section>
 
-              <div className="flex flex-col gap-1.5 md:col-span-2">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Payment Terms</label>
-                <input
-                  type="text"
-                  value={paymentTerms}
-                  onChange={(e) => setPaymentTerms(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
-                />
-              </div>
+            {/* Section 2: Project Details */}
+            <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
+              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
+                Project Details
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Quotation Number (Readonly)
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={quotationNumber || "Auto Generated"}
+                    className="w-full px-3 py-2 border border-gray-150 bg-slate-55 rounded-lg text-xs text-gray-500 font-bold outline-none cursor-not-allowed select-all"
+                  />
+                </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Offer Validity</label>
-                <input
-                  type="text"
-                  value={validity}
-                  onChange={(e) => setValidity(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
-                />
-              </div>
-            </div>
-          </section>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Quotation Date
+                  </label>
+                  <input
+                    type="date"
+                    value={quotationDate}
+                    onChange={(e) => setQuotationDate(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 cursor-pointer"
+                  />
+                </div>
 
-          {/* Section 5: ROI Projection */}
-          <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
-            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
-              ROI Projection (Estimated)
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Annual Generation (KWH, Auto)</label>
-                <input
-                  type="number"
-                  value={annualGeneration}
-                  onChange={(e) => setAnnualGeneration(parseInt(e.target.value) || 0)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
-                />
-              </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Project Type
+                  </label>
+                  <select
+                    value={projectType}
+                    onChange={(e) =>
+                      setProjectType(e.target.value as Quotation["projectType"])
+                    }
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 cursor-pointer"
+                  >
+                    <option value="Residential">Residential</option>
+                    <option value="Commercial">Commercial</option>
+                    <option value="Industrial">Industrial</option>
+                  </select>
+                </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Monthly Savings (₹, Auto)</label>
-                <input
-                  type="number"
-                  value={monthlySavings}
-                  onChange={(e) => setMonthlySavings(parseInt(e.target.value) || 0)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
-                />
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Subsidy Scheme
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. PM Surya Ghar Yojana"
+                    value={subsidyScheme}
+                    onChange={(e) => setSubsidyScheme(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
+                  />
+                </div>
               </div>
+            </section>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Payback Period (Years)</label>
-                <input
-                  type="number"
-                  step={0.1}
-                  value={paybackPeriod}
-                  onChange={(e) => setPaybackPeriod(parseFloat(e.target.value) || 0)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
-                />
-              </div>
+            {/* Section 3: Solar System Specifications */}
+            <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
+              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
+                Solar System Specifications
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    System Size (KW) *
+                  </label>
+                  <input
+                    type="number"
+                    step={0.1}
+                    min={0.1}
+                    value={systemSizeKw}
+                    onChange={(e) =>
+                      setSystemSizeKw(parseFloat(e.target.value) || 0)
+                    }
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 font-bold"
+                  />
+                </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Plant Life (Years)</label>
-                <input
-                  type="number"
-                  value={plantLife}
-                  onChange={(e) => setPlantLife(parseInt(e.target.value) || 0)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 font-bold"
-                />
-              </div>
-            </div>
-          </section>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Panel Brand
+                  </label>
+                  <input
+                    type="text"
+                    value={panelBrand}
+                    onChange={(e) => setPanelBrand(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
+                  />
+                </div>
 
-          {/* Section 6: Additional Information */}
-          <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
-            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
-              Additional Information
-            </h3>
-            <div className="flex flex-col gap-3.5">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Template Selection</label>
-                <select
-                  value={template}
-                  onChange={(e) => setTemplate(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 cursor-pointer"
-                >
-                  <option value="Residential Template">Residential Template</option>
-                  <option value="Commercial Template">Commercial Template</option>
-                  <option value="Industrial Template">Industrial Template</option>
-                  <option value="Subsidy Template">Subsidy Template</option>
-                </select>
-              </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Panel Wattage (W)
+                  </label>
+                  <input
+                    type="number"
+                    value={panelWattage}
+                    onChange={(e) =>
+                      setPanelWattage(parseInt(e.target.value) || 0)
+                    }
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
+                  />
+                </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Customer Notes (Printed on Quotation)</label>
-                <textarea
-                  rows={2}
-                  placeholder="e.g. Terms relating to site clearance and standard structural foundation layout specifications."
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 resize-y"
-                />
-              </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Panel Quantity (Auto-calc)
+                  </label>
+                  <input
+                    type="number"
+                    readOnly
+                    value={panelQuantity}
+                    className="w-full px-3 py-2 border border-gray-150 bg-slate-55 rounded-lg text-xs text-gray-500 font-bold outline-none cursor-not-allowed"
+                  />
+                </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase text-slate-500">Internal Remarks (Sales/Admin only)</label>
-                <textarea
-                  rows={2}
-                  placeholder="e.g. Customer is planning to install in 2 phases. Highly cost-sensitive."
-                  value={internalRemarks}
-                  onChange={(e) => setInternalRemarks(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 resize-y"
-                />
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Inverter Brand
+                  </label>
+                  <input
+                    type="text"
+                    value={inverterBrand}
+                    onChange={(e) => setInverterBrand(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Inverter Model
+                  </label>
+                  <input
+                    type="text"
+                    value={inverterModel}
+                    onChange={(e) => setInverterModel(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Structure Type
+                  </label>
+                  <input
+                    type="text"
+                    value={structureType}
+                    onChange={(e) => setStructureType(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 mt-5 select-none">
+                  <input
+                    type="checkbox"
+                    id="battery"
+                    checked={batteryIncluded}
+                    onChange={(e) => setBatteryIncluded(e.target.checked)}
+                    className="w-4 h-4 text-[#1d6fa4] border-gray-200 rounded cursor-pointer"
+                  />
+                  <label
+                    htmlFor="battery"
+                    className="text-xs font-semibold text-slate-700 cursor-pointer"
+                  >
+                    Battery Backup Included?
+                  </label>
+                </div>
               </div>
-            </div>
-          </section>
-        </div>
+            </section>
+
+            {/* Section 4: Commercial Offer */}
+            <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
+              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
+                Commercial Offer
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Rate per KW (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    value={ratePerKw}
+                    onChange={(e) =>
+                      setRatePerKw(parseInt(e.target.value) || 0)
+                    }
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 font-bold"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Discount (₹)
+                  </label>
+                  <input
+                    type="number"
+                    value={discount}
+                    onChange={(e) => setDiscount(parseInt(e.target.value) || 0)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 font-bold"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    GST (%)
+                  </label>
+                  <input
+                    type="number"
+                    step={0.1}
+                    value={gst}
+                    onChange={(e) => setGst(parseFloat(e.target.value) || 0)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 font-bold"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Total Amount (₹, computed)
+                  </label>
+                  <div className="w-full px-3 py-2 border border-gray-150 bg-slate-55 rounded-lg text-xs text-[#1d6fa4] font-extrabold cursor-not-allowed select-all">
+                    ₹{computedTotalAmount.toLocaleString("en-IN")}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5 md:col-span-2">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Payment Terms
+                  </label>
+                  <input
+                    type="text"
+                    value={paymentTerms}
+                    onChange={(e) => setPaymentTerms(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Offer Validity
+                  </label>
+                  <input
+                    type="text"
+                    value={validity}
+                    onChange={(e) => setValidity(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* Section 5: ROI Projection */}
+            <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
+              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
+                ROI Projection (Estimated)
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Annual Generation (KWH, Auto)
+                  </label>
+                  <input
+                    type="number"
+                    value={annualGeneration}
+                    onChange={(e) =>
+                      setAnnualGeneration(parseInt(e.target.value) || 0)
+                    }
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Monthly Savings (₹, Auto)
+                  </label>
+                  <input
+                    type="number"
+                    value={monthlySavings}
+                    onChange={(e) =>
+                      setMonthlySavings(parseInt(e.target.value) || 0)
+                    }
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Payback Period (Years)
+                  </label>
+                  <input
+                    type="number"
+                    step={0.1}
+                    value={paybackPeriod}
+                    onChange={(e) =>
+                      setPaybackPeriod(parseFloat(e.target.value) || 0)
+                    }
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Plant Life (Years)
+                  </label>
+                  <input
+                    type="number"
+                    value={plantLife}
+                    onChange={(e) =>
+                      setPlantLife(parseInt(e.target.value) || 0)
+                    }
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 font-bold"
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* Section 6: Additional Information */}
+            <section className="bg-white rounded-xl p-5 shadow-sm flex flex-col gap-4">
+              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0">
+                Additional Information
+              </h3>
+              <div className="flex flex-col gap-3.5">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Template Selection
+                  </label>
+                  <select
+                    value={template}
+                    onChange={(e) => setTemplate(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 cursor-pointer"
+                  >
+                    <option value="Residential Template">
+                      Residential Template
+                    </option>
+                    <option value="Commercial Template">
+                      Commercial Template
+                    </option>
+                    <option value="Industrial Template">
+                      Industrial Template
+                    </option>
+                    <option value="Subsidy Template">Subsidy Template</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Customer Notes (Printed on Quotation)
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="e.g. Terms relating to site clearance and standard structural foundation layout specifications."
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 resize-y"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold uppercase text-slate-500">
+                    Internal Remarks (Sales/Admin only)
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="e.g. Customer is planning to install in 2 phases. Highly cost-sensitive."
+                    value={internalRemarks}
+                    onChange={(e) => setInternalRemarks(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 resize-y"
+                  />
+                </div>
+              </div>
+            </section>
+          </div>
         </fieldset>
       </main>
 
@@ -896,14 +1021,21 @@ function NewQuotationPageInner() {
 
 export default function NewQuotationPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen grid place-items-center bg-slate-50 text-slate-900 forced-light">
-        <div className="text-center p-8 bg-white border border-slate-150 rounded-xl shadow-xs">
-          <RefreshCw size={24} className="animate-spin mx-auto text-[#1d6fa4] mb-2" />
-          <h2 className="text-xs font-bold text-slate-800 m-0">Loading quotation editor...</h2>
+    <Suspense
+      fallback={
+        <div className="min-h-screen grid place-items-center bg-slate-50 text-slate-900 forced-light">
+          <div className="text-center p-8 bg-white border border-slate-150 rounded-xl shadow-xs">
+            <RefreshCw
+              size={24}
+              className="animate-spin mx-auto text-[#1d6fa4] mb-2"
+            />
+            <h2 className="text-xs font-bold text-slate-800 m-0">
+              Loading quotation editor...
+            </h2>
+          </div>
         </div>
-      </div>
-    }>
+      }
+    >
       <NewQuotationPageInner />
     </Suspense>
   );

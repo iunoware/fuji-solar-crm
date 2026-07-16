@@ -181,6 +181,7 @@ export async function POST(request: Request) {
     const body = await request.json();
 
     const {
+      customerId,
       customerName,
       mobileNumber,
       systemSizeKw,
@@ -191,6 +192,9 @@ export async function POST(request: Request) {
     } = body;
 
     // 1. Validation
+    if (!customerId) {
+      return NextResponse.json({ error: "Customer is required" }, { status: 400 });
+    }
     if (!customerName || !customerName.trim()) {
       return NextResponse.json({ error: "Customer name is required" }, { status: 400 });
     }
@@ -221,31 +225,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "GST must be a non-negative number" }, { status: 400 });
     }
 
-    // 2. Validate Customer Exists (phone matches mobileNumber)
-    const cleanMobile = mobileNumber.replace(/\D/g, "");
+    // 2. Validate Customer Exists
     const customer = await prisma.customer.findFirst({
       where: {
-        OR: [
-          { phone: mobileNumber.trim() },
-          { phone: { endsWith: cleanMobile.length >= 10 ? cleanMobile.slice(-10) : cleanMobile } },
-        ],
+        id: customerId,
       },
     });
     if (!customer) {
       return NextResponse.json({ error: "Customer not found. Please register the customer as a lead first." }, { status: 400 });
-    }
-
-    // 3. Validate Project Exists if provided
-    if (body.projectId) {
-      const project = await prisma.project.findFirst({
-        where: { id: body.projectId },
-      });
-      if (!project) {
-        return NextResponse.json({ error: "Linked project not found" }, { status: 400 });
-      }
-      if (project.customerId !== customer.id) {
-        return NextResponse.json({ error: "The selected project does not belong to the selected customer." }, { status: 400 });
-      }
     }
 
     // 4. Concurrency-safe unique quotation number generation with retry loop
@@ -351,7 +338,7 @@ export async function POST(request: Request) {
               approvedAt,
               isLocked,
               lockedAt,
-              projectId: body.projectId || null,
+              customerId: customer.id,
             },
             include: {
               createdBy: { select: { name: true, role: true } },
