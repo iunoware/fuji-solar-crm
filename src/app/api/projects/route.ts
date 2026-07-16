@@ -214,6 +214,20 @@ export async function GET(request: Request) {
       },
     ];
 
+    // Hide completed projects unless Handover is selected
+    if (stage !== "SERVICE_MAINTENANCE") {
+      conditions.push({
+        status: {
+          not: ProjectStatus.COMPLETED,
+        },
+        customer: {
+          currentStage: {
+            not: PipelineStage.SERVICE_MAINTENANCE,
+          },
+        },
+      });
+    }
+
     if (search) {
       conditions.push({
         OR: [
