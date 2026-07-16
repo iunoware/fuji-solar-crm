@@ -20,7 +20,17 @@ export async function POST(
 
     const nextActive = !template.isActive;
 
-    if (nextActive) {
+    if (!nextActive) {
+      const activeCount = await prisma.quotationTemplate.count({
+        where: { isActive: true },
+      });
+      if (activeCount <= 1) {
+        return NextResponse.json(
+          { error: "At least one active quotation template is required." },
+          { status: 400 }
+        );
+      }
+    } else {
       // Deactivate all templates first
       await prisma.quotationTemplate.updateMany({
         data: { isActive: false },

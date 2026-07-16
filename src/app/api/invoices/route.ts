@@ -234,20 +234,9 @@ export async function GET(request: Request) {
           },
           take: 1,
           include: {
-<<<<<<< HEAD
-            payments: {
-              select: {
-                id: true,
-                amount: true,
-                paymentMode: true,
-                transactionId: true,
-                receiptNumber: true,
-                paidAt: true,
-=======
             invoices: {
               where: {
                 isLatestVersion: true,
->>>>>>> 9c6093146e80c008664481debf96eca28d981f22
               },
               orderBy: [
                 {
@@ -451,12 +440,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
     }
 
-<<<<<<< HEAD
-    const projectId = getRequiredString(body, "projectId");
-
-=======
     const quotationId = getRequiredString(body, "quotationId");
->>>>>>> 9c6093146e80c008664481debf96eca28d981f22
     const invoiceNumber = getRequiredString(body, "invoiceNumber");
 
     const amount = getRequiredPositiveAmount(body, "amount");
@@ -469,31 +453,18 @@ export async function POST(request: Request) {
         deletedAt: null,
         status: "APPROVED",
       },
-<<<<<<< HEAD
-      select: {
-        id: true,
-=======
       include: {
         customer: true,
->>>>>>> 9c6093146e80c008664481debf96eca28d981f22
       },
     });
 
     if (!quotation) {
       return NextResponse.json(
-<<<<<<< HEAD
-        {
-          error: "Invoice can be entered only for invoice-stage projects",
-        },
-=======
         { error: "Approved quotation not found" },
->>>>>>> 9c6093146e80c008664481debf96eca28d981f22
         { status: 404 },
       );
     }
 
-<<<<<<< HEAD
-=======
     if (
       currentUser.role === UserRole.CITY_ADMIN &&
       quotation.customer.cityId !== currentUser.cityId
@@ -501,7 +472,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
->>>>>>> 9c6093146e80c008664481debf96eca28d981f22
     const existingInvoice = await prisma.invoice.findFirst({
       where: {
         quotationId,
@@ -514,13 +484,7 @@ export async function POST(request: Request) {
 
     if (existingInvoice) {
       return NextResponse.json(
-<<<<<<< HEAD
-        {
-          error: "Invoice already exists. Use update instead.",
-        },
-=======
         { error: "Invoice already exists for this quotation. Use update instead." },
->>>>>>> 9c6093146e80c008664481debf96eca28d981f22
         { status: 409 },
       );
     }

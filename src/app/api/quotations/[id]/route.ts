@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
-import { QuotationStatus } from "@prisma/client";
+import { QuotationStatus, PipelineStage } from "@prisma/client";
 
 function dbStatusToFeStatus(status: QuotationStatus): string {
   switch (status) {
@@ -412,6 +412,9 @@ export async function PATCH(
           internalRemarks: body.internalRemarks !== undefined ? body.internalRemarks : undefined,
           issuedAt: body.quotationDate ? new Date(body.quotationDate) : undefined,
           customerId: customerObj.id,
+          pdfUrl: hasFieldEdits ? null : undefined,
+          pdfGeneratedAt: hasFieldEdits ? null : undefined,
+          generatedBy: hasFieldEdits ? null : undefined,
         },
       });
 
@@ -434,6 +437,24 @@ export async function PATCH(
           metadata: { quotationNumber: u.quotationNumber, action: actionLabel },
         },
       });
+
+      // Pipeline stage update on approval
+      if (nextStatus === "APPROVED" && existing.status !== "APPROVED") {
+        await tx.customer.update({
+          where: { id: customerObj.id },
+          data: { currentStage: PipelineStage.QUOTATION_APPROVED },
+        });
+
+        await tx.pipelineHistory.create({
+          data: {
+            customerId: customerObj.id,
+            fromStage: customerObj.currentStage,
+            toStage: PipelineStage.QUOTATION_APPROVED,
+            changedById: user.id,
+            note: `Quotation ${u.quotationNumber} approved.`,
+          },
+        });
+      }
 
       return tx.quotation.findFirst({
         where: { id },

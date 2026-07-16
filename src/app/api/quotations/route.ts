@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
-import { QuotationStatus } from "@prisma/client";
+import { QuotationStatus, PipelineStage } from "@prisma/client";
 
 function dbStatusToFeStatus(status: QuotationStatus): string {
   switch (status) {
@@ -374,6 +374,25 @@ export async function POST(request: Request) {
               entityId: newQuo.id,
               action: "CREATE",
               metadata: { quotationNumber: newQuo.quotationNumber },
+            },
+          });
+
+          // Pipeline Stage Transition
+          const targetCustomerStage = isSuper ? PipelineStage.QUOTATION_APPROVED : PipelineStage.QUOTATION_DRAFTED;
+          await tx.customer.update({
+            where: { id: customer.id },
+            data: { currentStage: targetCustomerStage },
+          });
+
+          await tx.pipelineHistory.create({
+            data: {
+              customerId: customer.id,
+              fromStage: customer.currentStage,
+              toStage: targetCustomerStage,
+              changedById: user.id,
+              note: isSuper 
+                ? `Quotation ${quotationNumber} created and automatically approved.` 
+                : `Quotation ${quotationNumber} drafted.`,
             },
           });
 
