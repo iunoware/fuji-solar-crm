@@ -5,12 +5,12 @@ import {
   LayoutTemplate,
   Upload,
   RefreshCw,
-  Eye,
   FileCode,
   AlertCircle,
-  FileSpreadsheet,
   ToggleLeft,
   ToggleRight,
+  Download,
+  Info,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -21,6 +21,7 @@ interface TemplateItem {
   uploadedBy: string;
   uploadedDate: string;
   status: "Active" | "Inactive";
+  filePath?: string;
 }
 
 const INITIAL_TEMPLATES: TemplateItem[] = [
@@ -113,8 +114,8 @@ export default function QuotationTemplatesPage() {
     if (!file) return;
 
     const ext = file.name.substring(file.name.lastIndexOf(".")).toLowerCase();
-    if (ext !== ".docx" && ext !== ".pdf") {
-      toast.error("Invalid file type. Only DOCX and PDF layouts are supported.");
+    if (ext !== ".docx") {
+      toast.error("Only .docx templates are supported. Please upload a Word Document.");
       return;
     }
 
@@ -147,6 +148,11 @@ export default function QuotationTemplatesPage() {
       toast.error("Only Super Admins can toggle template status.");
       return;
     }
+    const temp = templates.find((t) => t.id === id);
+    if (temp && temp.status === "Active") {
+      toast.error("At least one active quotation template is required.");
+      return;
+    }
     setIsLoading(true);
     try {
       const res = await fetch(`/api/quotations/templates/${id}/toggle`, {
@@ -165,8 +171,22 @@ export default function QuotationTemplatesPage() {
     }
   };
 
-  const handleActionPlaceholder = (actionName: string) => {
-    toast.info(`${actionName} action is under development.`);
+  const handleDownloadTemplate = (temp: TemplateItem) => {
+    if (!temp.filePath) {
+      toast.error("Template file path not found.");
+      return;
+    }
+    const link = document.createElement("a");
+    link.href = temp.filePath;
+    link.download = temp.name;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success("Template file download started.");
+  };
+
+  const handleViewInfo = (temp: TemplateItem) => {
+    alert(`Quotation Template Details:\n\nFileName: ${temp.name}\nVersion: ${temp.version}\nStatus: ${temp.status}\nUploaded By: ${temp.uploadedBy}\nUploaded Date: ${new Date(temp.uploadedDate).toLocaleDateString()}`);
   };
 
   return (
@@ -194,7 +214,7 @@ export default function QuotationTemplatesPage() {
               type="file"
               ref={fileInputRef}
               className="hidden"
-              accept=".docx,.pdf"
+              accept=".docx"
               onChange={handleFileChange}
             />
 
@@ -322,29 +342,31 @@ export default function QuotationTemplatesPage() {
                     </td>
                     <td className="py-4 px-5 text-right">
                       <div className="flex items-center justify-end gap-1">
+                        {/* View Info Action */}
                         <button
                           type="button"
-                          onClick={() => handleActionPlaceholder("View")}
-                          title="View layout"
+                          onClick={() => handleViewInfo(temp)}
+                          title="View layout details"
                           className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-colors border-none bg-transparent cursor-pointer inline-flex"
                         >
-                          <Eye size={14} />
+                          <Info size={14} />
                         </button>
 
+                        {/* Download Raw File Action */}
                         <button
                           type="button"
-                          onClick={() => handleActionPlaceholder("Replace")}
-                          title="Replace template configuration"
+                          onClick={() => handleDownloadTemplate(temp)}
+                          title="Download raw document template"
                           className="p-1.5 text-gray-400 hover:text-blue-700 hover:bg-blue-50/50 rounded-lg transition-colors border-none bg-transparent cursor-pointer inline-flex"
                         >
-                          <FileSpreadsheet size={14} />
+                          <Download size={14} />
                         </button>
 
                         {currentUser?.role === "SUPER_ADMIN" ? (
                           <button
                             type="button"
                             onClick={() => handleToggleStatus(temp.id)}
-                            title={temp.status === "Active" ? "Disable blueprint" : "Enable blueprint"}
+                            title={temp.status === "Active" ? "Active template (cannot deactivate)" : "Click to enable template"}
                             className={`p-1.5 rounded-lg border-none bg-transparent cursor-pointer inline-flex transition-colors ${
                               temp.status === "Active" ? "text-emerald-700 hover:bg-emerald-50" : "text-gray-400 hover:bg-gray-100"
                             }`}

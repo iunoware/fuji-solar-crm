@@ -303,8 +303,6 @@ export async function PATCH(
             amount: true,
           },
         },
-<<<<<<< HEAD
-=======
         customer: {
           select: {
             cityId: true,
@@ -319,7 +317,6 @@ export async function PATCH(
             },
           },
         },
->>>>>>> 9c6093146e80c008664481debf96eca28d981f22
       },
     });
 
@@ -327,8 +324,6 @@ export async function PATCH(
       return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
     }
 
-<<<<<<< HEAD
-=======
     const cityId = invoice.project?.customer?.cityId ?? invoice.customer?.cityId;
 
     if (
@@ -337,8 +332,6 @@ export async function PATCH(
     ) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-
->>>>>>> 9c6093146e80c008664481debf96eca28d981f22
     const paidAmount = invoice.payments.reduce(
       (total, payment) => total + toNumber(payment.amount),
       0,
