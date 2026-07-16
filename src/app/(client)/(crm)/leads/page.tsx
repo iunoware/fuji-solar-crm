@@ -238,20 +238,20 @@ const getCustomerFollowUpDate = (customer: DBCustomer) => {
   return sorted[0].reminderDate.split("T")[0];
 };
 
-const STAGES_ORDER = [
-  "LEAD_REGISTRATION",
-  "QUALIFIED",
-  "SITE_VISIT_SCHEDULED",
-  "SITE_VISIT_COMPLETED",
-  "QUOTATION_DRAFTED",
-  "QUOTATION_APPROVED",
-  "INVOICE_GENERATED",
-  "INSTALLATION_IN_PROGRESS",
-  "INSTALLATION_COMPLETED",
-  "RECONCILIATION_PENDING",
-  "SERVICE_MAINTENANCE",
-  "LOST",
-];
+// const STAGES_ORDER = [
+//   "LEAD_REGISTRATION",
+//   "QUALIFIED",
+//   "SITE_VISIT_SCHEDULED",
+//   "SITE_VISIT_COMPLETED",
+//   "QUOTATION_DRAFTED",
+//   "QUOTATION_APPROVED",
+//   "INVOICE_GENERATED",
+//   "INSTALLATION_IN_PROGRESS",
+//   "INSTALLATION_COMPLETED",
+//   "RECONCILIATION_PENDING",
+//   "SERVICE_MAINTENANCE",
+//   "LOST",
+// ];
 
 function checkClientPermission(
   currentUser: any,
