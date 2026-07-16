@@ -22,6 +22,7 @@ export async function GET(request: Request) {
       uploadedBy: t.uploadedBy?.name || "System",
       uploadedDate: t.createdAt.toISOString().split("T")[0],
       status: t.isActive ? "Active" : "Inactive",
+      filePath: t.filePath,
     }));
 
     return NextResponse.json({ templates: formatted });
@@ -45,9 +46,9 @@ export async function POST(request: Request) {
     }
 
     const ext = path.extname(file.name).toLowerCase();
-    if (ext !== ".docx" && ext !== ".pdf") {
+    if (ext !== ".docx") {
       return NextResponse.json(
-        { error: "Invalid file type. Only DOCX and PDF layouts are supported." },
+        { error: "Invalid file type. Only DOCX layouts are supported." },
         { status: 400 }
       );
     }

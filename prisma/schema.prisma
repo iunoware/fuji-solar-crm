@@ -480,8 +480,8 @@ model Project {
   statusHistory           ProjectStatusHistory[]
   siteVisits              SiteVisit[]
   installations           Installation[]
-  quotationId             String?                 @unique @db.Uuid
-  quotation               Quotation?              @relation(fields: [quotationId], references: [id])
+  quotationId             String?                  @unique @db.Uuid
+  quotation               Quotation?               @relation(fields: [quotationId], references: [id])
   invoices                Invoice[]
   materialReconciliations MaterialReconciliation[]
   materialIssues          MaterialIssue[]
@@ -831,9 +831,10 @@ model Quotation {
 
   pdfUrl         String?
   pdfGeneratedAt DateTime?
+  generatedBy    String?
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
   customerName  String
@@ -878,7 +879,7 @@ model Quotation {
 
   monthlySavings Decimal? @db.Decimal(12, 2)
 
-  paybackPeriod     Decimal? @db.Decimal(5, 2)
+  paybackPeriod Decimal? @db.Decimal(5, 2)
 
   plantLifeYears Int?
 

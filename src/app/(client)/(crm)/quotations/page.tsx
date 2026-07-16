@@ -19,6 +19,7 @@ import {
   Send,
 } from "lucide-react";
 import { toast } from "sonner";
+import { downloadQuotationPdf } from "@/lib/quotation-download";
 
 interface QuotationComment {
   id: string;
@@ -352,6 +353,7 @@ const INITIAL_QUOTATIONS: Quotation[] = [
 export default function QuotationsPage() {
   const router = useRouter();
   const [quotations, setQuotations] = useState<Quotation[]>([]);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [startDateFilter, setStartDateFilter] = useState("");
@@ -479,6 +481,17 @@ export default function QuotationsPage() {
         toast.error("Failed to delete quotation.");
       }
     }
+  };
+
+  const handleDownload = async (q: Quotation) => {
+    if (downloadingId) return;
+    setDownloadingId(q.id);
+    const success = await downloadQuotationPdf(q.id, q.quotationNumber || q.id, q.customerName);
+    if (success) {
+      toast.success("Quotation downloaded successfully.");
+      fetchQuotations();
+    }
+    setDownloadingId(null);
   };
 
   const filteredQuotations = quotations;
@@ -971,15 +984,33 @@ export default function QuotationsPage() {
                               <History size={13.5} />
                             </Link>
 
-                            {/* PDF Placeholder */}
-                            <button
-                              type="button"
-                              disabled
-                              title="PDF Download (Disabled placeholder)"
-                              className="p-1.5 text-gray-250 border-none bg-transparent cursor-not-allowed inline-flex"
-                            >
-                              <Download size={13.5} />
-                            </button>
+                            {/* PDF Download Button */}
+                            {currentUser?.role === "SUPER_ADMIN" ||
+                            q.status === "Approved" ||
+                            q.createdRole === "Super Admin" ? (
+                              <button
+                                type="button"
+                                disabled={!!downloadingId}
+                                onClick={() => handleDownload(q)}
+                                title="Download PDF"
+                                className="p-1.5 text-gray-400 hover:text-emerald-700 hover:bg-emerald-50/50 rounded-lg transition-colors border-none bg-transparent cursor-pointer inline-flex disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                {downloadingId === q.id ? (
+                                  <RefreshCw size={13.5} className="animate-spin text-[#1d6fa4]" />
+                                ) : (
+                                  <Download size={13.5} />
+                                )}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled
+                                title="PDF download is only available for approved quotations"
+                                className="p-1.5 text-gray-250 border-none bg-transparent cursor-not-allowed inline-flex"
+                              >
+                                <Download size={13.5} />
+                              </button>
+                            )}
 
                             {/* Delete Button */}
                             {q.status !== "Approved" ? (

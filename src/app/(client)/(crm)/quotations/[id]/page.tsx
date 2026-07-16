@@ -17,8 +17,10 @@ import {
   AlertTriangle,
   UserCheck,
   Info,
+  RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
+import { downloadQuotationPdf } from "@/lib/quotation-download";
 
 interface QuotationComment {
   id: string;
@@ -158,6 +160,7 @@ export default function ViewQuotationPage() {
   const [isAdminCommentOpen, setIsAdminCommentOpen] = useState(false);
 
   const [isLoading, setIsLoading] = useState(true);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -300,33 +303,23 @@ export default function ViewQuotationPage() {
   };
 
   const onDownloadClick = async () => {
-    if (!quotation) return;
-    try {
-      const res = await fetch(`/api/quotations/${quotation.id}/download`, {
-        method: "POST",
-      });
-      if (!res.ok) {
-        const errText = await res.text();
-        let parsedErr = errText;
-        try {
-          const jsonErr = JSON.parse(errText);
-          parsedErr = jsonErr.error || errText;
-        } catch {}
-        throw new Error(parsedErr);
-      }
-      const data = await res.json();
-      toast.success(data.message || "PDF download initiated.");
-
+    if (!quotation || isDownloading) return;
+    setIsDownloading(true);
+    const success = await downloadQuotationPdf(
+      quotation.id,
+      quotation.quotationNumber || quotation.id,
+      quotation.customerName
+    );
+    if (success) {
+      toast.success("Quotation downloaded successfully.");
       // Refetch to refresh history log
       const refetch = await fetch(`/api/quotations/${quotation.id}`);
       if (refetch.ok) {
         const found = await refetch.json();
         setQuotation(found);
       }
-    } catch (err: any) {
-      console.error(err);
-      toast.error(err?.message || "Failed to download PDF.");
     }
+    setIsDownloading(false);
   };
 
   const getStatusBadgeStyle = (status: Quotation["status"]) => {
@@ -471,14 +464,25 @@ export default function ViewQuotationPage() {
 
             {/* Download PDF button (Show for Super Admin always, or City Admin only if Approved) */}
             {(currentUser?.role === "SUPER_ADMIN" ||
-              quotation.status === "Approved") && (
+              quotation.status === "Approved" ||
+              quotation.createdRole === "Super Admin") && (
               <button
                 type="button"
+                disabled={isDownloading}
                 onClick={onDownloadClick}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-3xs hover:bg-slate-50 transition cursor-pointer decoration-transparent"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-3xs hover:bg-slate-50 transition cursor-pointer decoration-transparent disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Download size={14} />
-                Download PDF
+                {isDownloading ? (
+                  <>
+                    <RefreshCw size={14} className="animate-spin text-[#1d6fa4]" />
+                    Generating PDF...
+                  </>
+                ) : (
+                  <>
+                    <Download size={14} />
+                    Download PDF
+                  </>
+                )}
               </button>
             )}
           </div>
