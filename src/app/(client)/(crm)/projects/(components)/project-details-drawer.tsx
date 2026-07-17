@@ -230,6 +230,13 @@ export default function ProjectDetailsDrawer({
   const [isSavingContractor, setIsSavingContractor] = useState(false);
   const [editingContractorId, setEditingContractorId] = useState<string | null>(null);
 
+  const [contractorToDelete, setContractorToDelete] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+
+  const [isDeletingContractor, setIsDeletingContractor] = useState(false);
+
   const [contractorForm, setContractorForm] = useState({
     workType: "STRUCTURE_FITTING",
     contractorName: "",
@@ -464,17 +471,43 @@ export default function ProjectDetailsDrawer({
     setIsContractorFormOpen(true);
   };
 
-  const handleDeleteContractor = async (workId: string) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this contractor work?",
-    );
+  // const handleDeleteContractor = async (workId: string) => {
+  //   const confirmed = window.confirm(
+  //     "Are you sure you want to delete this contractor work?",
+  //   );
 
-    if (!confirmed) return;
+  //   if (!confirmed) return;
+
+  //   try {
+  //     const res = await fetch(`/api/projects/${project.id}/contractor-works/${workId}`, {
+  //       method: "DELETE",
+  //     });
+
+  //     const data = await res.json();
+
+  //     if (!res.ok) {
+  //       throw new Error(data.error || "Failed to delete contractor work");
+  //     }
+
+  //     toast.success("Contractor work deleted");
+  //     await refreshProject();
+  //   } catch (error: any) {
+  //     toast.error(error.message || "Failed to delete contractor work");
+  //   }
+  // };
+
+  const handleDeleteContractor = async () => {
+    if (!contractorToDelete) return;
 
     try {
-      const res = await fetch(`/api/projects/${project.id}/contractor-works/${workId}`, {
-        method: "DELETE",
-      });
+      setIsDeletingContractor(true);
+
+      const res = await fetch(
+        `/api/projects/${project.id}/contractor-works/${contractorToDelete.id}`,
+        {
+          method: "DELETE",
+        },
+      );
 
       const data = await res.json();
 
@@ -482,10 +515,15 @@ export default function ProjectDetailsDrawer({
         throw new Error(data.error || "Failed to delete contractor work");
       }
 
-      toast.success("Contractor work deleted");
+      toast.success("Contractor work deleted successfully");
+
+      setContractorToDelete(null);
+
       await refreshProject();
     } catch (error: any) {
       toast.error(error.message || "Failed to delete contractor work");
+    } finally {
+      setIsDeletingContractor(false);
     }
   };
 
@@ -1382,8 +1420,54 @@ export default function ProjectDetailsDrawer({
                         className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                       />
 
-                      <input
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="startDate"
+                          className="block text-[10px] ml-2 font-bold uppercase tracking-wider text-slate-500"
+                        >
+                          Start Date
+                        </label>
+
+                        <input
+                          type="date"
+                          id="startDate"
+                          value={contractorForm.startedAt}
+                          onChange={(event) =>
+                            setContractorForm((previous) => ({
+                              ...previous,
+                              startedAt: event.target.value,
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none transition focus:border-[#1d6fa4]"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="endDate"
+                          className="block text-[10px] ml-2 font-bold uppercase tracking-wider text-slate-500"
+                        >
+                          End Date
+                        </label>
+
+                        <input
+                          type="date"
+                          id="endDate"
+                          value={contractorForm.completedAt}
+                          min={contractorForm.startedAt || undefined}
+                          onChange={(event) =>
+                            setContractorForm((previous) => ({
+                              ...previous,
+                              completedAt: event.target.value,
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none transition focus:border-[#1d6fa4]"
+                        />
+                      </div>
+
+                      {/* <input
                         type="date"
+                        id="startDate"
                         value={contractorForm.startedAt}
                         onChange={(event) =>
                           setContractorForm((previous) => ({
@@ -1396,6 +1480,7 @@ export default function ProjectDetailsDrawer({
 
                       <input
                         type="date"
+                        id="endDate"
                         value={contractorForm.completedAt}
                         min={contractorForm.startedAt || undefined}
                         onChange={(event) =>
@@ -1405,7 +1490,7 @@ export default function ProjectDetailsDrawer({
                           }))
                         }
                         className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
-                      />
+                      /> */}
                     </div>
 
                     <textarea
@@ -1558,8 +1643,13 @@ export default function ProjectDetailsDrawer({
 
                       <button
                         type="button"
-                        onClick={() => handleDeleteContractor(work.id)}
-                        className="rounded-lg border border-red-100 bg-red-50 px-3 py-1.5 text-[10px] font-bold text-red-600"
+                        onClick={() =>
+                          setContractorToDelete({
+                            id: work.id,
+                            name: work.contractorName,
+                          })
+                        }
+                        className="rounded-lg border border-red-100 bg-red-50 px-3 py-1.5 text-[10px] font-bold text-red-600 transition hover:border-red-200 hover:bg-red-100"
                       >
                         Delete
                       </button>
@@ -1575,6 +1665,91 @@ export default function ProjectDetailsDrawer({
           )}
         </div>
       </div>
+
+      {contractorToDelete && (
+        <div className="fixed inset-0 z-999 flex items-center justify-center px-4">
+          <button
+            type="button"
+            aria-label="Close delete confirmation"
+            onClick={() => {
+              if (!isDeletingContractor) {
+                setContractorToDelete(null);
+              }
+            }}
+            className="absolute inset-0 cursor-default border-none bg-black/50 backdrop-blur-sm"
+          />
+
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-contractor-title"
+            className="relative z-10 w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+                <AlertTriangle size={20} />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <h3
+                  id="delete-contractor-title"
+                  className="text-md font-bold text-slate-950"
+                >
+                  Delete contractor work?
+                </h3>
+
+                <p className="mt-2 text-xs font-semibold leading-5 text-slate-600">
+                  Are you sure you want to delete the contractor work assigned to{" "}
+                  <span className="font-extrabold text-slate-900">
+                    {contractorToDelete.name}
+                  </span>
+                  ?
+                </p>
+
+                <p className="mt-2 text-[11px] font-semibold text-red-600">
+                  This action cannot be undone.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={isDeletingContractor}
+                onClick={() => setContractorToDelete(null)}
+                className="rounded-lg border-none bg-transparent p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed"
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={isDeletingContractor}
+                onClick={() => setContractorToDelete(null)}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={isDeletingContractor}
+                onClick={handleDeleteContractor}
+                className="inline-flex min-w-25 items-center justify-center gap-2 rounded-lg border border-red-600 bg-red-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isDeletingContractor ? (
+                  <>
+                    <Loader2 size={14} className="animate-spin" />
+                    Deleting...
+                  </>
+                ) : (
+                  "Delete"
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
