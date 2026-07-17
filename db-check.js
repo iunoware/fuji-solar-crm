@@ -19,7 +19,7 @@ async function main() {
     include: {
       projects: {
         include: {
-          quotations: true,
+          quotation: true,
         }
       }
     }
@@ -33,7 +33,9 @@ async function main() {
     console.log(`  Projects count: ${c.projects.length}`);
     for (const p of c.projects) {
       console.log(`    Project: ${p.projectName} (${p.projectCode}) - Status: ${p.status}`);
-      console.log(`      Quotations: ${p.quotations.map(q => `${q.quotationNumber}: ${q.status} (${q.finalAmount})`).join(', ')}`);
+      if (p.quotation) {
+        console.log(`      Quotation: ${p.quotation.quotationNumber}: ${p.quotation.status} (${p.quotation.finalAmount})`);
+      }
     }
   }
 }

@@ -4,73 +4,22 @@ import { serialize } from "./common";
 export async function getSiteAssessorDashboardData(user: any) {
   const assessorId = user.id;
 
-  const [siteAssessments, cities] = await Promise.all([
-    prisma.siteAssessment.findMany({
+  // Fetch customers where user is assigned as assessor OR user completed a site assessment.
+  const [customers, cities] = await Promise.all([
+    prisma.customer.findMany({
       where: {
         OR: [
-          {
-            primaryAssessorId: assessorId,
-          },
-          {
-            assignees: {
-              some: {
-                userId: assessorId,
-              },
-            },
-          },
+          { siteAssessorId: assessorId },
+          { siteAssessments: { some: { assessedById: assessorId } } },
         ],
+        deletedAt: null,
       },
       include: {
-        project: {
+        city: true,
+        siteAssessor: true,
+        siteAssessments: {
           include: {
-            customer: {
-              include: {
-                city: true,
-                remarks: {
-                  include: {
-                    createdBy: {
-                      select: {
-                        id: true,
-                        name: true,
-                      },
-                    },
-                  },
-                  orderBy: {
-                    createdAt: "desc",
-                  },
-                },
-              },
-            },
-
-            assignedEngineer: {
-              select: {
-                id: true,
-                name: true,
-                phone: true,
-              },
-            },
-
-            siteVisits: {
-              orderBy: {
-                visitDate: "asc",
-              },
-            },
-          },
-        },
-
-        primaryAssessor: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            phone: true,
-            role: true,
-          },
-        },
-
-        assignees: {
-          include: {
-            user: {
+            assessedBy: {
               select: {
                 id: true,
                 name: true,
@@ -81,18 +30,42 @@ export async function getSiteAssessorDashboardData(user: any) {
             },
           },
           orderBy: {
-            assignedAt: "asc",
+            completedAt: "desc",
+          },
+        },
+        projects: {
+          include: {
+            assignedEngineer: {
+              select: {
+                id: true,
+                name: true,
+                phone: true,
+              },
+            },
+            siteVisits: {
+              orderBy: {
+                visitDate: "asc",
+              },
+            },
+          },
+        },
+        remarks: {
+          include: {
+            createdBy: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+          orderBy: {
+            createdAt: "desc",
           },
         },
       },
-      orderBy: [
-        {
-          assessmentDate: "asc",
-        },
-        {
-          createdAt: "desc",
-        },
-      ],
+      orderBy: {
+        updatedAt: "desc",
+      },
     }),
 
     prisma.city.findMany({
@@ -106,27 +79,60 @@ export async function getSiteAssessorDashboardData(user: any) {
     }),
   ]);
 
-  const projects = siteAssessments.map((assessment) => ({
-    ...assessment.project,
+  // Construct projects mapping: each customer is mapped to a project-like structure for the dashboard
+  const projects = customers.map((customer) => {
+    const project = customer.projects[0] || {
+      id: customer.id, // Use customer ID if no project exists
+      projectCode: "LEAD",
+      projectName: customer.name,
+      systemKw: null,
+      status: "ACTIVE",
+      createdAt: customer.createdAt,
+      updatedAt: customer.updatedAt,
+      siteVisits: [],
+      assignedEngineer: null,
+    };
 
-    // Attach the assessment using the singular schema relation
-    siteAssessment: {
-      id: assessment.id,
-      projectId: assessment.projectId,
-      primaryAssessorId: assessment.primaryAssessorId,
-      primaryAssessor: assessment.primaryAssessor,
-      assessmentDate: assessment.assessmentDate,
-      systemKw: assessment.systemKw,
-      installationType: assessment.installationType,
-      structureType: assessment.structureType,
-      serviceConnectionNumber: assessment.serviceConnectionNumber,
-      assessmentData: assessment.assessmentData,
-      remarks: assessment.remarks,
-      createdAt: assessment.createdAt,
-      updatedAt: assessment.updatedAt,
-      assignees: assessment.assignees,
-    },
-  }));
+    return {
+      ...project,
+      customer: {
+        id: customer.id,
+        name: customer.name,
+        phone: customer.phone,
+        email: customer.email,
+        address: customer.address,
+        city: customer.city,
+        currentStage: customer.currentStage,
+        remarks: customer.remarks,
+      },
+      siteAssessments: customer.siteAssessments.map(sa => ({
+        ...sa,
+        assessedById: sa.assessedById,
+        assessedBy: sa.assessedBy,
+        status: "COMPLETED", // Pre-set status to make UI badges match correctly
+      })),
+      latestAssessment: customer.siteAssessments[0] ? {
+        ...customer.siteAssessments[0],
+        status: "COMPLETED",
+      } : null,
+    };
+  });
+
+  // Also construct singular list of assessments for compatibility
+  const siteAssessments = customers.flatMap((c) =>
+    c.siteAssessments.map((sa) => ({
+      ...sa,
+      assessedById: sa.assessedById,
+      assessedBy: sa.assessedBy,
+      status: "COMPLETED",
+      project: c.projects[0] || {
+        id: c.id,
+        projectCode: "LEAD",
+        projectName: c.name,
+        customer: c,
+      },
+    }))
+  );
 
   return serialize({
     profile: {
@@ -136,27 +142,17 @@ export async function getSiteAssessorDashboardData(user: any) {
       role: user.role,
       cityId: user.cityId,
     },
-
     projects,
-
     siteAssessments,
-
-    // Site Assessor home does not need leads
     leads: [],
-
     engineers: [],
-
     conversations: [],
-
     cities,
-
     paymentsData: {
       invoices: [],
       channelPartners: [],
       payments: [],
     },
-
-    // No tasks/reminders card on the Site Assessor home page
     allTasks: [],
   });
 }
