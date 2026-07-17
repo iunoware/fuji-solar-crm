@@ -23,6 +23,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import Link from "next/link";
 
 type UserRole = "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER";
 
@@ -2073,7 +2074,19 @@ export default function RemindersPage() {
               ))}
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex justify-end gap-2">
+              {detailsReminder.type === "SITE_VISIT" && detailsReminder.customerId && (
+                <Link
+                  href={`/my-projects?customerId=${detailsReminder.customerId}`}
+                  onClick={() => {
+                    setDetailsReminder(null);
+                    setDetailsActivities([]);
+                  }}
+                  className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#1d6fa4] hover:bg-[#15537c] px-3.5 py-2 text-xs font-bold text-white transition-all shadow-xs"
+                >
+                  Open Project
+                </Link>
+              )}
               <SecondaryButton
                 onClick={() => {
                   setDetailsReminder(null);

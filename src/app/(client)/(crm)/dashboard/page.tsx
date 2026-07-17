@@ -7,12 +7,13 @@ import { toast } from "sonner";
 import SuperAdminDashboard from "./(components)/SuperAdminDashboard";
 import CityAdminDashboard from "./(components)/CityAdminDashboard";
 import SiteEngineerDashboard from "./(components)/SiteEngineerDashboard";
+import SiteAssessorDashboard from "./(components)/SiteAssessorDashboard";
 
 interface ProfileUser {
   id: string;
   name: string;
   email: string;
-  role: "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER";
+  role: "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
 }
 
 type DateRange = "Today" | "Week" | "Month" | "Quarter" | "Year" | "Custom";
@@ -148,6 +149,24 @@ export default function DashboardPage() {
   if (profile?.role === "SITE_ENGINEER") {
     return (
       <SiteEngineerDashboard
+        data={dashboardData}
+        dateRange={dateRange}
+        setDateRange={setDateRange}
+        tempStartDate={tempStartDate}
+        tempEndDate={tempEndDate}
+        setTempStartDate={setTempStartDate}
+        setTempEndDate={setTempEndDate}
+        onApplyFilter={handleApplyFilter}
+        onResetFilter={handleResetFilter}
+        onRefresh={() => fetchDashboardData(dateRange, startDate, endDate)}
+        isFetching={isLoading}
+      />
+    );
+  }
+
+  if (profile?.role === "SITE_ASSESSOR") {
+    return (
+      <SiteAssessorDashboard
         data={dashboardData}
         dateRange={dateRange}
         setDateRange={setDateRange}

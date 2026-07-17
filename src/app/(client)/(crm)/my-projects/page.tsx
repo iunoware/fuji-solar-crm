@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState, Suspense } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import {
@@ -13,6 +13,7 @@ import {
   Loader2,
   MapPin,
   PencilLine,
+  Phone,
   PlusCircle,
   ShieldAlert,
   User,
@@ -20,6 +21,7 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import { useSearchParams, useRouter } from "next/navigation";
 
 type ProjectStatus = "ACTIVE" | "ON_HOLD" | "COMPLETED" | "CANCELLED";
 type EditableProjectStatus = "ACTIVE" | "ON_HOLD" | "COMPLETED";
@@ -245,7 +247,700 @@ function isProjectDelayedAt(project: ProjectItem, referenceTime: number) {
   return dueDate < referenceTime;
 }
 
-export default function SiteEngineerProjectsPage() {
+export default function MyProjectsWrapper() {
+  const [profile, setProfile] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    axios
+      .get("/api/profile")
+      .then((res) => {
+        if (!isMounted) return;
+        setProfile(res.data);
+      })
+      .catch((err) => {
+        console.error("Error loading profile:", err);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-[#f8fafc]">
+        <Loader2 className="animate-spin text-[#1d6fa4]" size={32} />
+      </div>
+    );
+  }
+
+  if (profile?.role === "SITE_ASSESSOR") {
+    return (
+      <Suspense
+        fallback={
+          <div className="flex items-center justify-center min-h-screen bg-[#f8fafc]">
+            <Loader2 className="animate-spin text-[#1d6fa4]" size={32} />
+          </div>
+        }
+      >
+        <SiteAssessorProjectsPage profile={profile} />
+      </Suspense>
+    );
+  }
+
+  return <SiteEngineerProjectsPage />;
+}
+
+function SiteAssessorProjectsPage({ profile }: { profile: any }) {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const customerIdParam = searchParams.get("customerId");
+
+  const [projects, setProjects] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [selectedProject, setSelectedProject] = useState<any | null>(null);
+  const [isAssessmentModalOpen, setIsAssessmentModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Unified Site Assessment form fields including capacity and transitionNote
+  const [siteAssessmentForm, setSiteAssessmentForm] = useState({
+    buildingOwnerName: "",
+    area: "",
+    entranceFacing: "",
+    numberOfFloors: "",
+    mainBoxLocation: "",
+    inverterPlacement: "",
+    roofAreaSqFt: "",
+    shadowIssue: "No",
+    structureRequirement: "Normal (3'-5')",
+    structureDirection: "",
+    earthPitSpace: "Suitable",
+    panelUploadingFeasibility: "OK",
+    recommendedSystemCapacity: "1 kW",
+    customSystemCapacity: "",
+    customerInstructions: "",
+    transitionNote: "",
+  });
+
+  const handleInputChange = (field: string, val: string) => {
+    setSiteAssessmentForm((prev) => ({
+      ...prev,
+      [field]: val,
+    }));
+  };
+
+  const fetchProjects = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const res = await axios.get("/api/assessor/projects");
+      const fetchedProjects = res.data.projects || [];
+      setProjects(fetchedProjects);
+
+      // Deep link support
+      if (customerIdParam) {
+        const found = fetchedProjects.find((p: any) => p.id === customerIdParam);
+        if (found) {
+          setSelectedProject(found);
+          setSiteAssessmentForm({
+            buildingOwnerName: found.name || "",
+            area: "",
+            entranceFacing: "",
+            numberOfFloors: "",
+            mainBoxLocation: "",
+            inverterPlacement: "",
+            roofAreaSqFt: "",
+            shadowIssue: "No",
+            structureRequirement: "Normal (3'-5')",
+            structureDirection: "",
+            earthPitSpace: "Suitable",
+            panelUploadingFeasibility: "OK",
+            recommendedSystemCapacity: "1 kW",
+            customSystemCapacity: "",
+            customerInstructions: "",
+            transitionNote: "",
+          });
+          setIsAssessmentModalOpen(true);
+        }
+      }
+    } catch (err) {
+      console.error("Error loading assessor projects:", err);
+      toast.error("Failed to load assigned projects");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [customerIdParam]);
+
+  useEffect(() => {
+    fetchProjects();
+  }, [fetchProjects]);
+
+  const handleOpenAssessment = (project: any) => {
+    setSelectedProject(project);
+    setSiteAssessmentForm({
+      buildingOwnerName: project.name || "",
+      area: "",
+      entranceFacing: "",
+      numberOfFloors: "",
+      mainBoxLocation: "",
+      inverterPlacement: "",
+      roofAreaSqFt: "",
+      shadowIssue: "No",
+      structureRequirement: "Normal (3'-5')",
+      structureDirection: "",
+      earthPitSpace: "Suitable",
+      panelUploadingFeasibility: "OK",
+      recommendedSystemCapacity: "1 kW",
+      customSystemCapacity: "",
+      customerInstructions: "",
+      transitionNote: "",
+    });
+    setIsAssessmentModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsAssessmentModalOpen(false);
+    setSelectedProject(null);
+    const params = new URLSearchParams(window.location.search);
+    params.delete("customerId");
+    router.replace(`/my-projects?${params.toString()}`);
+  };
+
+  const handleSubmitAssessment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedProject) return;
+
+    const f = siteAssessmentForm;
+    if (!f.buildingOwnerName.trim()) {
+      toast.error("Building Owner Name is required.");
+      return;
+    }
+    if (!f.area.trim()) {
+      toast.error("Situated At (Area) is required.");
+      return;
+    }
+    if (!f.entranceFacing.trim()) {
+      toast.error("Entrance Facing is required.");
+      return;
+    }
+    if (!f.numberOfFloors.trim() || isNaN(Number(f.numberOfFloors))) {
+      toast.error("Number of Floors must be a valid number.");
+      return;
+    }
+    if (!f.mainBoxLocation.trim()) {
+      toast.error("Main Box Location is required.");
+      return;
+    }
+    if (!f.inverterPlacement.trim()) {
+      toast.error("Inverter Box Placement is required.");
+      return;
+    }
+    if (!f.roofAreaSqFt.trim() || isNaN(Number(f.roofAreaSqFt))) {
+      toast.error("Roof Top Area must be a valid number.");
+      return;
+    }
+    if (!f.structureDirection.trim()) {
+      toast.error("Structure Direction is required.");
+      return;
+    }
+    if (f.recommendedSystemCapacity === "Custom" && !f.customSystemCapacity.trim()) {
+      toast.error("Please enter the custom system capacity.");
+      return;
+    }
+    if (f.transitionNote.trim().length < 10) {
+      toast.error("Transition note must be at least 10 characters long.");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      const payload = {
+        customerId: selectedProject.id,
+        currentStage: "SITE_VISIT_COMPLETED",
+        note: f.transitionNote.trim(),
+        siteAssessmentData: {
+          buildingOwnerName: f.buildingOwnerName.trim(),
+          area: f.area.trim(),
+          entranceFacing: f.entranceFacing.trim(),
+          numberOfFloors: f.numberOfFloors.trim(),
+          mainBoxLocation: f.mainBoxLocation.trim(),
+          inverterPlacement: f.inverterPlacement.trim(),
+          roofAreaSqFt: f.roofAreaSqFt.trim(),
+          shadowIssue: f.shadowIssue,
+          structureRequirement: f.structureRequirement,
+          structureDirection: f.structureDirection.trim(),
+          earthPitSpace: f.earthPitSpace,
+          panelUploadingFeasibility: f.panelUploadingFeasibility,
+          recommendedSystemCapacity: f.recommendedSystemCapacity,
+          customSystemCapacity: f.customSystemCapacity.trim(),
+          customerInstructions: f.customerInstructions.trim(),
+        },
+      };
+
+      const res = await axios.patch("/api/pipeline", payload);
+      if (res.status === 200) {
+        toast.success("Site assessment submitted successfully!");
+        handleCloseModal();
+        fetchProjects();
+      }
+    } catch (err: any) {
+      console.error("Error submitting assessment:", err);
+      toast.error(err.response?.data?.error || "Failed to submit assessment");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const formatDate = (dateStr: string) => {
+    return new Date(dateStr).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  if (isLoading && projects.length === 0) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Loader2 className="animate-spin text-[#1d6fa4]" size={28} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative min-h-screen bg-[#f8fafc] text-gray-800 p-6 pb-24 animate-in fade-in duration-200">
+      {/* HEADER */}
+      <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-8 bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
+        <div>
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1d6fa4] bg-[#e0f2fe] px-2.5 py-1 rounded-full">
+            Site Assessor Workspace
+          </span>
+          <h1 className="text-xl font-black text-slate-900 tracking-tight mt-2.5">
+            My Assigned Projects
+          </h1>
+          <p className="text-xs text-slate-400 font-medium mt-1">
+            Manage technical site audits and checklist parameter reporting for assigned visits.
+          </p>
+        </div>
+
+        <button
+          onClick={fetchProjects}
+          className="flex items-center gap-1.5 px-3 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl text-xs font-bold transition-all cursor-pointer bg-white"
+        >
+          Refresh Projects
+        </button>
+      </header>
+
+      {/* PROJECTS LIST */}
+      {projects.length === 0 ? (
+        <div className="bg-white border border-slate-100 rounded-2xl shadow-sm p-12 text-center flex flex-col items-center justify-center">
+          <Briefcase size={40} className="text-slate-350 mb-3" />
+          <p className="text-sm font-bold text-slate-500">No projects currently assigned</p>
+          <p className="text-xs text-slate-400 mt-1 max-w-sm">
+            Once a client moves to SITE_VISIT_SCHEDULED and you are assigned as the assessor, it will appear here.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {projects.map((project) => (
+            <div
+              key={project.id}
+              className="bg-white border border-slate-100 rounded-2xl shadow-sm p-5 hover:shadow-md transition-all flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-black text-slate-900 tracking-tight">
+                      {project.name}
+                    </h3>
+                    <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+                      Phone: <span className="text-slate-500 font-bold">{project.phone}</span>
+                    </p>
+                  </div>
+                  <span className="text-[9px] font-extrabold uppercase tracking-wider text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md">
+                    Scheduled
+                  </span>
+                </div>
+
+                <div className="mt-4 space-y-2 text-xs border-t border-slate-50 pt-4 text-slate-600">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400 font-bold uppercase text-[9px]">City</span>
+                    <span className="font-semibold text-slate-800">{project.city}</span>
+                  </div>
+
+                  {project.address && (
+                    <div className="flex items-start justify-between gap-4">
+                      <span className="text-slate-400 font-bold uppercase text-[9px] shrink-0 mt-0.5">Address</span>
+                      <span className="font-semibold text-slate-800 text-right line-clamp-2">{project.address}</span>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400 font-bold uppercase text-[9px]">System Capacity</span>
+                    <span className="font-semibold text-slate-800">
+                      {project.systemCapacity ? `${project.systemCapacity} kW` : "—"}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400 font-bold uppercase text-[9px]">Assigned Date</span>
+                    <span className="font-semibold text-slate-800">{formatDate(project.assignedDate)}</span>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400 font-bold uppercase text-[9px]">Sales Representative</span>
+                    <span className="font-semibold text-slate-800">{project.salesRep}</span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                onClick={() => handleOpenAssessment(project)}
+                className="w-full mt-5 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer text-center"
+              >
+                Open Site Assessment
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ASSESSMENT MODAL */}
+      {isAssessmentModalOpen && selectedProject && (
+        <div className="fixed inset-0 z-9999 flex items-start md:items-center justify-center overflow-y-auto p-3 md:p-4 bg-black/40 backdrop-blur-sm animate-[fadeIn_0.15s_ease-out]">
+          <form
+            onSubmit={handleSubmitAssessment}
+            className="w-full max-w-3xl bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200 flex flex-col z-50 animate-[zoomIn_0.18s_ease-out]"
+          >
+            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+              <div>
+                <span className="text-[9px] font-extrabold uppercase tracking-wider text-[#1d6fa4]">
+                  Site Audit Checklist
+                </span>
+                <h3 className="text-sm font-bold text-slate-800 m-0 mt-0.5">
+                  Site Assessment: {selectedProject.name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={handleCloseModal}
+                className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-1 rounded-md hover:bg-slate-100 transition-all"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-6 max-h-[70vh]">
+              {/* SECTION 1: Customer Information */}
+              <div className="flex flex-col gap-3.5 border-b border-slate-100 pb-4">
+                <h4 className="text-[10px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                  1. Customer Information
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      Building Owner Name <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={siteAssessmentForm.buildingOwnerName}
+                      onChange={(e) => handleInputChange("buildingOwnerName", e.target.value)}
+                      className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      Situated At (Area/Locality) <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={siteAssessmentForm.area}
+                      placeholder="e.g. Indiranagar Sector 2"
+                      onChange={(e) => handleInputChange("area", e.target.value)}
+                      className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 2: Building Information */}
+              <div className="flex flex-col gap-3.5 border-b border-slate-100 pb-4">
+                <h4 className="text-[10px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                  2. Building Details
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      Entrance Facing <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. East Facing"
+                      value={siteAssessmentForm.entranceFacing}
+                      onChange={(e) => handleInputChange("entranceFacing", e.target.value)}
+                      className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      Number of Floors <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. 2"
+                      value={siteAssessmentForm.numberOfFloors}
+                      onChange={(e) => handleInputChange("numberOfFloors", e.target.value)}
+                      className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 3: Roof Assessment */}
+              <div className="flex flex-col gap-3.5 border-b border-slate-100 pb-4">
+                <h4 className="text-[10px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                  3. Roof TOP Assessment
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      Roof Top Area Suitable for Solar (Sq. Ft.) <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. 1200"
+                      value={siteAssessmentForm.roofAreaSqFt}
+                      onChange={(e) => handleInputChange("roofAreaSqFt", e.target.value)}
+                      className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      Shadow Issue <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={siteAssessmentForm.shadowIssue}
+                      onChange={(e) => handleInputChange("shadowIssue", e.target.value)}
+                      className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
+                    >
+                      <option value="No">No (Shadow Free)</option>
+                      <option value="Yes (Partial)">Yes (Partial)</option>
+                      <option value="Yes (Major)">Yes (Major)</option>
+                    </select>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      Structure Height Requirement <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={siteAssessmentForm.structureRequirement}
+                      onChange={(e) => handleInputChange("structureRequirement", e.target.value)}
+                      className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
+                    >
+                      <option value="Normal (3'-5')">Normal (3&apos;-5&apos;)</option>
+                      <option value="Elevated (above 6')">Elevated (above 6&apos;)</option>
+                      <option value="Ground Mount">Ground Mount</option>
+                    </select>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      Structure Orientation Direction <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. True South"
+                      value={siteAssessmentForm.structureDirection}
+                      onChange={(e) => handleInputChange("structureDirection", e.target.value)}
+                      className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 4: Electrical & Feasibility */}
+              <div className="flex flex-col gap-3.5 border-b border-slate-100 pb-4">
+                <h4 className="text-[10px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                  4. Electrical & Feasibility
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      Main Box Location <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Ground Floor parking area"
+                      value={siteAssessmentForm.mainBoxLocation}
+                      onChange={(e) => handleInputChange("mainBoxLocation", e.target.value)}
+                      className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      Inverter Box Placement Location <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Staircase Headroom"
+                      value={siteAssessmentForm.inverterPlacement}
+                      onChange={(e) => handleInputChange("inverterPlacement", e.target.value)}
+                      className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      Earth Pit Space <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={siteAssessmentForm.earthPitSpace}
+                      onChange={(e) => handleInputChange("earthPitSpace", e.target.value)}
+                      className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
+                    >
+                      <option value="Suitable">Suitable</option>
+                      <option value="Difficult">Difficult</option>
+                    </select>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      Panel Uploading Space Feasibility <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={siteAssessmentForm.panelUploadingFeasibility}
+                      onChange={(e) => handleInputChange("panelUploadingFeasibility", e.target.value)}
+                      className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
+                    >
+                      <option value="OK">OK</option>
+                      <option value="Difficult">Difficult</option>
+                      <option value="Not Possible">Not Possible</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 5: Recommendations */}
+              <div className="flex flex-col gap-3.5 border-b border-slate-100 pb-4">
+                <h4 className="text-[10px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                  5. Technical Recommendations
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      Recommended System Capacity <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={siteAssessmentForm.recommendedSystemCapacity}
+                      onChange={(e) => handleInputChange("recommendedSystemCapacity", e.target.value)}
+                      className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
+                    >
+                      <option value="1 kW">1 kW</option>
+                      <option value="2 kW">2 kW</option>
+                      <option value="3 kW">3 kW</option>
+                      <option value="5 kW">5 kW</option>
+                      <option value="7 kW">7 kW</option>
+                      <option value="10 kW">10 kW</option>
+                      <option value="15 kW">15 kW</option>
+                      <option value="20 kW">20 kW</option>
+                      <option value="Custom">Custom</option>
+                    </select>
+                  </div>
+                  {siteAssessmentForm.recommendedSystemCapacity === "Custom" && (
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                        Enter Custom Capacity <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. 25 kW"
+                        required
+                        value={siteAssessmentForm.customSystemCapacity}
+                        onChange={(e) => handleInputChange("customSystemCapacity", e.target.value)}
+                        className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* SECTION 6: Notes & Instructions */}
+              <div className="flex flex-col gap-3.5 border-b border-slate-100 pb-4">
+                <h4 className="text-[10px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                  6. Extra Instructions & Comments
+                </h4>
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                    Customer Instructions / Particular Notes
+                  </label>
+                  <textarea
+                    value={siteAssessmentForm.customerInstructions}
+                    rows={2}
+                    onChange={(e) => handleInputChange("customerInstructions", e.target.value)}
+                    placeholder="e.g. Client requested structure to be elevated, shadow free from water tank"
+                    className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                  />
+                </div>
+              </div>
+
+              {/* SECTION 7: Transition Note */}
+              <div className="flex flex-col gap-2">
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  Transition Comment (Note) <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  value={siteAssessmentForm.transitionNote}
+                  required
+                  rows={3}
+                  onChange={(e) => handleInputChange("transitionNote", e.target.value)}
+                  placeholder="Summarize the audit outcome (minimum 10 characters)..."
+                  className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                />
+                <div className="flex items-center justify-between text-[10px] font-semibold text-slate-400">
+                  <span>Note required to complete transition</span>
+                  <span
+                    className={
+                      siteAssessmentForm.transitionNote.trim().length >= 10 ? "text-emerald-600" : "text-amber-600"
+                    }
+                  >
+                    {siteAssessmentForm.transitionNote.trim().length} / 10 characters
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="shrink-0 px-6 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={handleCloseModal}
+                className="px-4 py-2 border border-slate-200 hover:bg-slate-100 text-slate-600 rounded-xl font-bold text-xs bg-white cursor-pointer transition-all"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting || siteAssessmentForm.transitionNote.trim().length < 10}
+                className="px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white rounded-xl font-bold text-xs border-none cursor-pointer shadow-xs transition-all flex items-center gap-1.5"
+              >
+                {isSubmitting ? "Submitting..." : "Submit Site Assessment"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SiteEngineerProjectsPage() {
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [currentEngineer, setCurrentEngineer] = useState<
     ProjectsResponse["currentEngineer"] | null
