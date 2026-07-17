@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+// import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   FileText,
@@ -20,6 +20,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { downloadQuotationPdf } from "@/lib/quotation-download";
+
+interface User {
+  id: string;
+  name: string;
+}
 
 interface QuotationComment {
   id: string;
@@ -72,11 +77,11 @@ interface Quotation {
   createdRole: string;
   createdDate: string;
   status:
-  | "Draft"
-  | "Pending Approval"
-  | "Approved"
-  | "Changes Requested"
-  | "Sent";
+    | "Draft"
+    | "Pending Approval"
+    | "Approved"
+    | "Changes Requested"
+    | "Sent";
   comments: QuotationComment[];
   history: QuotationHistory[];
 }
@@ -351,7 +356,7 @@ interface Quotation {
 // ];
 
 export default function QuotationsPage() {
-  const router = useRouter();
+  // const router = useRouter();
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -362,7 +367,7 @@ export default function QuotationsPage() {
   const [sortByFilter, setSortByFilter] = useState("newest");
   const [isLoading, setIsLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<User[] | null>(null);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -486,7 +491,11 @@ export default function QuotationsPage() {
   const handleDownload = async (q: Quotation) => {
     if (downloadingId) return;
     setDownloadingId(q.id);
-    const success = await downloadQuotationPdf(q.id, q.quotationNumber || q.id, q.customerName);
+    const success = await downloadQuotationPdf(
+      q.id,
+      q.quotationNumber || q.id,
+      q.customerName,
+    );
     if (success) {
       toast.success("Quotation downloaded successfully.");
       fetchQuotations();
@@ -723,7 +732,7 @@ export default function QuotationsPage() {
                   className="px-2 py-1.5 border border-gray-200 bg-white rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] text-gray-700 cursor-pointer font-medium max-w-[130px]"
                 >
                   <option value="">All Users</option>
-                  {users.map((u) => (
+                  {users?.map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.name}
                     </option>
@@ -780,21 +789,21 @@ export default function QuotationsPage() {
               endDateFilter ||
               createdByFilter ||
               sortByFilter !== "newest") && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery("");
-                    setStatusFilter("all");
-                    setStartDateFilter("");
-                    setEndDateFilter("");
-                    setCreatedByFilter("");
-                    setSortByFilter("newest");
-                  }}
-                  className="text-[10px] font-bold text-red-500 hover:text-red-700 border-none bg-transparent cursor-pointer p-1"
-                >
-                  Reset Filters
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setStatusFilter("all");
+                  setStartDateFilter("");
+                  setEndDateFilter("");
+                  setCreatedByFilter("");
+                  setSortByFilter("newest");
+                }}
+                className="text-[10px] font-bold text-red-500 hover:text-red-700 border-none bg-transparent cursor-pointer p-1"
+              >
+                Reset Filters
+              </button>
+            )}
           </div>
         </div>
 
@@ -941,8 +950,8 @@ export default function QuotationsPage() {
 
                             {/* Edit Button */}
                             {q.status !== "Approved" &&
-                              (q.status !== "Pending Approval" ||
-                                currentUser?.role === "SUPER_ADMIN") ? (
+                            (q.status !== "Pending Approval" ||
+                              currentUser?.role === "SUPER_ADMIN") ? (
                               <Link
                                 href={`/quotations/new?edit=${q.id}`}
                                 title="Edit proposal"
@@ -986,8 +995,8 @@ export default function QuotationsPage() {
 
                             {/* PDF Download Button */}
                             {currentUser?.role === "SUPER_ADMIN" ||
-                              q.status === "Approved" ||
-                              q.createdRole === "Super Admin" ? (
+                            q.status === "Approved" ||
+                            q.createdRole === "Super Admin" ? (
                               <button
                                 type="button"
                                 disabled={!!downloadingId}
@@ -996,7 +1005,10 @@ export default function QuotationsPage() {
                                 className="p-1.5 text-gray-400 hover:text-emerald-700 hover:bg-emerald-50/50 rounded-lg transition-colors border-none bg-transparent cursor-pointer inline-flex disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 {downloadingId === q.id ? (
-                                  <RefreshCw size={13.5} className="animate-spin text-[#1d6fa4]" />
+                                  <RefreshCw
+                                    size={13.5}
+                                    className="animate-spin text-[#1d6fa4]"
+                                  />
                                 ) : (
                                   <Download size={13.5} />
                                 )}
@@ -1073,10 +1085,11 @@ export default function QuotationsPage() {
                   key={p}
                   type="button"
                   onClick={() => setCurrentPage(p)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer border ${currentPage === p
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer border ${
+                    currentPage === p
                       ? "bg-[#1d6fa4] border-[#1d6fa4] text-white"
                       : "border-gray-200 hover:bg-gray-50 text-gray-650 bg-white"
-                    }`}
+                  }`}
                 >
                   {p}
                 </button>

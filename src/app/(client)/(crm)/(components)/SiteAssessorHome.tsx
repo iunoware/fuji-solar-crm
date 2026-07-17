@@ -296,6 +296,19 @@ export default function SiteAssessorHome({
     }).length;
   }, [completedAssessments]);
 
+  const pendingSiteVisits = useMemo(() => {
+    return myProjects.filter(
+      (p) => p.customer?.currentStage === "SITE_VISIT_SCHEDULED",
+    ).length;
+  }, [myProjects]);
+
+  const projectsAssignedToday = useMemo(() => {
+    return myProjects.filter((p) => {
+      if (!p.customer?.siteAssessorAssignedAt) return false;
+      return isSameDay(p.customer.siteAssessorAssignedAt, now);
+    }).length;
+  }, [myProjects]);
+
   const overdueTasks = useMemo(() => {
     return pendingTasks.filter(
       (task) =>
@@ -359,53 +372,29 @@ export default function SiteAssessorHome({
       </header>
 
       {/* KPI cards */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <section className="grid grid-cols-1 gap-5 md:grid-cols-3">
         <DashboardCard
-          label="Assigned Sites"
-          value={myProjects.length}
-          description="Sites assigned to you"
-          icon={<FolderKanban size={16} />}
-          iconClassName="bg-blue-50 text-[#1d6fa4]"
-        />
-
-        <DashboardCard
-          label="Today"
-          value={todayAssessments.length}
-          description="Assessments scheduled"
-          icon={<MapPin size={16} />}
-          iconClassName="bg-purple-50 text-purple-600"
-        />
-
-        <DashboardCard
-          label="Pending"
-          value={pendingAssessmentProjects.length}
-          description="Assessments not started"
-          icon={<ClipboardList size={16} />}
+          label="Pending Site Visits"
+          value={pendingSiteVisits}
+          description="Awaiting assessment checklist"
+          icon={<Clock size={16} />}
           iconClassName="bg-amber-50 text-amber-600"
         />
 
         <DashboardCard
-          label="In Progress"
-          value={inProgressAssessmentProjects.length}
-          description="Draft assessments"
-          icon={<Ruler size={16} />}
-          iconClassName="bg-cyan-50 text-cyan-600"
-        />
-
-        <DashboardCard
-          label="Completed Month"
+          label="Completed This Month"
           value={completedThisMonth}
-          description="Submitted this month"
-          icon={<FileCheck2 size={16} />}
+          description="Checklists submitted this month"
+          icon={<CheckCircle2 size={16} />}
           iconClassName="bg-emerald-50 text-emerald-600"
         />
 
         <DashboardCard
-          label="Pending Tasks"
-          value={pendingTasks.length}
-          description="Assigned action items"
-          icon={<ClipboardCheck size={16} />}
-          iconClassName="bg-rose-50 text-rose-600"
+          label="Projects Assigned Today"
+          value={projectsAssignedToday}
+          description="New assignments today"
+          icon={<Calendar size={16} />}
+          iconClassName="bg-sky-50 text-[#1d6fa4]"
         />
       </section>
 

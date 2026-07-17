@@ -112,6 +112,11 @@ const STAGES_ORDER: PipelineStage[] = [
 //   return { allowed: false, reason: "Insufficient permissions to move stages." };
 // }
 function checkTransitionPermission(user: any, customer: any, toStage?: PipelineStage) {
+  // If moving to SITE_VISIT_COMPLETED and logged-in user is the assigned Site Assessor, allow immediately
+  if (toStage === PipelineStage.SITE_VISIT_COMPLETED && customer.siteAssessorId === user.id) {
+    return { allowed: true };
+  }
+
   if (user.role === UserRole.SUPER_ADMIN) {
     return { allowed: true };
   }
@@ -124,22 +129,6 @@ function checkTransitionPermission(user: any, customer: any, toStage?: PipelineS
       };
     }
     return { allowed: true };
-  }
-
-  // Allow Site Engineer or Site Assessor if they are transitioning to SITE_VISIT_COMPLETED
-  // and are assigned to this customer/project.
-  if (toStage === PipelineStage.SITE_VISIT_COMPLETED) {
-    const isAssignedAssessor = customer.siteAssessorId === user.id;
-    const isAssignedEngineer = customer.projects?.some((p: any) => p.assignedEngineerId === user.id);
-    if (isAssignedAssessor || isAssignedEngineer) {
-      if (user.cityId && customer.cityId !== user.cityId) {
-        return {
-          allowed: false,
-          reason: "You can only manage customers in your assigned city.",
-        };
-      }
-      return { allowed: true };
-    }
   }
 
   return {
@@ -330,7 +319,14 @@ export async function PATCH(request: Request) {
         where: { id: customerId },
         data: {
           currentStage: toStage,
-          ...(isVisitScheduled ? { siteAssessorId: siteAssessorId || null } : {}),
+          ...(isVisitScheduled
+            ? {
+                siteAssessor: siteAssessorId
+                  ? { connect: { id: siteAssessorId } }
+                  : { disconnect: true },
+                siteAssessorAssignedAt: siteAssessorId ? new Date() : null,
+              }
+            : {}),
           ...(toStage === PipelineStage.LOST ? { lostAt: new Date() } : { lostAt: null }),
         },
         include: {
@@ -417,6 +413,34 @@ export async function PATCH(request: Request) {
         },
       });
 
+      // 2c. Log PROJECT_ASSIGNED if assessor was assigned
+      if (isVisitScheduled && siteAssessorId) {
+        const assessorUser = await tx.user.findUnique({
+          where: { id: siteAssessorId },
+          select: { name: true },
+        });
+        await tx.leadActivity.create({
+          data: {
+            leadId: customerId,
+            userId: user.id,
+            action: "PROJECT_ASSIGNED",
+            notes: `Assigned Site Assessor: ${assessorUser?.name || "Unknown"}`,
+          },
+        });
+      }
+
+      // 2d. Log ASSESSMENT_SUBMITTED if site visit completed
+      if (isVisitCompleted) {
+        await tx.leadActivity.create({
+          data: {
+            leadId: customerId,
+            userId: user.id,
+            action: "ASSESSMENT_SUBMITTED",
+            notes: `Site Assessment submitted. Transition note: ${note.trim()}`,
+          },
+        });
+      }
+
       // 3. Create active reminder/notification if notifyUser is checked
       if (notifyUser) {
         const title = `Project stage updated for ${cust.name}`;
@@ -432,6 +456,24 @@ export async function PATCH(request: Request) {
             description: description,
             dueAt: new Date(),
             status: "PENDING",
+          },
+        });
+      }
+
+      // 3b. Create active reminder/notification for Site Assessor when assigned
+      if (isVisitScheduled && siteAssessorId) {
+        const cityName = cust.city?.name || "Unknown";
+        await tx.reminder.create({
+          data: {
+            customerId: customerId,
+            projectId: cust.projects?.[0]?.id || null,
+            createdById: user.id,
+            assignedToId: siteAssessorId,
+            title: "New Site Visit Assigned",
+            description: `Customer: ${cust.name}\nLocation: ${cityName}\nAssigned By: ${user.name}`,
+            dueAt: new Date(),
+            status: "PENDING",
+            type: "SITE_VISIT",
           },
         });
       }

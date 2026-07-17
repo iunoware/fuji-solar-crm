@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/auth-guard";
 import { getSuperAdminDashboardData } from "@/lib/dashboard/superAdmin";
 import { getCityAdminDashboardData } from "@/lib/dashboard/cityAdmin";
 import { getSiteEngineerDashboardData } from "@/lib/dashboard/siteEngineer";
+import { getSiteAssessorDashboardData } from "@/lib/dashboard/siteAssessor";
 
 export async function GET(request: Request) {
   try {
@@ -15,6 +16,7 @@ export async function GET(request: Request) {
       "SUPER_ADMIN",
       "CITY_ADMIN",
       "SITE_ENGINEER",
+      "SITE_ASSESSOR",
     );
 
     if (user.role === "SUPER_ADMIN") {
@@ -29,6 +31,11 @@ export async function GET(request: Request) {
 
     if (user.role === "SITE_ENGINEER") {
       const data = await getSiteEngineerDashboardData(user, range, startDate, endDate);
+      return NextResponse.json(data);
+    }
+
+    if (user.role === "SITE_ASSESSOR") {
+      const data = await getSiteAssessorDashboardData(user, range, startDate, endDate);
       return NextResponse.json(data);
     }
 
