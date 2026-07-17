@@ -6,20 +6,17 @@ const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
 export async function GET(
   request: Request,
-  context: { params: Promise<{ id: string }> }
+  context: { params: Promise<{ id: string }> },
 ) {
   try {
     // Authenticate user with permitted roles
     await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
 
     const resolvedParams = await context.params;
-    const projectId = resolvedParams.id;  
+    const projectId = resolvedParams.id;
 
     if (!projectId) {
-      return NextResponse.json(
-        { error: "Project ID is required" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Project ID is required" }, { status: 400 });
     }
 
     const project = await prisma.project.findUnique({
@@ -37,6 +34,11 @@ export async function GET(
           },
         },
         assignedEngineer: true,
+        contractorWorks: {
+          orderBy: {
+            createdAt: "desc",
+          },
+        },
         statusHistory: {
           include: {
             changedBy: true,
@@ -112,10 +114,7 @@ export async function GET(
     });
 
     if (!project) {
-      return NextResponse.json(
-        { error: "Project not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
 
     return NextResponse.json(serialize(project));
@@ -123,7 +122,7 @@ export async function GET(
     console.error(`❌ Error fetching project details (ID: ${context.params}):`, error);
     return NextResponse.json(
       { error: error.message || "Failed to fetch project details" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

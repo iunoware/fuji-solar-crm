@@ -120,6 +120,20 @@ export interface ProjectItem {
       };
     };
   }>;
+  contractorWorks?: Array<{
+    id: string;
+    workType: "STRUCTURE_FITTING" | "WIRING" | "ELECTRICAL" | "OTHER";
+    contractorName: string;
+    companyName?: string | null;
+    phone?: string | null;
+    address?: string | null;
+    workDescription?: string | null;
+    startedAt?: string | null;
+    completedAt?: string | null;
+    remarks?: string | null;
+    createdAt: string;
+    updatedAt: string;
+  }>;
 }
 
 function AccessDeniedScreen() {
@@ -320,14 +334,14 @@ export default function ProjectsPage() {
   }, [fetchData]);
 
   // Synchronize active project inside drawer when general state updates
-  useEffect(() => {
-    if (activeDetailProject) {
-      const found = projects.find((p) => p.id === activeDetailProject.id);
-      if (found) {
-        setActiveDetailProject(found);
-      }
-    }
-  }, [projects, activeDetailProject]);
+  // useEffect(() => {
+  //   if (activeDetailProject) {
+  //     const found = projects.find((p) => p.id === activeDetailProject.id);
+  //     if (found) {
+  //       setActiveDetailProject(found);
+  //     }
+  //   }
+  // }, [projects, activeDetailProject]);
 
   // Fetch full project by ID when opening the drawer
   const handleSelectProject = async (pItem: ProjectItem) => {

@@ -79,7 +79,8 @@ type TabType =
   | "installation"
   | "materials"
   | "payments"
-  | "team";
+  | "team"
+  | "contractors";
 
 const selectArrowStyle: React.CSSProperties = {
   backgroundImage: `url("data:image/svg+xml;utf8,<svg fill='none' height='24' stroke='%236B7280' stroke-linecap='round' strokeLinejoin='round' strokeWidth='2' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
@@ -225,6 +226,38 @@ export default function ProjectDetailsDrawer({
   const [installationProgressError, setInstallationProgressError] = useState("");
   const [installationProgressReloadKey, setInstallationProgressReloadKey] = useState(0);
 
+  const [isContractorFormOpen, setIsContractorFormOpen] = useState(false);
+  const [isSavingContractor, setIsSavingContractor] = useState(false);
+  const [editingContractorId, setEditingContractorId] = useState<string | null>(null);
+
+  const [contractorForm, setContractorForm] = useState({
+    workType: "STRUCTURE_FITTING",
+    contractorName: "",
+    companyName: "",
+    phone: "",
+    address: "",
+    workDescription: "",
+    startedAt: "",
+    completedAt: "",
+    remarks: "",
+  });
+
+  const resetContractorForm = () => {
+    setEditingContractorId(null);
+
+    setContractorForm({
+      workType: "STRUCTURE_FITTING",
+      contractorName: "",
+      companyName: "",
+      phone: "",
+      address: "",
+      workDescription: "",
+      startedAt: "",
+      completedAt: "",
+      remarks: "",
+    });
+  };
+
   useEffect(() => {
     if (project) {
       setActiveTab("overview");
@@ -354,6 +387,108 @@ export default function ProjectDetailsDrawer({
     }
   };
 
+  const refreshProject = async () => {
+    const res = await fetch(`/api/projects/${project.id}`, {
+      cache: "no-store",
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to refresh project");
+    }
+
+    onProjectUpdated(data);
+  };
+
+  const handleSaveContractor = async (event: React.FormEvent) => {
+    event.preventDefault();
+
+    if (!contractorForm.contractorName.trim()) {
+      toast.error("Contractor name is required");
+      return;
+    }
+
+    try {
+      setIsSavingContractor(true);
+
+      const url = editingContractorId
+        ? `/api/projects/${project.id}/contractor-works/${editingContractorId}`
+        : `/api/projects/${project.id}/contractor-works`;
+
+      const res = await fetch(url, {
+        method: editingContractorId ? "PATCH" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(contractorForm),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to save contractor work");
+      }
+
+      toast.success(
+        editingContractorId ? "Contractor work updated" : "Contractor work added",
+      );
+
+      resetContractorForm();
+      setIsContractorFormOpen(false);
+      await refreshProject();
+    } catch (error: any) {
+      toast.error(error.message || "Failed to save contractor work");
+    } finally {
+      setIsSavingContractor(false);
+    }
+  };
+
+  const handleEditContractor = (
+    work: NonNullable<ProjectItem["contractorWorks"]>[number],
+  ) => {
+    setEditingContractorId(work.id);
+
+    setContractorForm({
+      workType: work.workType,
+      contractorName: work.contractorName,
+      companyName: work.companyName || "",
+      phone: work.phone || "",
+      address: work.address || "",
+      workDescription: work.workDescription || "",
+      startedAt: work.startedAt?.split("T")[0] || "",
+      completedAt: work.completedAt?.split("T")[0] || "",
+      remarks: work.remarks || "",
+    });
+
+    setIsContractorFormOpen(true);
+  };
+
+  const handleDeleteContractor = async (workId: string) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this contractor work?",
+    );
+
+    if (!confirmed) return;
+
+    try {
+      const res = await fetch(`/api/projects/${project.id}/contractor-works/${workId}`, {
+        method: "DELETE",
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to delete contractor work");
+      }
+
+      toast.success("Contractor work deleted");
+      await refreshProject();
+    } catch (error: any) {
+      toast.error(error.message || "Failed to delete contractor work");
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex justify-end scheme:light">
       <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
@@ -405,7 +540,7 @@ export default function ProjectDetailsDrawer({
           </div>
         </div>
 
-        <div className="flex shrink-0 border-b border-slate-100 bg-slate-50/60 text-center">
+        <div className="flex shrink-0 border-b overflow-auto border-slate-100 bg-slate-50/60 text-center">
           {(
             [
               "overview",
@@ -414,13 +549,14 @@ export default function ProjectDetailsDrawer({
               "materials",
               "payments",
               "team",
+              "contractors",
             ] as TabType[]
           ).map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setActiveTab(tab)}
-              className={`flex-1 cursor-pointer border-none bg-transparent px-2 py-3 text-[10px] font-bold uppercase tracking-wider transition ${
+              className={`flex-1 cursor-pointer border-none bg-transparent px-2 py-3 text-[9px] font-bold uppercase tracking-wider transition ${
                 activeTab === tab
                   ? "bg-white text-black"
                   : "text-gray-400 hover:text-gray-800"
@@ -1158,6 +1294,283 @@ export default function ProjectDetailsDrawer({
                   </div>
                 )}
               </div>
+            </div>
+          )}
+
+          {activeTab === "contractors" && (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Contractor / Outsourced Work
+                    </h4>
+
+                    <p className="mt-1 text-[11px] font-semibold text-slate-500">
+                      Track external contractors and the work assigned to them.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetContractorForm();
+                      setIsContractorFormOpen(true);
+                    }}
+                    className="rounded-lg bg-[#1d6fa4] px-3 py-2 text-[10px] font-bold text-white hover:bg-[#15537c]"
+                  >
+                    Add Contractor
+                  </button>
+                </div>
+
+                {isContractorFormOpen && (
+                  <form
+                    onSubmit={handleSaveContractor}
+                    className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
+                  >
+                    <div className="grid grid-cols-2 gap-3">
+                      <select
+                        value={contractorForm.workType}
+                        onChange={(event) =>
+                          setContractorForm((previous) => ({
+                            ...previous,
+                            workType: event.target.value,
+                          }))
+                        }
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                      >
+                        <option value="STRUCTURE_FITTING">Structure Fitting</option>
+                        <option value="WIRING">Wiring</option>
+                        <option value="ELECTRICAL">Electrical</option>
+                        <option value="OTHER">Other</option>
+                      </select>
+
+                      <input
+                        value={contractorForm.contractorName}
+                        onChange={(event) =>
+                          setContractorForm((previous) => ({
+                            ...previous,
+                            contractorName: event.target.value,
+                          }))
+                        }
+                        placeholder="Contractor name *"
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                        required
+                      />
+
+                      <input
+                        value={contractorForm.companyName}
+                        onChange={(event) =>
+                          setContractorForm((previous) => ({
+                            ...previous,
+                            companyName: event.target.value,
+                          }))
+                        }
+                        placeholder="Company name"
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                      />
+
+                      <input
+                        value={contractorForm.phone}
+                        onChange={(event) =>
+                          setContractorForm((previous) => ({
+                            ...previous,
+                            phone: event.target.value,
+                          }))
+                        }
+                        placeholder="Phone number"
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                      />
+
+                      <input
+                        type="date"
+                        value={contractorForm.startedAt}
+                        onChange={(event) =>
+                          setContractorForm((previous) => ({
+                            ...previous,
+                            startedAt: event.target.value,
+                          }))
+                        }
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                      />
+
+                      <input
+                        type="date"
+                        value={contractorForm.completedAt}
+                        min={contractorForm.startedAt || undefined}
+                        onChange={(event) =>
+                          setContractorForm((previous) => ({
+                            ...previous,
+                            completedAt: event.target.value,
+                          }))
+                        }
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                      />
+                    </div>
+
+                    <textarea
+                      value={contractorForm.workDescription}
+                      onChange={(event) =>
+                        setContractorForm((previous) => ({
+                          ...previous,
+                          workDescription: event.target.value,
+                        }))
+                      }
+                      placeholder="Clearly describe the work assigned..."
+                      rows={3}
+                      className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                    />
+
+                    <input
+                      value={contractorForm.address}
+                      onChange={(event) =>
+                        setContractorForm((previous) => ({
+                          ...previous,
+                          address: event.target.value,
+                        }))
+                      }
+                      placeholder="Contractor address"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                    />
+
+                    <textarea
+                      value={contractorForm.remarks}
+                      onChange={(event) =>
+                        setContractorForm((previous) => ({
+                          ...previous,
+                          remarks: event.target.value,
+                        }))
+                      }
+                      placeholder="Remarks"
+                      rows={2}
+                      className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                    />
+
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          resetContractorForm();
+                          setIsContractorFormOpen(false);
+                        }}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold"
+                      >
+                        Cancel
+                      </button>
+
+                      <button
+                        type="submit"
+                        disabled={isSavingContractor}
+                        className="rounded-lg bg-[#1d6fa4] px-4 py-2 text-xs font-bold text-white disabled:opacity-60"
+                      >
+                        {isSavingContractor
+                          ? "Saving..."
+                          : editingContractorId
+                            ? "Update Work"
+                            : "Add Work"}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+
+              {project.contractorWorks?.length ? (
+                project.contractorWorks.map((work) => (
+                  <div
+                    key={work.id}
+                    className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="text-xs font-extrabold text-slate-950">
+                          {work.contractorName}
+                        </div>
+
+                        <div className="mt-1 text-[10px] font-bold uppercase text-[#1d6fa4]">
+                          {work.workType.replaceAll("_", " ")}
+                        </div>
+                      </div>
+
+                      <span
+                        className={`rounded-full px-2 py-1 text-[9px] font-bold uppercase ${
+                          work.completedAt
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-amber-50 text-amber-700"
+                        }`}
+                      >
+                        {work.completedAt ? "Completed" : "In Progress"}
+                      </span>
+                    </div>
+
+                    {work.companyName && (
+                      <p className="mt-2 text-[11px] font-semibold text-slate-600">
+                        {work.companyName}
+                      </p>
+                    )}
+
+                    {work.workDescription && (
+                      <div className="mt-3 rounded-lg bg-slate-50 p-3">
+                        <div className="text-[9px] font-bold uppercase text-slate-500">
+                          Work Description
+                        </div>
+                        <p className="mt-1 text-xs font-semibold leading-5 text-slate-700">
+                          {work.workDescription}
+                        </p>
+                      </div>
+                    )}
+
+                    {work.remarks && (
+                      <div className="mt-3 rounded-lg bg-slate-50 p-3">
+                        <div className="text-[9px] font-bold uppercase text-slate-500">
+                          Remarks
+                        </div>
+                        <p className="mt-1 text-xs font-semibold leading-5 text-slate-700">
+                          {work.remarks}
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="mt-3 grid grid-cols-2 gap-2 text-[10px]">
+                      <div>
+                        <span className="font-bold text-slate-500">Started:</span>{" "}
+                        {formatDate(work.startedAt)}
+                      </div>
+
+                      <div>
+                        <span className="font-bold text-slate-500">Completed:</span>{" "}
+                        {formatDate(work.completedAt)}
+                      </div>
+
+                      <div>
+                        <span className="font-bold text-slate-500">Phone:</span>{" "}
+                        {work.phone || "Not provided"}
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleEditContractor(work)}
+                        className="rounded-lg border border-slate-200 px-3 py-1.5 text-[10px] font-bold text-slate-700"
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteContractor(work.id)}
+                        className="rounded-lg border border-red-100 bg-red-50 px-3 py-1.5 text-[10px] font-bold text-red-600"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-center text-xs font-semibold text-slate-500">
+                  No contractor work has been assigned to this project.
+                </div>
+              )}
             </div>
           )}
         </div>
