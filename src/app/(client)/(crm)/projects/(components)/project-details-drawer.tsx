@@ -628,6 +628,7 @@ export default function ProjectDetailsDrawer({
               "payments",
               "team",
               "contractors",
+              "Site Assessment",
             ] as TabType[]
           ).map((tab) => (
             <button

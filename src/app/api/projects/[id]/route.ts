@@ -84,6 +84,17 @@ export async function GET(
             installationDate: "desc",
           },
         },
+        siteAssessment: {
+          include: {
+            assessedBy: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+              },
+            },
+          },
+        },
         materialReconciliations: {
           include: {
             material: {

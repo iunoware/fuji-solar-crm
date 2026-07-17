@@ -30,6 +30,13 @@ export async function GET(request: Request) {
           },
         },
       },
+      {
+        siteAssessments: {
+          some: {
+            projectId: null,
+          },
+        },
+      },
     ];
 
     if (search) {
@@ -56,7 +63,7 @@ export async function GET(request: Request) {
       });
     }
 
-    const customers = await prisma.customer.findMany({
+    const rawCustomers = await prisma.customer.findMany({
       where: {
         AND: conditions,
       },
@@ -68,11 +75,41 @@ export async function GET(request: Request) {
         address: true,
         cityId: true,
         currentStage: true,
+
         city: {
           select: {
             id: true,
             name: true,
           },
+        },
+
+        siteAssessments: {
+          where: {
+            projectId: null,
+          },
+          select: {
+            id: true,
+            buildingOwnerName: true,
+            area: true,
+            entranceFacing: true,
+            numberOfFloors: true,
+            mainBoxLocation: true,
+            inverterPlacement: true,
+            roofAreaSqFt: true,
+            shadowIssue: true,
+            structureRequirement: true,
+            structureDirection: true,
+            earthPitSpace: true,
+            panelUploadingFeasibility: true,
+            recommendedSystemCapacity: true,
+            customerInstructions: true,
+            transitionNote: true,
+            completedAt: true,
+          },
+          orderBy: {
+            completedAt: "desc",
+          },
+          take: 1,
         },
       },
       orderBy: {
@@ -80,6 +117,11 @@ export async function GET(request: Request) {
       },
       take: 25,
     });
+
+    const customers = rawCustomers.map(({ siteAssessments, ...customer }) => ({
+      ...customer,
+      latestSiteAssessment: siteAssessments[0] ?? null,
+    }));
 
     return NextResponse.json({
       customers: serialize(customers),

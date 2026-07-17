@@ -598,10 +598,15 @@ export async function POST(request: Request) {
 
     const {
       customerId,
+
+      siteAssessmentId,
+      siteAssessmentData,
+      structureType,
+
       systemKw,
       projectLocation,
       cityId,
-      installationType,
+      // installationType,
       priority,
       expectedStartDate,
       expectedCompletionDate,
@@ -612,6 +617,17 @@ export async function POST(request: Request) {
 
     if (!customerId) {
       return NextResponse.json({ error: "Customer is required" }, { status: 400 });
+    }
+
+    if (!siteAssessmentId) {
+      return NextResponse.json({ error: "Site assessment is required" }, { status: 400 });
+    }
+
+    if (!siteAssessmentData) {
+      return NextResponse.json(
+        { error: "Site assessment data is required" },
+        { status: 400 },
+      );
     }
 
     if (
@@ -881,6 +897,30 @@ export async function POST(request: Request) {
         throw new ProjectApiError(400, "This customer already has an active project.");
       }
 
+      const assessment = await tx.siteAssessment.findUnique({
+        where: {
+          id: siteAssessmentId,
+        },
+      });
+
+      if (!assessment) {
+        throw new ProjectApiError(404, "Site assessment not found.");
+      }
+
+      if (assessment.customerId !== customerId) {
+        throw new ProjectApiError(
+          400,
+          "Site assessment does not belong to this customer.",
+        );
+      }
+
+      if (assessment.projectId) {
+        throw new ProjectApiError(
+          400,
+          "This site assessment has already been linked to a project.",
+        );
+      }
+
       const inventoryIds = materialItems.map((item) => item.inventoryId);
 
       const inventoryRecords = await tx.inventory.findMany({
@@ -938,8 +978,58 @@ export async function POST(request: Request) {
           expectedStartDate: startDate,
           expectedCompletionDate: completionDate,
           priority: priority || "NORMAL",
-          installationType: installationType || null,
+          // installationType: installationType || null,
+          structureType: structureType || null,
           notes: notes || null,
+        },
+      });
+
+      await tx.siteAssessment.update({
+        where: {
+          id: siteAssessmentId,
+        },
+        data: {
+          projectId: project.id,
+
+          buildingOwnerName: String(siteAssessmentData.buildingOwnerName || "").trim(),
+
+          area: String(siteAssessmentData.area || "").trim(),
+
+          entranceFacing: String(siteAssessmentData.entranceFacing || "").trim(),
+
+          numberOfFloors: Number(siteAssessmentData.numberOfFloors),
+
+          mainBoxLocation: String(siteAssessmentData.mainBoxLocation || "").trim(),
+
+          inverterPlacement: String(siteAssessmentData.inverterPlacement || "").trim(),
+
+          roofAreaSqFt: Number(siteAssessmentData.roofAreaSqFt),
+
+          shadowIssue: String(siteAssessmentData.shadowIssue || "").trim(),
+
+          structureRequirement: String(
+            siteAssessmentData.structureRequirement || "",
+          ).trim(),
+
+          structureDirection: String(siteAssessmentData.structureDirection || "").trim(),
+
+          earthPitSpace: String(siteAssessmentData.earthPitSpace || "").trim(),
+
+          panelUploadingFeasibility: String(
+            siteAssessmentData.panelUploadingFeasibility || "",
+          ).trim(),
+
+          recommendedSystemCapacity: String(
+            siteAssessmentData.recommendedSystemCapacity || "",
+          ).trim(),
+
+          customerInstructions:
+            typeof siteAssessmentData.customerInstructions === "string" &&
+            siteAssessmentData.customerInstructions.trim()
+              ? siteAssessmentData.customerInstructions.trim()
+              : null,
+
+          transitionNote: String(siteAssessmentData.transitionNote || "").trim(),
         },
       });
 
@@ -1051,6 +1141,8 @@ export async function POST(request: Request) {
             status: ProjectStatus.ACTIVE,
             customerId,
             assignedEngineerId,
+            siteAssessmentId,
+            structureType,
             materialItems,
           },
         },
