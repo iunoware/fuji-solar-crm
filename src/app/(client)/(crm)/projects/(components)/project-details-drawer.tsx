@@ -24,13 +24,14 @@ import {
 import { toast } from "sonner";
 import { ProjectItem } from "../page";
 
-interface EngineerItem {
+interface TeamMemberItem {
   id: string;
   name: string;
-  email?: string;
+  email?: string | null;
   phone?: string | null;
   cityId?: string | null;
 }
+
 interface InstallationProgressNote {
   id: string;
   remarks: string;
@@ -68,7 +69,8 @@ interface InstallationProgressResponse {
 
 interface DetailsDrawerProps {
   project: ProjectItem | null;
-  engineers: EngineerItem[];
+  engineers: TeamMemberItem[];
+  siteAssessors: TeamMemberItem[];
   onClose: () => void;
   onProjectUpdated: (updatedProject: ProjectItem) => void;
 }
@@ -214,11 +216,13 @@ function getPaymentStatus(
 export default function ProjectDetailsDrawer({
   project,
   engineers,
+  siteAssessors,
   onClose,
   onProjectUpdated,
 }: DetailsDrawerProps) {
   const [activeTab, setActiveTab] = useState<TabType>("overview");
   const [isSavingEngineer, setIsSavingEngineer] = useState(false);
+  const [isSavingSiteAssessor, setIsSavingSiteAssessor] = useState(false);
   const [installationProgress, setInstallationProgress] =
     useState<InstallationProgressResponse | null>(null);
   const [isLoadingInstallationProgress, setIsLoadingInstallationProgress] =
@@ -391,6 +395,42 @@ export default function ProjectDetailsDrawer({
       toast.error(error.message || "Failed to update site engineer");
     } finally {
       setIsSavingEngineer(false);
+    }
+  };
+
+  const handleSiteAssessorChange = async (siteAssessorId: string) => {
+    try {
+      setIsSavingSiteAssessor(true);
+
+      const res = await fetch("/api/projects", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          siteAssessorId: siteAssessorId || null,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to assign site assessor");
+      }
+
+      toast.success(
+        siteAssessorId
+          ? "Site assessor assigned successfully"
+          : "Site assessor removed successfully",
+      );
+
+      onProjectUpdated(data);
+    } catch (error: any) {
+      console.error(error);
+      toast.error(error.message || "Failed to update site assessor");
+    } finally {
+      setIsSavingSiteAssessor(false);
     }
   };
 
@@ -1251,40 +1291,73 @@ export default function ProjectDetailsDrawer({
                   Team Management
                 </h4>
 
-                <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Assigned Site Engineer
-                  </label>
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                    <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Assigned Site Engineer
+                    </label>
 
-                  <select
-                    value={project.assignedEngineerId || ""}
-                    disabled={isSavingEngineer}
-                    onChange={(e) => handleEngineerChange(e.target.value)}
-                    className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-xs font-bold text-slate-800 outline-none transition focus:border-[#1d6fa4] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
-                    style={selectArrowStyle}
-                  >
-                    <option value="">Unassigned</option>
-                    {engineers.map((engineer) => (
-                      <option key={engineer.id} value={engineer.id}>
-                        {engineer.name}
-                      </option>
-                    ))}
-                  </select>
+                    <select
+                      value={project.assignedEngineerId || ""}
+                      disabled={isSavingEngineer}
+                      onChange={(event) => handleEngineerChange(event.target.value)}
+                      className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-xs font-bold text-slate-800 outline-none transition focus:border-[#1d6fa4] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+                      style={selectArrowStyle}
+                    >
+                      <option value="">Unassigned</option>
 
-                  {isSavingEngineer && (
-                    <p className="mt-2 text-[10px] font-bold text-[#1d6fa4]">
-                      Updating site engineer...
-                    </p>
-                  )}
+                      {engineers.map((engineer) => (
+                        <option key={engineer.id} value={engineer.id}>
+                          {engineer.name}
+                        </option>
+                      ))}
+                    </select>
+
+                    {isSavingEngineer && (
+                      <p className="mt-2 flex items-center gap-1.5 text-[10px] font-bold text-[#1d6fa4]">
+                        <Loader2 size={11} className="animate-spin" />
+                        Updating site engineer...
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                    <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Assigned Site Assessor
+                    </label>
+
+                    <select
+                      value={project.customer.siteAssessorId || ""}
+                      disabled={isSavingSiteAssessor}
+                      onChange={(event) => handleSiteAssessorChange(event.target.value)}
+                      className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-xs font-bold text-slate-800 outline-none transition focus:border-[#1d6fa4] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+                      style={selectArrowStyle}
+                    >
+                      <option value="">Unassigned</option>
+
+                      {siteAssessors.map((siteAssessor) => (
+                        <option key={siteAssessor.id} value={siteAssessor.id}>
+                          {siteAssessor.name}
+                        </option>
+                      ))}
+                    </select>
+
+                    {isSavingSiteAssessor && (
+                      <p className="mt-2 flex items-center gap-1.5 text-[10px] font-bold text-[#1d6fa4]">
+                        <Loader2 size={11} className="animate-spin" />
+                        Updating site assessor...
+                      </p>
+                    )}
+                  </div>
                 </div>
 
-                <div className="mt-4 rounded-xl border border-slate-100 bg-white p-3">
-                  <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Current Assignment
+                <div className="mt-4 space-y-3 rounded-xl border border-slate-100 bg-white p-3">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Current Assignments
                   </div>
 
                   {project.assignedEngineer ? (
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
                       <div className="flex min-w-0 items-center gap-2">
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1d6fa4]/10 text-xs font-extrabold text-[#1d6fa4]">
                           {project.assignedEngineer.name
@@ -1296,12 +1369,16 @@ export default function ProjectDetailsDrawer({
                         </div>
 
                         <div className="min-w-0">
+                          <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                            Site Engineer
+                          </div>
+
                           <div className="truncate text-xs font-extrabold text-slate-900">
                             {project.assignedEngineer.name}
                           </div>
 
                           <div className="truncate text-[10px] font-semibold text-slate-500">
-                            {project.assignedEngineer.email || "Site Engineer"}
+                            {project.assignedEngineer.email || "No email provided"}
                           </div>
                         </div>
                       </div>
@@ -1313,12 +1390,61 @@ export default function ProjectDetailsDrawer({
                   ) : (
                     <div className="flex items-start gap-2 rounded-xl border border-amber-100 bg-amber-50 p-3">
                       <UserCheck size={15} className="mt-0.5 shrink-0 text-amber-600" />
+
                       <div>
                         <div className="text-xs font-extrabold text-amber-800">
                           No site engineer assigned
                         </div>
+
                         <p className="mt-1 text-[11px] font-semibold leading-5 text-amber-700">
                           Select a site engineer above to assign this project.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {project.customer.siteAssessor ? (
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-extrabold text-violet-700">
+                          {project.customer.siteAssessor.name
+                            .split(" ")
+                            .map((part) => part[0])
+                            .join("")
+                            .slice(0, 2)
+                            .toUpperCase()}
+                        </div>
+
+                        <div className="min-w-0">
+                          <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                            Site Assessor
+                          </div>
+
+                          <div className="truncate text-xs font-extrabold text-slate-900">
+                            {project.customer.siteAssessor.name}
+                          </div>
+
+                          <div className="truncate text-[10px] font-semibold text-slate-500">
+                            {project.customer.siteAssessor.email || "No email provided"}
+                          </div>
+                        </div>
+                      </div>
+
+                      <span className="rounded-full border border-violet-100 bg-violet-50 px-2 py-1 text-[9px] font-extrabold uppercase text-violet-700">
+                        Assigned
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex items-start gap-2 rounded-xl border border-amber-100 bg-amber-50 p-3">
+                      <UserCheck size={15} className="mt-0.5 shrink-0 text-amber-600" />
+
+                      <div>
+                        <div className="text-xs font-extrabold text-amber-800">
+                          No site assessor assigned
+                        </div>
+
+                        <p className="mt-1 text-[11px] font-semibold leading-5 text-amber-700">
+                          Select a site assessor above to assign this customer.
                         </p>
                       </div>
                     </div>
@@ -1328,6 +1454,13 @@ export default function ProjectDetailsDrawer({
                 {engineers.length === 0 && (
                   <div className="mt-4 rounded-xl border border-red-100 bg-red-50 p-3 text-xs font-semibold text-red-700">
                     No active site engineers found. Create or activate a SITE_ENGINEER
+                    user first.
+                  </div>
+                )}
+
+                {siteAssessors.length === 0 && (
+                  <div className="mt-4 rounded-xl border border-red-100 bg-red-50 p-3 text-xs font-semibold text-red-700">
+                    No active site assessors found. Create or activate a SITE_ASSESSOR
                     user first.
                   </div>
                 )}

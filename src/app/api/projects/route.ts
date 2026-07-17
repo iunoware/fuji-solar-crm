@@ -96,6 +96,15 @@ const projectInclude = {
     include: {
       city: true,
       channelPartner: true,
+      siteAssessor: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          cityId: true,
+        },
+      },
       customerDocuments: {
         include: {
           document: true,
@@ -189,6 +198,24 @@ export async function GET(request: Request) {
       },
     });
 
+    const siteAssessors = await prisma.user.findMany({
+      where: {
+        role: UserRole.SITE_ASSESSOR,
+        isActive: true,
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        cityId: true,
+      },
+      orderBy: {
+        name: "asc",
+      },
+    });
+
     if (!hasParams) {
       const projects = await prisma.project.findMany({
         where: {
@@ -200,10 +227,17 @@ export async function GET(request: Request) {
         },
       });
 
+      // return NextResponse.json(
+      //   serialize({
+      //     projects,
+      //     engineers,
+      //   }),
+      // );
       return NextResponse.json(
         serialize({
           projects,
           engineers,
+          siteAssessors,
         }),
       );
     }
@@ -528,6 +562,7 @@ export async function GET(request: Request) {
         kpiProjects,
         totalCount,
         engineers,
+        siteAssessors,
         cities,
         kpis: {
           total: totalProjects,
@@ -750,6 +785,46 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
+
+    // if (assignedEngineerId) {
+    //   const engineer = await prisma.user.findFirst({
+    //     where: {
+    //       id: assignedEngineerId,
+    //       role: UserRole.SITE_ENGINEER,
+    //       isActive: true,
+    //       deletedAt: null,
+    //     },
+    //   });
+
+    //   if (!engineer) {
+    //     return NextResponse.json(
+    //       {
+    //         error: "Selected engineer is invalid or inactive",
+    //       },
+    //       { status: 400 },
+    //     );
+    //   }
+    // }
+
+    // if (siteAssessorId) {
+    //   const siteAssessor = await prisma.user.findFirst({
+    //     where: {
+    //       id: siteAssessorId,
+    //       role: UserRole.SITE_ASSESSOR,
+    //       isActive: true,
+    //       deletedAt: null,
+    //     },
+    //   });
+
+    //   if (!siteAssessor) {
+    //     return NextResponse.json(
+    //       {
+    //         error: "Selected site assessor is invalid or inactive",
+    //       },
+    //       { status: 400 },
+    //     );
+    //   }
+    // }
 
     if (assignedEngineerId) {
       const engineer = await prisma.user.findFirst({
@@ -1044,10 +1119,19 @@ export async function PATCH(request: Request) {
 
     const body = await request.json();
 
-    const { projectId, assignedEngineerId } = body;
+    const { projectId, assignedEngineerId, siteAssessorId } = body;
 
     if (!projectId) {
       return NextResponse.json({ error: "Project ID is required" }, { status: 400 });
+    }
+
+    if (assignedEngineerId === undefined && siteAssessorId === undefined) {
+      return NextResponse.json(
+        {
+          error: "Site engineer or site assessor assignment is required",
+        },
+        { status: 400 },
+      );
     }
 
     const project = await prisma.project.findUnique({
@@ -1083,33 +1167,124 @@ export async function PATCH(request: Request) {
       }
     }
 
-    const updatedProject = await prisma.$transaction(async (tx) => {
-      const updated = await tx.project.update({
+    if (siteAssessorId) {
+      const siteAssessor = await prisma.user.findFirst({
         where: {
-          id: projectId,
-        },
-        data: {
-          assignedEngineerId: assignedEngineerId || null,
+          id: siteAssessorId,
+          role: UserRole.SITE_ASSESSOR,
+          isActive: true,
+          deletedAt: null,
         },
       });
 
-      await tx.activityLog.create({
-        data: {
-          userId: user.id,
-          entityType: "Project",
-          entityId: projectId,
-          action: "UPDATE",
-          oldData: {
-            assignedEngineerId: project.assignedEngineerId,
+      if (!siteAssessor) {
+        return NextResponse.json(
+          {
+            error: "Selected site assessor is invalid or inactive",
           },
-          newData: {
-            assignedEngineerId: assignedEngineerId || null,
+          { status: 400 },
+        );
+      }
+    }
+
+    // const updatedProject = await prisma.$transaction(async (tx) => {
+    //   const updated = await tx.project.update({
+    //     where: {
+    //       id: projectId,
+    //     },
+    //     data: {
+    //       assignedEngineerId: assignedEngineerId || null,
+    //     },
+    //   });
+
+    //   await tx.activityLog.create({
+    //     data: {
+    //       userId: user.id,
+    //       entityType: "Project",
+    //       entityId: projectId,
+    //       action: "UPDATE",
+    //       oldData: {
+    //         assignedEngineerId: project.assignedEngineerId,
+    //       },
+    //       newData: {
+    //         assignedEngineerId: assignedEngineerId || null,
+    //       },
+    //       metadata: {
+    //         updateType: "SITE_ENGINEER_ASSIGNMENT",
+    //       },
+    //     },
+    //   });
+
+    //   return updated;
+    // });
+
+    const updatedProject = await prisma.$transaction(async (tx) => {
+      const projectUpdateData: {
+        assignedEngineerId?: string | null;
+      } = {};
+
+      if (assignedEngineerId !== undefined) {
+        projectUpdateData.assignedEngineerId = assignedEngineerId || null;
+      }
+
+      const updated =
+        assignedEngineerId !== undefined
+          ? await tx.project.update({
+              where: {
+                id: projectId,
+              },
+              data: projectUpdateData,
+            })
+          : project;
+
+      if (assignedEngineerId !== undefined) {
+        await tx.activityLog.create({
+          data: {
+            userId: user.id,
+            entityType: "Project",
+            entityId: projectId,
+            action: "UPDATE",
+            oldData: {
+              assignedEngineerId: project.assignedEngineerId,
+            },
+            newData: {
+              assignedEngineerId: assignedEngineerId || null,
+            },
+            metadata: {
+              updateType: "SITE_ENGINEER_ASSIGNMENT",
+            },
           },
-          metadata: {
-            updateType: "SITE_ENGINEER_ASSIGNMENT",
+        });
+      }
+
+      if (siteAssessorId !== undefined) {
+        await tx.customer.update({
+          where: {
+            id: project.customerId,
           },
-        },
-      });
+          data: {
+            siteAssessorId: siteAssessorId || null,
+          },
+        });
+
+        await tx.activityLog.create({
+          data: {
+            userId: user.id,
+            entityType: "Project",
+            entityId: projectId,
+            action: "UPDATE",
+            oldData: {
+              siteAssessorId: project.customer.siteAssessorId,
+            },
+            newData: {
+              siteAssessorId: siteAssessorId || null,
+            },
+            metadata: {
+              updateType: "SITE_ASSESSOR_ASSIGNMENT",
+            },
+          },
+        });
+      }
 
       return updated;
     });
@@ -1119,10 +1294,30 @@ export async function PATCH(request: Request) {
         id: updatedProject.id,
       },
       include: {
+        // customer: {
+        //   include: {
+        //     city: true,
+        //     channelPartner: true,
+        //     customerDocuments: {
+        //       include: {
+        //         document: true,
+        //       },
+        //     },
+        //   },
+        // },
         customer: {
           include: {
             city: true,
             channelPartner: true,
+            siteAssessor: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                phone: true,
+                cityId: true,
+              },
+            },
             customerDocuments: {
               include: {
                 document: true,
