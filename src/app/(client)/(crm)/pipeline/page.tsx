@@ -3472,6 +3472,7 @@ export default function Pipeline() {
                       <input
                         type="text"
                         value={siteAssessmentForm.buildingOwnerName}
+                        readOnly={true}
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
                       />
                     </div>
@@ -3482,6 +3483,7 @@ export default function Pipeline() {
                       <input
                         type="text"
                         value={siteAssessmentForm.area}
+                        readOnly={true}
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
                       />
                     </div>
@@ -3501,6 +3503,7 @@ export default function Pipeline() {
                       <input
                         type="text"
                         value={siteAssessmentForm.entranceFacing}
+                        readOnly={true}
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
                       />
                     </div>
@@ -3511,6 +3514,7 @@ export default function Pipeline() {
                       <input
                         type="text"
                         value={siteAssessmentForm.numberOfFloors}
+                        readOnly={true}
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
                       />
                     </div>
@@ -3530,6 +3534,7 @@ export default function Pipeline() {
                       <input
                         type="text"
                         value={siteAssessmentForm.roofAreaSqFt}
+                        readOnly={true}
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
                       />
                     </div>
@@ -3540,6 +3545,7 @@ export default function Pipeline() {
                       <input
                         type="text"
                         value={siteAssessmentForm.shadowIssue}
+                        readOnly={true}
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
                       />
                     </div>
@@ -3550,6 +3556,7 @@ export default function Pipeline() {
                       <input
                         type="text"
                         value={siteAssessmentForm.structureRequirement}
+                        readOnly={true}
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
                       />
                     </div>
@@ -3560,6 +3567,7 @@ export default function Pipeline() {
                       <input
                         type="text"
                         value={siteAssessmentForm.structureDirection}
+                        readOnly={true}
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
                       />
                     </div>
@@ -3579,6 +3587,7 @@ export default function Pipeline() {
                       <input
                         type="text"
                         value={siteAssessmentForm.mainBoxLocation}
+                        readOnly={true}
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
                       />
                     </div>
@@ -3589,6 +3598,7 @@ export default function Pipeline() {
                       <input
                         type="text"
                         value={siteAssessmentForm.inverterPlacement}
+                        readOnly={true}
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
                       />
                     </div>
@@ -3599,6 +3609,7 @@ export default function Pipeline() {
                       <input
                         type="text"
                         value={siteAssessmentForm.earthPitSpace}
+                        readOnly={true}
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
                       />
                     </div>
@@ -3609,6 +3620,7 @@ export default function Pipeline() {
                       <input
                         type="text"
                         value={siteAssessmentForm.panelUploadingFeasibility}
+                        readOnly={true}
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
                       />
                     </div>
@@ -3633,6 +3645,7 @@ export default function Pipeline() {
                             ? customCapacityInput
                             : siteAssessmentForm.recommendedSystemCapacity
                         }
+                        readOnly={true}
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
                       />
                     </div>
@@ -3650,6 +3663,7 @@ export default function Pipeline() {
                     </label>
                     <textarea
                       value={siteAssessmentForm.customerInstructions}
+                      readOnly={true}
                       rows={2}
                       className="px-3 py-2 border border-gray-255 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
                     />
@@ -3663,6 +3677,7 @@ export default function Pipeline() {
                 </label>
                 <textarea
                   value={transitionNote}
+                  readOnly={true}
                   rows={3}
                   className="w-full px-3 py-2 border border-gray-255 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
                 />
@@ -4017,14 +4032,14 @@ export default function Pipeline() {
             </div>
 
             {/* Drawer Actions Footer */}
-            <div className="px-5 py-4 border-t border-gray-200 flex items-center justify-between bg-white shrink-0">
+            <div className="px-5 py-4 gap-3 border-t border-gray-200 flex items-center justify-between bg-white shrink-0">
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     setActiveTimelineCustomer(activeDetailLead);
                   }}
-                  className="px-3.5 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer bg-white shadow-xs"
+                  className="px-2 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg font-bold text-[2px] flex items-center transition-all cursor-pointer bg-white shadow-xs"
                 >
                   <BookOpen size={13} />
                   View Diary
@@ -4037,7 +4052,7 @@ export default function Pipeline() {
                       onClick={() => {
                         setViewingAssessmentCustomer(activeDetailLead);
                       }}
-                      className="px-3.5 py-2 border border-blue-200 hover:bg-blue-50 text-blue-600 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer bg-white shadow-xs"
+                      className="px-2 py-2 border border-blue-200 hover:bg-blue-50 text-blue-600 rounded-lg font-bold text-xs flex items-center  transition-all cursor-pointer bg-white shadow-xs"
                     >
                       <BookOpen size={13} />
                       View Site Assessment

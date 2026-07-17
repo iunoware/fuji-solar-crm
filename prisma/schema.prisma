@@ -341,6 +341,7 @@ model Customer {
 
   siteAssessorId       String?         @db.Uuid
   siteAssessor         User?           @relation("CustomerSiteAssessor", fields: [siteAssessorId], references: [id])
+  siteAssessorAssignedAt DateTime?
   siteAssessments      SiteAssessment[]
 
   remarks           CustomerRemark[]

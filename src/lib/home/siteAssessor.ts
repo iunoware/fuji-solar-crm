@@ -104,6 +104,7 @@ export async function getSiteAssessorDashboardData(user: any) {
         city: customer.city,
         currentStage: customer.currentStage,
         remarks: customer.remarks,
+        siteAssessorAssignedAt: customer.siteAssessorAssignedAt,
       },
       siteAssessments: customer.siteAssessments.map(sa => ({
         ...sa,
