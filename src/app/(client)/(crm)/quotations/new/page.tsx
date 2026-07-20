@@ -201,6 +201,7 @@ function NewQuotationPageInner() {
   const [ratePerKw, setRatePerKw] = useState(55000);
   const [discount, setDiscount] = useState(10000);
   const [gst, setGst] = useState(13.8); // standard solar GST in India
+  const [finalAmount, setFinalAmount] = useState(301570);
   const [paymentTerms, setPaymentTerms] = useState(
     "40% Advance, 50% Delivery, 10% Installation",
   );
@@ -237,46 +238,6 @@ function NewQuotationPageInner() {
     return false;
   }, [editId, originalStatus, currentUser]);
 
-  // Calculate panel quantities and total amount on inputs changes
-  useEffect(() => {
-    // Basic calculation for panels quantity: (Size in Watts) / (Panel wattage)
-    if (systemSizeKw && panelWattage) {
-      const qty = Math.ceil((systemSizeKw * 1000) / panelWattage);
-      setPanelQuantity(qty);
-    }
-  }, [systemSizeKw, panelWattage]);
-
-  // Calculate default ROI parameters on system size changes
-  useEffect(() => {
-    if (systemSizeKw) {
-      // rough solar estimation: 1440 units per kW per year
-      const gen = Math.round(systemSizeKw * 1440);
-      setAnnualGeneration(gen);
-      // rough average cost per unit = ₹7.50
-      const sav = Math.round((gen * 7.5) / 12);
-      setMonthlySavings(sav);
-    }
-  }, [systemSizeKw]);
-
-  // Auto calculate total commercial offer amount
-  const computedTotalAmount = useMemo(() => {
-    const rawVal = ratePerKw * systemSizeKw - discount;
-    const base = rawVal > 0 ? rawVal : 0;
-    const total = Math.round(base * (1 + gst / 100));
-    return total;
-  }, [ratePerKw, systemSizeKw, discount, gst]);
-
-  // Calculate Payback Period dynamically
-  useEffect(() => {
-    if (monthlySavings && computedTotalAmount) {
-      const annualSavings = monthlySavings * 12;
-      const years = parseFloat(
-        (computedTotalAmount / annualSavings).toFixed(1),
-      );
-      setPaybackPeriod(isNaN(years) || !isFinite(years) ? 0 : years);
-    }
-  }, [monthlySavings, computedTotalAmount]);
-
   useEffect(() => {
     if (editId) {
       const loadQuotation = async () => {
@@ -307,6 +268,7 @@ function NewQuotationPageInner() {
           setRatePerKw(found.ratePerKw);
           setDiscount(found.discount);
           setGst(found.gst);
+          setFinalAmount(found.totalAmount || 0);
           setPaymentTerms(found.paymentTerms);
           setValidity(found.validity);
           setAnnualGeneration(found.annualGeneration);
@@ -383,6 +345,8 @@ function NewQuotationPageInner() {
       ratePerKw,
       discount,
       gst,
+      amount: ratePerKw * systemSizeKw,
+      finalAmount,
       paymentTerms,
       validity,
       annualGeneration,
@@ -701,13 +665,13 @@ function NewQuotationPageInner() {
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[10px] font-bold uppercase text-slate-500">
-                    Panel Quantity (Auto-calc)
+                    Panel Quantity
                   </label>
                   <input
                     type="number"
-                    readOnly
                     value={panelQuantity}
-                    className="w-full px-3 py-2 border border-gray-150 bg-slate-55 rounded-lg text-xs text-gray-500 font-bold outline-none cursor-not-allowed"
+                    onChange={(e) => setPanelQuantity(parseInt(e.target.value) || 0)}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 font-bold"
                   />
                 </div>
 
@@ -812,11 +776,14 @@ function NewQuotationPageInner() {
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[10px] font-bold uppercase text-slate-500">
-                    Total Amount (₹, computed)
+                    Final Amount (₹) *
                   </label>
-                  <div className="w-full px-3 py-2 border border-gray-150 bg-slate-55 rounded-lg text-xs text-[#1d6fa4] font-extrabold cursor-not-allowed select-all">
-                    ₹{computedTotalAmount.toLocaleString("en-IN")}
-                  </div>
+                  <input
+                    type="number"
+                    value={finalAmount}
+                    onChange={(e) => setFinalAmount(parseInt(e.target.value) || 0)}
+                    className="w-full px-3 py-2 border border-gray-250 rounded-lg text-xs outline-none bg-slate-50/20 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] text-slate-800 font-bold"
+                  />
                 </div>
 
                 <div className="flex flex-col gap-1.5 md:col-span-2">
@@ -853,7 +820,7 @@ function NewQuotationPageInner() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[10px] font-bold uppercase text-slate-500">
-                    Annual Generation (KWH, Auto)
+                    Annual Generation (KWH)
                   </label>
                   <input
                     type="number"
@@ -867,7 +834,7 @@ function NewQuotationPageInner() {
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[10px] font-bold uppercase text-slate-500">
-                    Monthly Savings (₹, Auto)
+                    Monthly Savings (₹)
                   </label>
                   <input
                     type="number"

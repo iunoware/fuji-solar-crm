@@ -272,9 +272,8 @@ export async function PATCH(
     const disc = discount !== undefined ? Number(discount) : Number(existing.discount);
     const gstRate = gst !== undefined ? Number(gst) : Number(existing.gst);
 
-    const amount = systemKw * rate;
-    const discountedAmount = Math.max(0, amount - disc);
-    const finalAmount = Math.round(discountedAmount * (1 + gstRate / 100));
+    const amount = body.amount !== undefined ? Number(body.amount) : (systemKw * rate);
+    const finalAmount = body.finalAmount !== undefined ? Number(body.finalAmount) : Math.round(Math.max(0, amount - disc) * (1 + gstRate / 100));
 
     let nextStatus: QuotationStatus = existing.status;
     let approvalNotes = existing.approvalNotes;
