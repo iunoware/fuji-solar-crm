@@ -275,9 +275,8 @@ export async function POST(request: Request) {
             throw new Error("Duplicate number found");
           }
 
-          const amount = systemKw * rate;
-          const discountedAmount = Math.max(0, amount - disc);
-          const finalAmount = Math.round(discountedAmount * (1 + gstRate / 100));
+          const amount = body.amount !== undefined ? Number(body.amount) : (systemKw * rate);
+          const finalAmount = body.finalAmount !== undefined ? Number(body.finalAmount) : Math.round(Math.max(0, amount - disc) * (1 + gstRate / 100));
 
           let dbStructureType: any = null;
           if (body.structureType) {
