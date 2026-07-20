@@ -82,7 +82,8 @@ type TabType =
   | "materials"
   | "payments"
   | "team"
-  | "contractors";
+  | "contractors"
+  | "siteAssessment";
 
 const selectArrowStyle: React.CSSProperties = {
   backgroundImage: `url("data:image/svg+xml;utf8,<svg fill='none' height='24' stroke='%236B7280' stroke-linecap='round' strokeLinejoin='round' strokeWidth='2' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
@@ -571,7 +572,7 @@ export default function ProjectDetailsDrawer({
     <div className="fixed inset-0 z-50 flex justify-end scheme:light">
       <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative z-10 flex h-full w-full max-w-130 flex-col bg-white text-slate-900 shadow-2xl">
+      <div className="relative z-10 flex h-full w-full max-w-150 flex-col bg-white text-slate-900 shadow-2xl">
         <div className="shrink-0 border-b border-slate-200 bg-white p-5">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
@@ -628,7 +629,7 @@ export default function ProjectDetailsDrawer({
               "payments",
               "team",
               "contractors",
-              "Site Assessment",
+              "siteAssessment",
             ] as TabType[]
           ).map((tab) => (
             <button
@@ -641,7 +642,8 @@ export default function ProjectDetailsDrawer({
                   : "text-gray-400 hover:text-gray-800"
               }`}
             >
-              {tab}
+              {/* {tab} */}
+              {tab === "siteAssessment" ? "Site Assessment" : tab}
             </button>
           ))}
         </div>
@@ -713,10 +715,10 @@ export default function ProjectDetailsDrawer({
 
                   <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
                     <span className="text-[9px] font-bold uppercase text-slate-500">
-                      Installation Type
+                      Structure Requirement
                     </span>
                     <div className="mt-1 text-xs font-extrabold text-slate-950">
-                      {project.installationType || "Not set"}
+                      {project.siteAssessment?.structureRequirement || "Not set"}
                     </div>
                   </div>
 
@@ -1793,6 +1795,254 @@ export default function ProjectDetailsDrawer({
               ) : (
                 <div className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-center text-xs font-semibold text-slate-500">
                   No contractor work has been assigned to this project.
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === "siteAssessment" && (
+            <div className="space-y-4">
+              {project.siteAssessment ? (
+                <>
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h4 className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          <CheckCircle2 size={13} className="text-[#1d6fa4]" />
+                          Site Assessment
+                        </h4>
+
+                        <p className="mt-1 text-[11px] font-semibold leading-5 text-slate-500">
+                          Read-only site assessment information submitted by the site
+                          assessor.
+                        </p>
+                      </div>
+
+                      <span className="rounded-full border border-emerald-100 bg-emerald-50 px-2 py-1 text-[9px] font-extrabold uppercase text-emerald-700">
+                        Completed
+                      </span>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-2 gap-3">
+                      <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                        <div className="text-[9px] font-bold uppercase text-slate-500">
+                          Building Owner
+                        </div>
+                        <div className="mt-1 text-xs font-extrabold text-slate-950">
+                          {project.siteAssessment.buildingOwnerName || "Not provided"}
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                        <div className="text-[9px] font-bold uppercase text-slate-500">
+                          Area
+                        </div>
+                        <div className="mt-1 text-xs font-extrabold text-slate-950">
+                          {project.siteAssessment.area || "Not provided"}
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                        <div className="text-[9px] font-bold uppercase text-slate-500">
+                          Entrance Facing
+                        </div>
+                        <div className="mt-1 text-xs font-extrabold text-slate-950">
+                          {project.siteAssessment.entranceFacing || "Not provided"}
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                        <div className="text-[9px] font-bold uppercase text-slate-500">
+                          Number of Floors
+                        </div>
+                        <div className="mt-1 text-xs font-extrabold text-slate-950">
+                          {project.siteAssessment.numberOfFloors ?? "Not provided"}
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                        <div className="text-[9px] font-bold uppercase text-slate-500">
+                          Roof Area
+                        </div>
+                        <div className="mt-1 text-xs font-extrabold text-slate-950">
+                          {project.siteAssessment.roofAreaSqFt
+                            ? `${project.siteAssessment.roofAreaSqFt} sq. ft.`
+                            : "Not provided"}
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl border border-blue-100 bg-blue-50 p-3">
+                        <div className="text-[9px] font-bold uppercase text-blue-600">
+                          Recommended Capacity
+                        </div>
+                        <div className="mt-1 text-xs font-extrabold text-blue-700">
+                          {project.siteAssessment.recommendedSystemCapacity ||
+                            "Not provided"}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <h4 className="mb-3 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      <Layers size={12} className="text-[#1d6fa4]" />
+                      Electrical and Equipment Placement
+                    </h4>
+
+                    <div className="space-y-2 text-xs">
+                      <div className="flex justify-between gap-4 border-b border-slate-100 pb-2">
+                        <span className="shrink-0 font-semibold text-slate-500">
+                          Main Box Location
+                        </span>
+                        <span className="text-right font-bold text-slate-900">
+                          {project.siteAssessment.mainBoxLocation || "Not provided"}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between gap-4 border-b border-slate-100 pb-2">
+                        <span className="shrink-0 font-semibold text-slate-500">
+                          Inverter Placement
+                        </span>
+                        <span className="text-right font-bold text-slate-900">
+                          {project.siteAssessment.inverterPlacement || "Not provided"}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between gap-4 border-b border-slate-100 pb-2">
+                        <span className="shrink-0 font-semibold text-slate-500">
+                          Earth Pit Space
+                        </span>
+                        <span className="text-right font-bold text-slate-900">
+                          {project.siteAssessment.earthPitSpace || "Not provided"}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between gap-4">
+                        <span className="shrink-0 font-semibold text-slate-500">
+                          Panel Uploading
+                        </span>
+                        <span className="text-right font-bold text-slate-900">
+                          {project.siteAssessment.panelUploadingFeasibility ||
+                            "Not provided"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <h4 className="mb-3 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      <Wrench size={12} className="text-[#1d6fa4]" />
+                      Structure Details
+                    </h4>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                        <div className="text-[9px] font-bold uppercase text-slate-500">
+                          Structure Requirement
+                        </div>
+                        <div className="mt-1 text-xs font-extrabold text-slate-950">
+                          {project.siteAssessment.structureRequirement || "Not provided"}
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                        <div className="text-[9px] font-bold uppercase text-slate-500">
+                          Structure Direction
+                        </div>
+                        <div className="mt-1 text-xs font-extrabold text-slate-950">
+                          {project.siteAssessment.structureDirection || "Not provided"}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 rounded-xl border border-amber-100 bg-amber-50 p-3">
+                      <div className="text-[9px] font-bold uppercase text-amber-600">
+                        Shadow Issue
+                      </div>
+                      <p className="mt-1 text-xs font-semibold leading-5 text-amber-800">
+                        {project.siteAssessment.shadowIssue || "No information provided"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <h4 className="mb-3 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      <UserCheck size={12} className="text-[#1d6fa4]" />
+                      Instructions and Assessment Notes
+                    </h4>
+
+                    <div className="space-y-3">
+                      <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                        <div className="text-[9px] font-bold uppercase text-slate-500">
+                          Customer Instructions
+                        </div>
+                        <p className="mt-1 whitespace-pre-wrap text-xs font-semibold leading-5 text-slate-700">
+                          {project.siteAssessment.customerInstructions ||
+                            "No instructions added"}
+                        </p>
+                      </div>
+
+                      <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                        <div className="text-[9px] font-bold uppercase text-slate-500">
+                          Assessment Notes
+                        </div>
+                        <p className="mt-1 whitespace-pre-wrap text-xs font-semibold leading-5 text-slate-700">
+                          {project.siteAssessment.transitionNote || "No notes added"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <h4 className="mb-3 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      <User size={12} className="text-[#1d6fa4]" />
+                      Assessment Completion
+                    </h4>
+
+                    <div className="space-y-2 text-xs">
+                      <div className="flex justify-between gap-4">
+                        <span className="font-semibold text-slate-500">Assessed By</span>
+                        <span className="text-right font-bold text-slate-900">
+                          {project.siteAssessment.assessedBy?.name || "Unknown assessor"}
+                        </span>
+                      </div>
+
+                      {project.siteAssessment.assessedBy?.email && (
+                        <div className="flex justify-between gap-4">
+                          <span className="font-semibold text-slate-500">
+                            Assessor Email
+                          </span>
+                          <span className="text-right font-bold text-slate-900">
+                            {project.siteAssessment.assessedBy.email}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="flex justify-between gap-4 border-t border-slate-100 pt-2">
+                        <span className="font-semibold text-slate-500">
+                          Completed Date
+                        </span>
+                        <span className="text-right font-bold text-slate-900">
+                          {formatDateTime(project.siteAssessment.completedAt)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center">
+                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+                    <AlertTriangle size={18} />
+                  </div>
+
+                  <div className="mt-3 text-xs font-extrabold text-slate-900">
+                    Site assessment not completed
+                  </div>
+
+                  <p className="mt-1 text-[11px] font-semibold leading-5 text-slate-500">
+                    The assigned site assessor has not submitted the site assessment for
+                    this project yet.
+                  </p>
                 </div>
               )}
             </div>

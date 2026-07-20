@@ -1,19 +1,9 @@
-/* eslint-disable react-hooks/immutability */
 /* eslint-disable react-hooks/purity */
+/* eslint-disable react-hooks/immutability */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import React, { useMemo, useState } from "react";
-import {
-  Calendar,
-  AlertTriangle,
-  UserCheck,
-  Clock,
-  MapPin,
-  BarChart3,
-  PieChart,
-  TrendingUp,
-  ChevronRight,
-} from "lucide-react";
+import { useMemo, useState } from "react";
+import { AlertTriangle, UserCheck, Clock } from "lucide-react";
 import { ProjectItem } from "../page";
 import { isDateInPeriod, getPeriodRange } from "@/lib/payments-date-utils";
 
@@ -27,18 +17,6 @@ const getProjectStageKey = (project: ProjectItem): string => {
   if (project.status === "COMPLETED") return "SERVICE_MAINTENANCE";
   return stage;
 };
-
-// const STAGES_LIST = [
-//   { key: "QUOTATION_APPROVED", label: "Approved", color: "#a855f7" },
-//   { key: "INVOICE_ISSUED", label: "Invoiced", color: "#6366f1" },
-//   { key: "PAYMENT_RECEIVED", label: "Paid", color: "#0ea5e9" },
-//   { key: "INSTALLATION_SCHEDULED", label: "Scheduled", color: "#06b6d4" },
-//   { key: "INSTALLATION_STARTED", label: "Installing", color: "#f59e0b" },
-//   { key: "INSTALLATION_COMPLETED", label: "Installed", color: "#10b981" },
-//   { key: "MATERIAL_RECONCILIATION", label: "Reconciled", color: "#0d9488" },
-//   { key: "NET_METERING", label: "Net Metering", color: "#3b82f6" },
-//   { key: "SERVICE_MAINTENANCE", label: "Handover", color: "#64748b" },
-// ];
 
 const STAGES_LIST = [
   { key: "QUOTATION_APPROVED", label: "Approved", color: "#a855f7" },
@@ -86,26 +64,55 @@ export default function ProjectsBottomAnalytics({
   const [capacityPeriod, setCapacityPeriod] = useState("This Month");
   const [stagePeriod, setStagePeriod] = useState("This Month");
 
-  // 1. Helper to detect delayed project
-  const getDelayDays = (p: ProjectItem) => {
-    if (p.status !== "ACTIVE" && p.status !== "ON_HOLD") return 0;
-    if (p.customer.currentStage === "SERVICE_MAINTENANCE") return 0;
-    const lastUpdate = new Date(p.updatedAt || p.createdAt).getTime();
-    const diffDays = Math.floor(
-      (Date.now() - lastUpdate) / (1000 * 60 * 60 * 24),
-    );
-    return diffDays;
+  // const getDelayDays = (project: ProjectItem) => {
+  //   if (project.status === "COMPLETED" || project.status === "CANCELLED") {
+  //     return 0;
+  //   }
+
+  //   if (!project.expectedCompletionDate) {
+  //     return 0;
+  //   }
+
+  //   const expectedDate = new Date(project.expectedCompletionDate);
+  //   const today = new Date();
+
+  //   expectedDate.setHours(0, 0, 0, 0);
+  //   today.setHours(0, 0, 0, 0);
+
+  //   const difference = today.getTime() - expectedDate.getTime();
+
+  //   return Math.max(0, Math.floor(difference / (1000 * 60 * 60 * 24)));
+  // };
+
+  const getDelayDays = (project: ProjectItem) => {
+    if (
+      project.status === "COMPLETED" ||
+      project.status === "CANCELLED" ||
+      !project.expectedCompletionDate
+    ) {
+      return 0;
+    }
+
+    const expectedTime = new Date(project.expectedCompletionDate).getTime();
+    const currentTime = Date.now();
+
+    if (Number.isNaN(expectedTime) || expectedTime >= currentTime) {
+      return 0;
+    }
+
+    const difference = currentTime - expectedTime;
+
+    return Math.max(1, Math.ceil(difference / (1000 * 60 * 60 * 24)));
   };
 
   const delayedList = useMemo(() => {
     return projects
-      .filter((p) => getDelayDays(p) > 14)
+      .filter((p) => getDelayDays(p) > 0)
       .map((p) => ({
         project: p,
         delayDays: getDelayDays(p),
       }))
-      .sort((a, b) => b.delayDays - a.delayDays)
-      .slice(0, 4);
+      .sort((a, b) => b.delayDays - a.delayDays);
   }, [projects]);
 
   // 2. Filter Upcoming Installations
@@ -143,10 +150,7 @@ export default function ProjectsBottomAnalytics({
     });
 
     projects.forEach((p) => {
-      if (
-        p.assignedEngineerId &&
-        (p.status === "ACTIVE" || p.status === "ON_HOLD")
-      ) {
+      if (p.assignedEngineerId && (p.status === "ACTIVE" || p.status === "ON_HOLD")) {
         if (activeProjectCounts[p.assignedEngineerId] !== undefined) {
           activeProjectCounts[p.assignedEngineerId]++;
         } else {
@@ -285,10 +289,7 @@ export default function ProjectsBottomAnalytics({
       "Nov",
       "Dec",
     ];
-    const result: Record<
-      string,
-      { label: string; kw: number; orderKey: number }
-    > = {};
+    const result: Record<string, { label: string; kw: number; orderKey: number }> = {};
 
     let current = new Date(from.getFullYear(), from.getMonth(), 1);
     const end = new Date(to.getFullYear(), to.getMonth(), 1);
@@ -316,8 +317,7 @@ export default function ProjectsBottomAnalytics({
 
   // Coordinate Calculations for Trend SVG
   const lineChartPath = useMemo(() => {
-    if (trendData.length === 0)
-      return { line: "", area: "", points: [], maxVal: 0 };
+    if (trendData.length === 0) return { line: "", area: "", points: [], maxVal: 0 };
 
     const maxVal = Math.max(...trendData.map((d) => d.kw), 10);
     const width = 450;
@@ -336,9 +336,7 @@ export default function ProjectsBottomAnalytics({
     });
 
     const linePath = points.reduce((acc, p, index) => {
-      return (
-        acc + `${index === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`
-      );
+      return acc + `${index === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
     }, "");
 
     const areaPath =
@@ -399,9 +397,8 @@ export default function ProjectsBottomAnalytics({
   };
 
   const activeInvoicesCount = useMemo(() => {
-    return projects.filter((p) =>
-      isDateInPeriod(new Date(p.createdAt), stagePeriod),
-    ).length;
+    return projects.filter((p) => isDateInPeriod(new Date(p.createdAt), stagePeriod))
+      .length;
   }, [projects, stagePeriod]);
 
   return (
@@ -466,8 +463,7 @@ export default function ProjectsBottomAnalytics({
         {/* Panel 2: Delayed Projects */}
         <div className="bg-white rounded-2xl border border-gray-200 p-5 flex flex-col shadow-xs hover:shadow-sm transition-all duration-200">
           <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-4 flex items-center gap-2 shrink-0">
-            <AlertTriangle size={14} className="text-rose-500" /> Delayed
-            Operations
+            <AlertTriangle size={14} className="text-rose-500" /> Delayed Operations
           </h3>
 
           <div className="flex-1 overflow-y-auto flex flex-col gap-3 max-h-55 scrollbar-none pr-0.5">
@@ -482,7 +478,7 @@ export default function ProjectsBottomAnalytics({
                       <span className="text-[10px] font-bold text-gray-800">
                         {project.projectCode}
                       </span>
-                      <span className="text-[9px] bg-rose-50 text-rose-600 border border-rose-100 font-extrabold px-1.5 py-0.2 rounded uppercase">
+                      <span className="text-[9px] bg-red-50 text-red-600 border border-red-100 font-extrabold px-1.5 py-0.2 rounded uppercase">
                         {getStageLabel(project.customer.currentStage)}
                       </span>
                     </div>
@@ -495,10 +491,10 @@ export default function ProjectsBottomAnalytics({
                   </div>
 
                   <div className="text-right shrink-0 flex flex-col items-end">
-                    <span className="text-[10px] font-bold text-rose-650 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-100 flex items-center gap-0.5">
+                    <span className="text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full border border-rose-100 flex items-center gap-0.5">
                       <Clock size={10} /> {delayDays} days
                     </span>
-                    <span className="text-[9px] text-rose-450 mt-1.5 font-bold uppercase tracking-wider">
+                    <span className="text-[9px] text-red-600 mt-1.5 font-bold uppercase tracking-wider">
                       Stagnant
                     </span>
                   </div>
@@ -515,8 +511,7 @@ export default function ProjectsBottomAnalytics({
         {/* Panel 3: Engineer Workload */}
         <div className="bg-white rounded-2xl border border-gray-200 p-5 flex flex-col shadow-xs hover:shadow-sm transition-all duration-200">
           <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-4 flex items-center gap-2 shrink-0">
-            <UserCheck size={14} className="text-emerald-500" /> Site Engineer
-            Workload
+            <UserCheck size={14} className="text-emerald-500" /> Site Engineer Workload
           </h3>
 
           <div className="flex-1 overflow-y-auto flex flex-col gap-4 max-h-55 scrollbar-none pr-0.5">
@@ -525,8 +520,7 @@ export default function ProjectsBottomAnalytics({
                 // Color loads dynamically
                 let barColor = "bg-[#1d6fa4]";
                 let loadLabel = "Standard";
-                let badgeStyle =
-                  "bg-blue-50 text-blue-700 border border-blue-100";
+                let badgeStyle = "bg-blue-50 text-blue-700 border border-blue-100";
                 if (w.activeCount >= 4) {
                   barColor = "bg-rose-500";
                   loadLabel = "Critical";
@@ -535,13 +529,11 @@ export default function ProjectsBottomAnalytics({
                 } else if (w.activeCount >= 2) {
                   barColor = "bg-amber-500";
                   loadLabel = "Moderate";
-                  badgeStyle =
-                    "bg-amber-50 text-amber-700 border border-amber-100";
+                  badgeStyle = "bg-amber-50 text-amber-700 border border-amber-100";
                 } else if (w.activeCount === 0) {
                   barColor = "bg-gray-300";
                   loadLabel = "Available";
-                  badgeStyle =
-                    "bg-gray-50 text-gray-500 border border-gray-200";
+                  badgeStyle = "bg-gray-50 text-gray-500 border border-gray-200";
                 }
 
                 return (

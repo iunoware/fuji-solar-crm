@@ -34,7 +34,6 @@ export interface ProjectItem {
   expectedCompletionDate?: string | null;
   notes?: string | null;
   priority?: string | null;
-  installationType?: string | null;
   customerId: string;
   assignedEngineerId?: string | null;
   customer: {
@@ -155,6 +154,31 @@ export interface ProjectItem {
     createdAt: string;
     updatedAt: string;
   }>;
+  siteAssessment?: {
+    id: string;
+    buildingOwnerName: string;
+    area: string;
+    entranceFacing: string;
+    numberOfFloors: number;
+    mainBoxLocation: string;
+    inverterPlacement: string;
+    roofAreaSqFt: number;
+    shadowIssue: string;
+    structureRequirement: string;
+    structureDirection: string;
+    earthPitSpace: string;
+    panelUploadingFeasibility: string;
+    recommendedSystemCapacity: string;
+    customerInstructions?: string | null;
+    transitionNote: string;
+    completedAt?: string | null;
+
+    assessedBy?: {
+      id: string;
+      name: string;
+      email?: string | null;
+    } | null;
+  } | null;
 }
 
 function AccessDeniedScreen() {
@@ -321,7 +345,7 @@ export default function ProjectsPage() {
         setAccessDenied(false);
 
         const data = await res.json();
-        
+
         setProjects(data.projects || []);
         setAllProjects(data.allProjects || []);
         setKpiFilteredProjects(data.kpiProjects || []);

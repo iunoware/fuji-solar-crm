@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 
@@ -6,8 +7,24 @@ import { requireRole } from "@/lib/auth-guard";
 
 type RouteContext = {
   params: Promise<{
-    projectId: string;
+    id: string;
   }>;
+};
+
+type ReconciliationRequestRow = {
+  issueItemId: string;
+  usedQty: unknown;
+  returnedQty: unknown;
+};
+
+type ParsedReconciliationRow = {
+  issueItemId: string;
+  usedQty: Prisma.Decimal;
+  returnedQty: Prisma.Decimal;
+};
+
+type ReconciliationRequestBody = {
+  rows?: unknown;
 };
 
 class ApiError extends Error {
@@ -76,7 +93,7 @@ export async function GET(_request: Request, context: RouteContext) {
   try {
     await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
-    const { projectId } = await context.params;
+    const { id: projectId } = await context.params;
 
     await getProjectOrThrow(projectId);
 
@@ -152,25 +169,37 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const currentUser = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
-    const { projectId } = await context.params;
+    const { id: projectId } = await context.params;
 
     await getProjectOrThrow(projectId);
 
-    const body = await request.json();
+    const body = (await request.json()) as ReconciliationRequestBody;
 
     if (!Array.isArray(body.rows) || body.rows.length === 0) {
       throw new ApiError(400, "Reconciliation rows are required");
     }
 
-    const rows = body.rows.map((row: unknown) => {
-      const data = row && typeof row === "object" ? (row as Record<string, unknown>) : {};
+    const rows: ParsedReconciliationRow[] = body.rows.map(
+      (row: unknown): ParsedReconciliationRow => {
+        if (!row || typeof row !== "object") {
+          throw new ApiError(400, "Invalid reconciliation row");
+        }
 
-      return {
-        issueItemId: String(data.issueItemId ?? ""),
-        usedQty: toDecimal(data.usedQty, "Used quantity"),
-        returnedQty: toDecimal(data.returnedQty, "Returned quantity"),
-      };
-    });
+        const data = row as Partial<ReconciliationRequestRow>;
+
+        const issueItemId = String(data.issueItemId ?? "").trim();
+
+        if (!issueItemId) {
+          throw new ApiError(400, "Material issue item ID is required");
+        }
+
+        return {
+          issueItemId,
+          usedQty: toDecimal(data.usedQty, "Used quantity"),
+          returnedQty: toDecimal(data.returnedQty, "Returned quantity"),
+        };
+      },
+    );
 
     const issueItemIds = rows.map((row) => row.issueItemId);
 
