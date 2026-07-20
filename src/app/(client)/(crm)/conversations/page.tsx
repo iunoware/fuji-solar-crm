@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useNotifications } from "@/context/NotificationContext";
 import {
   Search,
   Plus,
@@ -512,7 +513,7 @@ function getRelativeTime(dateInput: Date | string | null): string {
 
 const scanConversationForLeadInfo = (
   convMessages: MessageObject[],
-  citiesList: Array<{ id: string; name: string }>
+  citiesList: Array<{ id: string; name: string }>,
 ) => {
   let phone = "";
   let email = "";
@@ -569,7 +570,7 @@ const scanConversationForLeadInfo = (
   // 4. City scanner
   for (const m of inboundMsgs) {
     const matchedCity = citiesList.find((c) =>
-      m.content.toLowerCase().includes(c.name.toLowerCase())
+      m.content.toLowerCase().includes(c.name.toLowerCase()),
     );
     if (matchedCity) {
       cityId = matchedCity.id;
@@ -609,8 +610,14 @@ const scanConversationForLeadInfo = (
     ];
     for (const m of inboundMsgs) {
       const lower = m.content.toLowerCase();
-      const matchCount = addressKeywords.filter((kw) => lower.includes(kw)).length;
-      if (matchCount >= 2 || lower.includes("address is") || lower.includes("address:")) {
+      const matchCount = addressKeywords.filter((kw) =>
+        lower.includes(kw),
+      ).length;
+      if (
+        matchCount >= 2 ||
+        lower.includes("address is") ||
+        lower.includes("address:")
+      ) {
         address = m.content.replace(/address\s*(?:is|:|:-)\s*/i, "").trim();
         break;
       }
@@ -622,6 +629,7 @@ const scanConversationForLeadInfo = (
 
 export default function Conversations() {
   const router = useRouter();
+  const { refreshCounts } = useNotifications();
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [messages, setMessages] = useState<MessageObject[]>([]);
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
@@ -638,9 +646,13 @@ export default function Conversations() {
   const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
 
   // Unified Sidebar States
-  const [activeSidebar, setActiveSidebar] = useState<"profile" | "diary" | "convert" | null>(null);
+  const [activeSidebar, setActiveSidebar] = useState<
+    "profile" | "diary" | "convert" | null
+  >(null);
   const [showDiscardWarning, setShowDiscardWarning] = useState(false);
-  const [deferredAction, setDeferredAction] = useState<(() => void) | null>(null);
+  const [deferredAction, setDeferredAction] = useState<(() => void) | null>(
+    null,
+  );
 
   useEffect(() => {
     const handleResize = () => {
@@ -690,7 +702,9 @@ export default function Conversations() {
     setSelectedPartnerId(null);
   };
 
-  const handleToggleSidebar = (panel: "profile" | "diary" | "convert" | null) => {
+  const handleToggleSidebar = (
+    panel: "profile" | "diary" | "convert" | null,
+  ) => {
     if (activeSidebar === "convert" && panel !== "convert" && isFormDirty()) {
       setDeferredAction(() => () => setActiveSidebar(panel));
       setShowDiscardWarning(true);
@@ -704,17 +718,14 @@ export default function Conversations() {
       setActiveConvId(dbId);
       setActiveSubTab("all-threads");
       setConversations((prev) =>
-        prev.map((c) =>
-          c.dbId === dbId ? { ...c, unreadCount: 0 } : c
-        )
+        prev.map((c) => (c.dbId === dbId ? { ...c, unreadCount: 0 } : c)),
       );
       setMessages((prev) =>
         prev.map((m) =>
-          m.conversationId === dbId
-            ? { ...m, isRead: true }
-            : m
-        )
+          m.conversationId === dbId ? { ...m, isRead: true } : m,
+        ),
       );
+      refreshCounts();
     };
 
     if (activeSidebar === "convert" && isFormDirty()) {
@@ -786,10 +797,18 @@ export default function Conversations() {
 
   const openConvertModal = () => {
     if (!activeConv) return;
-    
+
     // Only prefill if the form fields are empty (preserve state)
-    if (!convName && !convPhone && !convEmail && !convAddress && !selectedPartnerId) {
-      const currentConvMessages = messages.filter((m) => m.conversationId === activeConvId);
+    if (
+      !convName &&
+      !convPhone &&
+      !convEmail &&
+      !convAddress &&
+      !selectedPartnerId
+    ) {
+      const currentConvMessages = messages.filter(
+        (m) => m.conversationId === activeConvId,
+      );
       const scanned = scanConversationForLeadInfo(currentConvMessages, cities);
 
       setConvName(scanned.name || activeConv.leadName || "");
@@ -798,7 +817,7 @@ export default function Conversations() {
       setConvCity(scanned.cityId || cities[0]?.id || "");
       setConvAddress(scanned.address || "");
     }
-    
+
     handleToggleSidebar("convert");
   };
 
@@ -865,7 +884,7 @@ export default function Conversations() {
   const [callSummary, setCallSummary] = useState("");
 
   // More menu dropdown
-  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  // const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
 
   // Sending and polling progress states
   const [isSending, setIsSending] = useState(false);
@@ -1222,9 +1241,7 @@ export default function Conversations() {
             avatarBg: "#E0F2FE",
             avatarColor: "#0369A1",
             channel:
-              conversation.platform === "INSTAGRAM"
-                ? "instagram"
-                : "facebook",
+              conversation.platform === "INSTAGRAM" ? "instagram" : "facebook",
             lastMessage: conversation.lastMessage || "",
             lastMessageTime: conversation.lastMessageAt
               ? new Date(conversation.lastMessageAt).toLocaleString()
@@ -1540,24 +1557,26 @@ export default function Conversations() {
   }, [activeConv?.dbId]);
 
   return (
-    <div className="flex h-full w-full bg-white relative overflow-hidden">
+    <div className="flex h-full w-full bg-slate-50/50 relative overflow-hidden text-slate-900">
       {/* LEFT PANEL: 320px wide (collapsible) */}
       <div
-        className={`shrink-0 border-r border-gray-200 flex flex-col h-full bg-white z-10 transition-all duration-300 ease-in-out ${
+        className={`shrink-0 border-r border-slate-200/80 flex flex-col h-full bg-white z-10 transition-all duration-300 ease-in-out ${
           isListCollapsed ? "w-[72px]" : "w-[320px]"
         }`}
       >
         {/* Left header */}
-        <div className={`p-4 border-b border-gray-100 flex items-center ${isListCollapsed ? "justify-center" : "justify-between"}`}>
+        <div
+          className={`p-4 border-b border-slate-200/80 flex items-center ${isListCollapsed ? "justify-center" : "justify-between"}`}
+        >
           {!isListCollapsed ? (
             <>
-              <h2 className="text-base font-semibold text-gray-800 m-0 flex items-center gap-2">
+              <h2 className="text-sm font-bold text-slate-900 m-0 flex items-center gap-2 tracking-tight">
                 <span>☰</span> Conversations
               </h2>
               <button
                 onClick={() => setIsListCollapsed(true)}
                 title="Collapse Panel"
-                className="w-8 h-8 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-500 hover:text-gray-700 transition-all cursor-pointer"
+                className="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-700 transition-all duration-150 active:scale-95 cursor-pointer shadow-xs"
               >
                 <ChevronLeft size={16} />
               </button>
@@ -1566,7 +1585,7 @@ export default function Conversations() {
             <button
               onClick={() => setIsListCollapsed(false)}
               title="Expand Panel"
-              className="w-9 h-9 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-500 hover:text-gray-700 transition-all cursor-pointer"
+              className="w-9 h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-700 transition-all duration-150 active:scale-95 cursor-pointer shadow-xs"
             >
               <ChevronRight size={16} />
             </button>
@@ -1575,22 +1594,22 @@ export default function Conversations() {
 
         {/* Search Input */}
         {!isListCollapsed && (
-          <div className="px-4 py-2 relative">
+          <div className="px-3.5 py-2.5 relative border-b border-slate-100 bg-white">
             <Search
               size={14}
-              className="absolute left-7.5 top-1/2 -translate-y-1/2 text-gray-400"
+              className="absolute left-6.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
             />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search leads or messages…"
-              className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-9 pr-8 py-2 text-xs outline-none text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] focus:bg-white transition-all"
+              className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8.5 pr-8 py-2 text-xs outline-none text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-500/15 transition-all duration-150"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
-                className="absolute right-7 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-0.5"
+                className="absolute right-6 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 bg-transparent border-none cursor-pointer p-0.5 rounded-md hover:bg-slate-200/50 transition-colors"
               >
                 <X size={14} />
               </button>
@@ -1600,7 +1619,7 @@ export default function Conversations() {
 
         {/* Channel Filters */}
         {!isListCollapsed && (
-          <div className="px-4 border-b border-gray-100 flex gap-4 overflow-x-auto scrollbar-none py-1">
+          <div className="px-3 border-b border-slate-200/80 flex gap-1.5 overflow-x-auto scrollbar-none py-2 bg-slate-50/50">
             {[
               { id: "all", label: "All" },
               { id: "instagram", label: "Instagram" },
@@ -1611,16 +1630,13 @@ export default function Conversations() {
                 <button
                   key={tab.id}
                   onClick={() => setActiveChannelFilter(tab.id)}
-                  className={`py-2 text-[12px] font-medium border-none bg-transparent cursor-pointer whitespace-nowrap relative shrink-0 transition-colors ${
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg border-none cursor-pointer whitespace-nowrap transition-all duration-150 ${
                     isActive
-                      ? "text-[#1d6fa4] font-semibold"
-                      : "text-gray-400 hover:text-gray-600"
+                      ? "bg-white text-blue-700 shadow-xs border border-slate-200/80 font-bold"
+                      : "text-slate-500 hover:text-slate-800 hover:bg-slate-100/80 bg-transparent font-medium"
                   }`}
                 >
                   {tab.label}
-                  {isActive && (
-                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#1d6fa4] rounded-full animate-in fade-in zoom-in-95 duration-150" />
-                  )}
                 </button>
               );
             })}
@@ -1628,12 +1644,10 @@ export default function Conversations() {
         )}
 
         {/* Scrollable leads conversation list */}
-        <div className="flex-1 overflow-y-auto divide-y divide-gray-50 scrollbar-none">
+        <div className="flex-1 overflow-y-auto divide-y divide-slate-100/80 scrollbar-none p-2 space-y-1">
           {filteredConversations.length === 0 ? (
-            <div className="p-8 text-center text-xs text-gray-400 font-medium select-none">
-              {searchQuery
-                ? "No conversations found"
-                : "No conversations yet."}
+            <div className="p-8 text-center text-xs text-slate-400 font-medium select-none">
+              {searchQuery ? "No conversations found" : ""}
             </div>
           ) : (
             filteredConversations.map((conv) => {
@@ -1651,10 +1665,10 @@ export default function Conversations() {
                         handleSelectConversation(conv.dbId);
                       }
                     }}
-                    className={`py-4 px-2 flex justify-center items-center cursor-pointer relative group transition-all duration-150 border-l-4 ${
+                    className={`py-3 px-2 flex justify-center items-center cursor-pointer relative group transition-all duration-150 rounded-xl ${
                       isActive
-                        ? "bg-[#EAF3FC] border-blue-600 shadow-sm"
-                        : "bg-white hover:bg-slate-50 border-transparent"
+                        ? "bg-blue-50/80 ring-1 ring-blue-500/30 text-blue-900 shadow-xs"
+                        : "bg-white hover:bg-slate-50"
                     }`}
                     title={conv.leadName}
                   >
@@ -1664,7 +1678,7 @@ export default function Conversations() {
                           backgroundColor: conv.avatarBg,
                           color: conv.avatarColor,
                         }}
-                        className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shadow-sm"
+                        className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shadow-xs"
                       >
                         {initials}
                       </div>
@@ -1675,12 +1689,12 @@ export default function Conversations() {
                               ? "linear-gradient(45deg, #f58529, #dd2a7b, #8134af)"
                               : getChannelColor(conv.channel),
                         }}
-                        className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full border border-white flex items-center justify-center text-white"
+                        className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white flex items-center justify-center text-white"
                       >
                         {getChannelIcon(conv.channel, 8)}
                       </div>
                       {conv.unreadCount > 0 && (
-                        <span className="absolute -top-1 -right-1 bg-[#1d6fa4] text-white text-[9px] font-bold h-4.5 min-w-4.5 px-1 rounded-full flex items-center justify-center border border-white shadow-sm">
+                        <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-[9px] font-bold h-4.5 min-w-4.5 px-1 rounded-full flex items-center justify-center border-2 border-white shadow-xs">
                           {conv.unreadCount}
                         </span>
                       )}
@@ -1697,12 +1711,12 @@ export default function Conversations() {
                       handleSelectConversation(conv.dbId);
                     }
                   }}
-                  className={`flex items-start gap-3 py-4 px-4 cursor-pointer transition-all duration-150 relative border-l-4 ${
+                  className={`flex items-start gap-3 p-3 rounded-xl cursor-pointer transition-all duration-150 relative border ${
                     isActive
-                      ? "bg-[#EAF3FC] border-blue-600 shadow-sm"
+                      ? "bg-blue-50/70 border-blue-200 shadow-xs"
                       : conv.unreadCount > 0
-                        ? "bg-[#F0F7FF] border-[#3b82f6]"
-                        : "bg-white hover:bg-slate-50 border-transparent"
+                        ? "bg-slate-50/90 border-slate-200/90"
+                        : "bg-white border-transparent hover:bg-slate-50/80 hover:border-slate-100"
                   }`}
                 >
                   {/* Avatar + Channel Superimposed Icon */}
@@ -1712,7 +1726,7 @@ export default function Conversations() {
                         backgroundColor: conv.avatarBg,
                         color: conv.avatarColor,
                       }}
-                      className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shadow-sm"
+                      className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shadow-xs"
                     >
                       {initials}
                     </div>
@@ -1723,7 +1737,7 @@ export default function Conversations() {
                             ? "linear-gradient(45deg, #f58529, #dd2a7b, #8134af)"
                             : getChannelColor(conv.channel),
                       }}
-                      className="absolute -bottom-1 -right-1 w-4.5 h-4.5 rounded-full border border-white flex items-center justify-center text-white"
+                      className="absolute -bottom-1 -right-1 w-4.5 h-4.5 rounded-full border-2 border-white flex items-center justify-center text-white shadow-2xs"
                     >
                       {getChannelIcon(conv.channel, 8)}
                     </div>
@@ -1736,15 +1750,15 @@ export default function Conversations() {
                         <span
                           className={`text-xs truncate ${
                             conv.unreadCount > 0
-                              ? "font-bold text-gray-900"
-                              : "font-semibold text-gray-900"
+                              ? "font-bold text-slate-900"
+                              : "font-semibold text-slate-800"
                           }`}
                         >
                           {conv.leadName}
                         </span>
                         <span
                           style={{ backgroundColor: statusDot }}
-                          className="w-1.5 h-1.5 rounded-full shrink-0"
+                          className="w-2 h-2 rounded-full shrink-0 shadow-2xs"
                           title={`Status: ${STATUS_BADGES[conv.leadStatus]?.label}`}
                         ></span>
                       </div>
@@ -1752,7 +1766,7 @@ export default function Conversations() {
                         className={`text-[10px] font-medium shrink-0 ${
                           conv.unreadCount > 0
                             ? "text-blue-600 font-bold"
-                            : "text-gray-400"
+                            : "text-slate-400"
                         }`}
                       >
                         {getRelativeTime(conv.lastMessageAt)}
@@ -1762,8 +1776,8 @@ export default function Conversations() {
                     <p
                       className={`text-[12px] truncate m-0 mt-1 ${
                         conv.unreadCount > 0
-                          ? "text-gray-900 font-semibold"
-                          : "text-gray-400 font-medium"
+                          ? "text-slate-900 font-semibold"
+                          : "text-slate-500 font-normal"
                       }`}
                     >
                       {conv.lastMessage.length > 60
@@ -1774,7 +1788,7 @@ export default function Conversations() {
 
                   {/* Unread Badge Count */}
                   {conv.unreadCount > 0 && (
-                    <div className="shrink-0 flex items-center justify-center bg-[#1d6fa4] text-white text-[10px] font-bold h-4.5 min-w-4.5 px-1 rounded-full shadow-sm mt-2 animate-[zoomIn_0.2s_ease-out]">
+                    <div className="shrink-0 flex items-center justify-center bg-blue-600 text-white text-[10px] font-bold h-4.5 min-w-4.5 px-1.5 rounded-full shadow-xs mt-1 animate-in zoom-in-95 duration-150">
                       {conv.unreadCount}
                     </div>
                   )}
@@ -1789,22 +1803,23 @@ export default function Conversations() {
       <div className="flex-1 flex flex-col h-full bg-white overflow-hidden relative">
         {activeConvId === null || !activeConv ? (
           /* Empty Default State */
-          <div className="flex-1 flex flex-col items-center justify-center p-8 bg-gray-50/50 select-none">
-            <div className="w-20 h-20 rounded-full bg-blue-50/60 flex items-center justify-center text-[#1d6fa4]/80 mb-4 shadow-sm">
-              <MessageCircle size={38} />
+          <div className="flex-1 flex flex-col items-center justify-center p-8 bg-slate-50/50 select-none">
+            <div className="w-16 h-16 rounded-2xl bg-blue-50/80 flex items-center justify-center text-blue-600 mb-4 shadow-xs border border-blue-100">
+              <MessageCircle size={32} />
             </div>
-            <h3 className="text-sm font-semibold text-slate-800 m-0">
+            <h3 className="text-sm font-bold text-slate-800 m-0">
               No customer selected
             </h3>
-            <p className="text-xs text-slate-400 font-medium max-w-sm text-center mt-2 leading-relaxed">
-              Choose a conversation from the list to view the chat thread and manage lead details.
+            <p className="text-xs text-slate-400 font-medium max-w-xs text-center mt-1.5 leading-relaxed">
+              Choose a conversation from the list to view the chat thread and
+              manage lead details.
             </p>
           </div>
         ) : (
           /* Active Chat Thread */
           <>
             {/* 1. Header */}
-            <div className="border-b border-gray-150 px-6 py-3 flex flex-wrap items-center justify-between gap-4 bg-white shrink-0">
+            <div className="border-b border-slate-200/80 px-6 py-3 flex flex-wrap items-center justify-between gap-4 bg-white shrink-0 shadow-2xs">
               {/* Left detail info (Prioritized) */}
               <div className="flex items-center gap-3 min-w-0">
                 <div
@@ -1812,25 +1827,28 @@ export default function Conversations() {
                     backgroundColor: activeConv.avatarBg,
                     color: activeConv.avatarColor,
                   }}
-                  className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shrink-0 shadow-sm"
+                  className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shrink-0 shadow-xs"
                 >
                   {getInitials(activeConv.leadName)}
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <span className="text-sm font-bold text-gray-900 truncate leading-snug">
+                  <span className="text-sm font-bold text-slate-900 truncate leading-snug">
                     {activeConv.leadName}
                   </span>
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="text-[11px] text-gray-400 font-semibold capitalize">
+                    <span className="text-[11px] text-slate-400 font-medium capitalize">
                       {activeConv.channel}
                     </span>
-                    <span className="text-[11px] text-gray-300 font-semibold">•</span>
+                    <span className="text-[11px] text-slate-300 font-bold">
+                      •
+                    </span>
                     <span
                       style={{
-                        backgroundColor: STATUS_BADGES[activeConv.leadStatus]?.bg,
+                        backgroundColor:
+                          STATUS_BADGES[activeConv.leadStatus]?.bg,
                         color: STATUS_BADGES[activeConv.leadStatus]?.text,
                       }}
-                      className="px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide leading-none"
+                      className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide leading-none shadow-2xs"
                     >
                       {STATUS_BADGES[activeConv.leadStatus]?.label}
                     </span>
@@ -1849,7 +1867,7 @@ export default function Conversations() {
                       router.push(`/leads?search=${query}`);
                     }}
                     title="View Lead Details"
-                    className="h-8 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-sm border-none"
+                    className="h-8 px-3.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white rounded-lg text-xs font-semibold cursor-pointer transition-all duration-150 flex items-center justify-center gap-1.5 shadow-xs border-none"
                   >
                     View Lead
                   </button>
@@ -1857,10 +1875,10 @@ export default function Conversations() {
                   <button
                     onClick={openConvertModal}
                     title="Convert to Lead"
-                    className={`h-8 px-3.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-sm border-none ${
+                    className={`h-8 px-3.5 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer flex items-center justify-center gap-1.5 shadow-xs border-none active:scale-[0.98] ${
                       activeSidebar === "convert"
-                        ? "bg-[#15537c] text-white"
-                        : "bg-[#1d6fa4] hover:bg-[#15537c] text-white"
+                        ? "bg-blue-700 text-white ring-2 ring-blue-500/20"
+                        : "bg-blue-600 hover:bg-blue-700 text-white"
                     }`}
                   >
                     Convert to Lead
@@ -1868,12 +1886,16 @@ export default function Conversations() {
                 )}
 
                 <button
-                  onClick={() => handleToggleSidebar(activeSidebar === "profile" ? null : "profile")}
+                  onClick={() =>
+                    handleToggleSidebar(
+                      activeSidebar === "profile" ? null : "profile",
+                    )
+                  }
                   title="Lead Profile Details"
-                  className={`h-8 px-3.5 border rounded-lg transition-all flex items-center justify-center cursor-pointer text-xs font-semibold gap-1.5 ${
+                  className={`h-8 px-3.5 border rounded-lg transition-all duration-150 flex items-center justify-center cursor-pointer text-xs font-semibold gap-1.5 shadow-xs active:scale-[0.98] ${
                     activeSidebar === "profile"
-                      ? "bg-blue-50 text-[#1d6fa4] border-[#1d6fa4]"
-                      : "border-gray-250 text-gray-700 hover:bg-gray-50 bg-white"
+                      ? "bg-blue-50 text-blue-700 border-blue-300"
+                      : "border-slate-200 text-slate-700 hover:bg-slate-50 bg-white"
                   }`}
                 >
                   <User size={13} />
@@ -1881,12 +1903,16 @@ export default function Conversations() {
                 </button>
 
                 <button
-                  onClick={() => handleToggleSidebar(activeSidebar === "diary" ? null : "diary")}
+                  onClick={() =>
+                    handleToggleSidebar(
+                      activeSidebar === "diary" ? null : "diary",
+                    )
+                  }
                   title="Lead Diary & Timeline Logs"
-                  className={`h-8 px-3.5 border rounded-lg transition-all flex items-center justify-center cursor-pointer text-xs font-semibold gap-1.5 ${
+                  className={`h-8 px-3.5 border rounded-lg transition-all duration-150 flex items-center justify-center cursor-pointer text-xs font-semibold gap-1.5 shadow-xs active:scale-[0.98] ${
                     activeSidebar === "diary"
-                      ? "bg-blue-50 text-[#1d6fa4] border-[#1d6fa4]"
-                      : "border-gray-255 text-gray-700 hover:bg-gray-50 bg-white"
+                      ? "bg-blue-50 text-blue-700 border-blue-300"
+                      : "border-slate-200 text-slate-700 hover:bg-slate-50 bg-white"
                   }`}
                 >
                   <Calendar size={13} />
@@ -1898,41 +1924,43 @@ export default function Conversations() {
                   <button
                     onClick={() => setIsHeaderMenuOpen(!isHeaderMenuOpen)}
                     title="More actions"
-                    className={`p-2 border rounded-lg transition-all flex items-center justify-center cursor-pointer bg-white ${
+                    className={`h-8 w-8 border rounded-lg transition-all duration-150 flex items-center justify-center cursor-pointer bg-white active:scale-[0.98] ${
                       isHeaderMenuOpen
-                        ? "border-[#1d6fa4] text-[#1d6fa4] bg-blue-50/20"
-                        : "border-gray-200 text-gray-500 hover:text-gray-705 hover:bg-gray-50"
+                        ? "border-blue-300 text-blue-700 bg-blue-50/40"
+                        : "border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     <MoreVertical size={14} />
                   </button>
 
                   {isHeaderMenuOpen && (
-                    <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1.5 z-50 animate-[zoomIn_0.15s_ease-out]">
+                    <div className="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-50 animate-in fade-in zoom-in-95 duration-150 backdrop-blur-md">
                       <button
                         onClick={() => {
                           loadMessages(activeConv);
                           setIsHeaderMenuOpen(false);
                           toast.success("Conversation refreshed!");
                         }}
-                        className="w-full text-left px-4 py-2 hover:bg-gray-50 text-xs font-semibold text-gray-750 bg-white border-none cursor-pointer flex items-center gap-2"
+                        className="w-full text-left px-3.5 py-2 hover:bg-slate-50 text-xs font-medium text-slate-700 bg-white border-none cursor-pointer flex items-center gap-2.5 transition-colors"
                       >
-                        <RefreshCw size={13} className="text-gray-400" />
+                        <RefreshCw size={13} className="text-slate-400" />
                         Refresh
                       </button>
                       <button
                         onClick={() => {
                           setConversations((prev) =>
                             prev.map((c) =>
-                              c.dbId === activeConv.dbId ? { ...c, unreadCount: 1 } : c,
+                              c.dbId === activeConv.dbId
+                                ? { ...c, unreadCount: 1 }
+                                : c,
                             ),
                           );
                           setIsHeaderMenuOpen(false);
                           toast.success("Conversation marked as unread!");
                         }}
-                        className="w-full text-left px-4 py-2 hover:bg-gray-50 text-xs font-semibold text-gray-750 bg-white border-none cursor-pointer flex items-center gap-2"
+                        className="w-full text-left px-3.5 py-2 hover:bg-slate-50 text-xs font-medium text-slate-700 bg-white border-none cursor-pointer flex items-center gap-2.5 transition-colors"
                       >
-                        <Mail size={13} className="text-gray-400" />
+                        <Mail size={13} className="text-slate-400" />
                         Mark Unread
                       </button>
                       <button
@@ -1940,25 +1968,31 @@ export default function Conversations() {
                           alert("Conversation archived!");
                           setIsHeaderMenuOpen(false);
                         }}
-                        className="w-full text-left px-4 py-2 hover:bg-gray-50 text-xs font-semibold text-gray-750 bg-white border-none cursor-pointer flex items-center gap-2"
+                        className="w-full text-left px-3.5 py-2 hover:bg-slate-50 text-xs font-medium text-slate-700 bg-white border-none cursor-pointer flex items-center gap-2.5 transition-colors"
                       >
-                        <Archive size={13} className="text-gray-400" />
+                        <Archive size={13} className="text-slate-400" />
                         Archive
                       </button>
                       <button
                         onClick={() => {
-                          if (confirm("Are you sure you want to delete this conversation?")) {
+                          if (
+                            confirm(
+                              "Are you sure you want to delete this conversation?",
+                            )
+                          ) {
                             setConversations((prev) =>
                               prev.filter((c) => c.dbId !== activeConv.dbId),
                             );
                             setMessages((prev) =>
-                              prev.filter((m) => m.conversationId !== activeConv.dbId),
+                              prev.filter(
+                                (m) => m.conversationId !== activeConv.dbId,
+                              ),
                             );
                             setActiveConvId(null);
                           }
                           setIsHeaderMenuOpen(false);
                         }}
-                        className="w-full text-left px-4 py-2 hover:bg-gray-50 text-xs font-semibold text-red-600 bg-white border-none cursor-pointer flex items-center gap-2"
+                        className="w-full text-left px-3.5 py-2 hover:bg-red-50 text-xs font-semibold text-red-600 bg-white border-none cursor-pointer flex items-center gap-2.5 transition-colors"
                       >
                         <Trash2 size={13} className="text-red-400" />
                         Delete Conversation
@@ -1967,9 +2001,14 @@ export default function Conversations() {
                         onClick={() => {
                           const chatText = messages
                             .filter((m) => m.conversationId === activeConv.dbId)
-                            .map((m) => `[${m.timestamp}] ${m.sender}: ${m.content}`)
+                            .map(
+                              (m) =>
+                                `[${m.timestamp}] ${m.sender}: ${m.content}`,
+                            )
                             .join("\n");
-                          const blob = new Blob([chatText], { type: "text/plain" });
+                          const blob = new Blob([chatText], {
+                            type: "text/plain",
+                          });
                           const url = URL.createObjectURL(blob);
                           const a = document.createElement("a");
                           a.href = url;
@@ -1978,9 +2017,9 @@ export default function Conversations() {
                           setIsHeaderMenuOpen(false);
                           toast.success("Chat history exported!");
                         }}
-                        className="w-full text-left px-4 py-2 hover:bg-gray-50 text-xs font-semibold text-gray-750 bg-white border-none cursor-pointer flex items-center gap-2"
+                        className="w-full text-left px-3.5 py-2 hover:bg-slate-50 text-xs font-medium text-slate-700 bg-white border-none cursor-pointer flex items-center gap-2.5 transition-colors"
                       >
-                        <Download size={13} className="text-gray-400" />
+                        <Download size={13} className="text-slate-400" />
                         Export Chat
                       </button>
                     </div>
@@ -1990,7 +2029,7 @@ export default function Conversations() {
             </div>
 
             {/* 2. Conversation Sub Channel Tab Row */}
-            <div className="px-5 border-b border-gray-100 bg-white flex gap-6 shrink-0">
+            <div className="px-6 border-b border-slate-200/80 bg-white flex gap-6 shrink-0">
               {[
                 { id: "all-threads", label: "All Threads" },
                 { id: "notes", label: "Notes" },
@@ -2001,15 +2040,15 @@ export default function Conversations() {
                   <button
                     key={tab.id}
                     onClick={() => setActiveSubTab(tab.id)}
-                    className={`py-2.5 text-[12.5px] font-semibold border-none bg-transparent cursor-pointer whitespace-nowrap relative transition-colors ${
+                    className={`py-2.5 text-xs font-semibold border-none bg-transparent cursor-pointer whitespace-nowrap relative transition-colors duration-150 ${
                       isActive
-                        ? "text-[#1d6fa4]"
-                        : "text-gray-400 hover:text-gray-600"
+                        ? "text-blue-600 font-bold"
+                        : "text-slate-400 hover:text-slate-600"
                     }`}
                   >
                     {tab.label}
                     {isActive && (
-                      <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#1d6fa4] rounded-full" />
+                      <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full animate-in fade-in duration-150" />
                     )}
                   </button>
                 );
@@ -2017,9 +2056,9 @@ export default function Conversations() {
             </div>
 
             {/* 3. Messages viewport thread */}
-            <div className="flex-1 overflow-y-auto bg-gray-50/75 p-5 flex flex-col gap-4 scrollbar-none">
+            <div className="flex-1 overflow-y-auto bg-slate-50/60 p-6 flex flex-col gap-4 scrollbar-none">
               {filteredMessages.length === 0 ? (
-                <div className="p-10 text-center text-xs text-gray-400 font-medium">
+                <div className="p-10 text-center text-xs text-slate-400 font-medium">
                   No messages in this filter tab yet.
                 </div>
               ) : (
@@ -2029,9 +2068,9 @@ export default function Conversations() {
                     return (
                       <div
                         key={msg.id}
-                        className="text-center my-1.5 animate-[fadeIn_0.2s_ease-out]"
+                        className="text-center my-1.5 animate-in fade-in duration-150"
                       >
-                        <span className="text-[10px] text-gray-400 bg-gray-100 rounded-full px-3 py-1 font-semibold italic">
+                        <span className="text-[10px] text-slate-500 bg-slate-200/60 rounded-full px-3 py-1 font-medium select-none shadow-2xs border border-slate-200/50">
                           {msg.content}
                         </span>
                       </div>
@@ -2046,20 +2085,20 @@ export default function Conversations() {
                     return (
                       <div
                         key={msg.id}
-                        className="flex flex-col items-center my-2 animate-[fadeIn_0.2s_ease-out]"
+                        className="flex flex-col items-center my-2 animate-in fade-in duration-150"
                       >
                         {showDate && (
-                          <div className="bg-gray-200/60 text-gray-500 text-[10px] font-bold rounded-full px-3 py-0.5 mb-3 select-none">
+                          <div className="bg-slate-200/70 text-slate-600 text-[10px] font-semibold rounded-full px-3 py-0.5 mb-3 select-none shadow-2xs">
                             Today
                           </div>
                         )}
-                        <div className="w-full max-w-md bg-white border border-gray-200 rounded-lg p-3 flex flex-col gap-2.5 shadow-xs relative">
+                        <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col gap-3 shadow-xs relative hover:border-slate-300 transition-colors">
                           <div className="flex items-center gap-3">
                             <div
                               className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
                                 msg.callStatus === "answered"
-                                  ? "bg-emerald-50 text-emerald-500"
-                                  : "bg-red-50 text-red-500"
+                                  ? "bg-emerald-50 text-emerald-600 border border-emerald-200/80"
+                                  : "bg-red-50 text-red-600 border border-red-200/80"
                               }`}
                             >
                               {msg.callStatus === "answered" ? (
@@ -2069,16 +2108,16 @@ export default function Conversations() {
                               )}
                             </div>
                             <div className="flex-1 min-w-0">
-                              <p className="text-xs font-semibold text-gray-900 m-0">
+                              <p className="text-xs font-semibold text-slate-900 m-0">
                                 {msg.content}
                               </p>
-                              <span className="text-[10px] text-gray-400 font-semibold">
+                              <span className="text-[10px] text-slate-400 font-medium">
                                 {msg.timestamp}
                               </span>
                             </div>
                           </div>
-                          <div className="flex items-center justify-between border-t border-gray-50 pt-2 text-[10.5px]">
-                            <span className="text-gray-400 font-medium">
+                          <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-[10.5px]">
+                            <span className="text-slate-400 font-medium">
                               Logged by {msg.sender}
                             </span>
                             <button
@@ -2086,7 +2125,7 @@ export default function Conversations() {
                                 setIsNoteMode(true);
                                 setInputValue(`[Call Note Summary]: `);
                               }}
-                              className="text-[#1d6fa4] hover:underline font-semibold bg-transparent border-none cursor-pointer"
+                              className="text-blue-600 hover:text-blue-700 hover:underline font-semibold bg-transparent border-none cursor-pointer"
                             >
                               Add Note to Call
                             </button>
@@ -2101,17 +2140,17 @@ export default function Conversations() {
                     return (
                       <div
                         key={msg.id}
-                        className="flex justify-center my-2 w-full animate-[fadeIn_0.2s_ease-out]"
+                        className="flex justify-center my-2 w-full animate-in fade-in duration-150"
                       >
-                        <div className="w-full max-w-lg bg-[#FFFBEA] border border-dashed border-[#C9A227] rounded-lg p-3 flex flex-col gap-1.5 shadow-sm">
-                          <div className="flex items-center gap-1 text-[10px] font-bold text-[#856404] tracking-wider uppercase">
-                            <Pin size={11} className="text-[#C9A227]" />
+                        <div className="w-full max-w-lg bg-amber-50/90 border border-amber-200/80 rounded-xl p-3.5 flex flex-col gap-1.5 shadow-xs border-dashed">
+                          <div className="flex items-center gap-1.5 text-[10px] font-bold text-amber-800 tracking-wider uppercase">
+                            <Pin size={12} className="text-amber-600" />
                             Internal Note
                           </div>
-                          <p className="text-xs text-[#5C4A00] font-medium m-0 leading-relaxed">
+                          <p className="text-xs text-amber-950 font-medium m-0 leading-relaxed">
                             {msg.content}
                           </p>
-                          <span className="text-[9.5px] text-[#C9A227] font-semibold text-right">
+                          <span className="text-[10px] text-amber-700 font-medium text-right mt-0.5">
                             Added by {msg.sender} · {msg.timestamp}
                           </span>
                         </div>
@@ -2124,21 +2163,23 @@ export default function Conversations() {
                   return (
                     <div
                       key={msg.id}
-                      className={`flex flex-col w-full ${isInbound ? "items-start" : "items-end"} animate-[fadeIn_0.2s_ease-out]`}
+                      className={`flex flex-col w-full ${isInbound ? "items-start" : "items-end"} animate-in fade-in duration-150`}
                     >
                       {/* Bubble box */}
                       <div
-                        style={{ maxWidth: "65%" }}
+                        style={{ maxWidth: "62%" }}
                         className="relative group"
                       >
                         <div
-                          className={`p-3 rounded-lg text-xs leading-relaxed font-medium shadow-sm border select-text ${
+                          className={`p-3.5 rounded-2xl text-xs leading-relaxed font-normal shadow-xs border select-text ${
                             isInbound
-                              ? "bg-white text-gray-800 border-gray-200/80 rounded-tl-none rounded-tr-xl rounded-b-xl"
-                              : "bg-[#1d6fa4] text-white border-[#1d6fa4] rounded-tr-none rounded-tl-xl rounded-b-xl"
+                              ? "bg-white text-slate-800 border-slate-200/80 rounded-tl-xs"
+                              : "bg-blue-600 text-white border-blue-600 rounded-tr-xs"
                           }`}
                         >
-                          <p className="m-0 whitespace-pre-wrap">{msg.content}</p>
+                          <p className="m-0 whitespace-pre-wrap">
+                            {msg.content}
+                          </p>
                         </div>
                         <button
                           onClick={() => {
@@ -2146,22 +2187,42 @@ export default function Conversations() {
                             toast.success("Message copied!");
                           }}
                           className={`absolute ${
-                            isInbound ? "-right-8" : "-left-8"
-                          } top-1/2 -translate-y-1/2 hidden group-hover:flex items-center justify-center p-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-700 transition-all border border-slate-200 shadow-sm cursor-pointer z-10`}
+                            isInbound ? "-right-9" : "-left-9"
+                          } top-1/2 -translate-y-1/2 hidden group-hover:flex items-center justify-center p-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-700 transition-all border border-slate-200 shadow-xs cursor-pointer z-10`}
                           title="Copy text"
                         >
-                          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <rect
+                              width="14"
+                              height="14"
+                              x="8"
+                              y="8"
+                              rx="2"
+                              ry="2"
+                            />
+                            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                          </svg>
                         </button>
                       </div>
 
                       {/* Timestamp & read receipts */}
-                      <div className="flex items-center gap-1 mt-1 px-1">
-                        <span className="text-[10px] text-gray-400 font-semibold select-none">
+                      <div className="flex items-center gap-1.5 mt-1 px-1">
+                        <span className="text-[10px] text-slate-400 font-medium select-none">
                           {msg.timestamp}
                         </span>
                         {!isInbound && (
                           <CheckCheck
-                            size={12}
+                            size={13}
                             className="text-blue-500 shrink-0 select-none"
                           />
                         )}
@@ -2175,45 +2236,45 @@ export default function Conversations() {
 
             {/* 4. Bottom Input Box container */}
             <div
-              className={`border-t border-gray-200 p-4 shrink-0 transition-colors ${
-                isNoteMode ? "bg-[#FFFBEA]" : "bg-white"
+              className={`border-t border-slate-200/90 p-4 shrink-0 transition-colors duration-200 ${
+                isNoteMode ? "bg-amber-50/40" : "bg-white"
               }`}
             >
               {/* Row 1: Editor actions & note toggler */}
-              <div className="flex items-center justify-between gap-4 mb-3">
-                <div className="flex items-center gap-3 text-gray-400">
-                  <button className="p-1 hover:text-gray-600 bg-transparent border-none cursor-pointer">
+              <div className="flex items-center justify-between gap-4 mb-2.5">
+                <div className="flex items-center gap-1 text-slate-400">
+                  <button className="p-1.5 hover:bg-slate-100 rounded-md text-slate-400 hover:text-slate-600 transition-colors bg-transparent border-none cursor-pointer">
                     <Bold size={14} />
                   </button>
-                  <button className="p-1 hover:text-gray-600 bg-transparent border-none cursor-pointer">
+                  <button className="p-1.5 hover:bg-slate-100 rounded-md text-slate-400 hover:text-slate-600 transition-colors bg-transparent border-none cursor-pointer">
                     <Italic size={14} />
                   </button>
-                  <button className="p-1 hover:text-gray-600 bg-transparent border-none cursor-pointer">
+                  <button className="p-1.5 hover:bg-slate-100 rounded-md text-slate-400 hover:text-slate-600 transition-colors bg-transparent border-none cursor-pointer">
                     <Smile size={14} />
                   </button>
-                  <button className="p-1 hover:text-gray-600 bg-transparent border-none cursor-pointer">
+                  <button className="p-1.5 hover:bg-slate-100 rounded-md text-slate-400 hover:text-slate-600 transition-colors bg-transparent border-none cursor-pointer">
                     <Paperclip size={14} />
                   </button>
                 </div>
 
                 {/* Switcher Toggles (Message / Note) */}
-                <div className="flex items-center bg-gray-100 rounded-lg p-0.5 text-[11px] font-bold border border-gray-200 select-none scale-95">
+                <div className="flex items-center bg-slate-100 rounded-lg p-0.5 text-xs font-semibold border border-slate-200/80 select-none">
                   <button
                     onClick={() => setIsNoteMode(false)}
-                    className={`px-3 py-1.5 rounded-md border-none cursor-pointer transition-all ${
+                    className={`px-3 py-1.5 rounded-md border-none cursor-pointer transition-all duration-150 ${
                       !isNoteMode
-                        ? "bg-[#1d6fa4] text-white shadow-xs"
-                        : "text-gray-500 hover:text-gray-700 bg-transparent"
+                        ? "bg-blue-600 text-white shadow-2xs font-semibold"
+                        : "text-slate-500 hover:text-slate-700 bg-transparent font-medium"
                     }`}
                   >
                     Message
                   </button>
                   <button
                     onClick={() => setIsNoteMode(true)}
-                    className={`px-3 py-1.5 rounded-md border-none cursor-pointer transition-all ${
+                    className={`px-3 py-1.5 rounded-md border-none cursor-pointer transition-all duration-150 ${
                       isNoteMode
-                        ? "bg-amber-600 text-white shadow-xs"
-                        : "text-gray-500 hover:text-gray-700 bg-transparent"
+                        ? "bg-amber-600 text-white shadow-2xs font-semibold"
+                        : "text-slate-500 hover:text-slate-700 bg-transparent font-medium"
                     }`}
                   >
                     Internal Note
@@ -2231,24 +2292,24 @@ export default function Conversations() {
                   placeholder={
                     isNoteMode ? "Write an internal note…" : "Type a message…"
                   }
-                  className={`w-full border rounded-lg px-3 py-2 text-xs outline-none text-gray-800 placeholder-gray-400 resize-none leading-relaxed transition-all ${
+                  className={`w-full border rounded-xl px-3.5 py-2.5 text-xs outline-none text-slate-900 placeholder-slate-400 resize-none leading-relaxed transition-all duration-150 ${
                     isNoteMode
-                      ? "bg-amber-50/50 border-amber-300 focus:border-amber-500 focus:bg-white"
-                      : "bg-gray-50 border-gray-200 focus:border-[#1d6fa4] focus:bg-white"
+                      ? "bg-amber-50/70 border-amber-300 focus:border-amber-500 focus:bg-white focus:ring-2 focus:ring-amber-500/20"
+                      : "bg-slate-50/60 border-slate-200 focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-500/20"
                   }`}
                 />
               </div>
 
               {/* Row 3: Actions footer */}
-              <div className="flex items-center justify-between gap-4 mt-3">
+              <div className="flex items-center justify-between gap-4 mt-2.5">
                 {/* Left quick shortcut CTAs */}
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setIsLogCallOpen(true)}
-                    className="px-2.5 py-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-600 font-semibold text-[11px] flex items-center gap-1 cursor-pointer bg-white transition-colors"
+                    className="px-3 py-1.5 border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-700 font-semibold text-xs flex items-center gap-1.5 cursor-pointer bg-white transition-all shadow-2xs active:scale-95"
                   >
-                    <Phone size={12} className="text-gray-400" />
+                    <Phone size={12} className="text-slate-400" />
                     Log Call
                   </button>
                   <button
@@ -2258,7 +2319,7 @@ export default function Conversations() {
                         "Hi, thank you for contacting Fuji Solar. We would love to address your solar inquiry...",
                       );
                     }}
-                    className="px-2.5 py-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-600 font-semibold text-[11px] flex items-center gap-1 cursor-pointer bg-white transition-colors"
+                    className="px-3 py-1.5 border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-700 font-semibold text-xs flex items-center gap-1.5 cursor-pointer bg-white transition-all shadow-2xs active:scale-95"
                   >
                     <Zap size={12} className="text-amber-500" />
                     Templates
@@ -2267,15 +2328,15 @@ export default function Conversations() {
 
                 {/* Right assignee select and Submit button */}
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center gap-1 text-[11px]">
-                    <span className="text-gray-400 font-medium">Assign:</span>
+                  <div className="flex items-center gap-1.5 text-xs">
+                    <span className="text-slate-400 font-medium">Assign:</span>
                     <select
                       value={assignedAgent}
                       onChange={(e) => {
                         setAssignedAgent(e.target.value);
                         handleUpdateLeadDetail("assignedTo", e.target.value);
                       }}
-                      className="px-2 py-1 rounded border border-gray-200 bg-white outline-none text-[11px] font-semibold text-gray-700 cursor-pointer hover:border-gray-300"
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white outline-none text-xs font-semibold text-slate-700 cursor-pointer hover:border-slate-300 focus:ring-1 focus:ring-blue-500"
                     >
                       <option value="Agent Priya">Agent Priya</option>
                       <option value="Agent Raj">Agent Raj</option>
@@ -2286,12 +2347,12 @@ export default function Conversations() {
                     type="button"
                     onClick={handleSendMessage}
                     disabled={isSending || !inputValue.trim()}
-                    className={`h-7 px-4 rounded-lg text-xs font-semibold border-none cursor-pointer text-white flex items-center gap-1 transition-colors ${
+                    className={`h-8 px-4 rounded-lg text-xs font-semibold border-none cursor-pointer text-white flex items-center gap-1.5 transition-all duration-150 shadow-xs active:scale-[0.98] ${
                       isSending
-                        ? "bg-gray-400 cursor-not-allowed"
+                        ? "bg-slate-400 cursor-not-allowed"
                         : isNoteMode
                           ? "bg-amber-600 hover:bg-amber-700"
-                          : "bg-[#1d6fa4] hover:bg-[#15537c]"
+                          : "bg-blue-600 hover:bg-blue-700"
                     }`}
                   >
                     {isSending ? (
@@ -2312,15 +2373,15 @@ export default function Conversations() {
 
       {/* DIALOG MODAL: LOG A CALL */}
       {isLogCallOpen && activeConv && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center z-9999 animate-[fadeIn_0.2s_ease-out]">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden border border-gray-200 animate-[zoomIn_0.25s_ease-out]">
-            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
-              <h3 className="text-sm font-semibold text-gray-900 m-0">
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-slate-200 animate-in zoom-in-95 duration-150">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+              <h3 className="text-sm font-bold text-slate-900 m-0">
                 Log a Call
               </h3>
               <button
                 onClick={() => setIsLogCallOpen(false)}
-                className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-1"
+                className="text-slate-400 hover:text-slate-600 bg-transparent border-none cursor-pointer p-1 rounded-md hover:bg-slate-200/50 transition-colors"
               >
                 <X size={16} />
               </button>
@@ -2328,26 +2389,26 @@ export default function Conversations() {
 
             <form
               onSubmit={handleLogCallSubmit}
-              className="p-5 flex flex-col gap-4"
+              className="p-6 flex flex-col gap-4"
             >
               {/* Lead Name field (readonly) */}
-              <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
                   Lead Client
                 </label>
                 <input
                   type="text"
                   readOnly
                   value={activeConv.leadName}
-                  className="px-3.5 py-2.5 rounded-lg border border-gray-100 bg-gray-50 outline-none text-xs text-gray-500 font-bold select-none"
+                  className="px-3.5 py-2.5 rounded-xl border border-slate-200/80 bg-slate-50 outline-none text-xs text-slate-600 font-semibold select-none"
                 />
               </div>
 
               {/* Call parameters */}
               <div className="grid grid-cols-2 gap-4">
                 {/* Duration */}
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
                     Duration (Minutes)
                   </label>
                   <input
@@ -2356,12 +2417,12 @@ export default function Conversations() {
                     required
                     value={callDuration}
                     onChange={(e) => setCallDuration(e.target.value)}
-                    className="px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs text-gray-800"
+                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 outline-none text-xs text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 font-medium transition-all"
                   />
                 </div>
                 {/* Status */}
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
                     Call Status
                   </label>
                   <select
@@ -2369,7 +2430,7 @@ export default function Conversations() {
                     onChange={(e) =>
                       setCallStatus(e.target.value as "answered" | "missed")
                     }
-                    className="px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 font-semibold cursor-pointer"
+                    className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white outline-none text-xs text-slate-900 font-semibold cursor-pointer focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 transition-all"
                   >
                     <option value="answered">Answered</option>
                     <option value="missed">Missed</option>
@@ -2378,8 +2439,8 @@ export default function Conversations() {
               </div>
 
               {/* Summary note text area */}
-              <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
                   Call Summary Notes
                 </label>
                 <textarea
@@ -2387,7 +2448,7 @@ export default function Conversations() {
                   value={callSummary}
                   onChange={(e) => setCallSummary(e.target.value)}
                   placeholder="Summarize the conversation layout or follow-up details..."
-                  className="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-xs outline-none text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] focus:bg-white resize-none leading-relaxed"
+                  className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs outline-none text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 resize-none leading-relaxed transition-all"
                 />
               </div>
 
@@ -2396,13 +2457,13 @@ export default function Conversations() {
                 <button
                   type="button"
                   onClick={() => setIsLogCallOpen(false)}
-                  className="px-4 py-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 font-semibold text-xs cursor-pointer bg-white"
+                  className="px-4 py-2 border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-600 font-semibold text-xs cursor-pointer bg-white transition-all shadow-2xs active:scale-95"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold text-xs border-none cursor-pointer"
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white rounded-lg font-semibold text-xs border-none cursor-pointer shadow-xs transition-all"
                 >
                   Save Call Log
                 </button>
@@ -2414,25 +2475,28 @@ export default function Conversations() {
 
       {/* SIDEBAR SYSTEM */}
       {activeSidebar && activeConv && (
-        <div className="fixed lg:relative inset-y-0 lg:inset-auto right-0 lg:right-auto z-50 lg:z-0 w-full sm:max-w-[450px] lg:w-[450px] lg:max-w-[450px] shrink-0 h-full bg-white border-l border-gray-200 shadow-2xl lg:shadow-none flex flex-col animate-[slideLeft_0.2s_ease-out]">
+        <div className="fixed lg:relative inset-y-0 lg:inset-auto right-0 lg:right-auto z-50 lg:z-0 w-full sm:max-w-[450px] lg:w-[450px] lg:max-w-[450px] shrink-0 h-full bg-white border-l border-slate-200/90 shadow-xl lg:shadow-none flex flex-col animate-in slide-in-from-right duration-200">
           {/* Shared Header */}
-          <div className="px-6 py-5 border-b border-slate-100 flex items-start justify-between bg-slate-50/50 shrink-0 select-none relative">
+          <div className="px-6 py-5 border-b border-slate-100 flex items-start justify-between bg-slate-50/60 shrink-0 select-none relative">
             <div className="flex flex-col gap-1 pr-6">
-              <h3 className="text-sm font-bold text-slate-800 m-0">
+              <h3 className="text-sm font-bold text-slate-900 m-0">
                 {activeSidebar === "profile" && "Lead Profile Details"}
                 {activeSidebar === "diary" && "Project Diary & Logs"}
                 {activeSidebar === "convert" && "Convert to Lead"}
               </h3>
               <p className="text-[11px] text-slate-400 font-medium m-0 leading-relaxed">
-                {activeSidebar === "profile" && "View and update lead contact details, status, and system configurations."}
-                {activeSidebar === "diary" && "Chronological log of activities, status updates, and call history for this lead."}
-                {activeSidebar === "convert" && "Convert this chat conversation into a CRM lead record."}
+                {activeSidebar === "profile" &&
+                  "View and update lead contact details, status, and system configurations."}
+                {activeSidebar === "diary" &&
+                  "Chronological log of activities, status updates, and call history for this lead."}
+                {activeSidebar === "convert" &&
+                  "Convert this chat conversation into a CRM lead record."}
               </p>
             </div>
             <button
               onClick={() => handleToggleSidebar(null)}
               type="button"
-              className="text-slate-455 hover:text-slate-650 bg-transparent border-none cursor-pointer p-1.5 flex items-center justify-center rounded-lg hover:bg-slate-100 transition-all absolute right-4 top-4"
+              className="text-slate-400 hover:text-slate-700 bg-transparent border-none cursor-pointer p-1.5 flex items-center justify-center rounded-lg hover:bg-slate-200/50 transition-all absolute right-5 top-5"
               title="Close Drawer"
             >
               <X size={16} />
@@ -2440,257 +2504,274 @@ export default function Conversations() {
           </div>
 
           {/* Body: Profile Panel */}
-          {activeSidebar === "profile" && (
-            !activeConv.leadName ? (
-              <div className="flex-grow flex items-center justify-center p-6 text-slate-450 text-xs">
+          {activeSidebar === "profile" &&
+            (!activeConv.leadName ? (
+              <div className="flex-grow flex items-center justify-center p-6 text-slate-400 text-xs">
                 No profile information available.
               </div>
             ) : (
-              <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6 scrollbar-none select-none">
-              {/* Profile Card Summary */}
-              <div className="flex items-center gap-3.5 pb-5 border-b border-gray-100">
-                <div
-                  style={{
-                    backgroundColor: activeConv.avatarBg,
-                    color: activeConv.avatarColor,
-                  }}
-                  className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm shrink-0 shadow-sm"
-                >
-                  {getInitials(activeConv.leadName)}
-                </div>
-                <div className="flex flex-col min-w-0">
-                  <h3 className="text-sm font-semibold text-gray-900 m-0 truncate">
-                    {activeConv.leadName}
-                  </h3>
-                  <span className="text-xs text-gray-400 mt-0.5 font-medium">
-                    {activeConv.channel === "instagram" && activeConv.username
-                      ? `@${activeConv.username}`
-                      : activeConv.phone}
-                  </span>
-                </div>
-              </div>
-
-              {/* Status Update Select */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold tracking-wider text-gray-400 uppercase">
-                  Update Lead Status
-                </label>
-                <select
-                  value={activeConv.leadStatus}
-                  onChange={(e) =>
-                    handleUpdateLeadDetail(
-                      "leadStatus",
-                      e.target.value as ConversationItem["leadStatus"],
-                    )
-                  }
-                  className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 font-semibold cursor-pointer focus:border-[#1d6fa4] transition-colors"
-                >
-                  {Object.entries(STATUS_BADGES).map(([key, details]) => (
-                    <option key={key} value={key}>
-                      {details.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Quick Details Fields list */}
-              <div className="flex flex-col gap-4">
-                <h4 className="text-[10px] font-bold tracking-wider text-gray-400 uppercase m-0">
-                  Lead Information
-                </h4>
-
-                {/* Field Location */}
-                <div className="flex items-start gap-3 text-xs">
-                  <MapPin size={15} className="text-gray-400 shrink-0 mt-0.5" />
-                  <div className="flex flex-col">
-                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
-                      Location
+              <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-6 scrollbar-none select-none">
+                {/* Profile Card Summary */}
+                <div className="flex items-center gap-4 pb-5 border-b border-slate-100">
+                  <div
+                    style={{
+                      backgroundColor: activeConv.avatarBg,
+                      color: activeConv.avatarColor,
+                    }}
+                    className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm shrink-0 shadow-xs"
+                  >
+                    {getInitials(activeConv.leadName)}
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <h3 className="text-sm font-bold text-slate-900 m-0 truncate">
+                      {activeConv.leadName}
+                    </h3>
+                    <span className="text-xs text-slate-400 mt-0.5 font-medium">
+                      {activeConv.channel === "instagram" && activeConv.username
+                        ? `@${activeConv.username}`
+                        : activeConv.phone}
                     </span>
-                    <input
-                      type="text"
-                      value={activeConv.location}
-                      onChange={(e) =>
-                        handleUpdateLeadDetail("location", e.target.value)
-                      }
-                      className="px-2 py-1 rounded border border-gray-200 outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5"
+                  </div>
+                </div>
+
+                {/* Status Update Select */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                    Update Lead Status
+                  </label>
+                  <select
+                    value={activeConv.leadStatus}
+                    onChange={(e) =>
+                      handleUpdateLeadDetail(
+                        "leadStatus",
+                        e.target.value as ConversationItem["leadStatus"],
+                      )
+                    }
+                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white outline-none text-xs text-slate-800 font-semibold cursor-pointer focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                  >
+                    {Object.entries(STATUS_BADGES).map(([key, details]) => (
+                      <option key={key} value={key}>
+                        {details.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Quick Details Fields list */}
+                <div className="flex flex-col gap-4">
+                  <h4 className="text-[10px] font-bold tracking-wider text-slate-400 uppercase m-0">
+                    Lead Information
+                  </h4>
+
+                  {/* Field Location */}
+                  <div className="flex items-start gap-3 text-xs">
+                    <MapPin
+                      size={15}
+                      className="text-slate-400 shrink-0 mt-1"
                     />
+                    <div className="flex flex-col flex-1">
+                      <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                        Location
+                      </span>
+                      <input
+                        type="text"
+                        value={activeConv.location}
+                        onChange={(e) =>
+                          handleUpdateLeadDetail("location", e.target.value)
+                        }
+                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 outline-none text-xs text-slate-800 font-semibold focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 transition-all mt-0.5"
+                      />
+                    </div>
                   </div>
-                </div>
 
-                {/* Field System Size */}
-                <div className="flex items-start gap-3 text-xs">
-                  <div className="text-gray-400 shrink-0 font-bold w-3.5 text-center mt-0.5 select-none">
-                    kW
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
-                      System Size
-                    </span>
-                    <select
-                      value={activeConv.systemSize}
-                      onChange={(e) =>
-                        handleUpdateLeadDetail("systemSize", e.target.value)
-                      }
-                      className="px-2 py-1 rounded border border-gray-200 bg-white outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5 cursor-pointer"
-                    >
-                      {["3 kW", "5 kW", "8 kW", "10 kW", "12 kW", "15 kW"].map(
-                        (size) => (
+                  {/* Field System Size */}
+                  <div className="flex items-start gap-3 text-xs">
+                    <div className="text-slate-400 shrink-0 font-bold w-4 text-center mt-1 select-none">
+                      kW
+                    </div>
+                    <div className="flex flex-col flex-1">
+                      <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                        System Size
+                      </span>
+                      <select
+                        value={activeConv.systemSize}
+                        onChange={(e) =>
+                          handleUpdateLeadDetail("systemSize", e.target.value)
+                        }
+                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white outline-none text-xs text-slate-800 font-semibold focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 transition-all mt-0.5 cursor-pointer"
+                      >
+                        {[
+                          "3 kW",
+                          "5 kW",
+                          "8 kW",
+                          "10 kW",
+                          "12 kW",
+                          "15 kW",
+                        ].map((size) => (
                           <option key={size} value={size}>
                             {size}
                           </option>
-                        ),
-                      )}
-                    </select>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                </div>
 
-                {/* Field Source */}
-                <div className="flex items-start gap-3 text-xs">
-                  <div
-                    style={{
-                      backgroundColor:
-                        SOURCE_COLORS[activeConv.source] || "#000",
-                    }}
-                    className="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5"
-                  ></div>
-                  <div className="flex flex-col">
-                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
-                      Lead Source
-                    </span>
-                    <span className="text-gray-700 font-semibold">
-                      {activeConv.source}
-                    </span>
+                  {/* Field Source */}
+                  <div className="flex items-start gap-3 text-xs">
+                    <div
+                      style={{
+                        backgroundColor:
+                          SOURCE_COLORS[activeConv.source] || "#000",
+                      }}
+                      className="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5"
+                    ></div>
+                    <div className="flex flex-col">
+                      <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                        Lead Source
+                      </span>
+                      <span className="text-slate-800 font-semibold">
+                        {activeConv.source}
+                      </span>
+                    </div>
                   </div>
-                </div>
 
-                {/* Field Assigned Agent */}
-                <div className="flex items-start gap-3 text-xs">
-                  <User size={15} className="text-gray-400 shrink-0 mt-0.5" />
-                  <div className="flex flex-col">
-                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
-                      Assigned Agent
-                    </span>
-                    <select
-                      value={activeConv.assignedTo}
-                      onChange={(e) =>
-                        handleUpdateLeadDetail("assignedTo", e.target.value)
-                      }
-                      className="px-2 py-1 rounded border border-gray-200 bg-white outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5 cursor-pointer"
-                    >
-                      <option value="Agent Priya">Agent Priya</option>
-                      <option value="Agent Raj">Agent Raj</option>
-                    </select>
+                  {/* Field Assigned Agent */}
+                  <div className="flex items-start gap-3 text-xs">
+                    <User size={15} className="text-slate-400 shrink-0 mt-1" />
+                    <div className="flex flex-col flex-1">
+                      <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                        Assigned Agent
+                      </span>
+                      <select
+                        value={activeConv.assignedTo}
+                        onChange={(e) =>
+                          handleUpdateLeadDetail("assignedTo", e.target.value)
+                        }
+                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white outline-none text-xs text-slate-800 font-semibold focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 transition-all mt-0.5 cursor-pointer"
+                      >
+                        <option value="Agent Priya">Agent Priya</option>
+                        <option value="Agent Raj">Agent Raj</option>
+                      </select>
+                    </div>
                   </div>
-                </div>
 
-                {/* Field Follow-up Date */}
-                <div className="flex items-start gap-3 text-xs">
-                  <Calendar
-                    size={15}
-                    className="text-gray-400 shrink-0 mt-0.5"
-                  />
-                  <div className="flex flex-col">
-                    <span className="text-gray-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
-                      Follow-Up Date
-                    </span>
-                    <input
-                      type="date"
-                      value={
-                        activeConv.followUpDate === "Done"
-                          ? "2026-06-08"
-                          : activeConv.followUpDate || ""
-                      }
-                      onChange={(e) =>
-                        handleUpdateLeadDetail(
-                          "followUpDate",
-                          e.target.value || null,
-                        )
-                      }
-                      className="px-2 py-1 rounded border border-gray-200 outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5"
+                  {/* Field Follow-up Date */}
+                  <div className="flex items-start gap-3 text-xs">
+                    <Calendar
+                      size={15}
+                      className="text-slate-400 shrink-0 mt-1"
                     />
-                  </div>
-                </div>
-              </div>
-
-              {/* Timeline activity log */}
-              <div className="flex flex-col gap-4 pt-4 border-t border-gray-100">
-                <h4 className="text-[10px] font-bold tracking-wider text-gray-400 uppercase m-0 flex items-center gap-1.5">
-                  <Clock size={12} />
-                  Activity Timeline
-                </h4>
-                <div className="flex flex-col gap-3 text-xs">
-                  <div className="flex gap-2">
-                    <span className="text-emerald-500 font-bold shrink-0">
-                      ●
-                    </span>
-                    <div className="flex flex-col">
-                      <span className="text-gray-700 font-medium">
-                        Lead status set to {activeConv.leadStatus}
+                    <div className="flex flex-col flex-1">
+                      <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                        Follow-Up Date
                       </span>
-                      <span className="text-[10px] text-gray-400 font-semibold mt-0.5">
-                        Today
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <span className="text-gray-300 font-bold shrink-0">●</span>
-                    <div className="flex flex-col">
-                      <span className="text-gray-600">
-                        Lead assigned to {activeConv.assignedTo}
-                      </span>
-                      <span className="text-[10px] text-gray-400 font-semibold mt-0.5">
-                        3d ago
-                      </span>
+                      <input
+                        type="date"
+                        value={
+                          activeConv.followUpDate === "Done"
+                            ? "2026-06-08"
+                            : activeConv.followUpDate || ""
+                        }
+                        onChange={(e) =>
+                          handleUpdateLeadDetail(
+                            "followUpDate",
+                            e.target.value || null,
+                          )
+                        }
+                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 outline-none text-xs text-slate-800 font-semibold focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 transition-all mt-0.5"
+                      />
                     </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Actions Footer */}
-              <div className="mt-auto pt-4 border-t border-gray-100 flex items-center justify-end gap-2.5 shrink-0">
-                <button
-                  onClick={() => {
-                    if (
-                      confirm(
-                        `Are you sure you want to delete the lead ${activeConv.leadName}?`,
-                      )
-                    ) {
-                      setConversations((prev) =>
-                        prev.filter((c) => c.dbId !== activeConv.dbId),
-                      );
-                      setMessages((prev) =>
-                        prev.filter((m) => m.conversationId !== activeConv.dbId),
-                      );
-                      setActiveConvId(null);
-                      handleToggleSidebar(null);
-                    }
-                  }}
-                  className="px-3.5 py-2 border border-red-200 hover:bg-red-50 text-red-500 rounded-lg font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer bg-white"
-                >
-                  <Trash2 size={13} />
-                  Delete Lead
-                </button>
-                <button
-                  onClick={() => handleToggleSidebar(null)}
-                  className="px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white rounded-lg font-semibold text-xs border-none cursor-pointer"
-                >
-                  Done
-                </button>
+                {/* Timeline activity log */}
+                <div className="flex flex-col gap-4 pt-4 border-t border-slate-100">
+                  <h4 className="text-[10px] font-bold tracking-wider text-slate-400 uppercase m-0 flex items-center gap-1.5">
+                    <Clock size={12} />
+                    Activity Timeline
+                  </h4>
+                  <div className="flex flex-col gap-3 text-xs">
+                    <div className="flex gap-2">
+                      <span className="text-emerald-500 font-bold shrink-0">
+                        ●
+                      </span>
+                      <div className="flex flex-col">
+                        <span className="text-slate-700 font-medium">
+                          Lead status set to {activeConv.leadStatus}
+                        </span>
+                        <span className="text-[10px] text-slate-400 font-semibold mt-0.5">
+                          Today
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <span className="text-slate-300 font-bold shrink-0">
+                        ●
+                      </span>
+                      <div className="flex flex-col">
+                        <span className="text-slate-600">
+                          Lead assigned to {activeConv.assignedTo}
+                        </span>
+                        <span className="text-[10px] text-slate-400 font-semibold mt-0.5">
+                          3d ago
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Actions Footer */}
+                <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5 shrink-0">
+                  <button
+                    onClick={() => {
+                      if (
+                        confirm(
+                          `Are you sure you want to delete the lead ${activeConv.leadName}?`,
+                        )
+                      ) {
+                        setConversations((prev) =>
+                          prev.filter((c) => c.dbId !== activeConv.dbId),
+                        );
+                        setMessages((prev) =>
+                          prev.filter(
+                            (m) => m.conversationId !== activeConv.dbId,
+                          ),
+                        );
+                        setActiveConvId(null);
+                        handleToggleSidebar(null);
+                      }
+                    }}
+                    className="px-3.5 py-2 border border-red-200 hover:bg-red-50 text-red-600 rounded-lg font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer bg-white active:scale-95"
+                  >
+                    <Trash2 size={13} />
+                    Delete Lead
+                  </button>
+                  <button
+                    onClick={() => handleToggleSidebar(null)}
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white rounded-lg font-semibold text-xs border-none cursor-pointer shadow-xs transition-all"
+                  >
+                    Done
+                  </button>
+                </div>
               </div>
-            </div>
-          )
-        )}
+            ))}
 
           {/* Body: Diary Panel */}
           {activeSidebar === "diary" && (
-            <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6 min-h-0 bg-white select-none">
+            <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-6 min-h-0 bg-white select-none">
               <div className="flex flex-col gap-4">
-                <h4 className="text-[10px] font-bold tracking-wider text-gray-400 uppercase m-0 flex items-center gap-1.5">
+                <h4 className="text-[10px] font-bold tracking-wider text-slate-400 uppercase m-0 flex items-center gap-1.5">
                   <Clock size={12} />
                   Project Diary & Logs
                 </h4>
                 {(() => {
-                  const events: Array<{ id: string; title: string; desc: string; date: string; color: string }> = [
+                  const events: Array<{
+                    id: string;
+                    title: string;
+                    desc: string;
+                    date: string;
+                    color: string;
+                  }> = [
                     {
                       id: "created",
                       title: "Conversation Started",
@@ -2721,13 +2802,20 @@ export default function Conversations() {
                   }
 
                   const callLogs = messages
-                    .filter((m) => m.conversationId === activeConvId && m.type === "call")
+                    .filter(
+                      (m) =>
+                        m.conversationId === activeConvId && m.type === "call",
+                    )
                     .map((m) => ({
                       id: m.id.toString(),
-                      title: m.content.includes("Answered") ? "Answered Call" : "Missed Call",
+                      title: m.content.includes("Answered")
+                        ? "Answered Call"
+                        : "Missed Call",
                       desc: m.content,
                       date: m.timestamp,
-                      color: m.content.includes("Answered") ? "bg-green-500" : "bg-red-500",
+                      color: m.content.includes("Answered")
+                        ? "bg-emerald-500"
+                        : "bg-red-500",
                     }));
                   events.push(...callLogs);
 
@@ -2735,15 +2823,17 @@ export default function Conversations() {
                     <div className="relative border-l-2 border-slate-100 pl-5 ml-2.5 flex flex-col gap-6 py-2 mt-2">
                       {events.map((ev) => (
                         <div key={ev.id} className="relative">
-                          <div className={`absolute -left-[26px] top-1 w-3 h-3 rounded-full border-2 border-white shadow-sm ${ev.color}`}></div>
+                          <div
+                            className={`absolute -left-[26px] top-1 w-3 h-3 rounded-full border-2 border-white shadow-2xs ${ev.color}`}
+                          ></div>
                           <div className="flex flex-col">
                             <span className="text-xs font-bold text-slate-800">
                               {ev.title}
                             </span>
-                            <p className="text-[10px] text-gray-500 font-bold mt-0.5 leading-relaxed">
+                            <p className="text-[11px] text-slate-500 font-medium mt-0.5 leading-relaxed">
                               {ev.desc}
                             </p>
-                            <span className="text-[9px] text-gray-400 font-bold mt-1">
+                            <span className="text-[9px] text-slate-400 font-semibold mt-1">
                               {ev.date}
                             </span>
                           </div>
@@ -2758,8 +2848,11 @@ export default function Conversations() {
 
           {/* Body: Convert to Lead Panel */}
           {activeSidebar === "convert" && (
-            <form onSubmit={handleConvertSubmit} className="flex-1 flex flex-col min-h-0 bg-white forced-light text-slate-900" data-theme="light">
-              <div className="overflow-y-auto p-5 flex flex-col gap-5 flex-grow">
+            <form
+              onSubmit={handleConvertSubmit}
+              className="flex-1 flex flex-col min-h-0 bg-white text-slate-900"
+            >
+              <div className="overflow-y-auto p-6 flex flex-col gap-5 flex-grow">
                 {/* Section: Customer Information */}
                 <div className="flex flex-col gap-3.5 pb-4 border-b border-slate-100">
                   <h4 className="text-[10px] font-bold tracking-wider text-slate-400 uppercase m-0">
@@ -2767,7 +2860,7 @@ export default function Conversations() {
                   </h4>
                   {/* Name */}
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-bold tracking-wider text-slate-750 uppercase">
+                    <label className="text-[10px] font-bold tracking-wider text-slate-700 uppercase">
                       Name *
                     </label>
                     <input
@@ -2776,12 +2869,12 @@ export default function Conversations() {
                       value={convName}
                       onChange={(e) => setConvName(e.target.value)}
                       placeholder="e.g. John Doe"
-                      className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-blue-605 focus:ring-1 focus:ring-blue-605 font-semibold"
+                      className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 font-medium transition-all"
                     />
                   </div>
                   {/* Phone */}
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-bold tracking-wider text-slate-750 uppercase">
+                    <label className="text-[10px] font-bold tracking-wider text-slate-700 uppercase">
                       Phone Number *
                     </label>
                     <input
@@ -2790,12 +2883,12 @@ export default function Conversations() {
                       value={convPhone}
                       onChange={(e) => setConvPhone(e.target.value)}
                       placeholder="e.g. +91 99999 88888"
-                      className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-blue-605 focus:ring-1 focus:ring-blue-605 font-semibold"
+                      className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 font-medium transition-all"
                     />
                   </div>
                   {/* Email */}
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-bold tracking-wider text-slate-750 uppercase">
+                    <label className="text-[10px] font-bold tracking-wider text-slate-700 uppercase">
                       Email
                     </label>
                     <input
@@ -2803,7 +2896,7 @@ export default function Conversations() {
                       value={convEmail}
                       onChange={(e) => setConvEmail(e.target.value)}
                       placeholder="e.g. john@example.com"
-                      className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-blue-605 focus:ring-1 focus:ring-blue-605 font-semibold"
+                      className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 font-medium transition-all"
                     />
                   </div>
                 </div>
@@ -2815,14 +2908,14 @@ export default function Conversations() {
                   </h4>
                   {/* City */}
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-bold tracking-wider text-slate-750 uppercase">
+                    <label className="text-[10px] font-bold tracking-wider text-slate-700 uppercase">
                       City *
                     </label>
                     <select
                       required
                       value={convCity}
                       onChange={(e) => setConvCity(e.target.value)}
-                      className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 outline-none focus:border-blue-605 focus:ring-1 focus:ring-blue-605 cursor-pointer font-semibold"
+                      className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 cursor-pointer font-medium transition-all"
                     >
                       <option value="" disabled className="text-slate-400">
                         Select a city
@@ -2831,7 +2924,7 @@ export default function Conversations() {
                         <option
                           key={city.id}
                           value={city.id}
-                          className="text-slate-900 bg-white font-semibold"
+                          className="text-slate-900 bg-white font-medium"
                         >
                           {city.name}
                         </option>
@@ -2840,7 +2933,7 @@ export default function Conversations() {
                   </div>
                   {/* Address */}
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-bold tracking-wider text-slate-750 uppercase">
+                    <label className="text-[10px] font-bold tracking-wider text-slate-700 uppercase">
                       Address
                     </label>
                     <textarea
@@ -2848,7 +2941,7 @@ export default function Conversations() {
                       onChange={(e) => setConvAddress(e.target.value)}
                       placeholder="e.g. 123 Street, City Admin"
                       rows={2}
-                      className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-blue-605 focus:ring-1 focus:ring-blue-605 resize-none font-semibold"
+                      className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 resize-none font-medium transition-all"
                     />
                   </div>
                 </div>
@@ -2860,7 +2953,7 @@ export default function Conversations() {
                   </h4>
                   {/* Source */}
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-bold tracking-wider text-slate-750 uppercase">
+                    <label className="text-[10px] font-bold tracking-wider text-slate-700 uppercase">
                       Source
                     </label>
                     <input
@@ -2873,7 +2966,7 @@ export default function Conversations() {
                             ? "Facebook"
                             : activeConv.source
                       }
-                      className="px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 outline-none text-xs text-slate-500 font-bold select-none"
+                      className="px-3.5 py-2.5 rounded-xl border border-slate-200/80 bg-slate-50 outline-none text-xs text-slate-600 font-semibold select-none"
                     />
                   </div>
 
@@ -2883,7 +2976,7 @@ export default function Conversations() {
                       isPartnerDropdownOpen ? "pb-56" : ""
                     }`}
                   >
-                    <label className="text-[10px] font-bold tracking-wider text-slate-755 uppercase">
+                    <label className="text-[10px] font-bold tracking-wider text-slate-700 uppercase">
                       Channel Partner (Optional)
                     </label>
                     <div className="relative">
@@ -2892,7 +2985,7 @@ export default function Conversations() {
                         onClick={() =>
                           setIsPartnerDropdownOpen(!isPartnerDropdownOpen)
                         }
-                        className="w-full text-left px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 outline-none flex items-center justify-between cursor-pointer focus:border-blue-605 focus:ring-1 focus:ring-blue-605 font-semibold"
+                        className="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 outline-none flex items-center justify-between cursor-pointer focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 font-medium transition-all"
                       >
                         <span>
                           {selectedPartnerId
@@ -2901,17 +2994,17 @@ export default function Conversations() {
                               )?.name
                             : "None (Direct)"}
                         </span>
-                        <span className="text-slate-400">▼</span>
+                        <span className="text-slate-400 text-[10px]">▼</span>
                       </button>
 
                       {isPartnerDropdownOpen && (
-                        <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-205 rounded-lg shadow-lg z-50 p-2 flex flex-col gap-2 max-h-52 overflow-y-auto">
+                        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg z-50 p-2 flex flex-col gap-2 max-h-52 overflow-y-auto backdrop-blur-md">
                           <input
                             type="text"
                             placeholder="Search channel partner..."
                             value={partnerSearch}
                             onChange={(e) => setPartnerSearch(e.target.value)}
-                            className="w-full px-2 py-1.5 border border-slate-300 bg-white text-slate-900 rounded-md text-xs outline-none focus:border-blue-605 font-semibold"
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white text-slate-900 rounded-lg text-xs outline-none focus:border-blue-600 font-medium"
                           />
                           <div className="flex flex-col max-h-40 overflow-y-auto divide-y divide-slate-100">
                             <button
@@ -2921,7 +3014,7 @@ export default function Conversations() {
                                 setIsPartnerDropdownOpen(false);
                                 setPartnerSearch("");
                               }}
-                              className="text-left px-2.5 py-2 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer border-none bg-transparent font-semibold"
+                              className="text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer border-none bg-transparent font-medium"
                             >
                               None (Direct)
                             </button>
@@ -2940,7 +3033,7 @@ export default function Conversations() {
                                     setIsPartnerDropdownOpen(false);
                                     setPartnerSearch("");
                                   }}
-                                  className="text-left px-2.5 py-2 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer border-none bg-transparent font-semibold"
+                                  className="text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer border-none bg-transparent font-medium"
                                 >
                                   {cp.name}
                                 </button>
@@ -2954,18 +3047,18 @@ export default function Conversations() {
               </div>
 
               {/* Sticky Footer */}
-              <div className="px-5 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-3 shrink-0">
+              <div className="px-6 py-4 border-t border-slate-200/90 bg-slate-50/80 flex items-center justify-end gap-3 shrink-0">
                 <button
                   type="button"
                   onClick={() => handleToggleSidebar(null)}
-                  className="px-4 py-2 border border-slate-300 hover:bg-slate-100 rounded-lg text-slate-750 font-semibold text-xs cursor-pointer bg-white"
+                  className="px-4 py-2 border border-slate-200 hover:bg-slate-100 rounded-lg text-slate-700 font-semibold text-xs cursor-pointer bg-white transition-all shadow-2xs active:scale-95"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isConverting}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-xs border-none cursor-pointer disabled:bg-slate-300 disabled:cursor-not-allowed"
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white rounded-lg font-semibold text-xs border-none cursor-pointer disabled:bg-slate-300 disabled:cursor-not-allowed shadow-xs transition-all"
                 >
                   {isConverting ? "Converting..." : "Save Lead"}
                 </button>
@@ -2977,12 +3070,12 @@ export default function Conversations() {
 
       {/* DISCARD LEAD WARNING DIALOG */}
       {showDiscardWarning && (
-        <div className="fixed inset-0 bg-black/45 backdrop-blur-[1.5px] flex items-center justify-center z-[10000] p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 border border-slate-200 flex flex-col gap-4 animate-[zoomIn_0.2s_ease-out] forced-light text-slate-900">
-            <h3 className="text-base font-bold text-slate-900 m-0 animate-[zoomIn_0.15s_ease-out]">
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-[10000] p-4 animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 border border-slate-200 flex flex-col gap-4 animate-in zoom-in-95 duration-150 text-slate-900">
+            <h3 className="text-base font-bold text-slate-900 m-0">
               Discard Lead?
             </h3>
-            <p className="text-xs text-slate-500 m-0 leading-relaxed font-semibold">
+            <p className="text-xs text-slate-500 m-0 leading-relaxed font-medium">
               You have unsaved information.
             </p>
             <div className="flex items-center justify-end gap-3 mt-2">
@@ -2992,7 +3085,7 @@ export default function Conversations() {
                   setShowDiscardWarning(false);
                   setDeferredAction(null);
                 }}
-                className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold cursor-pointer transition-all shadow-2xs active:scale-95"
               >
                 Continue Editing
               </button>
@@ -3006,7 +3099,7 @@ export default function Conversations() {
                     setDeferredAction(null);
                   }
                 }}
-                className="px-4 py-2 bg-red-600 hover:bg-red-750 text-white rounded-lg text-xs font-semibold cursor-pointer border-none"
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white rounded-lg text-xs font-semibold cursor-pointer border-none shadow-xs transition-all"
               >
                 Discard
               </button>
