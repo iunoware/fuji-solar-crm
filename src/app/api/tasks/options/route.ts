@@ -69,14 +69,16 @@ export async function GET() {
         cityId: currentUser.cityId,
       };
 
-      userWhere.role = "SITE_ENGINEER";
+      userWhere.role = {
+        in: ["SITE_ENGINEER", "SITE_ASSESSOR"],
+      };
       userWhere.cityId = currentUser.cityId;
       cityWhere.id = currentUser.cityId;
     }
 
     if (currentUser.role === "SUPER_ADMIN") {
       userWhere.role = {
-        in: ["CITY_ADMIN", "SITE_ENGINEER"],
+        in: ["CITY_ADMIN", "SITE_ENGINEER", "SITE_ASSESSOR"],
       };
     }
 

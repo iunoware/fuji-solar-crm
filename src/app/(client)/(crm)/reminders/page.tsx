@@ -1512,7 +1512,7 @@ export default function RemindersPage() {
               </div>
             ) : (
               <table className="w-full min-w-360 border-collapse text-left">
-                <thead className="sticky top-0 z-10 border-b border-gray-200 bg-white">
+                <thead className="sticky top-0 z-10 text-nowrap border-b border-gray-200 bg-white">
                   <tr className="bg-gray-50/75 backdrop-blur-[2px]">
                     {[
                       "Reminder",
@@ -1546,7 +1546,7 @@ export default function RemindersPage() {
                     return (
                       <tr
                         key={reminder.id}
-                        className="transition-colors duration-150 hover:bg-gray-50/80"
+                        className="transition-colors text-nowrap duration-150 hover:bg-gray-50/80"
                       >
                         <td className="max-w-80 px-4 py-3">
                           <p className="line-clamp-1 text-sm font-semibold text-gray-900">
@@ -1857,7 +1857,7 @@ export default function RemindersPage() {
                 <option value="">Select user</option>
                 {users.map((user) => (
                   <option key={user.id} value={user.id}>
-                    {user.name} — {user.role.replaceAll("_", " ")}
+                    {user.name} — {user.role.replaceAll("_", " ")} — {user.city?.name}
                   </option>
                 ))}
               </select>

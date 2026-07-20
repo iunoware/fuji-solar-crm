@@ -249,18 +249,18 @@ export async function GET(request: Request) {
     ];
 
     // Hide completed projects unless Handover is selected
-    if (stage !== "SERVICE_MAINTENANCE") {
-      conditions.push({
-        status: {
-          not: ProjectStatus.COMPLETED,
-        },
-        customer: {
-          currentStage: {
-            not: PipelineStage.SERVICE_MAINTENANCE,
-          },
-        },
-      });
-    }
+    // if (stage !== "SERVICE_MAINTENANCE") {
+    //   conditions.push({
+    //     status: {
+    //       not: ProjectStatus.COMPLETED,
+    //     },
+    //     customer: {
+    //       currentStage: {
+    //         not: PipelineStage.SERVICE_MAINTENANCE,
+    //       },
+    //     },
+    //   });
+    // }
 
     if (search) {
       conditions.push({
@@ -880,9 +880,10 @@ export async function POST(request: Request) {
       projectCode = `PROJ-${String(nextNumber).padStart(4, "0")}`;
     }
 
-    const projectName = `${customer.name} ${Number(
-      systemKw,
-    )}kW ${installationType || ""}`.trim();
+    const structureLabel =
+      structureType === "TALL" ? "Tall Structure" : "Normal Structure";
+
+    const projectName = `${customer.name} ${Number(systemKw)}kW ${structureLabel}`.trim();
 
     const newProject = await prisma.$transaction(async (tx) => {
       const activeProject = await tx.project.findFirst({

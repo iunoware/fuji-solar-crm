@@ -602,11 +602,15 @@ export default function TasksPage() {
       }
 
       if (currentUser?.role === "CITY_ADMIN") {
-        return user.role === "SITE_ENGINEER";
+        return user.role === "SITE_ENGINEER" || user.role === "SITE_ASSESSOR";
       }
 
       if (currentUser?.role === "SUPER_ADMIN") {
-        return user.role === "CITY_ADMIN" || user.role === "SITE_ENGINEER";
+        return (
+          user.role === "CITY_ADMIN" ||
+          user.role === "SITE_ENGINEER" ||
+          user.role === "SITE_ASSESSOR"
+        );
       }
 
       return false;
@@ -963,7 +967,7 @@ export default function TasksPage() {
                   ].map((heading) => (
                     <th
                       key={heading}
-                      className={`px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400 ${
+                      className={`px-4 py-3 text-nowrap text-[11px] font-semibold uppercase tracking-wider text-gray-400 ${
                         heading === "Actions" ? "text-center" : ""
                       }`}
                     >
@@ -984,7 +988,7 @@ export default function TasksPage() {
                   return (
                     <tr
                       key={task.id}
-                      className="transition-colors duration-150 hover:bg-gray-50/80"
+                      className="transition-colors text-nowrap duration-150 hover:bg-gray-50/80"
                     >
                       <td className="max-w-80 px-4 py-3">
                         <p className="line-clamp-1 text-sm font-semibold text-gray-900">
@@ -1148,7 +1152,7 @@ export default function TasksPage() {
                 <option value="">Select user</option>
                 {assignableUsers.map((user) => (
                   <option key={user.id} value={user.id}>
-                    {user.name} — {user.role.replaceAll("_", " ")}
+                    {user.name} — {user.role.replaceAll("_", " ")} — {user.city?.name}
                   </option>
                 ))}
               </select>
