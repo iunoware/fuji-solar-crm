@@ -217,19 +217,24 @@ export async function validateAssignee(params: {
   }
 
   if (currentUser.role === "SUPER_ADMIN") {
-    const allowedRoles: UserRole[] = ["CITY_ADMIN", "SITE_ENGINEER"];
+    const allowedRoles: UserRole[] = ["CITY_ADMIN", "SITE_ENGINEER", "SITE_ASSESSOR"];
 
     if (!allowedRoles.includes(assignee.role)) {
       throw new TaskApiError(
         403,
-        "Super admin can assign tasks only to city admin or site engineer",
+        "Super admin can assign tasks only to city admin, site engineer, or site assessor",
       );
     }
   }
 
   if (currentUser.role === "CITY_ADMIN") {
-    if (assignee.role !== "SITE_ENGINEER") {
-      throw new TaskApiError(403, "City admin can assign tasks only to site engineer");
+    const allowedRoles: UserRole[] = ["SITE_ENGINEER", "SITE_ASSESSOR"];
+
+    if (!allowedRoles.includes(assignee.role)) {
+      throw new TaskApiError(
+        403,
+        "City admin can assign tasks only to site engineer or site assessor",
+      );
     }
 
     if (!currentUser.cityId || assignee.cityId !== currentUser.cityId) {

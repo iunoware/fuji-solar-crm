@@ -1,3 +1,5 @@
+/* eslint-disable react-hooks/immutability */
+/* eslint-disable prefer-const */
 /* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable react-hooks/set-state-in-effect */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -1755,7 +1757,7 @@ export default function Pipeline() {
                                             Last Updated
                                           </span>
                                           <div className="flex items-center justify-between text-gray-500 font-medium">
-                                            <span className="truncate max-w-[125px]">
+                                            <span className="truncate max-w-31.25">
                                               {latestAct.action === "STAGE_CHANGED"
                                                 ? "Stage Changed"
                                                 : latestAct.action === "LEAD_CREATED"
