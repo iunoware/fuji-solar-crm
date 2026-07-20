@@ -509,7 +509,6 @@ export async function POST(request: Request) {
       select: {
         id: true,
         customerId: true,
-        quotationId: true,
         customer: {
           select: {
             id: true,
@@ -528,20 +527,15 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!project.quotationId) {
-      return NextResponse.json(
-        {
-          error: "This project does not have an approved quotation",
-        },
-        { status: 400 },
-      );
-    }
-
     const approvedQuotation = await prisma.quotation.findFirst({
       where: {
-        id: project.quotationId,
+        customerId: project.customerId,
         deletedAt: null,
         status: "APPROVED",
+        isLatestVersion: true,
+      },
+      orderBy: {
+        createdAt: "desc",
       },
       select: {
         id: true,
@@ -551,7 +545,7 @@ export async function POST(request: Request) {
     if (!approvedQuotation) {
       return NextResponse.json(
         {
-          error: "Invoice can be created only from an approved quotation",
+          error: "This customer does not have an approved quotation",
         },
         { status: 400 },
       );

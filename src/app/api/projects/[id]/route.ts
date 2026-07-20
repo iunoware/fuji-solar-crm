@@ -26,6 +26,17 @@ export async function GET(
           include: {
             city: true,
             channelPartner: true,
+
+            siteAssessor: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                phone: true,
+                cityId: true,
+              },
+            },
+
             customerDocuments: {
               include: {
                 document: true,
@@ -71,6 +82,17 @@ export async function GET(
         installations: {
           orderBy: {
             installationDate: "desc",
+          },
+        },
+        siteAssessment: {
+          include: {
+            assessedBy: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+              },
+            },
           },
         },
         materialReconciliations: {

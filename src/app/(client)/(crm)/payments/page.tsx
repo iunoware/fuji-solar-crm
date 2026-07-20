@@ -368,11 +368,6 @@ export default function PaymentsPage() {
     sortBy,
   ]);
 
-  // const openAddPayment = (invoice: InvoiceItem | null) => {
-  //   setPaymentModalInvoice(invoice);
-  //   setEditingPayment(null);
-  //   setPaymentModalOpen(true);
-  // };
   const openAddPayment = (invoice: InvoiceItem | null) => {
     if (invoice) {
       const summary = getInvoiceSummary(invoice);
@@ -1121,7 +1116,7 @@ function PaymentModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/30 px-4 py-6">
+    <div className="fixed inset-0 z-999999999 flex items-center justify-center overflow-y-auto bg-slate-950/30 px-4 py-6">
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div>

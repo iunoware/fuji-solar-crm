@@ -24,13 +24,14 @@ import {
 import { toast } from "sonner";
 import { ProjectItem } from "../page";
 
-interface EngineerItem {
+interface TeamMemberItem {
   id: string;
   name: string;
-  email?: string;
+  email?: string | null;
   phone?: string | null;
   cityId?: string | null;
 }
+
 interface InstallationProgressNote {
   id: string;
   remarks: string;
@@ -68,7 +69,8 @@ interface InstallationProgressResponse {
 
 interface DetailsDrawerProps {
   project: ProjectItem | null;
-  engineers: EngineerItem[];
+  engineers: TeamMemberItem[];
+  siteAssessors: TeamMemberItem[];
   onClose: () => void;
   onProjectUpdated: (updatedProject: ProjectItem) => void;
 }
@@ -214,11 +216,13 @@ function getPaymentStatus(
 export default function ProjectDetailsDrawer({
   project,
   engineers,
+  siteAssessors,
   onClose,
   onProjectUpdated,
 }: DetailsDrawerProps) {
   const [activeTab, setActiveTab] = useState<TabType>("overview");
   const [isSavingEngineer, setIsSavingEngineer] = useState(false);
+  const [isSavingSiteAssessor, setIsSavingSiteAssessor] = useState(false);
   const [installationProgress, setInstallationProgress] =
     useState<InstallationProgressResponse | null>(null);
   const [isLoadingInstallationProgress, setIsLoadingInstallationProgress] =
@@ -229,6 +233,13 @@ export default function ProjectDetailsDrawer({
   const [isContractorFormOpen, setIsContractorFormOpen] = useState(false);
   const [isSavingContractor, setIsSavingContractor] = useState(false);
   const [editingContractorId, setEditingContractorId] = useState<string | null>(null);
+
+  const [contractorToDelete, setContractorToDelete] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+
+  const [isDeletingContractor, setIsDeletingContractor] = useState(false);
 
   const [contractorForm, setContractorForm] = useState({
     workType: "STRUCTURE_FITTING",
@@ -387,6 +398,42 @@ export default function ProjectDetailsDrawer({
     }
   };
 
+  const handleSiteAssessorChange = async (siteAssessorId: string) => {
+    try {
+      setIsSavingSiteAssessor(true);
+
+      const res = await fetch("/api/projects", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          siteAssessorId: siteAssessorId || null,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to assign site assessor");
+      }
+
+      toast.success(
+        siteAssessorId
+          ? "Site assessor assigned successfully"
+          : "Site assessor removed successfully",
+      );
+
+      onProjectUpdated(data);
+    } catch (error: any) {
+      console.error(error);
+      toast.error(error.message || "Failed to update site assessor");
+    } finally {
+      setIsSavingSiteAssessor(false);
+    }
+  };
+
   const refreshProject = async () => {
     const res = await fetch(`/api/projects/${project.id}`, {
       cache: "no-store",
@@ -464,17 +511,43 @@ export default function ProjectDetailsDrawer({
     setIsContractorFormOpen(true);
   };
 
-  const handleDeleteContractor = async (workId: string) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this contractor work?",
-    );
+  // const handleDeleteContractor = async (workId: string) => {
+  //   const confirmed = window.confirm(
+  //     "Are you sure you want to delete this contractor work?",
+  //   );
 
-    if (!confirmed) return;
+  //   if (!confirmed) return;
+
+  //   try {
+  //     const res = await fetch(`/api/projects/${project.id}/contractor-works/${workId}`, {
+  //       method: "DELETE",
+  //     });
+
+  //     const data = await res.json();
+
+  //     if (!res.ok) {
+  //       throw new Error(data.error || "Failed to delete contractor work");
+  //     }
+
+  //     toast.success("Contractor work deleted");
+  //     await refreshProject();
+  //   } catch (error: any) {
+  //     toast.error(error.message || "Failed to delete contractor work");
+  //   }
+  // };
+
+  const handleDeleteContractor = async () => {
+    if (!contractorToDelete) return;
 
     try {
-      const res = await fetch(`/api/projects/${project.id}/contractor-works/${workId}`, {
-        method: "DELETE",
-      });
+      setIsDeletingContractor(true);
+
+      const res = await fetch(
+        `/api/projects/${project.id}/contractor-works/${contractorToDelete.id}`,
+        {
+          method: "DELETE",
+        },
+      );
 
       const data = await res.json();
 
@@ -482,10 +555,15 @@ export default function ProjectDetailsDrawer({
         throw new Error(data.error || "Failed to delete contractor work");
       }
 
-      toast.success("Contractor work deleted");
+      toast.success("Contractor work deleted successfully");
+
+      setContractorToDelete(null);
+
       await refreshProject();
     } catch (error: any) {
       toast.error(error.message || "Failed to delete contractor work");
+    } finally {
+      setIsDeletingContractor(false);
     }
   };
 
@@ -550,6 +628,7 @@ export default function ProjectDetailsDrawer({
               "payments",
               "team",
               "contractors",
+              "Site Assessment",
             ] as TabType[]
           ).map((tab) => (
             <button
@@ -1213,40 +1292,73 @@ export default function ProjectDetailsDrawer({
                   Team Management
                 </h4>
 
-                <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Assigned Site Engineer
-                  </label>
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                    <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Assigned Site Engineer
+                    </label>
 
-                  <select
-                    value={project.assignedEngineerId || ""}
-                    disabled={isSavingEngineer}
-                    onChange={(e) => handleEngineerChange(e.target.value)}
-                    className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-xs font-bold text-slate-800 outline-none transition focus:border-[#1d6fa4] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
-                    style={selectArrowStyle}
-                  >
-                    <option value="">Unassigned</option>
-                    {engineers.map((engineer) => (
-                      <option key={engineer.id} value={engineer.id}>
-                        {engineer.name}
-                      </option>
-                    ))}
-                  </select>
+                    <select
+                      value={project.assignedEngineerId || ""}
+                      disabled={isSavingEngineer}
+                      onChange={(event) => handleEngineerChange(event.target.value)}
+                      className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-xs font-bold text-slate-800 outline-none transition focus:border-[#1d6fa4] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+                      style={selectArrowStyle}
+                    >
+                      <option value="">Unassigned</option>
 
-                  {isSavingEngineer && (
-                    <p className="mt-2 text-[10px] font-bold text-[#1d6fa4]">
-                      Updating site engineer...
-                    </p>
-                  )}
+                      {engineers.map((engineer) => (
+                        <option key={engineer.id} value={engineer.id}>
+                          {engineer.name}
+                        </option>
+                      ))}
+                    </select>
+
+                    {isSavingEngineer && (
+                      <p className="mt-2 flex items-center gap-1.5 text-[10px] font-bold text-[#1d6fa4]">
+                        <Loader2 size={11} className="animate-spin" />
+                        Updating site engineer...
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                    <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Assigned Site Assessor
+                    </label>
+
+                    <select
+                      value={project.customer.siteAssessorId || ""}
+                      disabled={isSavingSiteAssessor}
+                      onChange={(event) => handleSiteAssessorChange(event.target.value)}
+                      className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-xs font-bold text-slate-800 outline-none transition focus:border-[#1d6fa4] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+                      style={selectArrowStyle}
+                    >
+                      <option value="">Unassigned</option>
+
+                      {siteAssessors.map((siteAssessor) => (
+                        <option key={siteAssessor.id} value={siteAssessor.id}>
+                          {siteAssessor.name}
+                        </option>
+                      ))}
+                    </select>
+
+                    {isSavingSiteAssessor && (
+                      <p className="mt-2 flex items-center gap-1.5 text-[10px] font-bold text-[#1d6fa4]">
+                        <Loader2 size={11} className="animate-spin" />
+                        Updating site assessor...
+                      </p>
+                    )}
+                  </div>
                 </div>
 
-                <div className="mt-4 rounded-xl border border-slate-100 bg-white p-3">
-                  <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Current Assignment
+                <div className="mt-4 space-y-3 rounded-xl border border-slate-100 bg-white p-3">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Current Assignments
                   </div>
 
                   {project.assignedEngineer ? (
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
                       <div className="flex min-w-0 items-center gap-2">
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1d6fa4]/10 text-xs font-extrabold text-[#1d6fa4]">
                           {project.assignedEngineer.name
@@ -1258,12 +1370,16 @@ export default function ProjectDetailsDrawer({
                         </div>
 
                         <div className="min-w-0">
+                          <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                            Site Engineer
+                          </div>
+
                           <div className="truncate text-xs font-extrabold text-slate-900">
                             {project.assignedEngineer.name}
                           </div>
 
                           <div className="truncate text-[10px] font-semibold text-slate-500">
-                            {project.assignedEngineer.email || "Site Engineer"}
+                            {project.assignedEngineer.email || "No email provided"}
                           </div>
                         </div>
                       </div>
@@ -1275,12 +1391,61 @@ export default function ProjectDetailsDrawer({
                   ) : (
                     <div className="flex items-start gap-2 rounded-xl border border-amber-100 bg-amber-50 p-3">
                       <UserCheck size={15} className="mt-0.5 shrink-0 text-amber-600" />
+
                       <div>
                         <div className="text-xs font-extrabold text-amber-800">
                           No site engineer assigned
                         </div>
+
                         <p className="mt-1 text-[11px] font-semibold leading-5 text-amber-700">
                           Select a site engineer above to assign this project.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {project.customer.siteAssessor ? (
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-extrabold text-violet-700">
+                          {project.customer.siteAssessor.name
+                            .split(" ")
+                            .map((part) => part[0])
+                            .join("")
+                            .slice(0, 2)
+                            .toUpperCase()}
+                        </div>
+
+                        <div className="min-w-0">
+                          <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                            Site Assessor
+                          </div>
+
+                          <div className="truncate text-xs font-extrabold text-slate-900">
+                            {project.customer.siteAssessor.name}
+                          </div>
+
+                          <div className="truncate text-[10px] font-semibold text-slate-500">
+                            {project.customer.siteAssessor.email || "No email provided"}
+                          </div>
+                        </div>
+                      </div>
+
+                      <span className="rounded-full border border-violet-100 bg-violet-50 px-2 py-1 text-[9px] font-extrabold uppercase text-violet-700">
+                        Assigned
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex items-start gap-2 rounded-xl border border-amber-100 bg-amber-50 p-3">
+                      <UserCheck size={15} className="mt-0.5 shrink-0 text-amber-600" />
+
+                      <div>
+                        <div className="text-xs font-extrabold text-amber-800">
+                          No site assessor assigned
+                        </div>
+
+                        <p className="mt-1 text-[11px] font-semibold leading-5 text-amber-700">
+                          Select a site assessor above to assign this customer.
                         </p>
                       </div>
                     </div>
@@ -1290,6 +1455,13 @@ export default function ProjectDetailsDrawer({
                 {engineers.length === 0 && (
                   <div className="mt-4 rounded-xl border border-red-100 bg-red-50 p-3 text-xs font-semibold text-red-700">
                     No active site engineers found. Create or activate a SITE_ENGINEER
+                    user first.
+                  </div>
+                )}
+
+                {siteAssessors.length === 0 && (
+                  <div className="mt-4 rounded-xl border border-red-100 bg-red-50 p-3 text-xs font-semibold text-red-700">
+                    No active site assessors found. Create or activate a SITE_ASSESSOR
                     user first.
                   </div>
                 )}
@@ -1382,8 +1554,54 @@ export default function ProjectDetailsDrawer({
                         className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                       />
 
-                      <input
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="startDate"
+                          className="block text-[10px] ml-2 font-bold uppercase tracking-wider text-slate-500"
+                        >
+                          Start Date
+                        </label>
+
+                        <input
+                          type="date"
+                          id="startDate"
+                          value={contractorForm.startedAt}
+                          onChange={(event) =>
+                            setContractorForm((previous) => ({
+                              ...previous,
+                              startedAt: event.target.value,
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none transition focus:border-[#1d6fa4]"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="endDate"
+                          className="block text-[10px] ml-2 font-bold uppercase tracking-wider text-slate-500"
+                        >
+                          End Date
+                        </label>
+
+                        <input
+                          type="date"
+                          id="endDate"
+                          value={contractorForm.completedAt}
+                          min={contractorForm.startedAt || undefined}
+                          onChange={(event) =>
+                            setContractorForm((previous) => ({
+                              ...previous,
+                              completedAt: event.target.value,
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none transition focus:border-[#1d6fa4]"
+                        />
+                      </div>
+
+                      {/* <input
                         type="date"
+                        id="startDate"
                         value={contractorForm.startedAt}
                         onChange={(event) =>
                           setContractorForm((previous) => ({
@@ -1396,6 +1614,7 @@ export default function ProjectDetailsDrawer({
 
                       <input
                         type="date"
+                        id="endDate"
                         value={contractorForm.completedAt}
                         min={contractorForm.startedAt || undefined}
                         onChange={(event) =>
@@ -1405,7 +1624,7 @@ export default function ProjectDetailsDrawer({
                           }))
                         }
                         className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
-                      />
+                      /> */}
                     </div>
 
                     <textarea
@@ -1558,8 +1777,13 @@ export default function ProjectDetailsDrawer({
 
                       <button
                         type="button"
-                        onClick={() => handleDeleteContractor(work.id)}
-                        className="rounded-lg border border-red-100 bg-red-50 px-3 py-1.5 text-[10px] font-bold text-red-600"
+                        onClick={() =>
+                          setContractorToDelete({
+                            id: work.id,
+                            name: work.contractorName,
+                          })
+                        }
+                        className="rounded-lg border border-red-100 bg-red-50 px-3 py-1.5 text-[10px] font-bold text-red-600 transition hover:border-red-200 hover:bg-red-100"
                       >
                         Delete
                       </button>
@@ -1575,6 +1799,91 @@ export default function ProjectDetailsDrawer({
           )}
         </div>
       </div>
+
+      {contractorToDelete && (
+        <div className="fixed inset-0 z-999 flex items-center justify-center px-4">
+          <button
+            type="button"
+            aria-label="Close delete confirmation"
+            onClick={() => {
+              if (!isDeletingContractor) {
+                setContractorToDelete(null);
+              }
+            }}
+            className="absolute inset-0 cursor-default border-none bg-black/50 backdrop-blur-sm"
+          />
+
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-contractor-title"
+            className="relative z-10 w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+                <AlertTriangle size={20} />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <h3
+                  id="delete-contractor-title"
+                  className="text-md font-bold text-slate-950"
+                >
+                  Delete contractor work?
+                </h3>
+
+                <p className="mt-2 text-xs font-semibold leading-5 text-slate-600">
+                  Are you sure you want to delete the contractor work assigned to{" "}
+                  <span className="font-extrabold text-slate-900">
+                    {contractorToDelete.name}
+                  </span>
+                  ?
+                </p>
+
+                <p className="mt-2 text-[11px] font-semibold text-red-600">
+                  This action cannot be undone.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={isDeletingContractor}
+                onClick={() => setContractorToDelete(null)}
+                className="rounded-lg border-none bg-transparent p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed"
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={isDeletingContractor}
+                onClick={() => setContractorToDelete(null)}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={isDeletingContractor}
+                onClick={handleDeleteContractor}
+                className="inline-flex min-w-25 items-center justify-center gap-2 rounded-lg border border-red-600 bg-red-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isDeletingContractor ? (
+                  <>
+                    <Loader2 size={14} className="animate-spin" />
+                    Deleting...
+                  </>
+                ) : (
+                  "Delete"
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

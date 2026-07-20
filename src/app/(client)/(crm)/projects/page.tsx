@@ -13,6 +13,14 @@ import ProjectsBottomAnalytics from "./(components)/projects-bottom-analytics";
 import ProjectsPeriodFilter from "./(components)/projects-period-filter";
 import NewProjectModal from "./(components)/new-project-modal";
 
+export interface ProjectTeamMember {
+  id: string;
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  cityId?: string | null;
+}
+
 // Declarations of database relation structures for TS safety
 export interface ProjectItem {
   id: string;
@@ -36,14 +44,27 @@ export interface ProjectItem {
     email?: string | null;
     address?: string | null;
     currentStage: string;
+
+    siteAssessorId?: string | null;
+
+    siteAssessor?: {
+      id: string;
+      name: string;
+      email?: string | null;
+      phone?: string | null;
+      cityId?: string | null;
+    } | null;
+
     city: {
       id: string;
       name: string;
     };
+
     channelPartner?: {
       id: string;
       name: string;
     } | null;
+
     customerDocuments: Array<{
       id: string;
       documentId: string;
@@ -156,8 +177,11 @@ export default function ProjectsPage() {
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [allProjects, setAllProjects] = useState<ProjectItem[]>([]);
   const [kpiFilteredProjects, setKpiFilteredProjects] = useState<ProjectItem[]>([]);
-  const [engineers, setEngineers] = useState<Array<{ id: string; name: string }>>([]);
+  // const [engineers, setEngineers] = useState<Array<{ id: string; name: string }>>([]);
+  const [engineers, setEngineers] = useState<ProjectTeamMember[]>([]);
+  const [siteAssessors, setSiteAssessors] = useState<ProjectTeamMember[]>([]);
   const [cities, setCities] = useState<Array<{ id: string; name: string }>>([]);
+
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
@@ -297,11 +321,13 @@ export default function ProjectsPage() {
         setAccessDenied(false);
 
         const data = await res.json();
+        
         setProjects(data.projects || []);
         setAllProjects(data.allProjects || []);
         setKpiFilteredProjects(data.kpiProjects || []);
         setTotalCount(data.totalCount || 0);
         setEngineers(data.engineers || []);
+        setSiteAssessors(data.siteAssessors || []);
         setCities(data.cities || []);
       } catch (err: any) {
         console.error(err);
@@ -561,6 +587,7 @@ export default function ProjectsPage() {
       <ProjectDetailsDrawer
         project={activeDetailProject}
         engineers={engineers}
+        siteAssessors={siteAssessors}
         onClose={() => setActiveDetailProject(null)}
         onProjectUpdated={handleProjectUpdated}
       />

@@ -4,6 +4,26 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Briefcase, PackageCheck, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
+interface SiteAssessmentItem {
+  id: string;
+  buildingOwnerName: string;
+  area: string;
+  entranceFacing: string;
+  numberOfFloors: number;
+  mainBoxLocation: string;
+  inverterPlacement: string;
+  roofAreaSqFt: number;
+  shadowIssue: string;
+  structureRequirement: string;
+  structureDirection: string;
+  earthPitSpace: string;
+  panelUploadingFeasibility: string;
+  recommendedSystemCapacity: string;
+  customerInstructions: string | null;
+  transitionNote: string;
+  completedAt: string;
+}
+
 interface CustomerItem {
   id: string;
   name: string;
@@ -16,6 +36,7 @@ interface CustomerItem {
     id: string;
     name: string;
   };
+  latestSiteAssessment: SiteAssessmentItem | null;
 }
 
 interface InventoryItem {
@@ -98,12 +119,31 @@ export default function NewProjectModal({
   const [systemKw, setSystemKw] = useState("");
   const [projectLocation, setProjectLocation] = useState("");
   const [cityId, setCityId] = useState("");
-  const [installationType, setInstallationType] = useState("Roof Mounted Grid-Tie");
+  // const [installationType, setInstallationType] = useState("Roof Mounted Grid-Tie");
   const [priority, setPriority] = useState("NORMAL");
   const [expectedStartDate, setExpectedStartDate] = useState("");
   const [expectedCompletionDate, setExpectedCompletionDate] = useState("");
   const [assignedEngineerId, setAssignedEngineerId] = useState("");
   const [notes, setNotes] = useState("");
+  const [siteAssessmentId, setSiteAssessmentId] = useState("");
+
+  const [siteAssessmentForm, setSiteAssessmentForm] = useState({
+    buildingOwnerName: "",
+    area: "",
+    entranceFacing: "",
+    numberOfFloors: "",
+    mainBoxLocation: "",
+    inverterPlacement: "",
+    roofAreaSqFt: "",
+    shadowIssue: "No",
+    structureRequirement: "Normal (3'-5')",
+    structureDirection: "",
+    earthPitSpace: "Suitable",
+    panelUploadingFeasibility: "OK",
+    recommendedSystemCapacity: "",
+    customerInstructions: "",
+    transitionNote: "",
+  });
 
   const [isSaving, setIsSaving] = useState(false);
 
@@ -127,12 +167,32 @@ export default function NewProjectModal({
     setSystemKw("");
     setProjectLocation("");
     setCityId("");
-    setInstallationType("Roof Mounted Grid-Tie");
+    // setInstallationType("Roof Mounted Grid-Tie");
     setPriority("NORMAL");
     setExpectedStartDate("");
     setExpectedCompletionDate("");
     setAssignedEngineerId("");
     setNotes("");
+
+    setSiteAssessmentId("");
+
+    setSiteAssessmentForm({
+      buildingOwnerName: "",
+      area: "",
+      entranceFacing: "",
+      numberOfFloors: "",
+      mainBoxLocation: "",
+      inverterPlacement: "",
+      roofAreaSqFt: "",
+      shadowIssue: "No",
+      structureRequirement: "Normal (3'-5')",
+      structureDirection: "",
+      earthPitSpace: "Suitable",
+      panelUploadingFeasibility: "OK",
+      recommendedSystemCapacity: "",
+      customerInstructions: "",
+      transitionNote: "",
+    });
   };
 
   const handleClose = () => {
@@ -245,6 +305,34 @@ export default function NewProjectModal({
 
     setProjectLocation(customer.address || "");
     setCityId(customer.cityId || "");
+
+    if (customer.latestSiteAssessment) {
+      const assessment = customer.latestSiteAssessment;
+
+      setSiteAssessmentId(assessment.id);
+
+      setSiteAssessmentForm({
+        buildingOwnerName: assessment.buildingOwnerName,
+        area: assessment.area,
+        entranceFacing: assessment.entranceFacing,
+        numberOfFloors: String(assessment.numberOfFloors),
+        mainBoxLocation: assessment.mainBoxLocation,
+        inverterPlacement: assessment.inverterPlacement,
+        roofAreaSqFt: String(assessment.roofAreaSqFt),
+        shadowIssue: assessment.shadowIssue,
+        structureRequirement: assessment.structureRequirement,
+        structureDirection: assessment.structureDirection,
+        earthPitSpace: assessment.earthPitSpace,
+        panelUploadingFeasibility: assessment.panelUploadingFeasibility,
+        recommendedSystemCapacity: assessment.recommendedSystemCapacity,
+        customerInstructions: assessment.customerInstructions || "",
+        transitionNote: assessment.transitionNote,
+      });
+
+      const capacity = assessment.recommendedSystemCapacity.replace("kW", "").trim();
+
+      setSystemKw(capacity);
+    }
   };
 
   const handleClearCustomer = () => {
@@ -254,6 +342,26 @@ export default function NewProjectModal({
     setCityId("");
     setInventory([]);
     setSelectedMaterials({});
+
+    setSiteAssessmentId("");
+
+    setSiteAssessmentForm({
+      buildingOwnerName: "",
+      area: "",
+      entranceFacing: "",
+      numberOfFloors: "",
+      mainBoxLocation: "",
+      inverterPlacement: "",
+      roofAreaSqFt: "",
+      shadowIssue: "No",
+      structureRequirement: "Normal (3'-5')",
+      structureDirection: "",
+      earthPitSpace: "Suitable",
+      panelUploadingFeasibility: "OK",
+      recommendedSystemCapacity: "",
+      customerInstructions: "",
+      transitionNote: "",
+    });
   };
 
   const updateMaterialQty = (inventoryItem: InventoryItem, value: string) => {
@@ -336,6 +444,11 @@ export default function NewProjectModal({
       return;
     }
 
+    if (!siteAssessmentId) {
+      toast.error("Site assessment is required.");
+      return;
+    }
+
     if (!validateMaterialQuantities()) {
       return;
     }
@@ -354,10 +467,35 @@ export default function NewProjectModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customerId: selectedCustomer.id,
+
+          siteAssessmentId,
+
+          siteAssessmentData: {
+            buildingOwnerName: siteAssessmentForm.buildingOwnerName,
+            area: siteAssessmentForm.area,
+            entranceFacing: siteAssessmentForm.entranceFacing,
+            numberOfFloors: Number(siteAssessmentForm.numberOfFloors),
+            mainBoxLocation: siteAssessmentForm.mainBoxLocation,
+            inverterPlacement: siteAssessmentForm.inverterPlacement,
+            roofAreaSqFt: Number(siteAssessmentForm.roofAreaSqFt),
+            shadowIssue: siteAssessmentForm.shadowIssue,
+            structureRequirement: siteAssessmentForm.structureRequirement,
+            structureDirection: siteAssessmentForm.structureDirection,
+            earthPitSpace: siteAssessmentForm.earthPitSpace,
+            panelUploadingFeasibility: siteAssessmentForm.panelUploadingFeasibility,
+            recommendedSystemCapacity: siteAssessmentForm.recommendedSystemCapacity,
+            customerInstructions: siteAssessmentForm.customerInstructions || null,
+            transitionNote: siteAssessmentForm.transitionNote,
+          },
+
+          structureType: siteAssessmentForm.structureRequirement.startsWith("Tall")
+            ? "TALL"
+            : "NORMAL",
+
           systemKw: Number(systemKw),
           projectLocation,
           cityId,
-          installationType,
+          // installationType,
           priority,
           expectedStartDate,
           expectedCompletionDate,
@@ -521,6 +659,315 @@ export default function NewProjectModal({
             </div>
           )}
 
+          {selectedCustomer && siteAssessmentId && (
+            <div className="rounded-xl border border-blue-100 bg-blue-50/30 p-4">
+              <div className="mb-4">
+                <h4 className="text-xs font-bold text-slate-950">
+                  Site Assessment Review
+                </h4>
+                <p className="mt-1 text-[11px] font-semibold text-slate-500">
+                  Review and correct the assessment details before creating the project.
+                  These details will be locked after the project is created.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-700">
+                    Building Owner Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={siteAssessmentForm.buildingOwnerName}
+                    onChange={(e) =>
+                      setSiteAssessmentForm((prev) => ({
+                        ...prev,
+                        buildingOwnerName: e.target.value,
+                      }))
+                    }
+                    className={inputClass}
+                    required
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-700">
+                    Situated At / Area <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={siteAssessmentForm.area}
+                    onChange={(e) =>
+                      setSiteAssessmentForm((prev) => ({
+                        ...prev,
+                        area: e.target.value,
+                      }))
+                    }
+                    className={inputClass}
+                    required
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-700">
+                    Entrance Facing <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={siteAssessmentForm.entranceFacing}
+                    onChange={(e) =>
+                      setSiteAssessmentForm((prev) => ({
+                        ...prev,
+                        entranceFacing: e.target.value,
+                      }))
+                    }
+                    className={inputClass}
+                    required
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-700">
+                    Number of Floors <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={siteAssessmentForm.numberOfFloors}
+                    onChange={(e) =>
+                      setSiteAssessmentForm((prev) => ({
+                        ...prev,
+                        numberOfFloors: e.target.value,
+                      }))
+                    }
+                    className={inputClass}
+                    required
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-700">
+                    Main Box Location <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={siteAssessmentForm.mainBoxLocation}
+                    onChange={(e) =>
+                      setSiteAssessmentForm((prev) => ({
+                        ...prev,
+                        mainBoxLocation: e.target.value,
+                      }))
+                    }
+                    className={inputClass}
+                    required
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-700">
+                    Inverter / AC-DC Box Placement <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={siteAssessmentForm.inverterPlacement}
+                    onChange={(e) =>
+                      setSiteAssessmentForm((prev) => ({
+                        ...prev,
+                        inverterPlacement: e.target.value,
+                      }))
+                    }
+                    className={inputClass}
+                    required
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-700">
+                    Roof Area (Sq. Ft.) <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={siteAssessmentForm.roofAreaSqFt}
+                    onChange={(e) =>
+                      setSiteAssessmentForm((prev) => ({
+                        ...prev,
+                        roofAreaSqFt: e.target.value,
+                      }))
+                    }
+                    className={inputClass}
+                    required
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-700">
+                    Shadow Issue <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={siteAssessmentForm.shadowIssue}
+                    onChange={(e) =>
+                      setSiteAssessmentForm((prev) => ({
+                        ...prev,
+                        shadowIssue: e.target.value,
+                      }))
+                    }
+                    className={selectClass}
+                    style={selectArrowStyle}
+                    required
+                  >
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-700">
+                    Structure Requirement <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={siteAssessmentForm.structureRequirement}
+                    onChange={(e) =>
+                      setSiteAssessmentForm((prev) => ({
+                        ...prev,
+                        structureRequirement: e.target.value,
+                      }))
+                    }
+                    className={selectClass}
+                    style={selectArrowStyle}
+                    required
+                  >
+                    <option value="Normal (3'-5')">Normal (3&apos;-5&apos;)</option>
+                    <option value="Tall (6'-8')">Tall (6&apos;-8&apos;)</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-700">
+                    Structure Direction <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={siteAssessmentForm.structureDirection}
+                    onChange={(e) =>
+                      setSiteAssessmentForm((prev) => ({
+                        ...prev,
+                        structureDirection: e.target.value,
+                      }))
+                    }
+                    className={inputClass}
+                    required
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-700">
+                    Earth Pit Space <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={siteAssessmentForm.earthPitSpace}
+                    onChange={(e) =>
+                      setSiteAssessmentForm((prev) => ({
+                        ...prev,
+                        earthPitSpace: e.target.value,
+                      }))
+                    }
+                    className={selectClass}
+                    style={selectArrowStyle}
+                    required
+                  >
+                    <option value="Suitable">Suitable</option>
+                    <option value="Difficult">Difficult</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-700">
+                    Panel Uploading Feasibility <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={siteAssessmentForm.panelUploadingFeasibility}
+                    onChange={(e) =>
+                      setSiteAssessmentForm((prev) => ({
+                        ...prev,
+                        panelUploadingFeasibility: e.target.value,
+                      }))
+                    }
+                    className={selectClass}
+                    style={selectArrowStyle}
+                    required
+                  >
+                    <option value="OK">OK</option>
+                    <option value="Difficult">Difficult</option>
+                    <option value="Not Possible">Not Possible</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-700">
+                    Recommended System Capacity <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={siteAssessmentForm.recommendedSystemCapacity}
+                    onChange={(e) => {
+                      const value = e.target.value;
+
+                      setSiteAssessmentForm((prev) => ({
+                        ...prev,
+                        recommendedSystemCapacity: value,
+                      }));
+
+                      const capacity = value.replace("kW", "").trim();
+
+                      if (!Number.isNaN(Number(capacity))) {
+                        setSystemKw(capacity);
+                      }
+                    }}
+                    placeholder="e.g. 5 kW"
+                    className={inputClass}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-col gap-1.5">
+                <label className="font-bold text-slate-700">
+                  Customer Instructions / Requests
+                </label>
+                <textarea
+                  value={siteAssessmentForm.customerInstructions}
+                  onChange={(e) =>
+                    setSiteAssessmentForm((prev) => ({
+                      ...prev,
+                      customerInstructions: e.target.value,
+                    }))
+                  }
+                  rows={3}
+                  className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#1d6fa4]"
+                />
+              </div>
+
+              <div className="mt-4 flex flex-col gap-1.5">
+                <label className="font-bold text-slate-700">
+                  Assessment Note <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  value={siteAssessmentForm.transitionNote}
+                  onChange={(e) =>
+                    setSiteAssessmentForm((prev) => ({
+                      ...prev,
+                      transitionNote: e.target.value,
+                    }))
+                  }
+                  rows={3}
+                  className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#1d6fa4]"
+                  required
+                />
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <label className="font-bold text-slate-700">
@@ -580,7 +1027,7 @@ export default function NewProjectModal({
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
+            {/* <div className="flex flex-col gap-1.5">
               <label className="font-bold text-slate-700">
                 Installation Type <span className="text-red-500">*</span>
               </label>
@@ -596,7 +1043,7 @@ export default function NewProjectModal({
                 <option value="Elevated Roof Structure">Elevated Roof Structure</option>
                 <option value="Others">Others</option>
               </select>
-            </div>
+            </div> */}
 
             <div className="flex flex-col gap-1.5">
               <label className="font-bold text-slate-700">
