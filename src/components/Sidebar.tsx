@@ -30,6 +30,7 @@ import {
   Target,
 } from "lucide-react";
 import axios from "axios";
+import { useNotifications } from "@/context/NotificationContext";
 
 type SubItem = {
   link: string;
@@ -68,6 +69,7 @@ const roleLabels: Record<CurrentUser["role"], string> = {
 };
 
 export default function Sidebar() {
+  const { counts } = useNotifications();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const pathname = usePathname();
@@ -578,6 +580,12 @@ export default function Sidebar() {
 
                     const hasSubItems = item.subItems && item.subItems.length > 0;
 
+                    // Extensible link to notification count mapping
+                    const linkNotificationMap: Record<string, number> = {
+                      "/conversations": counts?.conversationUnread || 0,
+                    };
+                    const unreadCount = linkNotificationMap[item.link] || 0;
+
                     return (
                       <div key={itemIndex} className="flex flex-col gap-1">
                         <Link
@@ -589,15 +597,27 @@ export default function Sidebar() {
                               : "text-[#a8b1c2] border-transparent hover:bg-[#3d3d3d] hover:text-white"
                           } ${isCollapsed ? "justify-center py-3.5 px-0" : ""}`}
                         >
-                          <span title={item.title}>{item.icon}</span>
+                          <span title={item.title} className="relative">
+                            {item.icon}
+                            {isCollapsed && unreadCount > 0 && (
+                              <span className="absolute -top-1.5 -right-2 bg-red-600 text-white text-[9px] font-extrabold h-4 min-w-4 px-1 rounded-full flex items-center justify-center border border-[#2c2c2c] shadow-xs">
+                                {unreadCount > 99 ? "99+" : unreadCount}
+                              </span>
+                            )}
+                          </span>
                           <span
-                            className={`${
+                            className={`flex-1 flex items-center justify-between min-w-0 ${
                               isCollapsed
-                                ? "hidden max-[768px]:inline justify-center py-3.5 px-0"
-                                : "inline"
+                                ? "hidden max-[768px]:flex justify-center py-3.5 px-0"
+                                : "flex"
                             }`}
                           >
-                            {item.title}
+                            <span className="truncate">{item.title}</span>
+                            {unreadCount > 0 && (
+                              <span className="bg-red-600 text-white text-[10px] font-bold h-4.5 min-w-4.5 px-1.5 rounded-full flex items-center justify-center shadow-xs ml-2 shrink-0">
+                                {unreadCount > 99 ? "99+" : unreadCount}
+                              </span>
+                            )}
                           </span>
                         </Link>
 
