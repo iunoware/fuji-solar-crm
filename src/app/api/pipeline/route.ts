@@ -6,20 +6,20 @@ import { requireRole } from "@/lib/auth-guard";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
-const STAGES_ORDER: PipelineStage[] = [
-  PipelineStage.LEAD_REGISTRATION,
-  PipelineStage.QUALIFIED,
-  PipelineStage.SITE_VISIT_SCHEDULED,
-  PipelineStage.SITE_VISIT_COMPLETED,
-  PipelineStage.QUOTATION_DRAFTED,
-  PipelineStage.QUOTATION_APPROVED,
-  PipelineStage.INVOICE_GENERATED,
-  PipelineStage.INSTALLATION_IN_PROGRESS,
-  PipelineStage.INSTALLATION_COMPLETED,
-  PipelineStage.RECONCILIATION_PENDING,
-  PipelineStage.SERVICE_MAINTENANCE,
-  PipelineStage.LOST,
-];
+// const STAGES_ORDER: PipelineStage[] = [
+//   PipelineStage.LEAD_REGISTRATION,
+//   PipelineStage.QUALIFIED,
+//   PipelineStage.SITE_VISIT_SCHEDULED,
+//   PipelineStage.SITE_VISIT_COMPLETED,
+//   PipelineStage.QUOTATION_DRAFTED,
+//   PipelineStage.QUOTATION_APPROVED,
+//   PipelineStage.INVOICE_GENERATED,
+//   PipelineStage.INSTALLATION_IN_PROGRESS,
+//   PipelineStage.INSTALLATION_COMPLETED,
+//   PipelineStage.RECONCILIATION_PENDING,
+//   PipelineStage.SERVICE_MAINTENANCE,
+//   PipelineStage.LOST,
+// ];
 
 // function checkTransitionPermission(
 //   user: any,
@@ -111,9 +111,16 @@ const STAGES_ORDER: PipelineStage[] = [
 
 //   return { allowed: false, reason: "Insufficient permissions to move stages." };
 // }
-function checkTransitionPermission(user: any, customer: any, toStage?: PipelineStage) {
+function checkTransitionPermission(
+  user: any,
+  customer: any,
+  toStage?: PipelineStage,
+) {
   // If moving to SITE_VISIT_COMPLETED and logged-in user is the assigned Site Assessor, allow immediately
-  if (toStage === PipelineStage.SITE_VISIT_COMPLETED && customer.siteAssessorId === user.id) {
+  if (
+    toStage === PipelineStage.SITE_VISIT_COMPLETED &&
+    customer.siteAssessorId === user.id
+  ) {
     return { allowed: true };
   }
 
@@ -139,14 +146,21 @@ function checkTransitionPermission(user: any, customer: any, toStage?: PipelineS
 
 export async function GET() {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER", "SITE_ASSESSOR");
+    const user = await requireRole(
+      "SUPER_ADMIN",
+      "CITY_ADMIN",
+      "SITE_ENGINEER",
+      "SITE_ASSESSOR",
+    );
 
     // Fetch all customers with their projects, city, salesperson, site visits, installations, invoices, and timeline history
     const customers = await prisma.customer.findMany({
       where: {
         deletedAt: null,
         // ...(user.role === UserRole.CITY_ADMIN && { cityId: user.cityId ?? undefined }),
-        ...((user.role === UserRole.CITY_ADMIN || user.role === UserRole.SITE_ENGINEER || user.role === UserRole.SITE_ASSESSOR) &&
+        ...((user.role === UserRole.CITY_ADMIN ||
+          user.role === UserRole.SITE_ENGINEER ||
+          user.role === UserRole.SITE_ASSESSOR) &&
         user.cityId
           ? { cityId: user.cityId }
           : {}),
@@ -244,9 +258,21 @@ export async function GET() {
 
 export async function PATCH(request: Request) {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER", "SITE_ASSESSOR");
+    const user = await requireRole(
+      "SUPER_ADMIN",
+      "CITY_ADMIN",
+      "SITE_ENGINEER",
+      "SITE_ASSESSOR",
+    );
     const body = await request.json();
-    const { customerId, currentStage, note, notifyUser, siteAssessorId, siteAssessmentData } = body;
+    const {
+      customerId,
+      currentStage,
+      note,
+      notifyUser,
+      siteAssessorId,
+      siteAssessmentData,
+    } = body;
 
     if (!customerId || !currentStage) {
       return NextResponse.json(
@@ -257,7 +283,9 @@ export async function PATCH(request: Request) {
 
     if (!note || note.trim().length < 10) {
       return NextResponse.json(
-        { error: "A note of at least 10 characters is required to move stages." },
+        {
+          error: "A note of at least 10 characters is required to move stages.",
+        },
         { status: 400 },
       );
     }
@@ -268,7 +296,10 @@ export async function PATCH(request: Request) {
     });
 
     if (!customer) {
-      return NextResponse.json({ error: "Customer not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Customer not found" },
+        { status: 404 },
+      );
     }
 
     const fromStage = customer.currentStage;
@@ -285,7 +316,9 @@ export async function PATCH(request: Request) {
 
       if (isVisitCompleted) {
         if (!siteAssessmentData) {
-          throw new Error("Site assessment data is required to move to this stage.");
+          throw new Error(
+            "Site assessment data is required to move to this stage.",
+          );
         }
 
         // Create SiteAssessment linked to customer
@@ -304,11 +337,14 @@ export async function PATCH(request: Request) {
             structureRequirement: siteAssessmentData.structureRequirement,
             structureDirection: siteAssessmentData.structureDirection,
             earthPitSpace: siteAssessmentData.earthPitSpace,
-            panelUploadingFeasibility: siteAssessmentData.panelUploadingFeasibility,
-            recommendedSystemCapacity: siteAssessmentData.recommendedSystemCapacity === "Custom" 
-              ? siteAssessmentData.customSystemCapacity 
-              : siteAssessmentData.recommendedSystemCapacity,
-            customerInstructions: siteAssessmentData.customerInstructions || null,
+            panelUploadingFeasibility:
+              siteAssessmentData.panelUploadingFeasibility,
+            recommendedSystemCapacity:
+              siteAssessmentData.recommendedSystemCapacity === "Custom"
+                ? siteAssessmentData.customSystemCapacity
+                : siteAssessmentData.recommendedSystemCapacity,
+            customerInstructions:
+              siteAssessmentData.customerInstructions || null,
             transitionNote: note.trim(),
           },
         });
@@ -327,7 +363,9 @@ export async function PATCH(request: Request) {
                 siteAssessorAssignedAt: siteAssessorId ? new Date() : null,
               }
             : {}),
-          ...(toStage === PipelineStage.LOST ? { lostAt: new Date() } : { lostAt: null }),
+          ...(toStage === PipelineStage.LOST
+            ? { lostAt: new Date() }
+            : { lostAt: null }),
         },
         include: {
           city: true,
