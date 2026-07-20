@@ -298,9 +298,7 @@ export default function ProjectsTable({
   }, [allProjects]);
 
   const handleReportsMock = () => {
-    toast.info(
-      "Opening operational reports. Data exported to pipeline logger.",
-    );
+    toast.info("Opening operational reports. Data exported to pipeline logger.");
   };
 
   return (
@@ -313,8 +311,8 @@ export default function ProjectsTable({
               Projects Management
             </h2>
             <span className="mt-1 text-xs text-gray-400 font-medium">
-              Manage solar installation projects, monitor progress, assign
-              engineers, and track completion.
+              Manage solar installation projects, monitor progress, assign engineers, and
+              track completion.
             </span>
           </div>
 
@@ -327,9 +325,7 @@ export default function ProjectsTable({
             >
               <RotateCcw
                 size={14}
-                className={
-                  isRefreshing ? "animate-spin text-[#1d6fa4]" : "text-gray-500"
-                }
+                className={isRefreshing ? "animate-spin text-[#1d6fa4]" : "text-gray-500"}
               />
               Refresh
             </button>
@@ -511,30 +507,22 @@ export default function ProjectsTable({
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-gray-400 font-medium">
             <span>
               Total Capacity:{" "}
-              <strong className="text-gray-700 font-bold">
-                {totalCapacity}
-              </strong>
+              <strong className="text-gray-700 font-bold">{totalCapacity}</strong>
             </span>
             <span className="w-1 h-1 rounded-full bg-gray-300 hidden sm:inline" />
             <span>
               Active Installations:{" "}
-              <strong className="text-gray-700 font-bold">
-                {activeInstallations}
-              </strong>
+              <strong className="text-gray-700 font-bold">{activeInstallations}</strong>
             </span>
             <span className="w-1 h-1 rounded-full bg-gray-300 hidden sm:inline" />
             <span>
               Projects This Month:{" "}
-              <strong className="text-gray-700 font-bold">
-                {projectsThisMonth}
-              </strong>
+              <strong className="text-gray-700 font-bold">{projectsThisMonth}</strong>
             </span>
             <span className="w-1 h-1 rounded-full bg-gray-300 hidden sm:inline" />
             <span>
               Cities Covered:{" "}
-              <strong className="text-gray-700 font-bold">
-                {citiesCoveredCount}
-              </strong>
+              <strong className="text-gray-700 font-bold">{citiesCoveredCount}</strong>
             </span>
           </div>
 
@@ -552,12 +540,10 @@ export default function ProjectsTable({
             <div className="p-4 rounded-full bg-gray-50 text-gray-350 mb-3 border border-gray-100">
               <FolderKanban size={32} />
             </div>
-            <h3 className="mb-1 text-sm font-bold text-gray-800">
-              No Projects Found
-            </h3>
+            <h3 className="mb-1 text-sm font-bold text-gray-800">No Projects Found</h3>
             <p className="text-xs text-gray-400 mb-4 max-w-xs leading-normal">
-              No project records fit the active filter parameters. Adjust
-              filters or register a new project.
+              No project records fit the active filter parameters. Adjust filters or
+              register a new project.
             </p>
             <button
               type="button"
@@ -629,8 +615,7 @@ export default function ProjectsTable({
                 const isDelayed =
                   project.status !== "COMPLETED" &&
                   project.expectedCompletionDate &&
-                  new Date(project.expectedCompletionDate).getTime() <
-                    Date.now();
+                  new Date(project.expectedCompletionDate).getTime() < Date.now();
                 return (
                   <tr
                     key={project.id}
