@@ -306,6 +306,8 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
   const [isAssessmentModalOpen, setIsAssessmentModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [statusTab, setStatusTab] = useState<"CURRENT" | "COMPLETED">("CURRENT");
+
   // Unified Site Assessment form fields including capacity and transitionNote
   const [siteAssessmentForm, setSiteAssessmentForm] = useState({
     buildingOwnerName: "",
@@ -326,6 +328,26 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
     transitionNote: "",
   });
 
+  const filteredProjects = useMemo(() => {
+    if (statusTab === "COMPLETED") {
+      return projects.filter(
+        (project) => project.currentStage === "SITE_VISIT_COMPLETED",
+      );
+    }
+
+    return projects.filter((project) => project.currentStage === "SITE_VISIT_SCHEDULED");
+  }, [projects, statusTab]);
+
+  const currentProjectsCount = useMemo(() => {
+    return projects.filter((project) => project.currentStage === "SITE_VISIT_SCHEDULED")
+      .length;
+  }, [projects]);
+
+  const completedProjectsCount = useMemo(() => {
+    return projects.filter((project) => project.currentStage === "SITE_VISIT_COMPLETED")
+      .length;
+  }, [projects]);
+
   const handleInputChange = (field: string, val: string) => {
     setSiteAssessmentForm((prev) => ({
       ...prev,
@@ -343,7 +365,8 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
       // Deep link support
       if (customerIdParam) {
         const found = fetchedProjects.find((p: any) => p.id === customerIdParam);
-        if (found) {
+        // if (found) {
+        if (found && found.currentStage === "SITE_VISIT_SCHEDULED") {
           setSelectedProject(found);
           setSiteAssessmentForm({
             buildingOwnerName: found.name || "",
@@ -494,7 +517,9 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
     }
   };
 
-  const formatDate = (dateStr: string) => {
+  const formatDate = (dateStr: string | null) => {
+    if (!dateStr) return "—";
+
     return new Date(dateStr).toLocaleDateString("en-IN", {
       day: "2-digit",
       month: "short",
@@ -522,7 +547,8 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
             My Assigned Projects
           </h1>
           <p className="text-xs text-slate-400 font-medium mt-1">
-            Manage technical site audits and checklist parameter reporting for assigned visits.
+            Manage technical site audits and checklist parameter reporting for assigned
+            visits.
           </p>
         </div>
 
@@ -535,17 +561,58 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
       </header>
 
       {/* PROJECTS LIST */}
-      {projects.length === 0 ? (
+      <div className="mb-6 flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 w-fit shadow-sm">
+        <button
+          type="button"
+          onClick={() => setStatusTab("CURRENT")}
+          className={`rounded-lg border-none px-4 py-2 text-xs font-bold transition cursor-pointer ${
+            statusTab === "CURRENT"
+              ? "bg-[#1d6fa4] text-white shadow-sm"
+              : "bg-transparent text-slate-600 hover:bg-slate-50"
+          }`}
+        >
+          Current ({currentProjectsCount})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusTab("COMPLETED")}
+          className={`rounded-lg border-none px-4 py-2 text-xs font-bold transition cursor-pointer ${
+            statusTab === "COMPLETED"
+              ? "bg-[#1d6fa4] text-white shadow-sm"
+              : "bg-transparent text-slate-600 hover:bg-slate-50"
+          }`}
+        >
+          Completed ({completedProjectsCount})
+        </button>
+      </div>
+
+      {/* {projects.length === 0 ? ( */}
+      {filteredProjects.length === 0 ? (
         <div className="bg-white border border-slate-100 rounded-2xl shadow-sm p-12 text-center flex flex-col items-center justify-center">
           <Briefcase size={40} className="text-slate-350 mb-3" />
-          <p className="text-sm font-bold text-slate-500">No projects currently assigned</p>
+          {/* <p className="text-sm font-bold text-slate-500">
+            No projects currently assigned
+          </p> */}
+          <p className="text-sm font-bold text-slate-500">
+            {statusTab === "COMPLETED"
+              ? "No completed site assessments"
+              : "No current site assessments"}
+          </p>
+          {/* <p className="text-xs text-slate-400 mt-1 max-w-sm">
+            Once a client moves to SITE_VISIT_SCHEDULED and you are assigned as the
+            assessor, it will appear here.
+          </p> */}
           <p className="text-xs text-slate-400 mt-1 max-w-sm">
-            Once a client moves to SITE_VISIT_SCHEDULED and you are assigned as the assessor, it will appear here.
+            {statusTab === "COMPLETED"
+              ? "Completed site assessments will appear here."
+              : "Once a customer is assigned for a site visit, it will appear here."}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {projects.map((project) => (
+          {/* {projects.map((project) => ( */}
+          {filteredProjects.map((project) => (
             <div
               key={project.id}
               className="bg-white border border-slate-100 rounded-2xl shadow-sm p-5 hover:shadow-md transition-all flex flex-col justify-between"
@@ -557,52 +624,106 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                       {project.name}
                     </h3>
                     <p className="text-[11px] text-slate-400 font-medium mt-0.5">
-                      Phone: <span className="text-slate-500 font-bold">{project.phone}</span>
+                      Phone:{" "}
+                      <span className="text-slate-500 font-bold">{project.phone}</span>
                     </p>
                   </div>
-                  <span className="text-[9px] font-extrabold uppercase tracking-wider text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md">
+                  {/* <span className="text-[9px] font-extrabold uppercase tracking-wider text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md">
                     Scheduled
+                  </span> */}
+                  <span
+                    className={`text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                      project.currentStage === "SITE_VISIT_COMPLETED"
+                        ? "text-emerald-700 bg-emerald-50"
+                        : "text-amber-600 bg-amber-50"
+                    }`}
+                  >
+                    {project.currentStage === "SITE_VISIT_COMPLETED"
+                      ? "Completed"
+                      : "Scheduled"}
                   </span>
                 </div>
 
                 <div className="mt-4 space-y-2 text-xs border-t border-slate-50 pt-4 text-slate-600">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400 font-bold uppercase text-[9px]">City</span>
+                    <span className="text-slate-400 font-bold uppercase text-[9px]">
+                      City
+                    </span>
                     <span className="font-semibold text-slate-800">{project.city}</span>
                   </div>
 
                   {project.address && (
                     <div className="flex items-start justify-between gap-4">
-                      <span className="text-slate-400 font-bold uppercase text-[9px] shrink-0 mt-0.5">Address</span>
-                      <span className="font-semibold text-slate-800 text-right line-clamp-2">{project.address}</span>
+                      <span className="text-slate-400 font-bold uppercase text-[9px] shrink-0 mt-0.5">
+                        Address
+                      </span>
+                      <span className="font-semibold text-slate-800 text-right line-clamp-2">
+                        {project.address}
+                      </span>
                     </div>
                   )}
 
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400 font-bold uppercase text-[9px]">System Capacity</span>
+                    <span className="text-slate-400 font-bold uppercase text-[9px]">
+                      System Capacity
+                    </span>
                     <span className="font-semibold text-slate-800">
                       {project.systemCapacity ? `${project.systemCapacity} kW` : "—"}
                     </span>
                   </div>
 
+                  {/* <div className="flex items-center justify-between">
+                    <span className="text-slate-400 font-bold uppercase text-[9px]">
+                      Assigned Date
+                    </span>
+                    <span className="font-semibold text-slate-800">
+                      {formatDate(project.assignedDate)}
+                    </span>
+                  </div> */}
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400 font-bold uppercase text-[9px]">Assigned Date</span>
-                    <span className="font-semibold text-slate-800">{formatDate(project.assignedDate)}</span>
+                    <span className="text-slate-400 font-bold uppercase text-[9px]">
+                      {project.currentStage === "SITE_VISIT_COMPLETED"
+                        ? "Completed Date"
+                        : "Assigned Date"}
+                    </span>
+
+                    <span className="font-semibold text-slate-800">
+                      {formatDate(
+                        project.currentStage === "SITE_VISIT_COMPLETED"
+                          ? project.completedAt
+                          : project.assignedDate,
+                      )}
+                    </span>
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400 font-bold uppercase text-[9px]">Sales Representative</span>
-                    <span className="font-semibold text-slate-800">{project.salesRep}</span>
+                    <span className="text-slate-400 font-bold uppercase text-[9px]">
+                      Sales Representative
+                    </span>
+                    <span className="font-semibold text-slate-800">
+                      {project.salesRep}
+                    </span>
                   </div>
                 </div>
               </div>
 
-              <button
-                onClick={() => handleOpenAssessment(project)}
-                className="w-full mt-5 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer text-center"
-              >
-                Open Site Assessment
-              </button>
+              {project.currentStage === "SITE_VISIT_COMPLETED" ? (
+                <button
+                  type="button"
+                  disabled
+                  className="w-full mt-5 py-2 bg-emerald-50 text-emerald-700 border border-emerald-100 text-xs font-bold rounded-xl cursor-default"
+                >
+                  Assessment Completed
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => handleOpenAssessment(project)}
+                  className="w-full mt-5 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer text-center"
+                >
+                  Open Site Assessment
+                </button>
+              )}
             </div>
           ))}
         </div>
@@ -648,7 +769,9 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                       type="text"
                       required
                       value={siteAssessmentForm.buildingOwnerName}
-                      onChange={(e) => handleInputChange("buildingOwnerName", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("buildingOwnerName", e.target.value)
+                      }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                     />
                   </div>
@@ -683,7 +806,9 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                       required
                       placeholder="e.g. East Facing"
                       value={siteAssessmentForm.entranceFacing}
-                      onChange={(e) => handleInputChange("entranceFacing", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("entranceFacing", e.target.value)
+                      }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                     />
                   </div>
@@ -696,7 +821,9 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                       required
                       placeholder="e.g. 2"
                       value={siteAssessmentForm.numberOfFloors}
-                      onChange={(e) => handleInputChange("numberOfFloors", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("numberOfFloors", e.target.value)
+                      }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                     />
                   </div>
@@ -711,7 +838,8 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Roof Top Area Suitable for Solar (Sq. Ft.) <span className="text-red-500">*</span>
+                      Roof Top Area Suitable for Solar (Sq. Ft.){" "}
+                      <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -742,24 +870,31 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                     </label>
                     <select
                       value={siteAssessmentForm.structureRequirement}
-                      onChange={(e) => handleInputChange("structureRequirement", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("structureRequirement", e.target.value)
+                      }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
                     >
                       <option value="Normal (3'-5')">Normal (3&apos;-5&apos;)</option>
-                      <option value="Elevated (above 6')">Elevated (above 6&apos;)</option>
+                      <option value="Elevated (above 6')">
+                        Elevated (above 6&apos;)
+                      </option>
                       <option value="Ground Mount">Ground Mount</option>
                     </select>
                   </div>
                   <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Structure Orientation Direction <span className="text-red-500">*</span>
+                      Structure Orientation Direction{" "}
+                      <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. True South"
                       value={siteAssessmentForm.structureDirection}
-                      onChange={(e) => handleInputChange("structureDirection", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("structureDirection", e.target.value)
+                      }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                     />
                   </div>
@@ -781,20 +916,25 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                       required
                       placeholder="e.g. Ground Floor parking area"
                       value={siteAssessmentForm.mainBoxLocation}
-                      onChange={(e) => handleInputChange("mainBoxLocation", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("mainBoxLocation", e.target.value)
+                      }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                     />
                   </div>
                   <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Inverter Box Placement Location <span className="text-red-500">*</span>
+                      Inverter Box Placement Location{" "}
+                      <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. Staircase Headroom"
                       value={siteAssessmentForm.inverterPlacement}
-                      onChange={(e) => handleInputChange("inverterPlacement", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("inverterPlacement", e.target.value)
+                      }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                     />
                   </div>
@@ -813,11 +953,14 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                   </div>
                   <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Panel Uploading Space Feasibility <span className="text-red-500">*</span>
+                      Panel Uploading Space Feasibility{" "}
+                      <span className="text-red-500">*</span>
                     </label>
                     <select
                       value={siteAssessmentForm.panelUploadingFeasibility}
-                      onChange={(e) => handleInputChange("panelUploadingFeasibility", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("panelUploadingFeasibility", e.target.value)
+                      }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
                     >
                       <option value="OK">OK</option>
@@ -840,7 +983,9 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                     </label>
                     <select
                       value={siteAssessmentForm.recommendedSystemCapacity}
-                      onChange={(e) => handleInputChange("recommendedSystemCapacity", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("recommendedSystemCapacity", e.target.value)
+                      }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
                     >
                       <option value="1 kW">1 kW</option>
@@ -864,7 +1009,9 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                         placeholder="e.g. 25 kW"
                         required
                         value={siteAssessmentForm.customSystemCapacity}
-                        onChange={(e) => handleInputChange("customSystemCapacity", e.target.value)}
+                        onChange={(e) =>
+                          handleInputChange("customSystemCapacity", e.target.value)
+                        }
                         className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                       />
                     </div>
@@ -884,7 +1031,9 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                   <textarea
                     value={siteAssessmentForm.customerInstructions}
                     rows={2}
-                    onChange={(e) => handleInputChange("customerInstructions", e.target.value)}
+                    onChange={(e) =>
+                      handleInputChange("customerInstructions", e.target.value)
+                    }
                     placeholder="e.g. Client requested structure to be elevated, shadow free from water tank"
                     className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                   />
@@ -908,7 +1057,9 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                   <span>Note required to complete transition</span>
                   <span
                     className={
-                      siteAssessmentForm.transitionNote.trim().length >= 10 ? "text-emerald-600" : "text-amber-600"
+                      siteAssessmentForm.transitionNote.trim().length >= 10
+                        ? "text-emerald-600"
+                        : "text-amber-600"
                     }
                   >
                     {siteAssessmentForm.transitionNote.trim().length} / 10 characters
@@ -927,7 +1078,9 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
               </button>
               <button
                 type="submit"
-                disabled={isSubmitting || siteAssessmentForm.transitionNote.trim().length < 10}
+                disabled={
+                  isSubmitting || siteAssessmentForm.transitionNote.trim().length < 10
+                }
                 className="px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white rounded-xl font-bold text-xs border-none cursor-pointer shadow-xs transition-all flex items-center gap-1.5"
               >
                 {isSubmitting ? "Submitting..." : "Submit Site Assessment"}
