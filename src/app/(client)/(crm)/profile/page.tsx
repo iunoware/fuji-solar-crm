@@ -21,7 +21,7 @@ type ProfileUser = {
   name: string;
   email: string;
   phone: string | null;
-  role: "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER";
+  role: "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
   cityId: string | null;
   isActive: boolean;
   createdAt: string;
@@ -32,6 +32,7 @@ const roleLabels: Record<ProfileUser["role"], string> = {
   SUPER_ADMIN: "Super Admin",
   CITY_ADMIN: "City Admin",
   SITE_ENGINEER: "Site Engineer",
+  SITE_ASSESSOR: "Site Assessor",
 };
 
 function getAxiosErrorMessage(error: unknown, fallback: string) {

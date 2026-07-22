@@ -182,22 +182,19 @@ export default function SiteAssessorHome({
   const myTasks = useMemo(() => {
     return allTasks
       .filter(
-        (task) =>
-          task.assignedToId === assessorId ||
-          task.assignedUserId === assessorId ||
-          task.assignedTo?.id === assessorId,
+        (task) => task.assignedToId === assessorId || task.assignedTo?.id === assessorId,
       )
       .sort(
-        (a, b) => new Date(a.reminderDate).getTime() - new Date(b.reminderDate).getTime(),
+        (a, b) => new Date(a.dueAt || 0).getTime() - new Date(b.dueAt || 0).getTime(),
       );
   }, [allTasks, assessorId]);
 
   const pendingTasks = useMemo(() => {
-    return myTasks.filter((task) => !task.isCompleted);
+    return myTasks.filter((task) => task.status === "PENDING");
   }, [myTasks]);
 
   const completedTasks = useMemo(() => {
-    return myTasks.filter((task) => task.isCompleted);
+    return myTasks.filter((task) => task.status === "COMPLETED");
   }, [myTasks]);
 
   const visibleTasks = activeTaskTab === "Pending" ? pendingTasks : completedTasks;
@@ -218,12 +215,14 @@ export default function SiteAssessorHome({
 
       const latestAssessment = ownAssessments[0] || null;
 
-      const scheduledDate =
-        project.assessmentDate ||
-        project.siteAssessmentDate ||
-        latestAssessment?.scheduledAt ||
-        project.siteVisits?.[0]?.visitDate ||
-        null;
+      const scheduledVisit = [...(project.siteVisits || [])]
+        .filter((visit: any) => visit.visitDate)
+        .sort(
+          (a: any, b: any) =>
+            new Date(a.visitDate).getTime() - new Date(b.visitDate).getTime(),
+        )[0];
+
+      const scheduledDate = scheduledVisit?.visitDate || null;
 
       return {
         ...project,
@@ -297,9 +296,8 @@ export default function SiteAssessorHome({
   }, [completedAssessments]);
 
   const pendingSiteVisits = useMemo(() => {
-    return myProjects.filter(
-      (p) => p.customer?.currentStage === "SITE_VISIT_SCHEDULED",
-    ).length;
+    return myProjects.filter((p) => p.customer?.currentStage === "SITE_VISIT_SCHEDULED")
+      .length;
   }, [myProjects]);
 
   const projectsAssignedToday = useMemo(() => {
@@ -311,8 +309,7 @@ export default function SiteAssessorHome({
 
   const overdueTasks = useMemo(() => {
     return pendingTasks.filter(
-      (task) =>
-        task.reminderDate && new Date(task.reminderDate).getTime() < now.getTime(),
+      (task) => task.dueAt && new Date(task.dueAt).getTime() < now.getTime(),
     );
   }, [pendingTasks]);
 
@@ -492,7 +489,7 @@ export default function SiteAssessorHome({
 
           <div className="mt-4 flex gap-1.5 border-b border-slate-200 pb-2">
             {(["Pending", "Completed"] as TaskTab[]).map((tab) => (
-              <button
+              <button 
                 key={tab}
                 type="button"
                 onClick={() => setActiveTaskTab(tab)}
@@ -517,22 +514,22 @@ export default function SiteAssessorHome({
                   className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3"
                 >
                   <div className="flex min-w-0 items-start gap-2.5">
-                    <button
+                    {/* <button
                       type="button"
                       onClick={() => handleToggleTask(task)}
                       className={`mt-0.5 flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded border ${
-                        task.isCompleted
+                        task.status === "COMPLETED"
                           ? "border-emerald-500 bg-emerald-500 text-white"
                           : "border-slate-300 bg-white"
                       }`}
                     >
-                      {task.isCompleted && <Check size={11} />}
-                    </button>
+                      {task.status === "COMPLETED" && <Check size={11} />}
+                    </button> */}
 
                     <div className="min-w-0">
                       <p
                         className={`truncate text-xs font-bold ${
-                          task.isCompleted
+                          task.status === "COMPLETED"
                             ? "text-slate-400 line-through"
                             : "text-slate-700"
                         }`}
@@ -540,7 +537,7 @@ export default function SiteAssessorHome({
                         {task.title}
                       </p>
 
-                      {task.reminderDate && (
+                      {/* {task.reminderDate && (
                         <p className="mt-1 text-[10px] font-semibold text-slate-500">
                           Due{" "}
                           {new Date(task.reminderDate).toLocaleDateString("en-IN", {
@@ -549,13 +546,25 @@ export default function SiteAssessorHome({
                             year: "numeric",
                           })}
                         </p>
+                      )} */}
+                      {task.dueAt && (
+                        <p className="mt-1 text-[10px] font-semibold text-slate-500">
+                          Due{" "}
+                          {new Date(task.dueAt).toLocaleDateString("en-IN", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </p>
                       )}
                     </div>
                   </div>
 
-                  {!task.isCompleted &&
-                    task.reminderDate &&
-                    new Date(task.reminderDate).getTime() < now.getTime() && (
+                  {task.status === "PENDING" &&
+                    task.dueAt &&
+                    new Date(task.dueAt).getTime() < now.getTime() && (
                       <span className="shrink-0 rounded bg-rose-50 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-600">
                         OVERDUE
                       </span>

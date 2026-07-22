@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
@@ -9,8 +10,15 @@ export async function GET() {
   try {
     const user = await requireRole("SITE_ASSESSOR", "SUPER_ADMIN", "CITY_ADMIN");
 
+    // const whereClause: any = {
+    //   currentStage: PipelineStage.SITE_VISIT_SCHEDULED,
+    //   deletedAt: null,
+    // };
+
     const whereClause: any = {
-      currentStage: PipelineStage.SITE_VISIT_SCHEDULED,
+      currentStage: {
+        in: [PipelineStage.SITE_VISIT_SCHEDULED, PipelineStage.SITE_VISIT_COMPLETED],
+      },
       deletedAt: null,
     };
 
@@ -60,20 +68,57 @@ export async function GET() {
       },
     });
 
+    // return NextResponse.json({
+    //   projects: customers.map((c) => ({
+    //     id: c.id,
+    //     name: c.name,
+    //     phone: c.phone,
+    //     city: c.city?.name || "—",
+    //     address: c.address || null,
+    //     systemCapacity: c.quotations?.[0]?.systemKw
+    //       ? Number(c.quotations[0].systemKw)
+    //       : null,
+    //     assignedDate:
+    //       c.siteAssessorAssignedAt?.toISOString() || c.updatedAt.toISOString(),
+    //     salesRep: c.assignedUser?.name || "—",
+    //     currentStage: c.currentStage,
+    //     siteAssessorId: c.siteAssessorId,
+    //     siteAssessorName: c.siteAssessor?.name || "—",
+    //   })),
+    // });
+
     return NextResponse.json({
-      projects: customers.map((c) => ({
-        id: c.id,
-        name: c.name,
-        phone: c.phone,
-        city: c.city?.name || "—",
-        address: c.address || null,
-        systemCapacity: c.quotations?.[0]?.systemKw ? Number(c.quotations[0].systemKw) : null,
-        assignedDate: c.siteAssessorAssignedAt?.toISOString() || c.updatedAt.toISOString(),
-        salesRep: c.assignedUser?.name || "—",
-        currentStage: c.currentStage,
-        siteAssessorId: c.siteAssessorId,
-        siteAssessorName: c.siteAssessor?.name || "—",
-      })),
+      projects: customers.map((c) => {
+        const latestAssessment = c.siteAssessments[0] ?? null;
+
+        return {
+          id: c.id,
+          name: c.name,
+          phone: c.phone,
+          city: c.city?.name || "—",
+          address: c.address || null,
+
+          systemCapacity: c.quotations?.[0]?.systemKw
+            ? Number(c.quotations[0].systemKw)
+            : null,
+
+          assignedDate:
+            c.siteAssessorAssignedAt?.toISOString() || c.updatedAt.toISOString(),
+
+          salesRep: c.assignedUser?.name || "—",
+
+          currentStage: c.currentStage,
+
+          isCompleted: c.currentStage === PipelineStage.SITE_VISIT_COMPLETED,
+
+          completedAt: latestAssessment?.completedAt?.toISOString() || null,
+
+          assessmentId: latestAssessment?.id || null,
+
+          siteAssessorId: c.siteAssessorId,
+          siteAssessorName: c.siteAssessor?.name || "—",
+        };
+      }),
     });
   } catch (error: any) {
     console.error("❌ Error loading site assessor projects:", error);
