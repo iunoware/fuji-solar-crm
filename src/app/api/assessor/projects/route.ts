@@ -50,6 +50,14 @@ export async function GET() {
           },
         },
         siteAssessments: {
+          include: {
+            assessedBy: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
           orderBy: {
             completedAt: "desc",
           },
@@ -114,6 +122,29 @@ export async function GET() {
           completedAt: latestAssessment?.completedAt?.toISOString() || null,
 
           assessmentId: latestAssessment?.id || null,
+
+          latestAssessment: latestAssessment
+            ? {
+                id: latestAssessment.id,
+                buildingOwnerName: latestAssessment.buildingOwnerName,
+                area: latestAssessment.area,
+                entranceFacing: latestAssessment.entranceFacing,
+                numberOfFloors: latestAssessment.numberOfFloors,
+                mainBoxLocation: latestAssessment.mainBoxLocation,
+                inverterPlacement: latestAssessment.inverterPlacement,
+                roofAreaSqFt: latestAssessment.roofAreaSqFt,
+                shadowIssue: latestAssessment.shadowIssue,
+                structureRequirement: latestAssessment.structureRequirement,
+                structureDirection: latestAssessment.structureDirection,
+                earthPitSpace: latestAssessment.earthPitSpace,
+                panelUploadingFeasibility: latestAssessment.panelUploadingFeasibility,
+                recommendedSystemCapacity: latestAssessment.recommendedSystemCapacity,
+                customerInstructions: latestAssessment.customerInstructions,
+                transitionNote: latestAssessment.transitionNote,
+                completedAt: latestAssessment.completedAt.toISOString(),
+                assessedBy: latestAssessment.assessedBy,
+              }
+            : null,
 
           siteAssessorId: c.siteAssessorId,
           siteAssessorName: c.siteAssessor?.name || "—",
