@@ -149,6 +149,16 @@ export async function GET(request: Request, { params }: RouteParams) {
         city: true,
         assignedUser: true,
         channelPartner: true,
+        siteAssessments: {
+          select: {
+            recommendedSystemCapacity: true,
+            createdAt: true,
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+          take: 1,
+        },
         conversations: {
           orderBy: { lastMessageAt: "desc" },
           include: {
@@ -169,11 +179,11 @@ export async function GET(request: Request, { params }: RouteParams) {
             invoices: {
               include: {
                 payments: {
-                  orderBy: { paidAt: "desc" }
-                }
-              }
-            }
-          }
+                  orderBy: { paidAt: "desc" },
+                },
+              },
+            },
+          },
         },
         leadActivities: {
           include: {
@@ -182,12 +192,12 @@ export async function GET(request: Request, { params }: RouteParams) {
                 id: true,
                 name: true,
                 role: true,
-              }
-            }
+              },
+            },
           },
           orderBy: {
-            createdAt: "desc"
-          }
+            createdAt: "desc",
+          },
         },
       },
     })) as any;
@@ -357,6 +367,16 @@ export async function PATCH(request: Request, { params }: RouteParams) {
           city: true,
           assignedUser: true,
           channelPartner: true,
+          siteAssessments: {
+            select: {
+              recommendedSystemCapacity: true,
+              createdAt: true,
+            },
+            orderBy: {
+              createdAt: "desc",
+            },
+            take: 1,
+          },
           conversations: {
             orderBy: { lastMessageAt: "desc" },
             include: {
@@ -377,11 +397,11 @@ export async function PATCH(request: Request, { params }: RouteParams) {
               invoices: {
                 include: {
                   payments: {
-                    orderBy: { paidAt: "desc" }
-                  }
-                }
-              }
-            }
+                    orderBy: { paidAt: "desc" },
+                  },
+                },
+              },
+            },
           },
           leadActivities: {
             include: {
@@ -390,12 +410,12 @@ export async function PATCH(request: Request, { params }: RouteParams) {
                   id: true,
                   name: true,
                   role: true,
-                }
-              }
+                },
+              },
             },
             orderBy: {
-              createdAt: "desc"
-            }
+              createdAt: "desc",
+            },
           },
         },
       })) as any;
