@@ -19,10 +19,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!conversation) {
-      return NextResponse.json(
-        { error: "Conversation not found" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
     }
 
     const recipientId = conversation.platformUserId;
