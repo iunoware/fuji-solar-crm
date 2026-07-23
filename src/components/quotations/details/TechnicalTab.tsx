@@ -1,0 +1,246 @@
+"use client";
+
+import {
+  Cpu,
+  Layers,
+  Activity,
+  Droplet,
+  Compass,
+  Lightbulb,
+  Sun,
+  ShieldAlert
+} from "lucide-react";
+
+interface TechnicalTabProps {
+  quotation: {
+    category: string;
+    variant: string;
+    systemSizeKw?: number;
+    panelBrand?: string;
+    panelWattage?: number;
+    panelQuantity?: number;
+    inverterBrand?: string;
+    inverterModel?: string;
+    structureType?: string;
+    batteryIncluded?: boolean;
+    batteryCapacity?: string;
+    annualGeneration?: number;
+    monthlySavings?: number;
+    paybackPeriod?: number;
+    plantLife?: number;
+    heaterCapacity?: string;
+    tankType?: string;
+    tubeType?: string;
+    standMaterial?: string;
+    heaterWarranty?: string;
+    pumpType?: string;
+    pumpMotor?: string;
+    pipeDetails?: string;
+    pumpWarranty?: string;
+    lightPole?: string;
+    lightBattery?: string;
+    lightPanel?: string;
+    lightLedWattage?: string;
+    lightBackup?: string;
+  };
+}
+
+export default function TechnicalTab({ quotation }: TechnicalTabProps) {
+  const category = quotation.category || "Solar System";
+
+  return (
+    <div className="flex flex-col gap-5">
+      
+      {/* 1. SOLAR SYSTEM SPECIFICATIONS */}
+      {category === "Solar System" && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 animate-in fade-in duration-200">
+          {/* Card A: PV System Components */}
+          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col gap-4">
+            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0 flex items-center gap-1.5 select-none">
+              <Cpu size={13} className="text-[#1d6fa4]" />
+              Solar PV System & Specs
+            </h3>
+
+            <div className="grid grid-cols-2 gap-y-3.5 gap-x-4 text-xs">
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">System Size Capacity</span>
+                <span className="font-extrabold text-[#1d6fa4] text-sm mt-1">{quotation.systemSizeKw || 5} kW</span>
+              </div>
+
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Panel Brand / Watts</span>
+                <span className="font-semibold text-slate-800 mt-1">{quotation.panelBrand || "Waaree"} ({quotation.panelWattage || 540}W)</span>
+              </div>
+
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">PV Panels Quantity</span>
+                <span className="font-bold text-slate-850 mt-1">{quotation.panelQuantity || 10} Panels</span>
+              </div>
+
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Inverter Brand & Model</span>
+                <span className="font-semibold text-slate-800 mt-1">{quotation.inverterBrand || "Growatt"} {quotation.inverterModel || "MIN 5000TL"}</span>
+              </div>
+
+              <div className="flex flex-col gap-0.5 col-span-2">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Mounting Structure Bracket</span>
+                <span className="font-semibold text-slate-800 mt-1">{quotation.structureType || "Roof Mounted Rack"}</span>
+              </div>
+
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Battery Backup Included</span>
+                <span className="font-semibold text-slate-850 mt-1">
+                  {quotation.batteryIncluded ? `Yes (${quotation.batteryCapacity || "10kWh"})` : "No Battery"}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Card B: Generation & ROI estimates */}
+          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col gap-4">
+            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0 flex items-center gap-1.5 select-none">
+              <Activity size={13} className="text-[#1d6fa4]" />
+              Estimated Projections & Yield
+            </h3>
+
+            <div className="grid grid-cols-2 gap-y-3.5 gap-x-4 text-xs">
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Annual Yield Generation</span>
+                <span className="font-extrabold text-emerald-700 text-sm mt-1">{quotation.annualGeneration || 7200} kWh</span>
+              </div>
+
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Estimated Monthly Savings</span>
+                <span className="font-bold text-slate-850 mt-1">₹{(quotation.monthlySavings || 4500).toLocaleString("en-IN")}</span>
+              </div>
+
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Est. Payback Period</span>
+                <span className="font-bold text-slate-850 mt-1">{quotation.paybackPeriod || 5.5} Years</span>
+              </div>
+
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Estimated System Life</span>
+                <span className="font-semibold text-slate-800 mt-1">{quotation.plantLife || 25} Years</span>
+              </div>
+
+              <div className="flex flex-col gap-0.5 col-span-2">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Warranty Coverage Details</span>
+                <span className="font-semibold text-sky-700 mt-1">
+                  10 Years Inverter, 25 Years Linear Performance Panel Warranty.
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. SOLAR WATER HEATER SPECIFICATIONS */}
+      {category === "Solar Water Heater" && (
+        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col gap-4 animate-in fade-in duration-200">
+          <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0 flex items-center gap-1.5 select-none">
+            <Droplet size={13} className="text-[#1d6fa4]" />
+            Solar Water Heater Assembly Specs
+          </h3>
+
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-y-3.5 gap-x-4 text-xs">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Storage Tank Capacity</span>
+              <span className="font-bold text-[#1d6fa4] text-sm mt-1">{quotation.heaterCapacity || "200 Liters"}</span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Inner Tank Type</span>
+              <span className="font-semibold text-slate-800 mt-1">{quotation.tankType || "Stainless Steel (SS-304)"}</span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Vacuum Glass Tube specs</span>
+              <span className="font-semibold text-slate-850 mt-1">{quotation.tubeType || "3-Layer Vacuum Glass Tubes"}</span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Supporting Stand material</span>
+              <span className="font-semibold text-slate-800 mt-1">{quotation.standMaterial || "Galvanized Steel Frame"}</span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Overall Warranty</span>
+              <span className="font-bold text-sky-700 mt-1">{quotation.heaterWarranty || "5 Years Brand Warranty"}</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3. SOLAR WATER PUMP SPECIFICATIONS */}
+      {category === "Solar Water Pump" && (
+        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col gap-4 animate-in fade-in duration-200">
+          <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0 flex items-center gap-1.5 select-none">
+            <Compass size={13} className="text-[#1d6fa4]" />
+            Solar Water Pump specifications
+          </h3>
+
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-y-3.5 gap-x-4 text-xs">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Pump Type</span>
+              <span className="font-bold text-[#1d6fa4] text-sm mt-1">{quotation.pumpType || "Submersible Pump"}</span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Pump Motor Capacity</span>
+              <span className="font-semibold text-slate-850 mt-1">{quotation.pumpMotor || "5 HP Brushless DC Motor"}</span>
+            </div>
+
+            <div className="flex flex-col gap-0.5 col-span-2 md:col-span-1">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">HDPE Delivery Pipe</span>
+              <span className="font-semibold text-slate-800 mt-1">{quotation.pipeDetails || "2 inch HDPE (80m)"}</span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Pump Warranty</span>
+              <span className="font-bold text-sky-700 mt-1">{quotation.pumpWarranty || "3 Years Pump & Controller"}</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 4. SOLAR STREET LIGHT SPECIFICATIONS */}
+      {category === "Solar Street Light" && (
+        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col gap-4 animate-in fade-in duration-200">
+          <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0 flex items-center gap-1.5 select-none">
+            <Lightbulb size={13} className="text-[#1d6fa4]" />
+            Solar Street Light Assembly specs
+          </h3>
+
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-y-3.5 gap-x-4 text-xs">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">G.I. Light Pole height</span>
+              <span className="font-semibold text-slate-800 mt-1">{quotation.lightPole || "6m Octagonal GI Pole"}</span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Lithium Battery cell</span>
+              <span className="font-bold text-slate-850 mt-1">{quotation.lightBattery || "LiFePO4 12V 36Ah"}</span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">PV Panel Watts</span>
+              <span className="font-semibold text-slate-800 mt-1">{quotation.lightPanel || "75W Monocrystalline"}</span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">LED Luminaire Output</span>
+              <span className="font-bold text-[#1d6fa4] text-sm mt-1">{quotation.lightLedWattage || "30W LED Light"}</span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Autonomy Backup</span>
+              <span className="font-semibold text-slate-850 mt-1">{quotation.lightBackup || "3 Days Autonomy"}</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}

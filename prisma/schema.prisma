@@ -93,6 +93,15 @@ enum QuotationStatus {
   CANCELLED
 }
 
+enum DocumentStatus {
+  NOT_GENERATED
+  DOCX_GENERATED
+  UNDER_REVIEW
+  VERIFIED
+  RELEASED
+  ARCHIVED
+}
+
 enum InvoiceStatus {
   PENDING
   PARTIALLY_PAID
@@ -276,6 +285,11 @@ model User {
   uploadedTemplates  QuotationTemplate[]        @relation("TemplateUploadedBy")
   quotationComments  QuotationComment[]         @relation("CommentUser")
   quotationApprovals QuotationApprovalHistory[] @relation("ApprovalHistoryUser")
+
+  generatedDocuments QuotationDocument[] @relation("DocumentGeneratedBy")
+  verifiedDocuments  QuotationDocument[] @relation("DocumentVerifiedBy")
+  releasedDocuments  QuotationDocument[] @relation("DocumentReleasedBy")
+  archivedDocuments  QuotationDocument[] @relation("DocumentArchivedBy")
 
   leadActivities LeadActivity[]
 
@@ -1201,6 +1215,7 @@ model QuotationTemplate {
   updatedAt DateTime @updatedAt
 
   quotations Quotation[]
+  documents  QuotationDocument[]
 
   @@index([category])
   @@index([variant])
@@ -1229,7 +1244,8 @@ model Quotation {
   revisionCode  String? @db.VarChar(50)
   revisionNotes String?
 
-  status QuotationStatus @default(DRAFT)
+  status         QuotationStatus @default(DRAFT)
+  documentStatus DocumentStatus  @default(NOT_GENERATED)
 
   quotationDate DateTime?
   issuedAt      DateTime?
@@ -1279,16 +1295,60 @@ model Quotation {
   invoices        Invoice[]
   comments        QuotationComment[]         @relation("QuotationComments")
   approvalHistory QuotationApprovalHistory[] @relation("QuotationApprovalHistory")
+  documents       QuotationDocument[]
 
   @@unique([quotationNumber, version])
   @@index([customerId])
   @@index([category])
   @@index([variant])
   @@index([status])
+  @@index([documentStatus])
   @@index([approvedById])
   @@index([templateId])
   @@index([isLatestVersion])
   @@map("quotations")
+}
+
+model QuotationDocument {
+  id              String            @id @default(uuid()) @db.Uuid
+  quotationId     String            @db.Uuid
+  quotation       Quotation         @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  version         Int               @default(1)
+  fileFormat      String            @default("DOCX")
+  fileName        String
+  filePath        String
+  status          DocumentStatus    @default(UNDER_REVIEW)
+  isCurrent       Boolean           @default(true)
+  isLocked        Boolean           @default(false)
+
+  templateId      String?           @db.Uuid
+  template        QuotationTemplate? @relation(fields: [templateId], references: [id])
+  templateVersion Int?
+  templateName    String?
+
+  generatedById   String            @db.Uuid
+  generatedBy     User              @relation("DocumentGeneratedBy", fields: [generatedById], references: [id])
+
+  verifiedById    String?           @db.Uuid
+  verifiedBy      User?             @relation("DocumentVerifiedBy", fields: [verifiedById], references: [id])
+  verifiedAt      DateTime?
+
+  releasedById    String?           @db.Uuid
+  releasedBy      User?             @relation("DocumentReleasedBy", fields: [releasedById], references: [id])
+  releasedAt      DateTime?
+
+  archivedById    String?           @db.Uuid
+  archivedBy      User?             @relation("DocumentArchivedBy", fields: [archivedById], references: [id])
+  archivedAt      DateTime?
+
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([quotationId])
+  @@index([status])
+  @@index([isCurrent])
+  @@map("quotation_documents")
 }
 
 //  QUOTATION ITEM 

@@ -1,16 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
-
-function dbRoleToFeRole(role: string): string {
-  switch (role) {
-    case "SUPER_ADMIN": return "Super Admin";
-    case "CITY_ADMIN": return "City Admin";
-    case "SITE_ENGINEER": return "Site Engineer";
-    case "SITE_ASSESSOR": return "Site Assessor";
-    default: return "User";
-  }
-}
+import { dbRoleToFeRole } from "@/lib/quotation-utils";
 
 export async function GET(
   request: Request,
