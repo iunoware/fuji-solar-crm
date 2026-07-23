@@ -215,62 +215,84 @@ export default function SiteAssessorHome({
 
       const latestAssessment = ownAssessments[0] || null;
 
-      const scheduledVisit = [...(project.siteVisits || [])]
+      const visits = [...(project.siteVisits || [])]
         .filter((visit: any) => visit.visitDate)
         .sort(
           (a: any, b: any) =>
             new Date(a.visitDate).getTime() - new Date(b.visitDate).getTime(),
-        )[0];
+        );
 
-      const scheduledDate = scheduledVisit?.visitDate || null;
+      const todayVisit =
+        visits.find((visit: any) => isSameDay(visit.visitDate, now)) || null;
+
+      const upcomingVisit =
+        visits.find(
+          (visit: any) =>
+            new Date(visit.visitDate).getTime() > now.getTime() &&
+            !isSameDay(visit.visitDate, now),
+        ) || null;
 
       return {
         ...project,
         latestAssessment,
-        scheduledDate,
+        todayScheduledDate: todayVisit?.visitDate || null,
+        upcomingScheduledDate: upcomingVisit?.visitDate || null,
       };
     });
   }, [myProjects, assessorId]);
 
+  const activeAssessmentProjects = useMemo(() => {
+    return assessmentProjects.filter((project) => {
+      const assessmentStatus = project.latestAssessment?.status;
+
+      const assessmentIsOpen =
+        !assessmentStatus ||
+        assessmentStatus === "PENDING" ||
+        assessmentStatus === "IN_PROGRESS";
+
+      const projectIsOpen =
+        project.status !== "COMPLETED" &&
+        project.status !== "CANCELLED" &&
+        project.status !== "INSTALLATION_COMPLETED";
+
+      return assessmentIsOpen && projectIsOpen;
+    });
+  }, [assessmentProjects]);
+
   const todayAssessments = useMemo(() => {
     return assessmentProjects
-      .filter((project) => isSameDay(project.scheduledDate, now))
+      .filter((project) => project.todayScheduledDate)
       .sort(
         (a, b) =>
-          new Date(a.scheduledDate).getTime() - new Date(b.scheduledDate).getTime(),
+          new Date(a.todayScheduledDate).getTime() -
+          new Date(b.todayScheduledDate).getTime(),
       );
   }, [assessmentProjects]);
 
   const upcomingAssessments = useMemo(() => {
-    const endOfToday = new Date();
-    endOfToday.setHours(23, 59, 59, 999);
-
     return assessmentProjects
-      .filter(
-        (project) =>
-          project.scheduledDate &&
-          new Date(project.scheduledDate).getTime() > endOfToday.getTime(),
-      )
+      .filter((project) => project.upcomingScheduledDate)
       .sort(
         (a, b) =>
-          new Date(a.scheduledDate).getTime() - new Date(b.scheduledDate).getTime(),
+          new Date(a.upcomingScheduledDate).getTime() -
+          new Date(b.upcomingScheduledDate).getTime(),
       )
       .slice(0, 6);
   }, [assessmentProjects]);
 
   const pendingAssessmentProjects = useMemo(() => {
-    return assessmentProjects.filter((project) => {
+    return activeAssessmentProjects.filter((project) => {
       const status = project.latestAssessment?.status;
 
       return !project.latestAssessment || status === "PENDING";
     });
-  }, [assessmentProjects]);
+  }, [activeAssessmentProjects]);
 
   const inProgressAssessmentProjects = useMemo(() => {
-    return assessmentProjects.filter(
+    return activeAssessmentProjects.filter(
       (project) => project.latestAssessment?.status === "IN_PROGRESS",
     );
-  }, [assessmentProjects]);
+  }, [activeAssessmentProjects]);
 
   const completedAssessments = useMemo(() => {
     return myAssessments.filter(
@@ -434,12 +456,15 @@ export default function SiteAssessorHome({
                           "Location unavailable"}
                       </p>
 
-                      {project.scheduledDate && (
+                      {project.todayScheduledDate && (
                         <p className="mt-1 text-[10px] font-bold text-[#1d6fa4]">
-                          {new Date(project.scheduledDate).toLocaleTimeString("en-IN", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
+                          {new Date(project.todayScheduledDate).toLocaleTimeString(
+                            "en-IN",
+                            {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            },
+                          )}
                         </p>
                       )}
                     </div>
@@ -489,7 +514,7 @@ export default function SiteAssessorHome({
 
           <div className="mt-4 flex gap-1.5 border-b border-slate-200 pb-2">
             {(["Pending", "Completed"] as TaskTab[]).map((tab) => (
-              <button 
+              <button
                 key={tab}
                 type="button"
                 onClick={() => setActiveTaskTab(tab)}
@@ -597,13 +622,13 @@ export default function SiteAssessorHome({
           </Link>
         </div>
 
-        {assessmentProjects.length === 0 ? (
+        {activeAssessmentProjects.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs font-semibold text-slate-500 shadow-sm">
             No site assessment projects are currently assigned to you.
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
-            {assessmentProjects.map((project) => {
+            {activeAssessmentProjects.map((project) => {
               const assessment = project.latestAssessment;
               const status = assessment?.status || "PENDING";
 
@@ -659,11 +684,11 @@ export default function SiteAssessorHome({
                         </p>
                       )}
 
-                      {assessment?.installationType && (
+                      {assessment?.structureRequirement && (
                         <p>
-                          Installation:{" "}
+                          Structure Requirement:{" "}
                           <span className="font-bold text-slate-700">
-                            {assessment.installationType}
+                            {assessment.structureRequirement}
                           </span>
                         </p>
                       )}
@@ -687,7 +712,7 @@ export default function SiteAssessorHome({
 
       {/* Upcoming and alerts */}
       <section className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="overflow-hidden rounded-[20px] border border-slate-200 bg-white shadow-sm">
+        {/* <div className="overflow-hidden rounded-[20px] border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-200 p-5">
             <h2 className="text-sm font-extrabold text-slate-900">
               Upcoming Site Assessments
@@ -736,13 +761,16 @@ export default function SiteAssessorHome({
                       </td>
 
                       <td className="px-4 py-3.5 font-mono text-[10px] font-medium">
-                        {new Date(project.scheduledDate).toLocaleDateString("en-IN", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        {new Date(project.upcomingScheduledDate).toLocaleDateString(
+                          "en-IN",
+                          {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          },
+                        )}
                       </td>
 
                       <td className="px-5 py-3.5 text-right">
@@ -759,7 +787,7 @@ export default function SiteAssessorHome({
               </tbody>
             </table>
           </div>
-        </div>
+        </div> */}
 
         <div className="rounded-[20px] border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="text-sm font-extrabold text-slate-900">Assessment Alerts</h2>
@@ -810,59 +838,59 @@ export default function SiteAssessorHome({
             )}
           </div>
         </div>
-      </section>
 
-      {/* Recent activity */}
-      <section className="rounded-[20px] border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-extrabold text-slate-900">
-          My Recent Assessment Activity
-        </h2>
+        {/* Recent activity */}
+        <section className="rounded-[20px] border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-sm font-extrabold text-slate-900">
+            My Recent Assessment Activity
+          </h2>
 
-        <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
-          Recently created and updated site assessments
-        </p>
+          <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
+            Recently created and updated site assessments
+          </p>
 
-        <div className="mt-5 max-h-72 space-y-4 overflow-y-auto">
-          {recentActivity.length === 0 ? (
-            <EmptyState message="No assessment activity has been recorded yet." />
-          ) : (
-            recentActivity.map((assessment) => (
-              <div key={assessment.id} className="flex items-start gap-3.5 text-xs">
-                <span className="mt-0.5 rounded-lg border border-slate-200 bg-[#f5f7fb] p-1.5">
-                  {assessment.status === "COMPLETED" ||
-                  assessment.status === "APPROVED" ? (
-                    <CheckCircle2 size={12} className="text-emerald-500" />
-                  ) : (
-                    <ClipboardCheck size={12} className="text-[#1d6fa4]" />
-                  )}
-                </span>
+          <div className="mt-5 max-h-72 space-y-4 overflow-y-auto">
+            {recentActivity.length === 0 ? (
+              <EmptyState message="No assessment activity has been recorded yet." />
+            ) : (
+              recentActivity.map((assessment) => (
+                <div key={assessment.id} className="flex items-start gap-3.5 text-xs">
+                  <span className="mt-0.5 rounded-lg border border-slate-200 bg-[#f5f7fb] p-1.5">
+                    {assessment.status === "COMPLETED" ||
+                    assessment.status === "APPROVED" ? (
+                      <CheckCircle2 size={12} className="text-emerald-500" />
+                    ) : (
+                      <ClipboardCheck size={12} className="text-[#1d6fa4]" />
+                    )}
+                  </span>
 
-                <div className="min-w-0">
-                  <p className="font-bold text-slate-700">
-                    {formatAssessmentStatus(assessment.status)} Assessment
-                  </p>
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-700">
+                      {formatAssessmentStatus(assessment.status)} Assessment
+                    </p>
 
-                  <p className="mt-0.5 text-[10px] leading-normal text-slate-500">
-                    {assessment.customer?.name || assessment.projectName} •{" "}
-                    {assessment.projectCode}
-                  </p>
+                    <p className="mt-0.5 text-[10px] leading-normal text-slate-500">
+                      {assessment.customer?.name || assessment.projectName} •{" "}
+                      {assessment.projectCode}
+                    </p>
 
-                  <p className="mt-1 text-[9px] font-semibold text-slate-400">
-                    {new Date(
-                      assessment.updatedAt || assessment.createdAt,
-                    ).toLocaleDateString("en-IN", {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </p>
+                    <p className="mt-1 text-[9px] font-semibold text-slate-400">
+                      {new Date(
+                        assessment.updatedAt || assessment.createdAt,
+                      ).toLocaleDateString("en-IN", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))
-          )}
-        </div>
+              ))
+            )}
+          </div>
+        </section>
       </section>
     </div>
   );

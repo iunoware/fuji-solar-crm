@@ -295,6 +295,33 @@ export default function MyProjectsWrapper() {
   return <SiteEngineerProjectsPage />;
 }
 
+function ReadOnlyAssessmentField({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number | null | undefined;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+        {label}
+      </label>
+
+      <input
+        type="text"
+        value={
+          value !== null && value !== undefined && String(value).trim() !== ""
+            ? String(value)
+            : "—"
+        }
+        readOnly
+        className="px-3 py-2 border border-slate-200 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
+      />
+    </div>
+  );
+}
+
 function SiteAssessorProjectsPage({ profile }: { profile: any }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -305,6 +332,7 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
   const [selectedProject, setSelectedProject] = useState<any | null>(null);
   const [isAssessmentModalOpen, setIsAssessmentModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isViewAssessmentModalOpen, setIsViewAssessmentModalOpen] = useState(false);
 
   const [statusTab, setStatusTab] = useState<"CURRENT" | "COMPLETED">("CURRENT");
 
@@ -424,12 +452,55 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
     setIsAssessmentModalOpen(true);
   };
 
+  const handleViewAssessment = (project: any) => {
+    const assessment = project.latestAssessment;
+
+    if (!assessment) {
+      toast.error("Site assessment data was not found");
+      return;
+    }
+
+    setSelectedProject(project);
+
+    setSiteAssessmentForm({
+      buildingOwnerName: assessment.buildingOwnerName || "",
+      area: assessment.area || "",
+      entranceFacing: assessment.entranceFacing || "",
+      numberOfFloors:
+        assessment.numberOfFloors !== null && assessment.numberOfFloors !== undefined
+          ? String(assessment.numberOfFloors)
+          : "",
+      mainBoxLocation: assessment.mainBoxLocation || "",
+      inverterPlacement: assessment.inverterPlacement || "",
+      roofAreaSqFt:
+        assessment.roofAreaSqFt !== null && assessment.roofAreaSqFt !== undefined
+          ? String(assessment.roofAreaSqFt)
+          : "",
+      shadowIssue: assessment.shadowIssue || "",
+      structureRequirement: assessment.structureRequirement || "",
+      structureDirection: assessment.structureDirection || "",
+      earthPitSpace: assessment.earthPitSpace || "",
+      panelUploadingFeasibility: assessment.panelUploadingFeasibility || "",
+      recommendedSystemCapacity: assessment.recommendedSystemCapacity || "",
+      customSystemCapacity: "",
+      customerInstructions: assessment.customerInstructions || "",
+      transitionNote: assessment.transitionNote || "",
+    });
+
+    setIsViewAssessmentModalOpen(true);
+  };
+
   const handleCloseModal = () => {
     setIsAssessmentModalOpen(false);
     setSelectedProject(null);
     const params = new URLSearchParams(window.location.search);
     params.delete("customerId");
     router.replace(`/my-projects?${params.toString()}`);
+  };
+
+  const handleCloseViewAssessment = () => {
+    setIsViewAssessmentModalOpen(false);
+    setSelectedProject(null);
   };
 
   const handleSubmitAssessment = async (e: React.FormEvent) => {
@@ -710,10 +781,10 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
               {project.currentStage === "SITE_VISIT_COMPLETED" ? (
                 <button
                   type="button"
-                  disabled
-                  className="w-full mt-5 py-2 bg-emerald-50 text-emerald-700 border border-emerald-100 text-xs font-bold rounded-xl cursor-default"
+                  onClick={() => handleViewAssessment(project)}
+                  className="w-full mt-5 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white border border-emerald-100 text-xs font-bold rounded-xl cursor-pointer transition-all"
                 >
-                  Assessment Completed
+                  View Completed Assessment
                 </button>
               ) : (
                 <button
@@ -1089,6 +1160,209 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
           </form>
         </div>
       )}
+
+      {/* VIEW COMPLETED ASSESSMENT MODAL */}
+      {isViewAssessmentModalOpen &&
+        selectedProject &&
+        selectedProject.latestAssessment && (
+          <div className="fixed inset-0 z-9999 flex items-start md:items-center justify-center overflow-y-auto p-3 md:p-4 bg-black/40 backdrop-blur-sm animate-[fadeIn_0.15s_ease-out]">
+            <div className="w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] md:max-h-[calc(100vh-2rem)] bg-white rounded-xl shadow-2xl overflow-hidden border border-gray-200 flex flex-col z-50 animate-[zoomIn_0.18s_ease-out]">
+              <div className="px-5 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-800 m-0">
+                  View Site Assessment Checklist
+                </h3>
+
+                <button
+                  type="button"
+                  onClick={handleCloseViewAssessment}
+                  className="text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer p-1 rounded-md hover:bg-gray-100 transition-all"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6">
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 text-xs font-semibold flex flex-col md:flex-row md:items-center justify-between gap-2">
+                  <span>
+                    Site Assessor:{" "}
+                    <span className="font-bold text-slate-800">
+                      {selectedProject.latestAssessment.assessedBy?.name ||
+                        selectedProject.siteAssessorName ||
+                        "—"}
+                    </span>
+                  </span>
+
+                  <span>
+                    Completed At:{" "}
+                    <span className="font-bold text-slate-800">
+                      {selectedProject.latestAssessment.completedAt
+                        ? new Date(
+                            selectedProject.latestAssessment.completedAt,
+                          ).toLocaleString("en-IN")
+                        : "—"}
+                    </span>
+                  </span>
+                </div>
+
+                <fieldset disabled className="border-none p-0 m-0 flex flex-col gap-6">
+                  {/* CUSTOMER INFORMATION */}
+                  <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
+                    <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                      Customer Information
+                    </h4>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <ReadOnlyAssessmentField
+                        label="Building Owner Name"
+                        value={siteAssessmentForm.buildingOwnerName}
+                      />
+
+                      <ReadOnlyAssessmentField
+                        label="Situated At (Area)"
+                        value={siteAssessmentForm.area}
+                      />
+                    </div>
+                  </div>
+
+                  {/* BUILDING INFORMATION */}
+                  <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
+                    <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                      Building Information
+                    </h4>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <ReadOnlyAssessmentField
+                        label="Entrance Facing"
+                        value={siteAssessmentForm.entranceFacing}
+                      />
+
+                      <ReadOnlyAssessmentField
+                        label="Number of Floors"
+                        value={siteAssessmentForm.numberOfFloors}
+                      />
+                    </div>
+                  </div>
+
+                  {/* ROOF ASSESSMENT */}
+                  <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
+                    <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                      Roof Assessment
+                    </h4>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <ReadOnlyAssessmentField
+                        label="Roof Top Area Suitable for Solar (Sq. Ft.)"
+                        value={siteAssessmentForm.roofAreaSqFt}
+                      />
+
+                      <ReadOnlyAssessmentField
+                        label="Shadow Issue"
+                        value={siteAssessmentForm.shadowIssue}
+                      />
+
+                      <ReadOnlyAssessmentField
+                        label="Structure Requirement"
+                        value={siteAssessmentForm.structureRequirement}
+                      />
+
+                      <ReadOnlyAssessmentField
+                        label="Structure Direction"
+                        value={siteAssessmentForm.structureDirection}
+                      />
+                    </div>
+                  </div>
+
+                  {/* ELECTRICAL INFORMATION */}
+                  <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
+                    <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                      Electrical & Feasibility Information
+                    </h4>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <ReadOnlyAssessmentField
+                        label="Main Box Location"
+                        value={siteAssessmentForm.mainBoxLocation}
+                      />
+
+                      <ReadOnlyAssessmentField
+                        label="Inverter / AC-DC Box Placement"
+                        value={siteAssessmentForm.inverterPlacement}
+                      />
+
+                      <ReadOnlyAssessmentField
+                        label="Earth Pit Space"
+                        value={siteAssessmentForm.earthPitSpace}
+                      />
+
+                      <ReadOnlyAssessmentField
+                        label="Panel Uploading Space Feasibility"
+                        value={siteAssessmentForm.panelUploadingFeasibility}
+                      />
+                    </div>
+                  </div>
+
+                  {/* RECOMMENDATIONS */}
+                  <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
+                    <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                      Recommendations
+                    </h4>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <ReadOnlyAssessmentField
+                        label="Recommended System Capacity"
+                        value={siteAssessmentForm.recommendedSystemCapacity}
+                      />
+                    </div>
+                  </div>
+
+                  {/* CUSTOMER INSTRUCTIONS */}
+                  <div className="flex flex-col gap-3.5">
+                    <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                      Notes & Comments
+                    </h4>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Any Other Instructions / Customer Requests
+                      </label>
+
+                      <textarea
+                        value={siteAssessmentForm.customerInstructions || "—"}
+                        readOnly
+                        rows={2}
+                        className="px-3 py-2 border border-slate-200 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
+                      />
+                    </div>
+                  </div>
+                </fieldset>
+
+                {/* TRANSITION NOTE */}
+                <div className="flex flex-col gap-1.5 mt-1 border-t border-gray-100 pt-4">
+                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                    Transition Comment (Note)
+                  </label>
+
+                  <textarea
+                    value={siteAssessmentForm.transitionNote || "—"}
+                    readOnly
+                    rows={3}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
+                  />
+                </div>
+              </div>
+
+              <div className="shrink-0 px-5 py-3.5 border-t border-gray-100 bg-gray-50 flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={handleCloseViewAssessment}
+                  className="px-4 py-2 bg-slate-600 hover:bg-slate-700 text-white rounded-lg font-bold text-xs border-none cursor-pointer transition-all"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
     </div>
   );
 }

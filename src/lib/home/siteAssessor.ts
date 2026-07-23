@@ -4,20 +4,40 @@
 // export async function getSiteAssessorDashboardData(user: any) {
 //   const assessorId = user.id;
 
-//   // Fetch customers where user is assigned as assessor OR user completed a site assessment.
-//   const [customers, cities] = await Promise.all([
+//   const [customers, cities, tasks] = await Promise.all([
 //     prisma.customer.findMany({
 //       where: {
 //         OR: [
-//           { siteAssessorId: assessorId },
-//           { siteAssessments: { some: { assessedById: assessorId } } },
+//           {
+//             siteAssessorId: assessorId,
+//           },
+//           {
+//             siteAssessments: {
+//               some: {
+//                 assessedById: assessorId,
+//               },
+//             },
+//           },
 //         ],
 //         deletedAt: null,
 //       },
 //       include: {
 //         city: true,
-//         siteAssessor: true,
+
+//         siteAssessor: {
+//           select: {
+//             id: true,
+//             name: true,
+//             email: true,
+//             phone: true,
+//             role: true,
+//           },
+//         },
+
 //         siteAssessments: {
+//           where: {
+//             assessedById: assessorId,
+//           },
 //           include: {
 //             assessedBy: {
 //               select: {
@@ -33,7 +53,11 @@
 //             completedAt: "desc",
 //           },
 //         },
+
 //         projects: {
+//           where: {
+//             deletedAt: null,
+//           },
 //           include: {
 //             assignedEngineer: {
 //               select: {
@@ -42,13 +66,23 @@
 //                 phone: true,
 //               },
 //             },
+
 //             siteVisits: {
+//               where: {
+//                 status: {
+//                   in: ["SCHEDULED", "RESCHEDULED"],
+//                 },
+//               },
 //               orderBy: {
 //                 visitDate: "asc",
 //               },
 //             },
 //           },
+//           orderBy: {
+//             createdAt: "desc",
+//           },
 //         },
+
 //         remarks: {
 //           include: {
 //             createdBy: {
@@ -77,24 +111,104 @@
 //         name: "asc",
 //       },
 //     }),
+
+//     prisma.task.findMany({
+//       where: {
+//         assignedToId: assessorId,
+//         deletedAt: null,
+//       },
+//       include: {
+//         city: true,
+
+//         project: {
+//           include: {
+//             customer: {
+//               include: {
+//                 city: true,
+//               },
+//             },
+//           },
+//         },
+
+//         createdBy: {
+//           select: {
+//             id: true,
+//             name: true,
+//             email: true,
+//             role: true,
+//             cityId: true,
+//           },
+//         },
+
+//         assignedTo: {
+//           select: {
+//             id: true,
+//             name: true,
+//             email: true,
+//             role: true,
+//             cityId: true,
+//           },
+//         },
+
+//         completedBy: {
+//           select: {
+//             id: true,
+//             name: true,
+//             email: true,
+//             role: true,
+//             cityId: true,
+//           },
+//         },
+//       },
+//       orderBy: [
+//         {
+//           status: "asc",
+//         },
+//         {
+//           dueAt: "asc",
+//         },
+//       ],
+//     }),
 //   ]);
 
-//   // Construct projects mapping: each customer is mapped to a project-like structure for the dashboard
-//   const projects = customers.map((customer) => {
-//     const project = customer.projects[0] || {
-//       id: customer.id, // Use customer ID if no project exists
-//       projectCode: "LEAD",
-//       projectName: customer.name,
-//       systemKw: null,
-//       status: "ACTIVE",
-//       createdAt: customer.createdAt,
-//       updatedAt: customer.updatedAt,
-//       siteVisits: [],
-//       assignedEngineer: null,
-//     };
+//   const projects = customers.flatMap((customer) => {
+//     if (customer.projects.length === 0) {
+//       return [
+//         {
+//           id: customer.id,
+//           projectCode: "LEAD",
+//           projectName: customer.name,
+//           systemKw: null,
+//           status: "ACTIVE",
+//           createdAt: customer.createdAt,
+//           updatedAt: customer.updatedAt,
+//           siteVisits: [],
+//           assignedEngineer: null,
 
-//     return {
+//           customer: {
+//             id: customer.id,
+//             name: customer.name,
+//             phone: customer.phone,
+//             email: customer.email,
+//             address: customer.address,
+//             city: customer.city,
+//             currentStage: customer.currentStage,
+//             remarks: customer.remarks,
+//             siteAssessorId: customer.siteAssessorId,
+//             siteAssessorAssignedAt: customer.siteAssessorAssignedAt,
+//           },
+
+//           siteAssessments: customer.siteAssessments.map((assessment) => ({
+//             ...assessment,
+//             status: "COMPLETED",
+//           })),
+//         },
+//       ];
+//     }
+
+//     return customer.projects.map((project) => ({
 //       ...project,
+
 //       customer: {
 //         id: customer.id,
 //         name: customer.name,
@@ -104,36 +218,47 @@
 //         city: customer.city,
 //         currentStage: customer.currentStage,
 //         remarks: customer.remarks,
+//         siteAssessorId: customer.siteAssessorId,
 //         siteAssessorAssignedAt: customer.siteAssessorAssignedAt,
 //       },
-//       siteAssessments: customer.siteAssessments.map((sa) => ({
-//         ...sa,
-//         assessedById: sa.assessedById,
-//         assessedBy: sa.assessedBy,
-//         status: "COMPLETED", // Pre-set status to make UI badges match correctly
+
+//       siteAssessments: customer.siteAssessments.map((assessment) => ({
+//         ...assessment,
+//         status: "COMPLETED",
 //       })),
-//       latestAssessment: customer.siteAssessments[0]
-//         ? {
-//             ...customer.siteAssessments[0],
-//             status: "COMPLETED",
-//           }
-//         : null,
-//     };
+//     }));
 //   });
 
-//   // Also construct singular list of assessments for compatibility
-//   const siteAssessments = customers.flatMap((c) =>
-//     c.siteAssessments.map((sa) => ({
-//       ...sa,
-//       assessedById: sa.assessedById,
-//       assessedBy: sa.assessedBy,
+//   const siteAssessments = customers.flatMap((customer) =>
+//     customer.siteAssessments.map((assessment) => ({
+//       ...assessment,
 //       status: "COMPLETED",
-//       project: c.projects[0] || {
-//         id: c.id,
-//         projectCode: "LEAD",
-//         projectName: c.name,
-//         customer: c,
-//       },
+
+//       project: customer.projects[0]
+//         ? {
+//             ...customer.projects[0],
+//             customer: {
+//               id: customer.id,
+//               name: customer.name,
+//               phone: customer.phone,
+//               email: customer.email,
+//               address: customer.address,
+//               city: customer.city,
+//             },
+//           }
+//         : {
+//             id: customer.id,
+//             projectCode: "LEAD",
+//             projectName: customer.name,
+//             customer: {
+//               id: customer.id,
+//               name: customer.name,
+//               phone: customer.phone,
+//               email: customer.email,
+//               address: customer.address,
+//               city: customer.city,
+//             },
+//           },
 //     })),
 //   );
 
@@ -145,20 +270,25 @@
 //       role: user.role,
 //       cityId: user.cityId,
 //     },
+
 //     projects,
 //     siteAssessments,
+//     allTasks: tasks,
+
 //     leads: [],
 //     engineers: [],
 //     conversations: [],
 //     cities,
+
 //     paymentsData: {
 //       invoices: [],
 //       channelPartners: [],
 //       payments: [],
 //     },
-//     allTasks: [],
 //   });
 // }
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { prisma } from "@/db/prisma";
 import { serialize } from "./common";
@@ -212,7 +342,7 @@ export async function getSiteAssessorDashboardData(user: any) {
             },
           },
           orderBy: {
-            completedAt: "desc",
+            updatedAt: "desc",
           },
         },
 
@@ -334,6 +464,24 @@ export async function getSiteAssessorDashboardData(user: any) {
   ]);
 
   const projects = customers.flatMap((customer) => {
+    const mappedAssessments = customer.siteAssessments.map((assessment) => ({
+      ...assessment,
+      status: assessment.completedAt ? "COMPLETED" : "PENDING",
+    }));
+
+    const customerDetails = {
+      id: customer.id,
+      name: customer.name,
+      phone: customer.phone,
+      email: customer.email,
+      address: customer.address,
+      city: customer.city,
+      currentStage: customer.currentStage,
+      remarks: customer.remarks,
+      siteAssessorId: customer.siteAssessorId,
+      siteAssessorAssignedAt: customer.siteAssessorAssignedAt,
+    };
+
     if (customer.projects.length === 0) {
       return [
         {
@@ -344,26 +492,25 @@ export async function getSiteAssessorDashboardData(user: any) {
           status: "ACTIVE",
           createdAt: customer.createdAt,
           updatedAt: customer.updatedAt,
-          siteVisits: [],
+
+          siteAssessorId: customer.siteAssessorId,
+          assignedAssessor: customer.siteAssessor,
+
+          // siteVisits: [],
+          siteVisits: customer.siteAssessorAssignedAt
+            ? [
+                {
+                  id: `assessment-${customer.id}`,
+                  visitDate: customer.siteAssessorAssignedAt,
+                  status: "SCHEDULED",
+                  remarks: null,
+                },
+              ]
+            : [],
           assignedEngineer: null,
 
-          customer: {
-            id: customer.id,
-            name: customer.name,
-            phone: customer.phone,
-            email: customer.email,
-            address: customer.address,
-            city: customer.city,
-            currentStage: customer.currentStage,
-            remarks: customer.remarks,
-            siteAssessorId: customer.siteAssessorId,
-            siteAssessorAssignedAt: customer.siteAssessorAssignedAt,
-          },
-
-          siteAssessments: customer.siteAssessments.map((assessment) => ({
-            ...assessment,
-            status: "COMPLETED",
-          })),
+          customer: customerDetails,
+          siteAssessments: mappedAssessments,
         },
       ];
     }
@@ -371,30 +518,19 @@ export async function getSiteAssessorDashboardData(user: any) {
     return customer.projects.map((project) => ({
       ...project,
 
-      customer: {
-        id: customer.id,
-        name: customer.name,
-        phone: customer.phone,
-        email: customer.email,
-        address: customer.address,
-        city: customer.city,
-        currentStage: customer.currentStage,
-        remarks: customer.remarks,
-        siteAssessorId: customer.siteAssessorId,
-        siteAssessorAssignedAt: customer.siteAssessorAssignedAt,
-      },
+      siteAssessorId: customer.siteAssessorId,
+      assignedAssessor: customer.siteAssessor,
 
-      siteAssessments: customer.siteAssessments.map((assessment) => ({
-        ...assessment,
-        status: "COMPLETED",
-      })),
+      customer: customerDetails,
+      siteAssessments: mappedAssessments,
     }));
   });
 
   const siteAssessments = customers.flatMap((customer) =>
     customer.siteAssessments.map((assessment) => ({
       ...assessment,
-      status: "COMPLETED",
+
+      status: assessment.completedAt ? "COMPLETED" : "PENDING",
 
       project: customer.projects[0]
         ? {
