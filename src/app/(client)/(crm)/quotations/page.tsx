@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
-// import { useRouter } from "next/navigation";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   FileText,
@@ -10,21 +9,23 @@ import {
   RefreshCw,
   Eye,
   Edit,
-  MessageSquare,
   History,
   Download,
   Trash2,
   AlertCircle,
   FileCheck,
   Send,
+  MoreVertical,
+  ChevronDown,
+  X,
+  Copy,
+  Layers,
+  SlidersHorizontal,
+  UserCheck,
+  Calendar,
+  DollarSign
 } from "lucide-react";
 import { toast } from "sonner";
-import { downloadQuotationPdf } from "@/lib/quotation-download";
-
-interface User {
-  id: string;
-  name: string;
-}
 
 interface QuotationComment {
   id: string;
@@ -42,1071 +43,1200 @@ interface QuotationHistory {
 
 interface Quotation {
   id: string;
-  quotationNumber?: string;
+  quotationNumber: string;
   customerName: string;
-  mobileNumber: string;
-  address: string;
-  city: string;
-  ebNumber: string;
-  gstNumber: string;
-  quotationDate: string;
-  projectType: "Residential" | "Commercial" | "Industrial";
-  subsidyScheme: string;
-  systemSizeKw: number;
-  panelBrand: string;
-  panelWattage: number;
-  panelQuantity: number;
-  inverterBrand: string;
-  inverterModel: string;
-  structureType: string;
-  batteryIncluded: boolean;
-  ratePerKw: number;
-  discount: number;
-  gst: number;
+  customerCompany: string;
+  customerMobile: string;
+  customerCity: string;
+  category: "Solar System" | "Solar Water Heater" | "Solar Water Pump" | "Solar Street Light";
+  variant: "On Grid" | "Off Grid" | "Hybrid" | "N/A";
+  version: "V1" | "V2" | "V3";
   totalAmount: number;
-  paymentTerms: string;
-  validity: string;
-  annualGeneration: number;
-  monthlySavings: number;
-  paybackPeriod: number;
-  plantLife: number;
-  notes: string;
-  internalRemarks: string;
-  template: string;
   createdBy: string;
   createdRole: string;
   createdDate: string;
-  status:
-    | "Draft"
-    | "Pending Approval"
-    | "Approved"
-    | "Changes Requested"
-    | "Sent";
+  lastUpdated: string;
+  status: "Draft" | "Pending Approval" | "Approved" | "Sent" | "Cancelled";
   comments: QuotationComment[];
   history: QuotationHistory[];
 }
 
-// const INITIAL_QUOTATIONS: Quotation[] = [
-//   {
-//     id: "Q-2026-001",
-//     customerName: "Aditi Sharma",
-//     mobileNumber: "9876543210",
-//     address: "12, Gandhi Street, T. Nagar",
-//     city: "Chennai",
-//     ebNumber: "EB-CH-9988",
-//     gstNumber: "",
-//     quotationDate: "2026-07-10",
-//     projectType: "Residential",
-//     subsidyScheme: "PM Surya Ghar Yojana",
-//     systemSizeKw: 5.0,
-//     panelBrand: "Waaree",
-//     panelWattage: 540,
-//     panelQuantity: 10,
-//     inverterBrand: "Growatt",
-//     inverterModel: "MIN 5000TL-X",
-//     structureType: "Roof Mount (Standard Aluminium)",
-//     batteryIncluded: false,
-//     ratePerKw: 55000,
-//     discount: 10000,
-//     gst: 13.8,
-//     totalAmount: 301570,
-//     paymentTerms: "40% Advance, 50% Delivery, 10% Installation",
-//     validity: "15 Days",
-//     annualGeneration: 7200,
-//     monthlySavings: 4500,
-//     paybackPeriod: 5.5,
-//     plantLife: 25,
-//     notes: "Requires net metering coordination with TANGEDCO.",
-//     internalRemarks:
-//       "Customer requested quick execution before subsidy revisions.",
-//     template: "Residential Template",
-//     createdBy: "Chennai Rep",
-//     createdRole: "City Admin",
-//     createdDate: "2026-07-10",
-//     status: "Pending Approval",
-//     comments: [
-//       {
-//         id: "c-1",
-//         userName: "Chennai Rep",
-//         role: "City Admin",
-//         time: "Jul 10, 2026 02:30 PM",
-//         comment: "Please review the commercial discount layout.",
-//       },
-//     ],
-//     history: [
-//       { id: "h-1", action: "Quotation Created", time: "Jul 10, 2026 02:15 PM" },
-//       {
-//         id: "h-2",
-//         action: "Submitted for Approval",
-//         time: "Jul 10, 2026 02:30 PM",
-//       },
-//     ],
-//   },
-//   {
-//     id: "Q-2026-002",
-//     customerName: "Sun Clean Industries",
-//     mobileNumber: "9988776655",
-//     address: "Plot 42, Madurai SIPCOT Industrial Estate",
-//     city: "Madurai",
-//     ebNumber: "EB-MDU-7744",
-//     gstNumber: "33AABCS1234F1Z0",
-//     quotationDate: "2026-07-08",
-//     projectType: "Industrial",
-//     subsidyScheme: "None",
-//     systemSizeKw: 50.0,
-//     panelBrand: "Adani Solar",
-//     panelWattage: 550,
-//     panelQuantity: 91,
-//     inverterBrand: "Solis",
-//     inverterModel: "S5-GC50K",
-//     structureType: "Elevated Structure (HDG Steel)",
-//     batteryIncluded: false,
-//     ratePerKw: 42000,
-//     discount: 50000,
-//     gst: 13.8,
-//     totalAmount: 2332900,
-//     paymentTerms: "50% Advance, 40% Delivery, 10% Commissioning",
-//     validity: "30 Days",
-//     annualGeneration: 75000,
-//     monthlySavings: 48000,
-//     paybackPeriod: 4.2,
-//     plantLife: 25,
-//     notes: "Requires standard structural load stability certificate.",
-//     internalRemarks: "High priority commercial client. Negotiated heavily.",
-//     template: "Industrial Template",
-//     createdBy: "Madurai Rep",
-//     createdRole: "City Admin",
-//     createdDate: "2026-07-08",
-//     status: "Approved",
-//     comments: [
-//       {
-//         id: "c-1",
-//         userName: "Madurai Rep",
-//         role: "City Admin",
-//         time: "Jul 08, 2026 11:00 AM",
-//         comment: "Structure design load is certified by engineer.",
-//       },
-//       {
-//         id: "c-2",
-//         userName: "Super Admin",
-//         role: "Super Admin",
-//         time: "Jul 08, 2026 04:00 PM",
-//         comment: "Discount approved. Good project value.",
-//       },
-//     ],
-//     history: [
-//       { id: "h-1", action: "Quotation Created", time: "Jul 08, 2026 10:45 AM" },
-//       {
-//         id: "h-2",
-//         action: "Submitted for Approval",
-//         time: "Jul 08, 2026 11:00 AM",
-//       },
-//       { id: "h-3", action: "Approved", time: "Jul 08, 2026 04:00 PM" },
-//     ],
-//   },
-//   {
-//     id: "Q-2026-003",
-//     customerName: "Vijay Kumar",
-//     mobileNumber: "9123456789",
-//     address: "45, Luz Church Road, Mylapore",
-//     city: "Chennai",
-//     ebNumber: "EB-CH-1122",
-//     gstNumber: "",
-//     quotationDate: "2026-07-12",
-//     projectType: "Residential",
-//     subsidyScheme: "PM Surya Ghar Yojana",
-//     systemSizeKw: 3.0,
-//     panelBrand: "Waaree",
-//     panelWattage: 540,
-//     panelQuantity: 6,
-//     inverterBrand: "Growatt",
-//     inverterModel: "MIN 3000TL-X",
-//     structureType: "Roof Mount (Standard Aluminium)",
-//     batteryIncluded: false,
-//     ratePerKw: 58000,
-//     discount: 5000,
-//     gst: 13.8,
-//     totalAmount: 192322,
-//     paymentTerms: "40% Advance, 60% Delivery",
-//     validity: "7 Days",
-//     annualGeneration: 4320,
-//     monthlySavings: 2700,
-//     paybackPeriod: 5.9,
-//     plantLife: 25,
-//     notes: "Basic system configuration.",
-//     internalRemarks: "Draft created for initial talk.",
-//     template: "Residential Template",
-//     createdBy: "Chennai Rep",
-//     createdRole: "City Admin",
-//     createdDate: "2026-07-12",
-//     status: "Draft",
-//     comments: [],
-//     history: [
-//       { id: "h-1", action: "Quotation Created", time: "Jul 12, 2026 05:00 PM" },
-//     ],
-//   },
-//   {
-//     id: "Q-2026-004",
-//     customerName: "Hotel Grand Residency",
-//     mobileNumber: "9444332211",
-//     address: "100 Feet Road, Vadapalani",
-//     city: "Chennai",
-//     ebNumber: "EB-CH-5544",
-//     gstNumber: "33AABCH5544R1ZA",
-//     quotationDate: "2026-07-05",
-//     projectType: "Commercial",
-//     subsidyScheme: "None",
-//     systemSizeKw: 25.0,
-//     panelBrand: "Adani Solar",
-//     panelWattage: 550,
-//     panelQuantity: 46,
-//     inverterBrand: "Solis",
-//     inverterModel: "S5-GR3P25K",
-//     structureType: "Roof Mount (Standard Aluminium)",
-//     batteryIncluded: false,
-//     ratePerKw: 45000,
-//     discount: 30000,
-//     gst: 13.8,
-//     totalAmount: 1246110,
-//     paymentTerms: "30% Advance, 60% Delivery, 10% Installation",
-//     validity: "20 Days",
-//     annualGeneration: 36000,
-//     monthlySavings: 24000,
-//     paybackPeriod: 4.8,
-//     plantLife: 25,
-//     notes: "Requires net-metering support and structural load checks.",
-//     internalRemarks: "Corporate account with reference.",
-//     template: "Commercial Template",
-//     createdBy: "Chennai Rep",
-//     createdRole: "City Admin",
-//     createdDate: "2026-07-05",
-//     status: "Sent",
-//     comments: [],
-//     history: [
-//       { id: "h-1", action: "Quotation Created", time: "Jul 05, 2026 10:00 AM" },
-//       {
-//         id: "h-2",
-//         action: "Submitted for Approval",
-//         time: "Jul 05, 2026 10:15 AM",
-//       },
-//       { id: "h-3", action: "Approved", time: "Jul 05, 2026 03:00 PM" },
-//       {
-//         id: "h-4",
-//         action: "Quotation Sent to Client",
-//         time: "Jul 05, 2026 04:30 PM",
-//       },
-//     ],
-//   },
-//   {
-//     id: "Q-2026-005",
-//     customerName: "Rajesh Patel",
-//     mobileNumber: "9555667788",
-//     address: "24, Kalavasal Main Road",
-//     city: "Madurai",
-//     ebNumber: "EB-MDU-1188",
-//     gstNumber: "",
-//     quotationDate: "2026-07-06",
-//     projectType: "Residential",
-//     subsidyScheme: "PM Surya Ghar Yojana",
-//     systemSizeKw: 10.0,
-//     panelBrand: "Waaree",
-//     panelWattage: 540,
-//     panelQuantity: 19,
-//     inverterBrand: "Growatt",
-//     inverterModel: "MIN 10000TL-X",
-//     structureType: "Roof Mount (Standard Aluminium)",
-//     batteryIncluded: true,
-//     ratePerKw: 62000,
-//     discount: 20000,
-//     gst: 13.8,
-//     totalAmount: 682800,
-//     paymentTerms: "40% Advance, 50% Delivery, 10% Installation",
-//     validity: "15 Days",
-//     annualGeneration: 14400,
-//     monthlySavings: 9000,
-//     paybackPeriod: 6.2,
-//     plantLife: 25,
-//     notes: "Requires additional battery backup storage setup.",
-//     internalRemarks: "Customer requested changes on batteries.",
-//     template: "Subsidy Template",
-//     createdBy: "Madurai Rep",
-//     createdRole: "City Admin",
-//     createdDate: "2026-07-06",
-//     status: "Changes Requested",
-//     comments: [
-//       {
-//         id: "c-1",
-//         userName: "Super Admin",
-//         role: "Super Admin",
-//         time: "Jul 07, 2026 11:30 AM",
-//         comment:
-//           "Please revise discount to max ₹15k, battery storage costs are high.",
-//       },
-//     ],
-//     history: [
-//       { id: "h-1", action: "Quotation Created", time: "Jul 06, 2026 09:30 AM" },
-//       {
-//         id: "h-2",
-//         action: "Submitted for Approval",
-//         time: "Jul 06, 2026 10:00 AM",
-//       },
-//       { id: "h-3", action: "Changes Requested", time: "Jul 07, 2026 11:30 AM" },
-//     ],
-//   },
-// ];
-
 export default function QuotationsPage() {
-  // const router = useRouter();
   const [quotations, setQuotations] = useState<Quotation[]>([]);
-  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  
+  // Basic Filters
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [createdByFilter, setCreatedByFilter] = useState("all");
+  const [sortByFilter, setSortByFilter] = useState("newest");
+
+  // Advanced Filters
+  const [customerFilter, setCustomerFilter] = useState("");
+  const [quotationNumberFilter, setQuotationNumberFilter] = useState("");
   const [startDateFilter, setStartDateFilter] = useState("");
   const [endDateFilter, setEndDateFilter] = useState("");
-  const [createdByFilter, setCreatedByFilter] = useState("");
-  const [sortByFilter, setSortByFilter] = useState("newest");
-  const [isLoading, setIsLoading] = useState(true);
-  const [currentUser, setCurrentUser] = useState<any>(null);
-  const [users, setUsers] = useState<User[] | null>(null);
+  const [versionFilter, setVersionFilter] = useState("all");
+  const [minAmountFilter, setMinAmountFilter] = useState("");
+  const [maxAmountFilter, setMaxAmountFilter] = useState("");
 
+  // Pagination
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
+  const itemsPerPage = 10;
 
-  const [kpiTotals, setKpiTotals] = useState({
-    total: 0,
-    pending: 0,
-    approved: 0,
-    sent: 0,
-  });
+  // Custom Dropdown State
+  const [activeDropdownId, setActiveDropdownId] = useState<string | null>(null);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const res = await fetch("/api/auth/me");
-        if (res.ok) {
-          const u = await res.json();
-          setCurrentUser(u);
-        }
-      } catch (e) {
-        console.error("Error loading user profile", e);
-      }
-    };
-    const fetchUsers = async () => {
-      try {
-        const res = await fetch("/api/users");
-        if (res.ok) {
-          const data = await res.json();
-          setUsers(data || []);
-        }
-      } catch (e) {
-        console.error("Error loading users list", e);
-      }
-    };
-    fetchUser();
-    fetchUsers();
-  }, []);
-
+  // Fetch real quotations from database API
   const fetchQuotations = async () => {
-    setIsLoading(true);
     try {
-      const params = new URLSearchParams();
-      if (searchQuery) params.set("search", searchQuery);
-      if (statusFilter !== "all") params.set("status", statusFilter);
-      if (startDateFilter) params.set("startDate", startDateFilter);
-      if (endDateFilter) params.set("endDate", endDateFilter);
-      if (createdByFilter) params.set("createdBy", createdByFilter);
-      if (sortByFilter) params.set("sortBy", sortByFilter);
-      params.set("page", String(currentPage));
-      params.set("limit", "10");
-
-      const res = await fetch(`/api/quotations?${params.toString()}`);
-      if (!res.ok) {
-        throw new Error(await res.text());
+      const res = await fetch("/api/quotations");
+      if (res.ok) {
+        const data = await res.json();
+        setQuotations(data.quotations || []);
       }
-      const data = await res.json();
-      setQuotations(data.items || []);
-      setTotalCount(data.total || 0);
-      setTotalPages(Math.ceil((data.total || 0) / 10) || 1);
-      setKpiTotals({
-        total: data.total || 0,
-        pending: data.pendingCount || 0,
-        approved: data.approvedCount || 0,
-        sent: data.sentCount || 0,
-      });
-    } catch (error: any) {
-      console.error(error);
-      toast.error("Failed to load quotations.");
+    } catch (err) {
+      console.error("Failed to load quotations from database:", err);
     } finally {
       setIsLoading(false);
+      setIsRefreshing(false);
     }
   };
 
+  useEffect(() => {
+    fetchQuotations();
+  }, []);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setActiveDropdownId(null);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
+  // Reset pagination to page 1 on filter changes
   useEffect(() => {
     setCurrentPage(1);
   }, [
     searchQuery,
     statusFilter,
-    startDateFilter,
-    endDateFilter,
+    categoryFilter,
     createdByFilter,
     sortByFilter,
-  ]);
-
-  useEffect(() => {
-    fetchQuotations();
-  }, [
-    currentPage,
-    searchQuery,
-    statusFilter,
+    customerFilter,
+    quotationNumberFilter,
     startDateFilter,
     endDateFilter,
-    createdByFilter,
-    sortByFilter,
+    versionFilter,
+    minAmountFilter,
+    maxAmountFilter,
   ]);
 
+  // Derived KPI Counts (computed from current active dataset)
+  const totalCount = quotations.length;
+  const draftCount = quotations.filter(q => q.status === "Draft").length;
+  const pendingCount = quotations.filter(q => q.status === "Pending Approval").length;
+  const approvedCount = quotations.filter(q => q.status === "Approved").length;
+  const sentCount = quotations.filter(q => q.status === "Sent").length;
+
+  // Handle Refresh from database
   const handleRefresh = () => {
+    setIsRefreshing(true);
     fetchQuotations();
-    toast.success("Quotations reloaded.");
+    toast.success("Dashboard data reloaded successfully");
   };
 
+  // Handle Delete quotation action in database
   const handleDelete = async (id: string) => {
-    if (confirm(`Are you sure you want to delete this quotation?`)) {
-      try {
-        const res = await fetch(`/api/quotations/${id}`, {
-          method: "DELETE",
-        });
-        if (!res.ok) {
-          throw new Error(await res.text());
-        }
-        toast.error("Quotation deleted successfully.");
-        fetchQuotations();
-      } catch (error: any) {
-        console.error(error);
-        toast.error("Failed to delete quotation.");
-      }
-    }
-  };
-
-  const handleDownload = async (q: Quotation) => {
-    if (downloadingId) return;
-    setDownloadingId(q.id);
-    const success = await downloadQuotationPdf(
-      q.id,
-      q.quotationNumber || q.id,
-      q.customerName,
-    );
-    if (success) {
-      toast.success("Quotation downloaded successfully.");
+    try {
+      const res = await fetch(`/api/quotations/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Failed to delete quotation");
+      toast.success("Quotation deleted successfully");
       fetchQuotations();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete quotation");
+    } finally {
+      setActiveDropdownId(null);
     }
-    setDownloadingId(null);
   };
 
-  const filteredQuotations = quotations;
+  // Handle Duplicate quotation action
+  const handleDuplicate = (id: string) => {
+    const qToCopy = quotations.find(q => q.id === id);
+    if (!qToCopy) return;
 
-  const getStatusBadgeStyle = (status: Quotation["status"]) => {
-    const base =
-      "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold select-none uppercase tracking-wider border border-transparent";
+    const newNumber = `QT-2026-${String(quotations.length + 1).padStart(3, "0")}`;
+    const duplicated: Quotation = {
+      ...qToCopy,
+      id: `Q-${Date.now()}`,
+      quotationNumber: newNumber,
+      customerName: `${qToCopy.customerName} (Copy)`,
+      status: "Draft",
+      createdDate: new Date().toISOString().split("T")[0],
+      lastUpdated: new Date().toISOString().replace("T", " ").substring(0, 16),
+      comments: [],
+      history: [
+        { id: `h-${Date.now()}`, action: `Duplicated from ${qToCopy.quotationNumber}`, time: "Just now" }
+      ]
+    };
+
+    setQuotations(prev => [duplicated, ...prev]);
+    toast.success(`Quotation duplicated as Draft`, {
+      description: `New quotation number: ${newNumber}`
+    });
+    setActiveDropdownId(null);
+  };
+
+  // Action placeholder handlers
+  const handleActionToast = (action: string, qNo: string) => {
+    toast.info(`${action} Action Clicked`, {
+      description: `Triggered placeholder action for Quotation: ${qNo}`
+    });
+    setActiveDropdownId(null);
+  };
+
+  // Filter application
+  const filteredQuotations = quotations.filter(q => {
+    // 1. Search Query
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      const matchSearch =
+        q.quotationNumber.toLowerCase().includes(query) ||
+        q.customerName.toLowerCase().includes(query) ||
+        (q.customerCompany && q.customerCompany.toLowerCase().includes(query)) ||
+        q.customerCity.toLowerCase().includes(query) ||
+        q.customerMobile.includes(query) ||
+        q.createdBy.toLowerCase().includes(query);
+      if (!matchSearch) return false;
+    }
+
+    // 2. Status
+    if (statusFilter !== "all" && q.status !== statusFilter) {
+      return false;
+    }
+
+    // 3. Category
+    if (categoryFilter !== "all" && q.category !== categoryFilter) {
+      return false;
+    }
+
+    // 4. Created By
+    if (createdByFilter !== "all" && q.createdBy !== createdByFilter) {
+      return false;
+    }
+
+    // 5. Customer Input
+    if (customerFilter.trim()) {
+      const cust = customerFilter.toLowerCase();
+      const matchCust =
+        q.customerName.toLowerCase().includes(cust) ||
+        (q.customerCompany && q.customerCompany.toLowerCase().includes(cust));
+      if (!matchCust) return false;
+    }
+
+    // 6. Quotation Number Input
+    if (quotationNumberFilter.trim() && !q.quotationNumber.toLowerCase().includes(quotationNumberFilter.toLowerCase())) {
+      return false;
+    }
+
+    // 7. Date Range
+    if (startDateFilter && q.createdDate < startDateFilter) {
+      return false;
+    }
+    if (endDateFilter && q.createdDate > endDateFilter) {
+      return false;
+    }
+
+    // 8. Version
+    if (versionFilter !== "all" && q.version !== versionFilter) {
+      return false;
+    }
+
+    // 9. Amount Range
+    if (minAmountFilter && q.totalAmount < parseFloat(minAmountFilter)) {
+      return false;
+    }
+    if (maxAmountFilter && q.totalAmount > parseFloat(maxAmountFilter)) {
+      return false;
+    }
+
+    return true;
+  });
+
+  // Sort application
+  const sortedQuotations = [...filteredQuotations].sort((a, b) => {
+    switch (sortByFilter) {
+      case "newest":
+        return new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime();
+      case "oldest":
+        return new Date(a.createdDate).getTime() - new Date(b.createdDate).getTime();
+      case "amount-desc":
+        return b.totalAmount - a.totalAmount;
+      case "amount-asc":
+        return a.totalAmount - b.totalAmount;
+      default:
+        return 0;
+    }
+  });
+
+  // Pagination calculation
+  const totalFilteredCount = sortedQuotations.length;
+  const totalPages = Math.ceil(totalFilteredCount / itemsPerPage) || 1;
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = Math.min(startIndex + itemsPerPage, totalFilteredCount);
+  const currentItems = sortedQuotations.slice(startIndex, endIndex);
+
+  // Users list for dropdown
+  const uniqueUsers = Array.from(new Set(quotations.map(q => q.createdBy)));
+
+  // Clear all filters
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setStatusFilter("all");
+    setCategoryFilter("all");
+    setCreatedByFilter("all");
+    setSortByFilter("newest");
+    setCustomerFilter("");
+    setQuotationNumberFilter("");
+    setStartDateFilter("");
+    setEndDateFilter("");
+    setVersionFilter("all");
+    setMinAmountFilter("");
+    setMaxAmountFilter("");
+    toast.success("Filters cleared", {
+      description: "Showing all available quotations."
+    });
+  };
+
+  // Helper styles for Category Badges
+  const getCategoryBadge = (category: Quotation["category"]) => {
+    const base = "inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border";
+    switch (category) {
+      case "Solar System":
+        return `${base} bg-amber-50/75 text-amber-700 border-amber-100/50`;
+      case "Solar Water Heater":
+        return `${base} bg-sky-50/70 text-sky-700 border-sky-100/50`;
+      case "Solar Water Pump":
+        return `${base} bg-teal-50/70 text-teal-700 border-teal-100/50`;
+      case "Solar Street Light":
+        return `${base} bg-indigo-50/70 text-indigo-700 border-indigo-100/50`;
+      default:
+        return `${base} bg-slate-50 text-slate-700 border-slate-200`;
+    }
+  };
+
+  // Helper styles for Variant Badges
+  const getVariantBadge = (variant: Quotation["variant"]) => {
+    const base = "inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border";
+    switch (variant) {
+      case "On Grid":
+        return `${base} bg-violet-50 text-violet-700 border-violet-100/50`;
+      case "Off Grid":
+        return `${base} bg-rose-50 text-rose-700 border-rose-100/50`;
+      case "Hybrid":
+        return `${base} bg-fuchsia-50 text-fuchsia-700 border-fuchsia-100/50`;
+      default:
+        return `${base} bg-slate-550 border-slate-100 text-slate-500`;
+    }
+  };
+
+  // Helper styles for Version Badges
+  const getVersionBadge = (version: Quotation["version"]) => {
+    const base = "inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border";
+    switch (version) {
+      case "V1":
+        return `${base} bg-slate-100 text-slate-700 border-slate-200/50`;
+      case "V2":
+        return `${base} bg-blue-50 text-blue-700 border-blue-100/50`;
+      case "V3":
+        return `${base} bg-emerald-50 text-emerald-700 border-emerald-100/50`;
+      default:
+        return `${base} bg-slate-100 text-slate-600 border-slate-200`;
+    }
+  };
+
+  // Helper styles for Status Badges
+  const getStatusBadge = (status: Quotation["status"]) => {
+    const base = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border select-none";
     switch (status) {
       case "Draft":
-        return `${base} bg-gray-100 text-gray-600`;
+        return `${base} bg-slate-50 text-slate-650 border-slate-250/50`;
       case "Pending Approval":
-        return `${base} bg-amber-50 text-amber-700`;
+        return `${base} bg-amber-50 text-amber-700 border-amber-200/50`;
       case "Approved":
-        return `${base} bg-emerald-50 text-emerald-800`;
-      case "Changes Requested":
-        return `${base} bg-red-50 text-red-700`;
+        return `${base} bg-emerald-50 text-emerald-700 border-emerald-200/50`;
       case "Sent":
-        return `${base} bg-blue-50 text-blue-700`;
+        return `${base} bg-blue-50 text-blue-700 border-blue-200/50`;
+      case "Cancelled":
+        return `${base} bg-red-50/70 text-red-700 border-red-200/50`;
       default:
-        return `${base} bg-gray-50 text-gray-600`;
+        return `${base} bg-slate-50 text-slate-600 border-slate-150`;
     }
   };
 
-  // Colors for Avatars
-  const getAvatarColors = (name: string) => {
+  // Helper avatar generator
+  const getInitials = (name: string) => {
+    return name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
+  };
+
+  const getAvatarColor = (name: string) => {
     const list = [
-      { bg: "bg-blue-50/70 text-blue-700 border-blue-100" },
-      { bg: "bg-emerald-50/70 text-emerald-800 border-emerald-100" },
-      { bg: "bg-indigo-50/70 text-indigo-700 border-indigo-100" },
-      { bg: "bg-purple-50/70 text-purple-700 border-purple-100" },
-      { bg: "bg-amber-50/70 text-amber-800 border-amber-100" },
+      "bg-blue-50 text-blue-700 border-blue-100",
+      "bg-teal-50 text-teal-850 border-teal-100",
+      "bg-indigo-50 text-indigo-750 border-indigo-100",
+      "bg-violet-50 text-violet-750 border-violet-100",
+      "bg-amber-50 text-amber-800 border-amber-100",
     ];
     let sum = 0;
     for (let i = 0; i < name.length; i++) sum += name.charCodeAt(i);
     return list[sum % list.length];
   };
 
-  const getInitials = (name: string) => {
-    const parts = name.split(" ").filter(Boolean);
-    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-    return parts[0]?.substring(0, 2).toUpperCase() || "U";
-  };
-
   return (
-    <div className="forced-light bg-[#f9fafb] text-gray-900 min-h-screen w-full flex flex-col font-sans select-none pb-16">
-      {/* Premium Header Panel */}
-      <header className="border-b border-gray-250/20 bg-white px-6 py-6 shadow-[0_1px_2px_rgba(0,0,0,0.01)] shrink-0">
+    <div className="forced-light bg-[#f8fafc] text-slate-900 min-h-screen w-full flex flex-col font-sans pb-12">
+      {/* 1. Page Header */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md px-6 py-4 shadow-sm shrink-0 transition-all duration-200">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-gray-100 bg-[#1d6fa4]/5 text-[#1d6fa4]">
-              <FileText size={20} />
+          <div className="flex items-start gap-3.5">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-[#1d6fa4] border border-sky-100/50 shadow-inner">
+              <FileText size={22} className="stroke-[1.75]" />
             </div>
-
             <div>
-              <h1 className="text-xl font-bold tracking-tight text-gray-900 m-0">
+              <h1 className="text-xl font-bold tracking-tight text-slate-900 m-0">
                 Quotations
               </h1>
-              <p className="mt-1 text-xs text-gray-450 m-0 leading-relaxed font-medium">
-                Design custom solar project proposals, request approvals, and
-                manage templates.
+              <p className="mt-0.5 text-xs text-slate-500 m-0 leading-relaxed font-medium">
+                Create, manage, and track professional solar energy project quotations and proposals for customers.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleRefresh}
-              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-650 shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-gray-50 transition cursor-pointer"
+              disabled={isRefreshing}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-650 shadow-sm hover:bg-slate-50 hover:text-slate-900 active:scale-95 transition-all duration-150 cursor-pointer disabled:opacity-50"
             >
-              <RefreshCw
-                size={13}
-                className={isLoading ? "animate-spin" : ""}
-              />
+              <RefreshCw size={13} className={isRefreshing ? "animate-spin" : ""} />
               Refresh
             </button>
 
             <Link
-              href="/quotations/new"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#1d6fa4] hover:bg-[#15537c] text-white px-4 py-2 text-xs font-bold shadow-[0_1px_3px_rgba(0,0,0,0.1)] transition border-none cursor-pointer text-center decoration-transparent"
+              href="/quotations/templates"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-650 shadow-sm hover:bg-slate-50 hover:text-slate-900 active:scale-95 transition-all duration-150 cursor-pointer decoration-transparent text-center"
             >
-              <Plus size={14} />
+              <Layers size={13} />
+              Templates
+            </Link>
+
+            <Link
+              href="/quotations/approval"
+              className="relative inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-650 shadow-sm hover:bg-slate-50 hover:text-slate-900 active:scale-95 transition-all duration-150 cursor-pointer decoration-transparent text-center"
+            >
+              <UserCheck size={13} />
+              Approval Queue
+              {pendingCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 bg-amber-500 text-white font-extrabold text-[9px] h-4 w-4 rounded-full flex items-center justify-center border-2 border-white animate-pulse">
+                  {pendingCount}
+                </span>
+              )}
+            </Link>
+
+            <Link
+              href="/quotations/new"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#1d6fa4] hover:bg-[#15537c] text-white px-4 py-2 text-xs font-bold shadow-md hover:shadow-lg active:scale-[0.98] transition-all duration-150 border-none cursor-pointer text-center decoration-transparent"
+            >
+              <Plus size={14} className="stroke-[2.5]" />
               New Quotation
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Main Container Area with Spacious Whitespace */}
-      <div className="mx-auto max-w-7xl w-full px-6 mt-8 flex flex-col gap-8">
-        {/* KPI Panel */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {/* Card 1 */}
-          <div className="bg-white border border-gray-200/50 rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col gap-2.5">
-            <div className="flex items-center justify-between text-gray-400">
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
+      {/* Main content body */}
+      <div className="mx-auto max-w-7xl w-full px-6 mt-6 flex flex-col gap-6">
+        
+        {/* 2. KPI Section */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          
+          {/* Card 1: Total */}
+          <div className="bg-white border border-slate-200 rounded-xl p-4.5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col gap-3 group">
+            <div className="flex items-center justify-between text-slate-400">
+              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
                 Total Quotations
               </span>
-              <div className="p-2 bg-gray-50 rounded-lg text-gray-500">
+              <div className="p-2 bg-slate-50 group-hover:bg-sky-50 group-hover:text-[#1d6fa4] rounded-lg text-slate-500 transition-colors duration-200">
                 <FileText size={16} />
               </div>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-extrabold text-gray-900 tracking-tight">
-                {kpiTotals.total}
+              <span className="text-2xl font-extrabold text-slate-900 tracking-tight">
+                {totalCount}
               </span>
-              <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
+              <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-full border border-emerald-100/50">
                 Active
               </span>
             </div>
-            <span className="text-[10px] text-gray-400 font-medium">
-              All database quotations
-            </span>
+            <div className="flex items-center gap-1.5">
+              <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-sm" />
+              <span className="text-[10px] text-slate-450 font-medium">All active proposals</span>
+            </div>
           </div>
 
-          {/* Card 2 */}
-          <div className="bg-white border border-gray-200/50 rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col gap-2.5">
-            <div className="flex items-center justify-between text-gray-400">
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
+          {/* Card 2: Draft */}
+          <div className="bg-white border border-slate-200 rounded-xl p-4.5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col gap-3 group">
+            <div className="flex items-center justify-between text-slate-400">
+              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                Draft
+              </span>
+              <div className="p-2 bg-slate-50 group-hover:bg-slate-100 group-hover:text-slate-600 rounded-lg text-slate-500 transition-colors duration-200">
+                <Edit size={16} />
+              </div>
+            </div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-extrabold text-slate-900 tracking-tight">
+                {draftCount}
+              </span>
+              <span className="text-[9px] font-bold text-slate-650 bg-slate-100 px-1.5 py-0.5 rounded-full border border-slate-200/50">
+                Editing
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="h-1.5 w-1.5 rounded-full bg-slate-400 shadow-sm" />
+              <span className="text-[10px] text-slate-450 font-medium">Work in progress</span>
+            </div>
+          </div>
+
+          {/* Card 3: Pending */}
+          <div className="bg-white border border-slate-200 rounded-xl p-4.5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col gap-3 group">
+            <div className="flex items-center justify-between text-slate-400">
+              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
                 Pending Approval
               </span>
-              <div className="p-2 bg-amber-50/50 rounded-lg text-amber-600">
+              <div className="p-2 bg-amber-50/50 group-hover:bg-amber-100/50 group-hover:text-amber-700 rounded-lg text-amber-600 transition-colors duration-200">
                 <AlertCircle size={16} />
               </div>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-extrabold text-amber-800 tracking-tight">
-                {kpiTotals.pending}
+              <span className="text-2xl font-extrabold text-amber-700 tracking-tight">
+                {pendingCount}
               </span>
-              <span className="text-[9px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded">
-                Review Required
+              <span className="text-[9px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-full border border-amber-200/40">
+                In Review
               </span>
             </div>
-            <span className="text-[10px] text-gray-400 font-medium">
-              Awaiting admin review
-            </span>
+            <div className="flex items-center gap-1.5">
+              <div className="h-1.5 w-1.5 rounded-full bg-amber-500 shadow-sm animate-pulse" />
+              <span className="text-[10px] text-slate-450 font-medium">Awaiting verification</span>
+            </div>
           </div>
 
-          {/* Card 3 */}
-          <div className="bg-white border border-gray-200/50 rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col gap-2.5">
-            <div className="flex items-center justify-between text-gray-400">
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
+          {/* Card 4: Approved */}
+          <div className="bg-white border border-slate-200 rounded-xl p-4.5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col gap-3 group">
+            <div className="flex items-center justify-between text-slate-400">
+              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
                 Approved
               </span>
-              <div className="p-2 bg-emerald-50/50 rounded-lg text-emerald-600">
+              <div className="p-2 bg-emerald-50/55 group-hover:bg-emerald-100/60 group-hover:text-emerald-700 rounded-lg text-emerald-600 transition-colors duration-200">
                 <FileCheck size={16} />
               </div>
             </div>
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-extrabold text-emerald-800 tracking-tight">
-                {kpiTotals.approved}
+                {approvedCount}
               </span>
-              <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
-                Ready to Send
+              <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-full border border-emerald-200/40">
+                Verified
               </span>
             </div>
-            <span className="text-[10px] text-gray-400 font-medium">
-              Ready to dispatch
-            </span>
+            <div className="flex items-center gap-1.5">
+              <div className="h-1.5 w-1.5 rounded-full bg-emerald-600 shadow-sm" />
+              <span className="text-[10px] text-slate-450 font-medium">Ready for dispatch</span>
+            </div>
           </div>
 
-          {/* Card 4 */}
-          <div className="bg-white border border-gray-200/50 rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col gap-2.5">
-            <div className="flex items-center justify-between text-gray-400">
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
+          {/* Card 5: Sent */}
+          <div className="bg-white border border-slate-200 rounded-xl p-4.5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col gap-3 group">
+            <div className="flex items-center justify-between text-slate-400">
+              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
                 Sent
               </span>
-              <div className="p-2 bg-blue-50/60 rounded-lg text-blue-700">
+              <div className="p-2 bg-blue-50/60 group-hover:bg-blue-100/70 group-hover:text-blue-700 rounded-lg text-blue-650 transition-colors duration-200">
                 <Send size={16} />
               </div>
             </div>
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-extrabold text-blue-800 tracking-tight">
-                {kpiTotals.sent}
+                {sentCount}
               </span>
-              <span className="text-[9px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">
+              <span className="text-[9px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded-full border border-blue-200/40">
                 Dispatched
               </span>
             </div>
-            <span className="text-[10px] text-gray-400 font-medium">
-              Shared with customers
-            </span>
+            <div className="flex items-center gap-1.5">
+              <div className="h-1.5 w-1.5 rounded-full bg-blue-500 shadow-sm" />
+              <span className="text-[10px] text-slate-450 font-medium">Delivered to client</span>
+            </div>
           </div>
-        </div>
 
-        {/* Compact Single Floating Filter Bar */}
-        <div className="bg-white border border-gray-200/50 rounded-xl px-4 py-3 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col gap-4">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="relative w-full md:w-[40%] shrink-0">
-              <Search
-                className="absolute left-3 top-2.5 text-gray-400 shrink-0"
-                size={14}
-              />
+        </section>
+
+        {/* 3. Search & Filters Section */}
+        <section className="bg-white border border-slate-200 rounded-xl p-4.5 shadow-sm flex flex-col gap-4">
+          
+          {/* Row 1: Primary Search & Quick Filters */}
+          <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3.5">
+            {/* Search Input */}
+            <div className="relative flex-1 min-w-[280px]">
+              <Search className="absolute left-3.5 top-3 text-slate-400 shrink-0" size={15} />
               <input
                 type="text"
-                placeholder="Search by quotation no, customer, phone, creator, project..."
+                placeholder="Search by quote no, customer, company, location, creator..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-1.5 border border-gray-200 rounded-lg text-xs outline-none bg-slate-50/50 focus:bg-white focus:ring-1 focus:ring-[#1d6fa4] focus:border-[#1d6fa4] placeholder-gray-400 text-gray-800 transition-colors"
+                className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl text-xs outline-none bg-slate-50/50 hover:bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#1d6fa4]/15 focus:border-[#1d6fa4] placeholder-slate-400 text-slate-800 transition-all duration-200"
               />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600 hover:bg-slate-100 p-0.5 rounded-md transition-colors"
+                >
+                  <X size={13} />
+                </button>
+              )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">
-                  Status
-                </span>
+            {/* Quick Filters */}
+            <div className="flex flex-wrap items-center gap-3">
+              
+              {/* Status */}
+              <div className="flex items-center gap-1.5 border border-slate-200 px-2.5 py-1.5 rounded-xl bg-slate-50/30">
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider select-none">Status</span>
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="px-2 py-1.5 border border-gray-200 bg-white rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] text-gray-700 cursor-pointer font-medium"
+                  className="bg-transparent text-xs font-semibold text-slate-700 outline-none cursor-pointer hover:text-slate-900 border-none py-0 pl-1 pr-5"
                 >
-                  <option value="all">All Statuses</option>
+                  <option value="all">All</option>
                   <option value="Draft">Draft</option>
                   <option value="Pending Approval">Pending Approval</option>
                   <option value="Approved">Approved</option>
-                  <option value="Changes Requested">Changes Requested</option>
                   <option value="Sent">Sent</option>
+                  <option value="Cancelled">Cancelled</option>
                 </select>
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">
-                  Created By
-                </span>
+              {/* Category */}
+              <div className="flex items-center gap-1.5 border border-slate-200 px-2.5 py-1.5 rounded-xl bg-slate-50/30">
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider select-none">Category</span>
+                <select
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  className="bg-transparent text-xs font-semibold text-slate-700 outline-none cursor-pointer hover:text-slate-900 border-none py-0 pl-1 pr-5 max-w-[130px]"
+                >
+                  <option value="all">All</option>
+                  <option value="Solar System">Solar System</option>
+                  <option value="Solar Water Heater">Solar Water Heater</option>
+                  <option value="Solar Water Pump">Solar Water Pump</option>
+                  <option value="Solar Street Light">Solar Street Light</option>
+                </select>
+              </div>
+
+              {/* Created By */}
+              <div className="flex items-center gap-1.5 border border-slate-200 px-2.5 py-1.5 rounded-xl bg-slate-50/30">
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider select-none">Created By</span>
                 <select
                   value={createdByFilter}
                   onChange={(e) => setCreatedByFilter(e.target.value)}
-                  className="px-2 py-1.5 border border-gray-200 bg-white rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] text-gray-700 cursor-pointer font-medium max-w-[130px]"
+                  className="bg-transparent text-xs font-semibold text-slate-700 outline-none cursor-pointer hover:text-slate-900 border-none py-0 pl-1 pr-5 max-w-[120px]"
                 >
-                  <option value="">All Users</option>
-                  {users?.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name}
-                    </option>
+                  <option value="all">All</option>
+                  {uniqueUsers.map(u => (
+                    <option key={u} value={u}>{u}</option>
                   ))}
                 </select>
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">
-                  Sort
-                </span>
+              {/* Sort */}
+              <div className="flex items-center gap-1.5 border border-slate-200 px-2.5 py-1.5 rounded-xl bg-slate-50/30">
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider select-none">Sort</span>
                 <select
                   value={sortByFilter}
                   onChange={(e) => setSortByFilter(e.target.value)}
-                  className="px-2 py-1.5 border border-gray-200 bg-white rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] text-gray-700 cursor-pointer font-medium"
+                  className="bg-transparent text-xs font-semibold text-slate-700 outline-none cursor-pointer hover:text-slate-900 border-none py-0 pl-1 pr-5"
                 >
                   <option value="newest">Newest First</option>
                   <option value="oldest">Oldest First</option>
+                  <option value="amount-desc">Amount: High-Low</option>
+                  <option value="amount-asc">Amount: Low-High</option>
                 </select>
               </div>
-            </div>
-          </div>
 
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-t border-gray-100 pt-3 gap-3">
-            <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">
-                  From
-                </span>
-                <input
-                  type="date"
-                  value={startDateFilter}
-                  onChange={(e) => setStartDateFilter(e.target.value)}
-                  className="px-2 py-1 border border-gray-200 bg-white rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] text-gray-700 cursor-pointer font-medium"
-                />
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider select-none">
-                  To
-                </span>
-                <input
-                  type="date"
-                  value={endDateFilter}
-                  onChange={(e) => setEndDateFilter(e.target.value)}
-                  className="px-2 py-1 border border-gray-200 bg-white rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] text-gray-700 cursor-pointer font-medium"
-                />
-              </div>
-            </div>
-
-            {(searchQuery ||
-              statusFilter !== "all" ||
-              startDateFilter ||
-              endDateFilter ||
-              createdByFilter ||
-              sortByFilter !== "newest") && (
+              {/* Advanced Filter Toggle */}
               <button
                 type="button"
-                onClick={() => {
-                  setSearchQuery("");
-                  setStatusFilter("all");
-                  setStartDateFilter("");
-                  setEndDateFilter("");
-                  setCreatedByFilter("");
-                  setSortByFilter("newest");
-                }}
-                className="text-[10px] font-bold text-red-500 hover:text-red-700 border-none bg-transparent cursor-pointer p-1"
+                onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl border transition-all duration-150 cursor-pointer shadow-sm hover:bg-slate-50 active:scale-95 ${
+                  showAdvancedFilters
+                    ? "bg-[#1d6fa4]/5 text-[#1d6fa4] border-[#1d6fa4]/30"
+                    : "bg-white text-slate-650 border-slate-200"
+                }`}
               >
-                Reset Filters
+                <SlidersHorizontal size={13} />
+                Advanced
+                <ChevronDown size={12} className={`transition-transform duration-250 ${showAdvancedFilters ? "rotate-180" : ""}`} />
               </button>
-            )}
-          </div>
-        </div>
 
-        {/* Clean Modern Data Table Card */}
-        <div className="bg-white border border-gray-200/50 rounded-xl shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden">
-          <div className="overflow-x-auto w-full">
-            <table className="w-full text-left border-collapse table-auto">
-              <thead>
-                <tr className="bg-slate-50/70 border-b border-gray-100">
-                  <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-bold text-gray-400 select-none">
-                    Quotation No
-                  </th>
-                  <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-bold text-gray-400 select-none">
-                    Customer
-                  </th>
-                  <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-bold text-gray-400 select-none text-center">
-                    System Size
-                  </th>
-                  <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-bold text-gray-400 select-none">
-                    Template
-                  </th>
-                  <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-bold text-gray-400 select-none">
-                    Created By
-                  </th>
-                  <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-bold text-gray-400 select-none">
-                    Created Date
-                  </th>
-                  <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-bold text-gray-400 select-none">
-                    Status
-                  </th>
-                  <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-bold text-gray-400 select-none text-right">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 text-xs">
-                {isLoading ? (
-                  <tr>
-                    <td
-                      colSpan={8}
-                      className="py-12 text-center text-xs text-gray-400 select-none"
-                    >
-                      <div className="flex items-center justify-center gap-2">
-                        <RefreshCw
-                          size={14}
-                          className="animate-spin text-[#1d6fa4]"
-                        />
-                        <span>Loading quotations...</span>
-                      </div>
-                    </td>
+            </div>
+          </div>
+
+          {/* Row 2: Advanced Filters (Collapsible with smooth animation) */}
+          {showAdvancedFilters && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 pt-3.5 border-t border-slate-100 transition-all duration-300">
+              
+              {/* Customer */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Customer Name</label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="Search customer/company"
+                    value={customerFilter}
+                    onChange={(e) => setCustomerFilter(e.target.value)}
+                    className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs outline-none bg-slate-50/30 focus:bg-white focus:border-[#1d6fa4] placeholder-slate-400 text-slate-700"
+                  />
+                  {customerFilter && (
+                    <button onClick={() => setCustomerFilter("")} className="absolute right-2 top-2 text-slate-400 hover:text-slate-600">
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Quotation Number */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Quotation No</label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="e.g. QT-2026-001"
+                    value={quotationNumberFilter}
+                    onChange={(e) => setQuotationNumberFilter(e.target.value)}
+                    className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs outline-none bg-slate-50/30 focus:bg-white focus:border-[#1d6fa4] placeholder-slate-400 text-slate-700"
+                  />
+                  {quotationNumberFilter && (
+                    <button onClick={() => setQuotationNumberFilter("")} className="absolute right-2 top-2 text-slate-400 hover:text-slate-600">
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Version */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Version</label>
+                <select
+                  value={versionFilter}
+                  onChange={(e) => setVersionFilter(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs outline-none bg-slate-50/30 focus:bg-white focus:border-[#1d6fa4] text-slate-700 cursor-pointer font-medium"
+                >
+                  <option value="all">All Versions</option>
+                  <option value="V1">V1</option>
+                  <option value="V2">V2</option>
+                  <option value="V3">V3</option>
+                </select>
+              </div>
+
+              {/* Amount Range */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Amount Range (₹)</label>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    placeholder="Min"
+                    value={minAmountFilter}
+                    onChange={(e) => setMinAmountFilter(e.target.value)}
+                    className="w-1/2 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs outline-none bg-slate-50/30 focus:bg-white focus:border-[#1d6fa4] text-slate-700"
+                  />
+                  <span className="text-slate-400 text-[10px] font-bold">to</span>
+                  <input
+                    type="number"
+                    placeholder="Max"
+                    value={maxAmountFilter}
+                    onChange={(e) => setMaxAmountFilter(e.target.value)}
+                    className="w-1/2 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs outline-none bg-slate-50/30 focus:bg-white focus:border-[#1d6fa4] text-slate-700"
+                  />
+                </div>
+              </div>
+
+              {/* Date Range */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Created Date Range</label>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="date"
+                    value={startDateFilter}
+                    onChange={(e) => setStartDateFilter(e.target.value)}
+                    className="w-1/2 px-2 py-1.5 border border-slate-200 rounded-lg text-xs outline-none bg-slate-50/30 focus:bg-white focus:border-[#1d6fa4] text-slate-700 text-[11px]"
+                  />
+                  <span className="text-slate-400 text-[10px] font-bold">to</span>
+                  <input
+                    type="date"
+                    value={endDateFilter}
+                    onChange={(e) => setEndDateFilter(e.target.value)}
+                    className="w-1/2 px-2 py-1.5 border border-slate-200 rounded-lg text-xs outline-none bg-slate-50/30 focus:bg-white focus:border-[#1d6fa4] text-slate-700 text-[11px]"
+                  />
+                </div>
+              </div>
+
+            </div>
+          )}
+
+          {/* Active Filter Indicators & Reset Option */}
+          {(searchQuery ||
+            statusFilter !== "all" ||
+            categoryFilter !== "all" ||
+            createdByFilter !== "all" ||
+            sortByFilter !== "newest" ||
+            customerFilter ||
+            quotationNumberFilter ||
+            startDateFilter ||
+            endDateFilter ||
+            versionFilter !== "all" ||
+            minAmountFilter ||
+            maxAmountFilter) && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 border-t border-slate-100">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Active Filters:</span>
+                
+                {searchQuery && (
+                  <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    Search: "{searchQuery}"
+                    <button onClick={() => setSearchQuery("")}><X size={10} /></button>
+                  </span>
+                )}
+                {statusFilter !== "all" && (
+                  <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    Status: {statusFilter}
+                    <button onClick={() => setStatusFilter("all")}><X size={10} /></button>
+                  </span>
+                )}
+                {categoryFilter !== "all" && (
+                  <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    Category: {categoryFilter}
+                    <button onClick={() => setCategoryFilter("all")}><X size={10} /></button>
+                  </span>
+                )}
+                {createdByFilter !== "all" && (
+                  <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    Creator: {createdByFilter}
+                    <button onClick={() => setCreatedByFilter("all")}><X size={10} /></button>
+                  </span>
+                )}
+                {versionFilter !== "all" && (
+                  <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    Version: {versionFilter}
+                    <button onClick={() => setVersionFilter("all")}><X size={10} /></button>
+                  </span>
+                )}
+                {customerFilter && (
+                  <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    Customer: "{customerFilter}"
+                    <button onClick={() => setCustomerFilter("")}><X size={10} /></button>
+                  </span>
+                )}
+                {quotationNumberFilter && (
+                  <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    Quote #: {quotationNumberFilter}
+                    <button onClick={() => setQuotationNumberFilter("")}><X size={10} /></button>
+                  </span>
+                )}
+                {(startDateFilter || endDateFilter) && (
+                  <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    Date Range
+                    <button onClick={() => { setStartDateFilter(""); setEndDateFilter(""); }}><X size={10} /></button>
+                  </span>
+                )}
+                {(minAmountFilter || maxAmountFilter) && (
+                  <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    Amount Range
+                    <button onClick={() => { setMinAmountFilter(""); setMaxAmountFilter(""); }}><X size={10} /></button>
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="text-[11px] font-bold text-red-500 hover:text-red-700 border-none bg-transparent cursor-pointer py-1 px-2.5 rounded-lg hover:bg-red-50 transition-colors"
+              >
+                Clear All Filters
+              </button>
+            </div>
+          )}
+
+        </section>
+
+        {/* 4. Quotation Table Section */}
+        {currentItems.length === 0 ? (
+          
+          /* 5. Premium Empty State */
+          <section className="bg-white border border-slate-200 rounded-xl py-16 px-6 shadow-sm flex flex-col items-center justify-center text-center">
+            <div className="relative mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-slate-50 border border-slate-150">
+              <div className="absolute inset-0 bg-[#1d6fa4]/5 rounded-full scale-110 animate-pulse" />
+              <FileText size={38} className="text-[#1d6fa4] stroke-[1.25] relative z-10" />
+            </div>
+
+            <h3 className="text-lg font-bold text-slate-800 tracking-tight m-0">
+              No quotations created yet
+            </h3>
+            
+            <p className="text-xs text-slate-400 mt-2 max-w-sm mx-auto m-0 leading-relaxed font-medium">
+              {searchQuery || statusFilter !== "all" || categoryFilter !== "all" || showAdvancedFilters
+                ? "We couldn't find any quotations matching your active filter criteria. Try broadening your filters or click clear below."
+                : "Create customer proposals for your solar projects, submit them for administrative review, generate PDF copies, and dispatch them."}
+            </p>
+
+            <div className="mt-6 flex flex-col sm:flex-row items-center gap-3">
+              {searchQuery || statusFilter !== "all" || categoryFilter !== "all" || showAdvancedFilters ? (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="inline-flex items-center gap-1.5 px-4.5 py-2 text-xs font-bold border border-slate-200 text-[#555] bg-white hover:bg-slate-50 rounded-xl transition duration-150 cursor-pointer shadow-sm shadow-black/5"
+                >
+                  Reset Active Filters
+                </button>
+              ) : (
+                <>
+                  <Link
+                    href="/quotations/new"
+                    className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white bg-[#1d6fa4] hover:bg-[#15537c] rounded-xl transition-all duration-150 shadow-md hover:shadow-lg active:scale-95 text-center decoration-transparent"
+                  >
+                    <Plus size={14} className="stroke-[2.5]" />
+                    Create First Quotation
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => toast.info("Quote Templates", { description: "Opening system templates list..." })}
+                    className="inline-flex items-center gap-1.5 px-4.5 py-2 text-xs font-bold border border-slate-200 text-[#555] bg-white hover:bg-slate-50 hover:text-slate-900 rounded-xl transition duration-150 cursor-pointer shadow-sm active:scale-95"
+                  >
+                    <Layers size={13} />
+                    View Templates
+                  </button>
+                </>
+              )}
+            </div>
+          </section>
+        ) : (
+          
+          /* Data Listing Container with Table wrapper */
+          <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col">
+            <div className="overflow-x-auto w-full">
+              <table className="w-full text-left border-collapse table-auto">
+                <thead>
+                  <tr className="bg-slate-50/70 border-b border-slate-200 text-slate-400 select-none">
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none">
+                      Quotation No
+                    </th>
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none">
+                      Customer
+                    </th>
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none">
+                      Category
+                    </th>
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none">
+                      Variant
+                    </th>
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none text-center">
+                      Version
+                    </th>
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none text-right">
+                      Amount (₹)
+                    </th>
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none">
+                      Created By
+                    </th>
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none">
+                      Last Updated
+                    </th>
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none">
+                      Status
+                    </th>
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none text-right">
+                      Actions
+                    </th>
                   </tr>
-                ) : filteredQuotations.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={8}
-                      className="py-16 text-center text-xs text-gray-400 select-none"
-                    >
-                      <div className="max-w-md mx-auto flex flex-col items-center gap-2 py-4">
-                        <FileText size={32} className="text-gray-300" />
-                        <span className="font-bold text-gray-800 text-sm mt-2">
-                          No Quotations Found
-                        </span>
-                        <p className="text-xs text-gray-400 m-0 leading-relaxed px-4 text-center">
-                          There are no quotations matching your current filters
-                          or search query.
-                        </p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredQuotations.map((q) => {
-                    const avatarColor = getAvatarColors(q.createdBy);
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {currentItems.map((q) => {
+                    const avatarStyle = getAvatarColor(q.createdBy);
+                    const isDropdownOpen = activeDropdownId === q.id;
+
                     return (
                       <tr
                         key={q.id}
-                        className="hover:bg-slate-50/50 transition-colors duration-150"
+                        className="hover:bg-slate-50/40 transition-colors duration-150 align-middle"
                       >
-                        <td className="py-4 px-5 font-bold text-xs text-gray-900">
+                        {/* Quotation No */}
+                        <td className="py-3.5 px-5 font-bold text-xs text-slate-900 whitespace-nowrap">
                           <Link
                             href={`/quotations/${q.id}`}
                             className="text-[#1d6fa4] hover:text-[#15537c] hover:underline decoration-transparent"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toast.info("Viewing details for: " + q.quotationNumber);
+                            }}
                           >
-                            {q.quotationNumber || q.id}
+                            {q.quotationNumber}
                           </Link>
                         </td>
-                        <td className="py-4 px-5">
-                          <div className="flex flex-col gap-0.5 min-w-[150px]">
-                            <span className="font-semibold text-gray-900 text-[13px] tracking-tight">
+
+                        {/* Customer */}
+                        <td className="py-3.5 px-5 whitespace-nowrap">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="font-semibold text-slate-900 text-[13px] tracking-tight leading-tight">
                               {q.customerName}
                             </span>
-                            <span className="text-[11px] text-gray-400 font-medium">
-                              {q.city} • {q.mobileNumber}
+                            <span className="text-[10px] text-slate-400 font-semibold tracking-wide">
+                              {q.customerCompany || "Individual Client"} • {q.customerCity}
                             </span>
                           </div>
                         </td>
-                        <td className="py-4 px-5 text-center text-xs font-bold text-gray-700">
-                          {q.systemSizeKw} KW
+
+                        {/* Category */}
+                        <td className="py-3.5 px-5 whitespace-nowrap">
+                          <span className={getCategoryBadge(q.category)}>
+                            {q.category}
+                          </span>
                         </td>
-                        <td className="py-4 px-5 text-xs text-gray-500 font-medium">
-                          {q.template}
+
+                        {/* Variant */}
+                        <td className="py-3.5 px-5 whitespace-nowrap">
+                          <span className={getVariantBadge(q.variant)}>
+                            {q.variant}
+                          </span>
                         </td>
-                        <td className="py-4 px-5">
-                          <div className="flex items-center gap-2.5 min-w-[125px]">
-                            <div
-                              className={`h-7 w-7 rounded-full flex items-center justify-center font-bold text-[9px] border ${avatarColor.bg} shrink-0`}
-                            >
+
+                        {/* Version */}
+                        <td className="py-3.5 px-5 text-center whitespace-nowrap">
+                          <span className={getVersionBadge(q.version)}>
+                            {q.version}
+                          </span>
+                        </td>
+
+                        {/* Amount */}
+                        <td className="py-3.5 px-5 text-right font-bold text-slate-800 text-[13px] whitespace-nowrap">
+                          ₹{q.totalAmount.toLocaleString("en-IN")}
+                        </td>
+
+                        {/* Created By */}
+                        <td className="py-3.5 px-5 whitespace-nowrap">
+                          <div className="flex items-center gap-2.5">
+                            <div className={`h-7 w-7 rounded-full flex items-center justify-center font-bold text-[9px] border shadow-inner ${avatarStyle} shrink-0`}>
                               {getInitials(q.createdBy)}
                             </div>
-                            <div className="flex flex-col gap-0.5">
-                              <span className="font-semibold text-gray-950 text-[12.5px] leading-tight">
+                            <div className="flex flex-col">
+                              <span className="font-semibold text-slate-800 text-[12px] leading-tight">
                                 {q.createdBy}
                               </span>
-                              <span className="text-[9px] uppercase font-bold text-gray-400 tracking-wide leading-none">
+                              <span className="text-[9px] uppercase font-bold text-slate-400 tracking-wide leading-none">
                                 {q.createdRole}
                               </span>
                             </div>
                           </div>
                         </td>
-                        <td className="py-4 px-5 text-xs text-gray-500 font-medium">
-                          {new Date(q.quotationDate).toLocaleDateString(
-                            "en-US",
-                            {
-                              day: "numeric",
-                              month: "short",
-                              year: "numeric",
-                            },
-                          )}
+
+                        {/* Last Updated */}
+                        <td className="py-3.5 px-5 text-slate-500 font-medium whitespace-nowrap">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-[11px] font-semibold text-slate-650">
+                              {new Date(q.createdDate).toLocaleDateString("en-US", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              })}
+                            </span>
+                            <span className="text-[9px] text-slate-400 font-medium uppercase">
+                              Updated {q.lastUpdated.split(" ")[1] || "10:00"}
+                            </span>
+                          </div>
                         </td>
-                        <td className="py-4 px-5">
-                          <span className={getStatusBadgeStyle(q.status)}>
+
+                        {/* Status */}
+                        <td className="py-3.5 px-5 whitespace-nowrap">
+                          <span className={getStatusBadge(q.status)}>
                             {q.status}
                           </span>
                         </td>
-                        <td className="py-4 px-5 text-right">
-                          <div className="flex items-center justify-end gap-1">
-                            {/* View Button */}
-                            <Link
-                              href={`/quotations/${q.id}`}
-                              title="View details"
-                              className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-colors cursor-pointer inline-flex"
+
+                        {/* Actions Custom Dropdown */}
+                        <td className="py-3.5 px-5 text-right whitespace-nowrap relative">
+                          <div className="inline-block" ref={isDropdownOpen ? dropdownRef : null}>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveDropdownId(isDropdownOpen ? null : q.id);
+                              }}
+                              className={`p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer border-none bg-transparent ${
+                                isDropdownOpen ? "bg-slate-100 text-slate-700" : ""
+                              }`}
+                              title="More actions"
                             >
-                              <Eye size={13.5} />
-                            </Link>
+                              <MoreVertical size={16} />
+                            </button>
 
-                            {/* Edit Button */}
-                            {q.status !== "Approved" &&
-                            (q.status !== "Pending Approval" ||
-                              currentUser?.role === "SUPER_ADMIN") ? (
-                              <Link
-                                href={`/quotations/new?edit=${q.id}`}
-                                title="Edit proposal"
-                                className="p-1.5 text-gray-400 hover:text-blue-700 hover:bg-blue-50/50 rounded-lg transition-colors cursor-pointer inline-flex"
-                              >
-                                <Edit size={13.5} />
-                              </Link>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled
-                                title="Locked for editing"
-                                className="p-1.5 text-gray-250 border-none bg-transparent cursor-not-allowed inline-flex"
-                              >
-                                <Edit size={13.5} />
-                              </button>
-                            )}
+                            {/* Dropdown Box Menu */}
+                            {isDropdownOpen && (
+                              <div className="absolute right-5 mt-1 w-44 rounded-xl bg-white border border-slate-200 shadow-lg py-1.5 z-40 text-left divide-y divide-slate-100 animate-in fade-in zoom-in-95 duration-100">
+                                
+                                {/* View / Edit Block */}
+                                <div className="py-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleActionToast("View Detail", q.quotationNumber)}
+                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
+                                  >
+                                    <Eye size={13.5} className="text-slate-450" />
+                                    View Details
+                                  </button>
 
-                            {/* Comments Shortcut */}
-                            <Link
-                              href={`/quotations/${q.id}#comments`}
-                              title={`Comments (${q.comments.length})`}
-                              className="p-1.5 text-gray-400 hover:text-indigo-750 hover:bg-indigo-50/50 rounded-lg transition-colors cursor-pointer inline-flex relative"
-                            >
-                              <MessageSquare size={13.5} />
-                              {q.comments.length > 0 && (
-                                <span className="absolute -top-0.5 -right-0.5 bg-indigo-600 text-white font-extrabold text-[8px] h-3.5 w-3.5 rounded-full flex items-center justify-center border-2 border-white select-none">
-                                  {q.comments.length}
-                                </span>
-                              )}
-                            </Link>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleActionToast("Edit Proposal", q.quotationNumber)}
+                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
+                                  >
+                                    <Edit size={13.5} className="text-slate-450" />
+                                    Edit Proposal
+                                  </button>
+                                </div>
 
-                            {/* Approval Timeline Shortcut */}
-                            <Link
-                              href={`/quotations/${q.id}#history`}
-                              title="Approval timeline"
-                              className="p-1.5 text-gray-400 hover:text-amber-700 hover:bg-amber-50/50 rounded-lg transition-colors cursor-pointer inline-flex"
-                            >
-                              <History size={13.5} />
-                            </Link>
+                                {/* PDF / Duplicate Block */}
+                                <div className="py-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleActionToast("Generate PDF", q.quotationNumber)}
+                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
+                                  >
+                                    <Download size={13.5} className="text-slate-450" />
+                                    Generate PDF
+                                  </button>
 
-                            {/* PDF Download Button */}
-                            {currentUser?.role === "SUPER_ADMIN" ||
-                            q.status === "Approved" ||
-                            q.createdRole === "Super Admin" ? (
-                              <button
-                                type="button"
-                                disabled={!!downloadingId}
-                                onClick={() => handleDownload(q)}
-                                title="Download PDF"
-                                className="p-1.5 text-gray-400 hover:text-emerald-700 hover:bg-emerald-50/50 rounded-lg transition-colors border-none bg-transparent cursor-pointer inline-flex disabled:opacity-50 disabled:cursor-not-allowed"
-                              >
-                                {downloadingId === q.id ? (
-                                  <RefreshCw
-                                    size={13.5}
-                                    className="animate-spin text-[#1d6fa4]"
-                                  />
-                                ) : (
-                                  <Download size={13.5} />
-                                )}
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled
-                                title="PDF download is only available for approved quotations"
-                                className="p-1.5 text-gray-250 border-none bg-transparent cursor-not-allowed inline-flex"
-                              >
-                                <Download size={13.5} />
-                              </button>
-                            )}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDuplicate(q.id)}
+                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
+                                  >
+                                    <Copy size={13.5} className="text-slate-450" />
+                                    Duplicate
+                                  </button>
+                                </div>
 
-                            {/* Delete Button */}
-                            {q.status !== "Approved" ? (
-                              <button
-                                type="button"
-                                onClick={() => handleDelete(q.id)}
-                                title="Delete proposal"
-                                className="p-1.5 text-gray-400 hover:text-red-750 hover:bg-red-50/50 rounded-lg transition-colors border-none bg-transparent cursor-pointer inline-flex"
-                              >
-                                <Trash2 size={13.5} />
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled
-                                title="Approved quotations cannot be deleted"
-                                className="p-1.5 text-gray-250 border-none bg-transparent cursor-not-allowed inline-flex"
-                              >
-                                <Trash2 size={13.5} />
-                              </button>
+                                {/* Timeline Block */}
+                                <div className="py-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleActionToast("Timeline History", q.quotationNumber)}
+                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
+                                  >
+                                    <History size={13.5} className="text-slate-450" />
+                                    History Log
+                                  </button>
+                                </div>
+
+                                {/* Delete Block */}
+                                <div className="py-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (confirm(`Are you sure you want to delete quotation ${q.quotationNumber}?`)) {
+                                        handleDelete(q.id);
+                                      }
+                                    }}
+                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-red-650 hover:bg-red-50/50 transition-colors border-none bg-transparent cursor-pointer"
+                                  >
+                                    <Trash2 size={13.5} className="text-red-500" />
+                                    Delete
+                                  </button>
+                                </div>
+
+                              </div>
                             )}
                           </div>
                         </td>
                       </tr>
                     );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                  })}
+                </tbody>
+              </table>
+            </div>
 
-        {/* Pagination bar */}
-        {totalCount > 0 && (
-          <div className="bg-white border border-gray-200/50 rounded-xl px-4 py-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row items-center justify-between gap-4">
-            <span className="text-xs text-gray-500 font-medium">
-              Showing{" "}
-              <span className="font-semibold text-gray-800">
-                {Math.min(totalCount, (currentPage - 1) * 10 + 1)}
-              </span>{" "}
-              to{" "}
-              <span className="font-semibold text-gray-800">
-                {Math.min(totalCount, currentPage * 10)}
-              </span>{" "}
-              of{" "}
-              <span className="font-semibold text-gray-800">{totalCount}</span>{" "}
-              entries
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="px-3 py-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg text-xs font-semibold text-gray-650 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white bg-white transition"
-              >
-                Previous
-              </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+            {/* Pagination Bar */}
+            <div className="bg-slate-50 border-t border-slate-200 rounded-b-xl px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-4 select-none">
+              <span className="text-xs text-slate-500 font-semibold">
+                Showing{" "}
+                <span className="font-extrabold text-slate-800">
+                  {totalFilteredCount === 0 ? 0 : startIndex + 1}
+                </span>{" "}
+                to{" "}
+                <span className="font-extrabold text-slate-800">
+                  {endIndex}
+                </span>{" "}
+                of{" "}
+                <span className="font-extrabold text-slate-800">{totalFilteredCount}</span>{" "}
+                matching entries
+              </span>
+              
+              <div className="flex items-center gap-1.5">
                 <button
-                  key={p}
                   type="button"
-                  onClick={() => setCurrentPage(p)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer border ${
-                    currentPage === p
-                      ? "bg-[#1d6fa4] border-[#1d6fa4] text-white"
-                      : "border-gray-200 hover:bg-gray-50 text-gray-650 bg-white"
-                  }`}
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  className="px-3.5 py-1.5 border border-slate-200 hover:bg-white text-slate-650 font-bold hover:text-slate-900 rounded-xl text-xs bg-[#f8fafc] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent shadow-sm transition active:scale-95"
                 >
-                  {p}
+                  Previous
                 </button>
-              ))}
-              <button
-                type="button"
-                disabled={currentPage === totalPages}
-                onClick={() =>
-                  setCurrentPage((p) => Math.min(totalPages, p + 1))
-                }
-                className="px-3 py-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg text-xs font-semibold text-gray-650 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white bg-white transition"
-              >
-                Next
-              </button>
+                
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setCurrentPage(p)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition border cursor-pointer active:scale-95 ${
+                      currentPage === p
+                        ? "bg-[#1d6fa4] border-[#1d6fa4] text-white shadow-sm"
+                        : "border-slate-200 bg-white hover:bg-slate-50 text-slate-650"
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+                
+                <button
+                  type="button"
+                  disabled={currentPage === totalPages}
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  className="px-3.5 py-1.5 border border-slate-200 hover:bg-white text-slate-650 font-bold hover:text-slate-900 rounded-xl text-xs bg-[#f8fafc] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent shadow-sm transition active:scale-95"
+                >
+                  Next
+                </button>
+              </div>
             </div>
           </div>
         )}
+
       </div>
     </div>
   );

@@ -1,80 +1,57 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
-import { QuotationStatus, PipelineStage } from "@prisma/client";
-
-function dbStatusToFeStatus(status: QuotationStatus): string {
-  switch (status) {
-    case "DRAFT": return "Draft";
-    case "PENDING_APPROVAL": return "Pending Approval";
-    case "CHANGES_REQUESTED": return "Changes Requested";
-    case "APPROVED": return "Approved";
-    case "SENT": return "Sent";
-    case "CANCELLED": return "Cancelled";
-    default: return "Draft";
-  }
-}
-
-function feStatusToDbStatus(status: string): QuotationStatus {
-  switch (status) {
-    case "Draft": return "DRAFT";
-    case "Pending Approval": return "PENDING_APPROVAL";
-    case "Changes Requested": return "CHANGES_REQUESTED";
-    case "Approved": return "APPROVED";
-    case "Sent": return "SENT";
-    case "Cancelled": return "CANCELLED";
-    default: return "DRAFT";
-  }
-}
-
-function dbRoleToFeRole(role: string): string {
-  switch (role) {
-    case "SUPER_ADMIN": return "Super Admin";
-    case "CITY_ADMIN": return "City Admin";
-    case "SITE_ENGINEER": return "Site Engineer";
-    case "SITE_ASSESSOR": return "Site Assessor";
-    default: return "User";
-  }
-}
+import { PipelineStage } from "@prisma/client";
+import { dbStatusToFeStatus, feStatusToDbStatus, dbRoleToFeRole } from "@/lib/quotation-utils";
 
 function mapDbQuotationToFe(q: any) {
+  const customerName = q.customer?.name || "N/A";
+  const mobileNumber = q.customer?.phone || "N/A";
+  const address = q.customer?.address || "";
+  const city = q.customer?.city?.name || "Chennai";
+  const fd = (q.formData as Record<string, any>) || {};
+
   return {
     id: q.id,
     quotationNumber: q.quotationNumber,
-    customerName: q.customerName,
-    mobileNumber: q.mobileNumber,
-    address: q.address || "",
-    city: q.city,
-    ebNumber: q.ebNumber || "",
-    gstNumber: q.gstNumber || "",
+    customerName,
+    mobileNumber,
+    address,
+    city,
+    ebNumber: fd.ebNumber || "",
+    gstNumber: fd.gstNumber || "",
     quotationDate: q.issuedAt ? q.issuedAt.toISOString().split("T")[0] : q.createdAt.toISOString().split("T")[0],
-    projectType: q.projectType,
-    subsidyScheme: q.subsidyScheme || "",
-    systemSizeKw: Number(q.systemKw),
-    panelBrand: q.panelBrand || "",
-    panelWattage: q.panelWattage || 0,
-    panelQuantity: q.panelQuantity || 0,
-    inverterBrand: q.inverterBrand || "",
-    inverterModel: q.inverterModel || "",
-    structureType: q.structureType || "",
-    batteryIncluded: q.batteryIncluded,
-    ratePerKw: Number(q.ratePerKw || 0),
-    discount: Number(q.discount),
-    gst: Number(q.gst),
-    totalAmount: Number(q.finalAmount),
-    paymentTerms: q.paymentTerms || "",
-    validity: q.validity || "",
-    annualGeneration: Number(q.annualGeneration || 0),
-    monthlySavings: Number(q.monthlySavings || 0),
-    paybackPeriod: Number(q.paybackPeriod || 0),
-    plantLife: q.plantLifeYears || 0,
+    projectType: fd.projectType || "Residential",
+    subsidyScheme: fd.subsidyScheme || "",
+    category: q.category || "Solar System",
+    variant: q.variant || "On Grid",
+    systemSizeKw: Number(fd.systemKw || 0),
+    panelBrand: fd.panelBrand || "",
+    panelWattage: fd.panelWattage || 0,
+    panelQuantity: fd.panelQuantity || 0,
+    inverterBrand: fd.inverterBrand || "",
+    inverterModel: fd.inverterModel || "",
+    structureType: fd.structureType || "",
+    batteryIncluded: fd.batteryIncluded,
+    ratePerKw: Number(fd.ratePerKw || 0),
+    discount: Number(q.discount || 0),
+    gst: Number(q.gst || 0),
+    totalAmount: Number(q.finalAmount || 0),
+    paymentTerms: fd.paymentTerms || "",
+    validity: fd.validity || "",
+    annualGeneration: Number(fd.annualGeneration || 0),
+    monthlySavings: Number(fd.monthlySavings || 0),
+    paybackPeriod: Number(fd.paybackPeriod || 0),
+    plantLife: fd.plantLifeYears || 0,
     notes: q.notes || "",
     internalRemarks: q.internalRemarks || "",
     template: q.templateId ? "Uploaded Template" : "Standard Template",
     createdBy: q.createdBy?.name || "System",
     createdRole: q.createdBy ? dbRoleToFeRole(q.createdBy.role) : "System",
     createdDate: q.createdAt.toISOString().split("T")[0],
+    priority: fd.priority || "Medium",
     status: dbStatusToFeStatus(q.status),
+    documentStatus: q.documentStatus || "NOT_GENERATED",
     approvedBy: q.approvedBy?.name || "",
     approvedDate: q.approvedAt ? q.approvedAt.toISOString().split("T")[0] : "",
     approvalNotes: q.approvalNotes || "",
@@ -106,12 +83,10 @@ export async function GET(request: Request) {
 
     if (search) {
       where.OR = [
-        { customerName: { contains: search, mode: "insensitive" } },
         { quotationNumber: { contains: search, mode: "insensitive" } },
-        { mobileNumber: { contains: search, mode: "insensitive" } },
+        { customer: { name: { contains: search, mode: "insensitive" } } },
+        { customer: { phone: { contains: search, mode: "insensitive" } } },
         { createdBy: { name: { contains: search, mode: "insensitive" } } },
-        { project: { projectName: { contains: search, mode: "insensitive" } } },
-        { project: { projectCode: { contains: search, mode: "insensitive" } } },
       ];
     }
 
@@ -148,6 +123,7 @@ export async function GET(request: Request) {
       prisma.quotation.findMany({
         where,
         include: {
+          customer: { include: { city: true } },
           createdBy: { select: { name: true, role: true } },
           approvedBy: { select: { name: true } },
         },
@@ -300,6 +276,8 @@ export async function POST(request: Request) {
           const newQuo = await tx.quotation.create({
             data: {
               quotationNumber,
+              category: body.category ? (body.category.toUpperCase().replace(/\s+/g, "_") as any) : "SOLAR_SYSTEM",
+              variant: body.variant ? (body.variant.toUpperCase().replace(/\s+/g, "") as any) : undefined,
               version: 1,
               isLatestVersion: true,
               amount,
@@ -307,28 +285,6 @@ export async function POST(request: Request) {
               gst: gstRate,
               finalAmount,
               status: statusValue,
-              customerName: customerName.trim(),
-              mobileNumber: mobileNumber.trim(),
-              address: body.address || null,
-              city: body.city || "Chennai",
-              ebNumber: body.ebNumber || null,
-              gstNumber: body.gstNumber || null,
-              projectType: projectType || "Residential",
-              subsidyScheme: body.subsidyScheme || null,
-              systemKw,
-              panelBrand: body.panelBrand || null,
-              panelWattage: body.panelWattage ? parseInt(body.panelWattage, 10) : null,
-              panelQuantity: body.panelQuantity ? parseInt(body.panelQuantity, 10) : null,
-              inverterBrand: body.inverterBrand || null,
-              inverterModel: body.inverterModel || null,
-              structureType: dbStructureType,
-              batteryIncluded: !!body.batteryIncluded,
-              ratePerKw: rate,
-              validityDays: body.validity ? parseInt(body.validity, 10) : 15,
-              annualGeneration: body.annualGeneration ? Number(body.annualGeneration) : null,
-              monthlySavings: body.monthlySavings ? Number(body.monthlySavings) : null,
-              paybackPeriod: body.paybackPeriod ? Number(body.paybackPeriod) : null,
-              plantLifeYears: body.plantLife ? parseInt(body.plantLife, 10) : 25,
               notes: body.notes || null,
               internalRemarks: body.internalRemarks || null,
               createdById: user.id,
@@ -338,6 +294,11 @@ export async function POST(request: Request) {
               isLocked,
               lockedAt,
               customerId: customer.id,
+              formData: {
+                ...body,
+                systemKw,
+                ratePerKw: rate,
+              },
             },
             include: {
               createdBy: { select: { name: true, role: true } },

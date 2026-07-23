@@ -1,0 +1,132 @@
+"use client";
+
+import Link from "next/link";
+import {
+  ArrowLeft,
+  Edit,
+  Save,
+  Send,
+  Download,
+  Check,
+  XCircle
+} from "lucide-react";
+
+interface ActionBarProps {
+  quotation: {
+    id: string;
+    status: string;
+  };
+  currentUserRole: string;
+  onApprove: () => void;
+  onReject: () => void;
+  onSubmit: () => void;
+  onPdfClick: () => void;
+}
+
+export default function ActionBar({
+  quotation,
+  currentUserRole,
+  onApprove,
+  onReject,
+  onSubmit,
+  onPdfClick
+}: ActionBarProps) {
+  
+  const isSuperAdmin = currentUserRole === "SUPER_ADMIN";
+  const status = quotation.status;
+
+  return (
+    <footer className="fixed bottom-0 left-0 right-0 border-t border-slate-200 bg-white/95 backdrop-blur-xs py-3.5 px-6 shadow-md z-45">
+      <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        
+        {/* Back Link */}
+        <Link
+          href="/quotations"
+          className="inline-flex items-center gap-1.5 px-4.5 py-2 border border-slate-200 bg-white text-slate-650 hover:bg-slate-50 hover:text-slate-900 rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-sm decoration-transparent"
+        >
+          <ArrowLeft size={13.5} className="stroke-[2.5]" />
+          Back List
+        </Link>
+
+        {/* Dynamic Context Buttons */}
+        <div className="flex items-center gap-2">
+          
+          {/* Case 1: Pending Approval state */}
+          {status === "Pending Approval" && (
+            isSuperAdmin ? (
+              <>
+                <button
+                  type="button"
+                  onClick={onReject}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 border border-red-250 bg-white text-red-700 hover:bg-red-50 rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-sm"
+                >
+                  <XCircle size={13.5} />
+                  Reject & Revise
+                </button>
+                <button
+                  type="button"
+                  onClick={onApprove}
+                  className="inline-flex items-center gap-1.5 px-4.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white border-none rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-md hover:shadow-lg"
+                >
+                  <Check size={13.5} className="stroke-[2.5]" />
+                  Approve Quotation
+                </button>
+              </>
+            ) : (
+              <span className="text-xs font-bold text-slate-500 italic px-2 bg-slate-50 border border-slate-100 rounded-lg py-1.5">
+                Waiting for administrator approval review...
+              </span>
+            )
+          )}
+
+          {/* Case 2: Draft / Changes Requested state */}
+          {(status === "Draft" || status === "Changes Requested") && (
+            <>
+              <Link
+                href={`/quotations/new?edit=${quotation.id}`}
+                className="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-sm decoration-transparent"
+              >
+                <Edit size={13.5} />
+                Edit Details
+              </Link>
+              
+              <button
+                type="button"
+                onClick={onSubmit}
+                className="inline-flex items-center gap-1.5 px-4.5 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-md hover:shadow-lg"
+              >
+                <Send size={13.5} />
+                Submit for Approval
+              </button>
+            </>
+          )}
+
+          {/* Case 3: Approved / Sent state */}
+          {(status === "Approved" || status === "Sent") && (
+            <>
+              {isSuperAdmin && (
+                <Link
+                  href={`/quotations/new?edit=${quotation.id}`}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-sm decoration-transparent"
+                >
+                  <Edit size={13.5} />
+                  Edit (Admin override)
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={onPdfClick}
+                className="inline-flex items-center gap-1.5 px-4.5 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-md hover:shadow-lg"
+              >
+                <Download size={13.5} />
+                Download Proposal PDF
+              </button>
+            </>
+          )}
+
+        </div>
+
+      </div>
+    </footer>
+  );
+}
