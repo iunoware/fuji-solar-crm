@@ -1,3 +1,7 @@
+/* eslint-disable react-hooks/set-state-in-effect */
+/* eslint-disable react-hooks/preserve-manual-memoization */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable react-hooks/exhaustive-deps */
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
@@ -5,32 +9,32 @@ import { useRouter } from "next/navigation";
 import { useNotifications } from "@/context/NotificationContext";
 import {
   Search,
-  Plus,
-  Phone,
+  // Plus,
+  // Phone,
   MessageCircle,
-  MoreHorizontal,
-  MoreVertical,
+  // MoreHorizontal,
+  // MoreVertical,
   ChevronLeft,
   ChevronRight,
-  Menu,
-  RefreshCw,
-  Archive,
-  Download,
+  // Menu,
+  // RefreshCw,
+  // Archive,
+  // Download,
   X,
   Calendar,
   MapPin,
   User,
   Clock,
   Trash2,
-  Paperclip,
-  Smile,
-  Bold,
-  Italic,
+  // Paperclip,
+  // Smile,
+  // Bold,
+  // Italic,
   Send,
   Pin,
   Mail,
-  Zap,
-  Check,
+  // Zap,
+  // Check,
   CheckCheck,
   Smartphone,
   PhoneCall,
@@ -138,308 +142,6 @@ interface MessageObject {
   isRead: boolean;
 }
 
-// const INITIAL_CONVERSATIONS: ConversationItem[] = [
-//   {
-//     id: 1,
-//     leadId: 1,
-//     leadName: "Umar Farooq",
-//     leadStatus: "new",
-//     location: "Chennai",
-//     avatarBg: "#FEE2E2",
-//     avatarColor: "#991B1B",
-//     channel: "whatsapp",
-//     lastMessage: "Can we schedule the site visit for tomorrow at 10 AM?",
-//     lastMessageTime: "2h ago",
-//     unreadCount: 2,
-//     isResolved: false,
-//     assignedTo: "Agent Raj",
-//     systemSize: "5 kW",
-//     source: "Facebook",
-//     followUpDate: "2026-06-08",
-//     phone: "+91 98765 43210",
-//   },
-//   {
-//     id: 2,
-//     leadId: 2,
-//     leadName: "Ananya Sharma",
-//     leadStatus: "sitevisit",
-//     location: "Mumbai",
-//     avatarBg: "#E0F2FE",
-//     avatarColor: "#0369A1",
-//     channel: "instagram",
-//     lastMessage: "Sounds good. Please send the quotation over email.",
-//     lastMessageTime: "Yesterday",
-//     unreadCount: 0,
-//     isResolved: false,
-//     assignedTo: "Agent Priya",
-//     systemSize: "10 kW",
-//     source: "Google",
-//     followUpDate: "2026-06-09",
-//     phone: "+91 91234 56789",
-//   },
-//   {
-//     id: 3,
-//     leadId: 3,
-//     leadName: "Amit Patel",
-//     leadStatus: "quoted",
-//     location: "Ahmedabad",
-//     avatarBg: "#FEF3C7",
-//     avatarColor: "#92400E",
-//     channel: "email",
-//     lastMessage: "I have attached the revised layout proposal.",
-//     lastMessageTime: "10 Jun",
-//     unreadCount: 0,
-//     isResolved: false,
-//     assignedTo: "Agent Raj",
-//     systemSize: "3 kW",
-//     source: "Referral",
-//     followUpDate: "2026-06-07",
-//     phone: "+91 99887 76655",
-//   },
-//   {
-//     id: 4,
-//     leadId: 6,
-//     leadName: "Sunita Rao",
-//     leadStatus: "contacted",
-//     location: "Hyderabad",
-//     avatarBg: "#E0F2FE",
-//     avatarColor: "#0369A1",
-//     channel: "sms",
-//     lastMessage: "Please call me at 5 PM today.",
-//     lastMessageTime: "3h ago",
-//     unreadCount: 1,
-//     isResolved: false,
-//     assignedTo: "Agent Priya",
-//     systemSize: "6 kW",
-//     source: "Google",
-//     followUpDate: "2026-06-08",
-//     phone: "+91 92222 33333",
-//   },
-//   {
-//     id: 5,
-//     leadId: 4,
-//     leadName: "Deepa Krishnan",
-//     leadStatus: "won",
-//     location: "Bangalore",
-//     avatarBg: "#D1FAE5",
-//     avatarColor: "#065F46",
-//     channel: "facebook",
-//     lastMessage: "Payment received. Project scheduled.",
-//     lastMessageTime: "2d ago",
-//     unreadCount: 0,
-//     isResolved: true,
-//     assignedTo: "Agent Priya",
-//     systemSize: "8 kW",
-//     source: "Website",
-//     followUpDate: "Done",
-//     phone: "+91 94440 12345",
-//   },
-// ];
-
-// const INITIAL_MESSAGES: MessageObject[] = [
-//   // Umar Farooq (conv 1)
-//   {
-//     id: 101,
-//     conversationId: 1,
-//     type: "system",
-//     channel: "whatsapp",
-//     content: "Lead created and assigned to Agent Raj",
-//     timestamp: "10 Jun, 09:00 AM",
-//     sender: "System",
-//     isRead: true,
-//   },
-//   {
-//     id: 102,
-//     conversationId: 1,
-//     type: "inbound",
-//     channel: "whatsapp",
-//     content: "Hello, I am interested in a 5 kW solar system for my residence in Chennai.",
-//     timestamp: "10 Jun, 09:15 AM",
-//     sender: "Umar Farooq",
-//     isRead: true,
-//   },
-//   {
-//     id: 103,
-//     conversationId: 1,
-//     type: "outbound",
-//     channel: "whatsapp",
-//     content: "Hi Umar! Thanks for reaching out. We can definitely help you with a 5 kW installation. Do you have a copy of your recent electricity bill?",
-//     timestamp: "10 Jun, 09:20 AM",
-//     sender: "Agent Raj",
-//     isRead: true,
-//   },
-//   {
-//     id: 104,
-//     conversationId: 1,
-//     type: "inbound",
-//     channel: "whatsapp",
-//     content: "Yes, I have it. I'll share it shortly.",
-//     timestamp: "10 Jun, 09:35 AM",
-//     sender: "Umar Farooq",
-//     isRead: true,
-//   },
-//   {
-//     id: 105,
-//     conversationId: 1,
-//     type: "note",
-//     channel: "whatsapp",
-//     content: "Customer seems eager. Needs a site inspection to confirm shading from nearby trees.",
-//     timestamp: "10 Jun, 10:00 AM",
-//     sender: "Agent Raj",
-//     isRead: true,
-//   },
-//   {
-//     id: 106,
-//     conversationId: 1,
-//     type: "call",
-//     channel: "whatsapp",
-//     content: "Call with Umar Farooq · 5 min · Answered",
-//     timestamp: "10 Jun, 11:30 AM",
-//     sender: "Agent Raj",
-//     callDuration: 300,
-//     callStatus: "answered",
-//     isRead: true,
-//   },
-//   {
-//     id: 107,
-//     conversationId: 1,
-//     type: "inbound",
-//     channel: "whatsapp",
-//     content: "Here is the bill photo.",
-//     timestamp: "10 Jun, 04:00 PM",
-//     sender: "Umar Farooq",
-//     isRead: false,
-//   },
-//   {
-//     id: 108,
-//     conversationId: 1,
-//     type: "inbound",
-//     channel: "whatsapp",
-//     content: "Can we schedule the site visit for tomorrow at 10 AM?",
-//     timestamp: "10 Jun, 04:15 PM",
-//     sender: "Umar Farooq",
-//     isRead: false,
-//   },
-
-//   // Ananya Sharma (conv 2)
-//   {
-//     id: 201,
-//     conversationId: 2,
-//     type: "inbound",
-//     channel: "instagram",
-//     content: "Hey, saw your solar installations on Instagram! How much does a 10 kW system cost?",
-//     timestamp: "Yesterday, 10:00 AM",
-//     sender: "Ananya Sharma",
-//     isRead: true,
-//   },
-//   {
-//     id: 202,
-//     conversationId: 2,
-//     type: "outbound",
-//     channel: "instagram",
-//     content: "Hello Ananya! A 10 kW system starts at approx. ₹6 Lakhs depending on panel selection. We would love to do a site visit to give a precise quote!",
-//     timestamp: "Yesterday, 10:15 AM",
-//     sender: "Agent Priya",
-//     isRead: true,
-//   },
-//   {
-//     id: 203,
-//     conversationId: 2,
-//     type: "inbound",
-//     channel: "instagram",
-//     content: "Sounds good. Please send the quotation over email.",
-//     timestamp: "Yesterday, 11:00 AM",
-//     sender: "Ananya Sharma",
-//     isRead: true,
-//   },
-
-//   // Amit Patel (conv 3)
-//   {
-//     id: 301,
-//     conversationId: 3,
-//     type: "inbound",
-//     channel: "email",
-//     content: "Dear Fuji Solar team, please provide a quotation for a 3 kW grid-connected system.",
-//     timestamp: "09 Jun, 02:00 PM",
-//     sender: "Amit Patel",
-//     isRead: true,
-//   },
-//   {
-//     id: 302,
-//     conversationId: 3,
-//     type: "outbound",
-//     channel: "email",
-//     content: "Dear Amit, thank you for writing. We have compiled a quote of ₹1.8 Lakhs. Attached is the details sheet.",
-//     timestamp: "09 Jun, 04:00 PM",
-//     sender: "Agent Raj",
-//     isRead: true,
-//   },
-//   {
-//     id: 303,
-//     conversationId: 3,
-//     type: "outbound",
-//     channel: "email",
-//     content: "I have attached the revised layout proposal.",
-//     timestamp: "10 Jun, 10:30 AM",
-//     sender: "Agent Raj",
-//     isRead: true,
-//   },
-
-//   // Sunita Rao (conv 4)
-//   {
-//     id: 401,
-//     conversationId: 4,
-//     type: "outbound",
-//     channel: "sms",
-//     content: "Hi Sunita, this is Agent Priya from Fuji Solar. We tried calling you earlier. When would be a good time to talk?",
-//     timestamp: "Today, 09:00 AM",
-//     sender: "Agent Priya",
-//     isRead: true,
-//   },
-//   {
-//     id: 402,
-//     conversationId: 4,
-//     type: "inbound",
-//     channel: "sms",
-//     content: "Please call me at 5 PM today.",
-//     timestamp: "Today, 03:00 PM",
-//     sender: "Sunita Rao",
-//     isRead: false,
-//   },
-
-//   // Deepa Krishnan (conv 5)
-//   {
-//     id: 501,
-//     conversationId: 5,
-//     type: "inbound",
-//     channel: "facebook",
-//     content: "Interested in solar for commercial shed.",
-//     timestamp: "05 Jun, 11:00 AM",
-//     sender: "Deepa Krishnan",
-//     isRead: true,
-//   },
-//   {
-//     id: 502,
-//     conversationId: 5,
-//     type: "outbound",
-//     channel: "facebook",
-//     content: "Excellent, our commercial engineer will connect with you.",
-//     timestamp: "05 Jun, 11:30 AM",
-//     sender: "Agent Priya",
-//     isRead: true,
-//   },
-//   {
-//     id: 503,
-//     conversationId: 5,
-//     type: "system",
-//     channel: "facebook",
-//     content: "Lead status changed to Won by Agent Priya",
-//     timestamp: "06 Jun, 04:00 PM",
-//     sender: "System",
-//     isRead: true,
-//   },
-// ];
-
 const STATUS_BADGES = {
   new: { label: "New", bg: "#E6F1FB", text: "#0C447C", dot: "#1D6FA4" },
   contacted: {
@@ -521,9 +223,7 @@ const scanConversationForLeadInfo = (
   let address = "";
   let cityId = "";
 
-  const inboundMsgs = [...convMessages]
-    .filter((m) => m.type === "inbound")
-    .reverse();
+  const inboundMsgs = [...convMessages].filter((m) => m.type === "inbound").reverse();
 
   // 1. Phone number scanner
   const phoneRegex = /\b(?:\+91[\-\s]?)?[6789]\d{9}\b/;
@@ -610,14 +310,8 @@ const scanConversationForLeadInfo = (
     ];
     for (const m of inboundMsgs) {
       const lower = m.content.toLowerCase();
-      const matchCount = addressKeywords.filter((kw) =>
-        lower.includes(kw),
-      ).length;
-      if (
-        matchCount >= 2 ||
-        lower.includes("address is") ||
-        lower.includes("address:")
-      ) {
+      const matchCount = addressKeywords.filter((kw) => lower.includes(kw)).length;
+      if (matchCount >= 2 || lower.includes("address is") || lower.includes("address:")) {
         address = m.content.replace(/address\s*(?:is|:|:-)\s*/i, "").trim();
         break;
       }
@@ -639,31 +333,42 @@ export default function Conversations() {
   // Input states
   const [isNoteMode, setIsNoteMode] = useState(false);
   const [inputValue, setInputValue] = useState("");
-  const [assignedAgent, setAssignedAgent] = useState("Agent Priya");
+  // const [assignedAgent, setAssignedAgent] = useState("Agent Priya");
 
   // Workspace Layout States
   const [isListCollapsed, setIsListCollapsed] = useState(false);
-  const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
+  // const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
 
   // Unified Sidebar States
   const [activeSidebar, setActiveSidebar] = useState<
     "profile" | "diary" | "convert" | null
   >(null);
   const [showDiscardWarning, setShowDiscardWarning] = useState(false);
-  const [deferredAction, setDeferredAction] = useState<(() => void) | null>(
-    null,
-  );
+  const [deferredAction, setDeferredAction] = useState<(() => void) | null>(null);
 
+  // useEffect(() => {
+  //   const handleResize = () => {
+  //     if (window.innerWidth < 1024) {
+  //       setIsListCollapsed(true);
+  //     } else {
+  //       setIsListCollapsed(false);
+  //     }
+  //   };
+  //   handleResize();
+  //   window.addEventListener("resize", handleResize);
+  //   return () => window.removeEventListener("resize", handleResize);
+  // }, []);
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth < 1024) {
-        setIsListCollapsed(true);
-      } else {
+      if (window.innerWidth >= 1024) {
         setIsListCollapsed(false);
       }
     };
+
     handleResize();
+
     window.addEventListener("resize", handleResize);
+
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
@@ -676,9 +381,7 @@ export default function Conversations() {
   const [isConverting, setIsConverting] = useState(false);
 
   const [channelPartners, setChannelPartners] = useState<any[]>([]);
-  const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(
-    null,
-  );
+  const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(null);
   const [partnerSearch, setPartnerSearch] = useState("");
   const [isPartnerDropdownOpen, setIsPartnerDropdownOpen] = useState(false);
   const [convAddress, setConvAddress] = useState("");
@@ -702,9 +405,7 @@ export default function Conversations() {
     setSelectedPartnerId(null);
   };
 
-  const handleToggleSidebar = (
-    panel: "profile" | "diary" | "convert" | null,
-  ) => {
+  const handleToggleSidebar = (panel: "profile" | "diary" | "convert" | null) => {
     if (activeSidebar === "convert" && panel !== "convert" && isFormDirty()) {
       setDeferredAction(() => () => setActiveSidebar(panel));
       setShowDiscardWarning(true);
@@ -717,13 +418,15 @@ export default function Conversations() {
     const action = () => {
       setActiveConvId(dbId);
       setActiveSubTab("all-threads");
+
+      if (window.innerWidth < 1024) {
+        setIsListCollapsed(true);
+      }
       setConversations((prev) =>
         prev.map((c) => (c.dbId === dbId ? { ...c, unreadCount: 0 } : c)),
       );
       setMessages((prev) =>
-        prev.map((m) =>
-          m.conversationId === dbId ? { ...m, isRead: true } : m,
-        ),
+        prev.map((m) => (m.conversationId === dbId ? { ...m, isRead: true } : m)),
       );
       refreshCounts();
     };
@@ -799,13 +502,7 @@ export default function Conversations() {
     if (!activeConv) return;
 
     // Only prefill if the form fields are empty (preserve state)
-    if (
-      !convName &&
-      !convPhone &&
-      !convEmail &&
-      !convAddress &&
-      !selectedPartnerId
-    ) {
+    if (!convName && !convPhone && !convEmail && !convAddress && !selectedPartnerId) {
       const currentConvMessages = messages.filter(
         (m) => m.conversationId === activeConvId,
       );
@@ -851,9 +548,7 @@ export default function Conversations() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.error || "Failed to convert conversation to lead.",
-        );
+        throw new Error(data.error || "Failed to convert conversation to lead.");
       }
 
       toast.success("Successfully converted to lead!");
@@ -878,9 +573,7 @@ export default function Conversations() {
 
   // Call form states
   const [callDuration, setCallDuration] = useState("5");
-  const [callStatus, setCallStatus] = useState<"answered" | "missed">(
-    "answered",
-  );
+  const [callStatus, setCallStatus] = useState<"answered" | "missed">("answered");
   const [callSummary, setCallSummary] = useState("");
 
   // More menu dropdown
@@ -945,8 +638,7 @@ export default function Conversations() {
   // Send message or internal note handler
   const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!inputValue.trim() || !activeConvId || !activeConv?.dbId || isSending)
-      return;
+    if (!inputValue.trim() || !activeConvId || !activeConv?.dbId || isSending) return;
 
     const textToSend = isNoteMode ? `[Note] ${inputValue}` : inputValue;
     const sender = activeConv?.assignedTo || "Agent Priya";
@@ -1012,7 +704,6 @@ export default function Conversations() {
       if (!response.ok) {
         throw new Error(result.error || "Failed to send message");
       }
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       console.error("Failed to persist outbound message", error);
       toast.error(error.message || "Failed to send message");
@@ -1050,9 +741,7 @@ export default function Conversations() {
     });
 
     const callText = `Call with ${activeConv?.leadName} · ${durationNum} min · ${callStatus === "answered" ? "Answered" : "Missed"}`;
-    const callSummaryText = callSummary.trim()
-      ? `[Call Log Note]: ${callSummary}`
-      : "";
+    const callSummaryText = callSummary.trim() ? `[Call Log Note]: ${callSummary}` : "";
     const sender = activeConv?.assignedTo || "Agent Priya";
 
     // Call message
@@ -1211,16 +900,12 @@ export default function Conversations() {
 
   const loadConversations = async () => {
     if (isFetchingConvsRef.current) {
-      console.log(
-        "[DEBUG] loadConversations: Skipped, list fetch already in progress",
-      );
+      console.log("[DEBUG] loadConversations: Skipped, list fetch already in progress");
       return;
     }
     isFetchingConvsRef.current = true;
     try {
-      console.log(
-        "[DEBUG] loadConversations: Initiating conversations list fetch...",
-      );
+      console.log("[DEBUG] loadConversations: Initiating conversations list fetch...");
       const response = await fetch("/api/conversations");
       const data: ApiConversation[] = await response.json();
       console.log(
@@ -1228,44 +913,39 @@ export default function Conversations() {
         data.length,
       );
 
-      const mappedConversations: ConversationItem[] = data.map(
-        (conversation, index) => {
-          // If this conversation is currently active, ensure we local-map its unreadCount as 0
-          const isActive = activeConvRef.current?.dbId === conversation.id;
-          return {
-            id: index + 1,
-            leadId: index + 1,
-            leadName: conversation.customerName || conversation.platformUserId,
-            leadStatus: "new",
-            location: "Unknown",
-            avatarBg: "#E0F2FE",
-            avatarColor: "#0369A1",
-            channel:
-              conversation.platform === "INSTAGRAM" ? "instagram" : "facebook",
-            lastMessage: conversation.lastMessage || "",
-            lastMessageTime: conversation.lastMessageAt
-              ? new Date(conversation.lastMessageAt).toLocaleString()
-              : "",
-            lastMessageAt: conversation.lastMessageAt,
-            unreadCount: isActive ? 0 : conversation.unreadCount || 0,
-            isResolved: false,
-            assignedTo: "Unassigned",
-            systemSize: "-",
-            source: conversation.platform,
-            followUpDate: "",
-            phone: conversation.customerPhone || "",
-            dbId: conversation.id,
-            username: conversation.username || null,
-            customerId: conversation.customerId || null,
-          };
-        },
-      );
+      const mappedConversations: ConversationItem[] = data.map((conversation, index) => {
+        // If this conversation is currently active, ensure we local-map its unreadCount as 0
+        const isActive = activeConvRef.current?.dbId === conversation.id;
+        return {
+          id: index + 1,
+          leadId: index + 1,
+          leadName: conversation.customerName || conversation.platformUserId,
+          leadStatus: "new",
+          location: "Unknown",
+          avatarBg: "#E0F2FE",
+          avatarColor: "#0369A1",
+          channel: conversation.platform === "INSTAGRAM" ? "instagram" : "facebook",
+          lastMessage: conversation.lastMessage || "",
+          lastMessageTime: conversation.lastMessageAt
+            ? new Date(conversation.lastMessageAt).toLocaleString()
+            : "",
+          lastMessageAt: conversation.lastMessageAt,
+          unreadCount: isActive ? 0 : conversation.unreadCount || 0,
+          isResolved: false,
+          assignedTo: "Unassigned",
+          systemSize: "-",
+          source: conversation.platform,
+          followUpDate: "",
+          phone: conversation.customerPhone || "",
+          dbId: conversation.id,
+          username: conversation.username || null,
+          customerId: conversation.customerId || null,
+        };
+      });
 
       // If a new message has arrived for the currently active conversation, trigger an immediate messages reload
       if (activeConvRef.current) {
-        const activeInFetched = data.find(
-          (c) => c.id === activeConvRef.current?.dbId,
-        );
+        const activeInFetched = data.find((c) => c.id === activeConvRef.current?.dbId);
         if (
           activeInFetched &&
           activeInFetched.lastMessageAt !== activeConvRef.current.lastMessageAt
@@ -1288,19 +968,12 @@ export default function Conversations() {
           "[DEBUG] loadConversations: Setting activeConvId if not already set, first item dbId =",
           mappedConversations[0].dbId,
         );
-        setActiveConvId(
-          (current) => current || mappedConversations[0].dbId || null,
-        );
+        setActiveConvId((current) => current || mappedConversations[0].dbId || null);
       } else {
-        console.log(
-          "[DEBUG] loadConversations: No conversations found in data",
-        );
+        console.log("[DEBUG] loadConversations: No conversations found in data");
       }
     } catch (error) {
-      console.error(
-        "[DEBUG] loadConversations: Failed loading conversations:",
-        error,
-      );
+      console.error("[DEBUG] loadConversations: Failed loading conversations:", error);
     } finally {
       isFetchingConvsRef.current = false;
     }
@@ -1309,17 +982,11 @@ export default function Conversations() {
   // Keep a reference to the latest activeConv to avoid stale closures in the polling interval
   const activeConvRef = useRef<ConversationItem | null>(null);
   useEffect(() => {
-    console.log(
-      "[DEBUG] activeConvRef update: activeConv changed to:",
-      activeConv,
-    );
+    console.log("[DEBUG] activeConvRef update: activeConv changed to:", activeConv);
     activeConvRef.current = activeConv;
   }, [activeConv]);
 
-  const loadMessages = async (
-    conversation: ConversationItem,
-    signal?: AbortSignal,
-  ) => {
+  const loadMessages = async (conversation: ConversationItem, signal?: AbortSignal) => {
     if (isFetchingRef.current) {
       console.log("[DEBUG] loadMessages: Skipped, fetch already in progress");
       return;
@@ -1403,9 +1070,7 @@ export default function Conversations() {
 
       // Reset unread count locally for this conversation
       setConversations((prev) =>
-        prev.map((c) =>
-          c.dbId === conversation.dbId ? { ...c, unreadCount: 0 } : c,
-        ),
+        prev.map((c) => (c.dbId === conversation.dbId ? { ...c, unreadCount: 0 } : c)),
       );
     } catch (error: any) {
       if (error.name === "AbortError") {
@@ -1449,9 +1114,7 @@ export default function Conversations() {
     if (document.visibilityState === "visible") {
       startPollingList();
     } else {
-      console.log(
-        "[DEBUG] Skipping initial list polling because tab is inactive.",
-      );
+      console.log("[DEBUG] Skipping initial list polling because tab is inactive.");
     }
 
     const handleVisibilityChange = () => {
@@ -1483,25 +1146,19 @@ export default function Conversations() {
     let abortController = new AbortController();
 
     const startPolling = () => {
-      console.log(
-        `[DEBUG] Polling started for conversation dbId=${activeConv.dbId}`,
-      );
+      console.log(`[DEBUG] Polling started for conversation dbId=${activeConv.dbId}`);
 
       // Load messages immediately
       console.log(`[DEBUG] Request started for dbId=${activeConv.dbId}`);
       loadMessages(activeConv, abortController.signal);
 
-      console.log(
-        `[DEBUG] Interval created: 5000ms delay for dbId=${activeConv.dbId}`,
-      );
+      console.log(`[DEBUG] Interval created: 5000ms delay for dbId=${activeConv.dbId}`);
       intervalId = setInterval(() => {
         console.log(
           `[DEBUG] Polling interval execution for dbId=${activeConvRef.current?.dbId}`,
         );
         if (activeConvRef.current) {
-          console.log(
-            `[DEBUG] Request started for dbId=${activeConvRef.current.dbId}`,
-          );
+          console.log(`[DEBUG] Request started for dbId=${activeConvRef.current.dbId}`);
           loadMessages(activeConvRef.current, abortController.signal);
         }
       }, 5000);
@@ -1519,18 +1176,14 @@ export default function Conversations() {
       abortController.abort();
       // Re-create controller so we can start again if visible
       abortController = new AbortController();
-      console.log(
-        `[DEBUG] Polling stopped for conversation dbId=${activeConv.dbId}`,
-      );
+      console.log(`[DEBUG] Polling stopped for conversation dbId=${activeConv.dbId}`);
     };
 
     // Initial check and setup
     if (document.visibilityState === "visible") {
       startPolling();
     } else {
-      console.log(
-        `[DEBUG] Polling skipped on start: Browser tab is inactive/hidden.`,
-      );
+      console.log(`[DEBUG] Polling skipped on start: Browser tab is inactive/hidden.`);
     }
 
     // Visibility change handler
@@ -1548,9 +1201,7 @@ export default function Conversations() {
 
     // Clean up interval and listener on unmount or switch
     return () => {
-      console.log(
-        `[DEBUG] Polling cleanup executed for dbId=${activeConv.dbId}`,
-      );
+      console.log(`[DEBUG] Polling cleanup executed for dbId=${activeConv.dbId}`);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       stopPolling();
     };
@@ -1561,17 +1212,17 @@ export default function Conversations() {
       {/* LEFT PANEL: 320px wide (collapsible) */}
       <div
         className={`shrink-0 border-r border-slate-200/80 flex flex-col h-full bg-white z-10 transition-all duration-300 ease-in-out ${
-          isListCollapsed ? "w-[72px]" : "w-[320px]"
+          isListCollapsed ? "w-18" : "w-[85vw] max-w-[320px]"
         }`}
       >
         {/* Left header */}
         <div
-          className={`p-4 border-b border-slate-200/80 flex items-center ${isListCollapsed ? "justify-center" : "justify-between"}`}
+          className={`p-4 border-b md:pt-4 pt-20 border-slate-200/80 flex items-center ${isListCollapsed ? "justify-center" : "justify-between"}`}
         >
           {!isListCollapsed ? (
             <>
               <h2 className="text-sm font-bold text-slate-900 m-0 flex items-center gap-2 tracking-tight">
-                <span>☰</span> Conversations
+                Conversations
               </h2>
               <button
                 onClick={() => setIsListCollapsed(true)}
@@ -1652,8 +1303,7 @@ export default function Conversations() {
           ) : (
             filteredConversations.map((conv) => {
               const isActive = activeConvId === conv.dbId;
-              const statusDot =
-                STATUS_BADGES[conv.leadStatus]?.dot || "#9CA3AF";
+              const statusDot = STATUS_BADGES[conv.leadStatus]?.dot || "#9CA3AF";
               const initials = getInitials(conv.leadName);
 
               if (isListCollapsed) {
@@ -1807,12 +1457,10 @@ export default function Conversations() {
             <div className="w-16 h-16 rounded-2xl bg-blue-50/80 flex items-center justify-center text-blue-600 mb-4 shadow-xs border border-blue-100">
               <MessageCircle size={32} />
             </div>
-            <h3 className="text-sm font-bold text-slate-800 m-0">
-              No customer selected
-            </h3>
+            <h3 className="text-sm font-bold text-slate-800 m-0">No customer selected</h3>
             <p className="text-xs text-slate-400 font-medium max-w-xs text-center mt-1.5 leading-relaxed">
-              Choose a conversation from the list to view the chat thread and
-              manage lead details.
+              Choose a conversation from the list to view the chat thread and manage lead
+              details.
             </p>
           </div>
         ) : (
@@ -1839,13 +1487,10 @@ export default function Conversations() {
                     <span className="text-[11px] text-slate-400 font-medium capitalize">
                       {activeConv.channel}
                     </span>
-                    <span className="text-[11px] text-slate-300 font-bold">
-                      •
-                    </span>
+                    <span className="text-[11px] text-slate-300 font-bold">•</span>
                     <span
                       style={{
-                        backgroundColor:
-                          STATUS_BADGES[activeConv.leadStatus]?.bg,
+                        backgroundColor: STATUS_BADGES[activeConv.leadStatus]?.bg,
                         color: STATUS_BADGES[activeConv.leadStatus]?.text,
                       }}
                       className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide leading-none shadow-2xs"
@@ -1885,11 +1530,9 @@ export default function Conversations() {
                   </button>
                 )}
 
-                <button
+                {/* <button
                   onClick={() =>
-                    handleToggleSidebar(
-                      activeSidebar === "profile" ? null : "profile",
-                    )
+                    handleToggleSidebar(activeSidebar === "profile" ? null : "profile")
                   }
                   title="Lead Profile Details"
                   className={`h-8 px-3.5 border rounded-lg transition-all duration-150 flex items-center justify-center cursor-pointer text-xs font-semibold gap-1.5 shadow-xs active:scale-[0.98] ${
@@ -1900,13 +1543,11 @@ export default function Conversations() {
                 >
                   <User size={13} />
                   <span>Profile</span>
-                </button>
+                </button> */}
 
-                <button
+                {/* <button
                   onClick={() =>
-                    handleToggleSidebar(
-                      activeSidebar === "diary" ? null : "diary",
-                    )
+                    handleToggleSidebar(activeSidebar === "diary" ? null : "diary")
                   }
                   title="Lead Diary & Timeline Logs"
                   className={`h-8 px-3.5 border rounded-lg transition-all duration-150 flex items-center justify-center cursor-pointer text-xs font-semibold gap-1.5 shadow-xs active:scale-[0.98] ${
@@ -1917,10 +1558,10 @@ export default function Conversations() {
                 >
                   <Calendar size={13} />
                   <span>Diary</span>
-                </button>
+                </button> */}
 
                 {/* Overflow Menu */}
-                <div className="relative">
+                {/* <div className="relative">
                   <button
                     onClick={() => setIsHeaderMenuOpen(!isHeaderMenuOpen)}
                     title="More actions"
@@ -1946,13 +1587,12 @@ export default function Conversations() {
                         <RefreshCw size={13} className="text-slate-400" />
                         Refresh
                       </button>
+
                       <button
                         onClick={() => {
                           setConversations((prev) =>
                             prev.map((c) =>
-                              c.dbId === activeConv.dbId
-                                ? { ...c, unreadCount: 1 }
-                                : c,
+                              c.dbId === activeConv.dbId ? { ...c, unreadCount: 1 } : c,
                             ),
                           );
                           setIsHeaderMenuOpen(false);
@@ -1963,6 +1603,7 @@ export default function Conversations() {
                         <Mail size={13} className="text-slate-400" />
                         Mark Unread
                       </button>
+
                       <button
                         onClick={() => {
                           alert("Conversation archived!");
@@ -1973,20 +1614,17 @@ export default function Conversations() {
                         <Archive size={13} className="text-slate-400" />
                         Archive
                       </button>
+
                       <button
                         onClick={() => {
                           if (
-                            confirm(
-                              "Are you sure you want to delete this conversation?",
-                            )
+                            confirm("Are you sure you want to delete this conversation?")
                           ) {
                             setConversations((prev) =>
                               prev.filter((c) => c.dbId !== activeConv.dbId),
                             );
                             setMessages((prev) =>
-                              prev.filter(
-                                (m) => m.conversationId !== activeConv.dbId,
-                              ),
+                              prev.filter((m) => m.conversationId !== activeConv.dbId),
                             );
                             setActiveConvId(null);
                           }
@@ -1997,14 +1635,12 @@ export default function Conversations() {
                         <Trash2 size={13} className="text-red-400" />
                         Delete Conversation
                       </button>
+                      
                       <button
                         onClick={() => {
                           const chatText = messages
                             .filter((m) => m.conversationId === activeConv.dbId)
-                            .map(
-                              (m) =>
-                                `[${m.timestamp}] ${m.sender}: ${m.content}`,
-                            )
+                            .map((m) => `[${m.timestamp}] ${m.sender}: ${m.content}`)
                             .join("\n");
                           const blob = new Blob([chatText], {
                             type: "text/plain",
@@ -2024,7 +1660,7 @@ export default function Conversations() {
                       </button>
                     </div>
                   )}
-                </div>
+                </div> */}
               </div>
             </div>
 
@@ -2033,7 +1669,7 @@ export default function Conversations() {
               {[
                 { id: "all-threads", label: "All Threads" },
                 { id: "notes", label: "Notes" },
-                { id: "calls", label: "Call Logs" },
+                // { id: "calls", label: "Call Logs" },
               ].map((tab) => {
                 const isActive = activeSubTab === tab.id;
                 return (
@@ -2166,10 +1802,7 @@ export default function Conversations() {
                       className={`flex flex-col w-full ${isInbound ? "items-start" : "items-end"} animate-in fade-in duration-150`}
                     >
                       {/* Bubble box */}
-                      <div
-                        style={{ maxWidth: "62%" }}
-                        className="relative group"
-                      >
+                      <div style={{ maxWidth: "62%" }} className="relative group">
                         <div
                           className={`p-3.5 rounded-2xl text-xs leading-relaxed font-normal shadow-xs border select-text ${
                             isInbound
@@ -2177,9 +1810,7 @@ export default function Conversations() {
                               : "bg-blue-600 text-white border-blue-600 rounded-tr-xs"
                           }`}
                         >
-                          <p className="m-0 whitespace-pre-wrap">
-                            {msg.content}
-                          </p>
+                          <p className="m-0 whitespace-pre-wrap">{msg.content}</p>
                         </div>
                         <button
                           onClick={() => {
@@ -2202,14 +1833,7 @@ export default function Conversations() {
                             strokeLinecap="round"
                             strokeLinejoin="round"
                           >
-                            <rect
-                              width="14"
-                              height="14"
-                              x="8"
-                              y="8"
-                              rx="2"
-                              ry="2"
-                            />
+                            <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
                             <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
                           </svg>
                         </button>
@@ -2242,7 +1866,7 @@ export default function Conversations() {
             >
               {/* Row 1: Editor actions & note toggler */}
               <div className="flex items-center justify-between gap-4 mb-2.5">
-                <div className="flex items-center gap-1 text-slate-400">
+                {/* <div className="flex items-center gap-1 text-slate-400">
                   <button className="p-1.5 hover:bg-slate-100 rounded-md text-slate-400 hover:text-slate-600 transition-colors bg-transparent border-none cursor-pointer">
                     <Bold size={14} />
                   </button>
@@ -2255,7 +1879,7 @@ export default function Conversations() {
                   <button className="p-1.5 hover:bg-slate-100 rounded-md text-slate-400 hover:text-slate-600 transition-colors bg-transparent border-none cursor-pointer">
                     <Paperclip size={14} />
                   </button>
-                </div>
+                </div> */}
 
                 {/* Switcher Toggles (Message / Note) */}
                 <div className="flex items-center bg-slate-100 rounded-lg p-0.5 text-xs font-semibold border border-slate-200/80 select-none">
@@ -2289,9 +1913,7 @@ export default function Conversations() {
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder={
-                    isNoteMode ? "Write an internal note…" : "Type a message…"
-                  }
+                  placeholder={isNoteMode ? "Write an internal note…" : "Type a message…"}
                   className={`w-full border rounded-xl px-3.5 py-2.5 text-xs outline-none text-slate-900 placeholder-slate-400 resize-none leading-relaxed transition-all duration-150 ${
                     isNoteMode
                       ? "bg-amber-50/70 border-amber-300 focus:border-amber-500 focus:bg-white focus:ring-2 focus:ring-amber-500/20"
@@ -2304,15 +1926,16 @@ export default function Conversations() {
               <div className="flex items-center justify-between gap-4 mt-2.5">
                 {/* Left quick shortcut CTAs */}
                 <div className="flex items-center gap-2">
-                  <button
+                  {/* <button
                     type="button"
                     onClick={() => setIsLogCallOpen(true)}
                     className="px-3 py-1.5 border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-700 font-semibold text-xs flex items-center gap-1.5 cursor-pointer bg-white transition-all shadow-2xs active:scale-95"
                   >
                     <Phone size={12} className="text-slate-400" />
                     Log Call
-                  </button>
-                  <button
+                  </button> */}
+
+                  {/* <button
                     type="button"
                     onClick={() => {
                       setInputValue(
@@ -2323,12 +1946,12 @@ export default function Conversations() {
                   >
                     <Zap size={12} className="text-amber-500" />
                     Templates
-                  </button>
+                  </button> */}
                 </div>
 
                 {/* Right assignee select and Submit button */}
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center gap-1.5 text-xs">
+                  {/* <div className="flex items-center gap-1.5 text-xs">
                     <span className="text-slate-400 font-medium">Assign:</span>
                     <select
                       value={assignedAgent}
@@ -2341,7 +1964,7 @@ export default function Conversations() {
                       <option value="Agent Priya">Agent Priya</option>
                       <option value="Agent Raj">Agent Raj</option>
                     </select>
-                  </div>
+                  </div> */}
 
                   <button
                     type="button"
@@ -2376,9 +1999,7 @@ export default function Conversations() {
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-slate-200 animate-in zoom-in-95 duration-150">
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
-              <h3 className="text-sm font-bold text-slate-900 m-0">
-                Log a Call
-              </h3>
+              <h3 className="text-sm font-bold text-slate-900 m-0">Log a Call</h3>
               <button
                 onClick={() => setIsLogCallOpen(false)}
                 className="text-slate-400 hover:text-slate-600 bg-transparent border-none cursor-pointer p-1 rounded-md hover:bg-slate-200/50 transition-colors"
@@ -2387,10 +2008,7 @@ export default function Conversations() {
               </button>
             </div>
 
-            <form
-              onSubmit={handleLogCallSubmit}
-              className="p-6 flex flex-col gap-4"
-            >
+            <form onSubmit={handleLogCallSubmit} className="p-6 flex flex-col gap-4">
               {/* Lead Name field (readonly) */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
@@ -2475,7 +2093,7 @@ export default function Conversations() {
 
       {/* SIDEBAR SYSTEM */}
       {activeSidebar && activeConv && (
-        <div className="fixed lg:relative inset-y-0 lg:inset-auto right-0 lg:right-auto z-50 lg:z-0 w-full sm:max-w-[450px] lg:w-[450px] lg:max-w-[450px] shrink-0 h-full bg-white border-l border-slate-200/90 shadow-xl lg:shadow-none flex flex-col animate-in slide-in-from-right duration-200">
+        <div className="fixed lg:relative inset-y-0 lg:inset-auto right-0 lg:right-auto z-50 lg:z-0 w-full sm:max-w-112.5 lg:w-112.5 lg:max-w-112.5 shrink-0 h-full bg-white border-l border-slate-200/90 shadow-xl lg:shadow-none flex flex-col animate-in slide-in-from-right duration-200">
           {/* Shared Header */}
           <div className="px-6 py-5 border-b border-slate-100 flex items-start justify-between bg-slate-50/60 shrink-0 select-none relative">
             <div className="flex flex-col gap-1 pr-6">
@@ -2506,7 +2124,7 @@ export default function Conversations() {
           {/* Body: Profile Panel */}
           {activeSidebar === "profile" &&
             (!activeConv.leadName ? (
-              <div className="flex-grow flex items-center justify-center p-6 text-slate-400 text-xs">
+              <div className="grow flex items-center justify-center p-6 text-slate-400 text-xs">
                 No profile information available.
               </div>
             ) : (
@@ -2565,10 +2183,7 @@ export default function Conversations() {
 
                   {/* Field Location */}
                   <div className="flex items-start gap-3 text-xs">
-                    <MapPin
-                      size={15}
-                      className="text-slate-400 shrink-0 mt-1"
-                    />
+                    <MapPin size={15} className="text-slate-400 shrink-0 mt-1" />
                     <div className="flex flex-col flex-1">
                       <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
                         Location
@@ -2600,18 +2215,13 @@ export default function Conversations() {
                         }
                         className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white outline-none text-xs text-slate-800 font-semibold focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 transition-all mt-0.5 cursor-pointer"
                       >
-                        {[
-                          "3 kW",
-                          "5 kW",
-                          "8 kW",
-                          "10 kW",
-                          "12 kW",
-                          "15 kW",
-                        ].map((size) => (
-                          <option key={size} value={size}>
-                            {size}
-                          </option>
-                        ))}
+                        {["3 kW", "5 kW", "8 kW", "10 kW", "12 kW", "15 kW"].map(
+                          (size) => (
+                            <option key={size} value={size}>
+                              {size}
+                            </option>
+                          ),
+                        )}
                       </select>
                     </div>
                   </div>
@@ -2620,8 +2230,7 @@ export default function Conversations() {
                   <div className="flex items-start gap-3 text-xs">
                     <div
                       style={{
-                        backgroundColor:
-                          SOURCE_COLORS[activeConv.source] || "#000",
+                        backgroundColor: SOURCE_COLORS[activeConv.source] || "#000",
                       }}
                       className="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5"
                     ></div>
@@ -2657,10 +2266,7 @@ export default function Conversations() {
 
                   {/* Field Follow-up Date */}
                   <div className="flex items-start gap-3 text-xs">
-                    <Calendar
-                      size={15}
-                      className="text-slate-400 shrink-0 mt-1"
-                    />
+                    <Calendar size={15} className="text-slate-400 shrink-0 mt-1" />
                     <div className="flex flex-col flex-1">
                       <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
                         Follow-Up Date
@@ -2673,10 +2279,7 @@ export default function Conversations() {
                             : activeConv.followUpDate || ""
                         }
                         onChange={(e) =>
-                          handleUpdateLeadDetail(
-                            "followUpDate",
-                            e.target.value || null,
-                          )
+                          handleUpdateLeadDetail("followUpDate", e.target.value || null)
                         }
                         className="px-2.5 py-1.5 rounded-lg border border-slate-200 outline-none text-xs text-slate-800 font-semibold focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 transition-all mt-0.5"
                       />
@@ -2692,9 +2295,7 @@ export default function Conversations() {
                   </h4>
                   <div className="flex flex-col gap-3 text-xs">
                     <div className="flex gap-2">
-                      <span className="text-emerald-500 font-bold shrink-0">
-                        ●
-                      </span>
+                      <span className="text-emerald-500 font-bold shrink-0">●</span>
                       <div className="flex flex-col">
                         <span className="text-slate-700 font-medium">
                           Lead status set to {activeConv.leadStatus}
@@ -2705,9 +2306,7 @@ export default function Conversations() {
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      <span className="text-slate-300 font-bold shrink-0">
-                        ●
-                      </span>
+                      <span className="text-slate-300 font-bold shrink-0">●</span>
                       <div className="flex flex-col">
                         <span className="text-slate-600">
                           Lead assigned to {activeConv.assignedTo}
@@ -2733,9 +2332,7 @@ export default function Conversations() {
                           prev.filter((c) => c.dbId !== activeConv.dbId),
                         );
                         setMessages((prev) =>
-                          prev.filter(
-                            (m) => m.conversationId !== activeConv.dbId,
-                          ),
+                          prev.filter((m) => m.conversationId !== activeConv.dbId),
                         );
                         setActiveConvId(null);
                         handleToggleSidebar(null);
@@ -2802,10 +2399,7 @@ export default function Conversations() {
                   }
 
                   const callLogs = messages
-                    .filter(
-                      (m) =>
-                        m.conversationId === activeConvId && m.type === "call",
-                    )
+                    .filter((m) => m.conversationId === activeConvId && m.type === "call")
                     .map((m) => ({
                       id: m.id.toString(),
                       title: m.content.includes("Answered")
@@ -2824,7 +2418,7 @@ export default function Conversations() {
                       {events.map((ev) => (
                         <div key={ev.id} className="relative">
                           <div
-                            className={`absolute -left-[26px] top-1 w-3 h-3 rounded-full border-2 border-white shadow-2xs ${ev.color}`}
+                            className={`absolute -left-6.5 top-1 w-3 h-3 rounded-full border-2 border-white shadow-2xs ${ev.color}`}
                           ></div>
                           <div className="flex flex-col">
                             <span className="text-xs font-bold text-slate-800">
@@ -2852,7 +2446,7 @@ export default function Conversations() {
               onSubmit={handleConvertSubmit}
               className="flex-1 flex flex-col min-h-0 bg-white text-slate-900"
             >
-              <div className="overflow-y-auto p-6 flex flex-col gap-5 flex-grow">
+              <div className="overflow-y-auto p-6 flex flex-col gap-5 grow">
                 {/* Section: Customer Information */}
                 <div className="flex flex-col gap-3.5 pb-4 border-b border-slate-100">
                   <h4 className="text-[10px] font-bold tracking-wider text-slate-400 uppercase m-0">
@@ -2982,16 +2576,13 @@ export default function Conversations() {
                     <div className="relative">
                       <button
                         type="button"
-                        onClick={() =>
-                          setIsPartnerDropdownOpen(!isPartnerDropdownOpen)
-                        }
+                        onClick={() => setIsPartnerDropdownOpen(!isPartnerDropdownOpen)}
                         className="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 outline-none flex items-center justify-between cursor-pointer focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 font-medium transition-all"
                       >
                         <span>
                           {selectedPartnerId
-                            ? channelPartners.find(
-                                (cp) => cp.id === selectedPartnerId,
-                              )?.name
+                            ? channelPartners.find((cp) => cp.id === selectedPartnerId)
+                                ?.name
                             : "None (Direct)"}
                         </span>
                         <span className="text-slate-400 text-[10px]">▼</span>
@@ -3070,11 +2661,9 @@ export default function Conversations() {
 
       {/* DISCARD LEAD WARNING DIALOG */}
       {showDiscardWarning && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-[10000] p-4 animate-in fade-in duration-150">
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-10000 p-4 animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 border border-slate-200 flex flex-col gap-4 animate-in zoom-in-95 duration-150 text-slate-900">
-            <h3 className="text-base font-bold text-slate-900 m-0">
-              Discard Lead?
-            </h3>
+            <h3 className="text-base font-bold text-slate-900 m-0">Discard Lead?</h3>
             <p className="text-xs text-slate-500 m-0 leading-relaxed font-medium">
               You have unsaved information.
             </p>
