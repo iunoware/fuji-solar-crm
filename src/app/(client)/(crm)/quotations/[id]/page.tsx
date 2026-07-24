@@ -19,6 +19,8 @@ import ActionBar from "@/components/quotations/details/ActionBar";
 import TemplateSelectionDialog from "@/components/quotations/details/generate-doc/TemplateSelectionDialog";
 import DocumentDownloadCenter from "@/components/quotations/details/DocumentDownloadCenter";
 
+import { downloadQuotationPdf } from "@/lib/quotation-download";
+
 interface QuotationComment {
   id: string;
   userName: string;
@@ -105,7 +107,7 @@ export default function ViewQuotationPage() {
   const id = params.id as string;
 
   const [quotation, setQuotation] = useState<Quotation | null>(null);
-  const [currentUser, setCurrentUser] = useState<any>({ role: "SUPER_ADMIN", name: "Super Admin" });
+  const [currentUser, setCurrentUser] = useState<any>({ role: "CITY_ADMIN", name: "User" });
   const [activeTab, setActiveTab] = useState("overview");
   const [isLoading, setIsLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -113,25 +115,46 @@ export default function ViewQuotationPage() {
 
   const isSuperAdmin = currentUser.role === "SUPER_ADMIN";
 
-  // Load detailed quotation from database API
+  // Fetch real authenticated user session (Critical Task 4)
   useEffect(() => {
-    setIsLoading(true);
-    async function loadQuotation() {
+    async function loadUser() {
       try {
-        const res = await fetch(`/api/quotations/${id}`);
+        const res = await fetch("/api/auth/me");
         if (res.ok) {
           const data = await res.json();
-          setQuotation(data.quotation || data);
-        } else {
-          toast.error("Quotation not found.");
+          if (data.user) {
+            setCurrentUser(data.user);
+          }
         }
       } catch (err) {
-        console.error("Error loading quotation:", err);
-      } finally {
-        setIsLoading(false);
+        console.error("Failed to load user session:", err);
       }
     }
-    if (id) loadQuotation();
+    loadUser();
+  }, []);
+
+  // Load detailed quotation from database API
+  const loadQuotation = async () => {
+    try {
+      const res = await fetch(`/api/quotations/${id}`);
+      if (res.ok) {
+        const data = await res.json();
+        setQuotation(data.quotation || data);
+      } else {
+        toast.error("Quotation not found.");
+      }
+    } catch (err) {
+      console.error("Error loading quotation:", err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (id) {
+      setIsLoading(true);
+      loadQuotation();
+    }
   }, [id]);
 
   // Stepper progress indicator based on active status
@@ -147,30 +170,35 @@ export default function ViewQuotationPage() {
     }
   }, [quotation]);
 
-  // Handlers for mock operations
-  const handleDuplicate = () => {
+  // Handlers for real API operations
+  const handleDuplicate = async () => {
     if (!quotation) return;
-    toast.success(`Quotation ${quotation.quotationNumber} Duplicated!`, {
-      description: "Added duplicated copy inside Draft listings."
-    });
-    router.push("/quotations");
+    try {
+      const res = await fetch(`/api/quotations/${id}/duplicate`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to duplicate quotation.");
+      }
+      toast.success(`Quotation ${quotation.quotationNumber} Duplicated!`, {
+        description: `New draft created: ${data.quotationNumber}`
+      });
+      router.push(`/quotations/${data.id}`);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to duplicate quotation.");
+    }
   };
 
-  const handlePdfDownload = () => {
+  const handlePdfDownload = async () => {
     if (!quotation) return;
-    toast.success("PDF Downloaded Successfully", {
-      description: `Saved proposal for ${quotation.customerName} locally.`,
-    });
-    setQuotation((prev) => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        history: [
-          ...prev.history,
-          { id: `h-${Date.now()}`, action: "PDF Generated", time: "Just now" },
-        ],
-      };
-    });
+    toast.loading("Generating PDF download...", { id: "pdf-gen" });
+    const success = await downloadQuotationPdf(quotation.id, quotation.quotationNumber || quotation.id, quotation.customerName);
+    toast.dismiss("pdf-gen");
+    if (success) {
+      toast.success("PDF Downloaded Successfully");
+      loadQuotation();
+    }
   };
 
   /** Called by TemplateSelectionDialog after a successful DOCX generation + download */
@@ -178,83 +206,67 @@ export default function ViewQuotationPage() {
     toast.success("Document Generated Successfully", {
       description: `${fileName} downloaded using template "${templateName}".`,
     });
-    // Switch to Preview tab so user can see the result
     setActiveTab("preview");
-    // Append both events to the UI timeline
-    const now = new Date().toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
-    setQuotation((prev) => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        history: [
-          {
-            id: `h-${Date.now()}-sel`,
-            action: "Template Selected",
-            time: now,
-          },
-          {
-            id: `h-${Date.now()}-gen`,
-            action: "DOCX Generated",
-            time: now,
-          },
-          ...prev.history,
-        ],
-      };
-    });
+    loadQuotation();
   };
 
-  const handleApprove = () => {
+  const handleApprove = async () => {
     if (!quotation) return;
-    setQuotation(prev => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        status: "Approved",
-        history: [
-          ...prev.history,
-          { id: `h-${Date.now()}`, action: "Approved", time: "Just now" }
-        ]
-      };
-    });
-    toast.success("Quotation approved successfully!");
+    try {
+      const res = await fetch(`/api/quotations/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "Approved" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to approve quotation.");
+      }
+      toast.success("Quotation approved successfully!");
+      setQuotation(data.quotation || data);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to approve quotation.");
+    }
   };
 
-  const handleReject = () => {
+  const handleReject = async () => {
     if (!quotation) return;
-    const reason = prompt("Enter reasons for requesting revisions:") || "Commercial terms revision requested.";
-    setQuotation(prev => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        status: "Changes Requested",
-        approvalNotes: reason,
-        history: [
-          ...prev.history,
-          { id: `h-${Date.now()}`, action: "Changes Requested", time: "Just now" }
-        ]
-      };
-    });
-    toast.error("Quotation changes requested successfully.");
+    const reason = prompt("Enter reasons for requesting revisions:");
+    if (!reason || !reason.trim()) return;
+    try {
+      const res = await fetch(`/api/quotations/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "Changes Requested", approvalNotes: reason.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to request changes.");
+      }
+      toast.error("Quotation changes requested successfully.");
+      setQuotation(data.quotation || data);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to request changes.");
+    }
   };
 
-  const handleSubmitForApproval = () => {
+  const handleSubmitForApproval = async () => {
     if (!quotation) return;
-    setQuotation(prev => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        status: "Pending Approval",
-        history: [
-          ...prev.history,
-          { id: `h-${Date.now()}`, action: "Submitted for Approval", time: "Just now" }
-        ]
-      };
-    });
-    toast.success("Submitted for approval successfully!");
+    try {
+      const res = await fetch(`/api/quotations/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "Pending Approval" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to submit for approval.");
+      }
+      toast.success("Submitted for approval successfully!");
+      setQuotation(data.quotation || data);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to submit for approval.");
+    }
   };
 
   const handleAddComment = async (commentText: string) => {

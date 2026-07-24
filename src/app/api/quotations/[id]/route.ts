@@ -11,6 +11,25 @@ function mapDbQuotationToFe(q: any) {
   const city = q.customer?.city?.name || q.project?.customer?.city?.name || "Chennai";
   const fd = (q.formData as Record<string, any>) || {};
 
+  const rawCat = String(q.category || "SOLAR_SYSTEM").toUpperCase();
+  const feCategory = rawCat.includes("HEATER")
+    ? "Solar Water Heater"
+    : rawCat.includes("PUMP")
+    ? "Solar Water Pump"
+    : rawCat.includes("LIGHT")
+    ? "Solar Street Light"
+    : "Solar System";
+
+  let feVariant = "—";
+  if (feCategory === "Solar System" && q.variant && q.variant !== "N/A" && q.variant !== "—") {
+    const rawVar = String(q.variant).toUpperCase();
+    if (rawVar.includes("OFF")) feVariant = "Off Grid";
+    else if (rawVar.includes("HYBRID")) feVariant = "Hybrid";
+    else feVariant = "On Grid";
+  }
+
+  const feVersion = q.version ? `V${q.version}` : "V1";
+
   return {
     id: q.id,
     quotationNumber: q.quotationNumber,
@@ -23,8 +42,9 @@ function mapDbQuotationToFe(q: any) {
     quotationDate: q.issuedAt ? q.issuedAt.toISOString().split("T")[0] : q.createdAt.toISOString().split("T")[0],
     projectType: fd.projectType || "Residential",
     subsidyScheme: fd.subsidyScheme || "",
-    category: q.category || "Solar System",
-    variant: q.variant || "On Grid",
+    category: feCategory,
+    variant: feVariant,
+    version: feVersion,
     systemSizeKw: Number(fd.systemKw || 0),
     panelBrand: fd.panelBrand || "",
     panelWattage: fd.panelWattage || 0,
@@ -403,8 +423,10 @@ export async function PATCH(
         },
       });
 
-      // Pipeline stage update on approval
-      if (nextStatus === "APPROVED" && existing.status !== "APPROVED") {
+      // ── PART 9, 10, 11: Correct Pipeline Transitions ────────────────────
+      // Admin Approval is internal release only. It does NOT move pipeline to QUOTATION_APPROVED.
+      // Customer Pipeline moves to QUOTATION_APPROVED ONLY when customer accepts.
+      if (body.customerDecision === "ACCEPTED" || body.status === "ACCEPTED" || body.status === "Customer Accepted") {
         await tx.customer.update({
           where: { id: customerObj.id },
           data: { currentStage: PipelineStage.QUOTATION_APPROVED },
@@ -416,7 +438,22 @@ export async function PATCH(
             fromStage: customerObj.currentStage,
             toStage: PipelineStage.QUOTATION_APPROVED,
             changedById: user.id,
-            note: `Quotation ${u.quotationNumber} approved.`,
+            note: `Quotation ${u.quotationNumber} accepted by customer.`,
+          },
+        });
+      } else if (body.customerDecision === "REJECTED" || body.status === "REJECTED" || body.status === "Customer Rejected") {
+        await tx.customer.update({
+          where: { id: customerObj.id },
+          data: { currentStage: PipelineStage.LOST },
+        });
+
+        await tx.pipelineHistory.create({
+          data: {
+            customerId: customerObj.id,
+            fromStage: customerObj.currentStage,
+            toStage: PipelineStage.LOST,
+            changedById: user.id,
+            note: `Quotation ${u.quotationNumber} rejected by customer.`,
           },
         });
       }

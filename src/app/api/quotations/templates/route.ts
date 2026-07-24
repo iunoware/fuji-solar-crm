@@ -99,6 +99,28 @@ export async function POST(request: Request) {
     const targetCategory = feCategoryToDbCategory(category || "Solar System");
     const targetVariant = feVariantToDbVariant(variant);
 
+    // ── Check if active template already exists for Category + Variant ──────
+    const existingActive = await prisma.quotationTemplate.findFirst({
+      where: {
+        category: targetCategory,
+        variant: targetVariant,
+        isActive: true,
+      },
+    });
+
+    const replaceExisting = formData.get("replaceExisting") === "true";
+
+    if (existingActive && !replaceExisting) {
+      return NextResponse.json(
+        {
+          requiresConfirmation: true,
+          existingTemplateName: existingActive.name,
+          message: `A template already exists for ${category || targetCategory} (${variant || "Standard"}). Would you like to replace it?`,
+        },
+        { status: 409 }
+      );
+    }
+
     // ── Resolve unique name ─────────────────────────────────────────────────
     const templateName = (name || file.name.replace(/\.docx$/i, "")).trim();
     const existing = await prisma.quotationTemplate.findUnique({

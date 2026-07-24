@@ -23,7 +23,7 @@ import {
   SlidersHorizontal,
   UserCheck,
   Calendar,
-  DollarSign
+  DollarSign,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -48,7 +48,11 @@ interface Quotation {
   customerCompany: string;
   customerMobile: string;
   customerCity: string;
-  category: "Solar System" | "Solar Water Heater" | "Solar Water Pump" | "Solar Street Light";
+  category:
+    | "Solar System"
+    | "Solar Water Heater"
+    | "Solar Water Pump"
+    | "Solar Street Light";
   variant: "On Grid" | "Off Grid" | "Hybrid" | "N/A";
   version: "V1" | "V2" | "V3";
   totalAmount: number;
@@ -66,7 +70,7 @@ export default function QuotationsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
-  
+
   // Basic Filters
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -91,13 +95,12 @@ export default function QuotationsPage() {
   const [activeDropdownId, setActiveDropdownId] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
-  // Fetch real quotations from database API
   const fetchQuotations = async () => {
     try {
       const res = await fetch("/api/quotations");
       if (res.ok) {
         const data = await res.json();
-        setQuotations(data.quotations || []);
+        setQuotations(data.items || data.quotations || []);
       }
     } catch (err) {
       console.error("Failed to load quotations from database:", err);
@@ -114,7 +117,10 @@ export default function QuotationsPage() {
   // Close dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
         setActiveDropdownId(null);
       }
     }
@@ -144,10 +150,14 @@ export default function QuotationsPage() {
 
   // Derived KPI Counts (computed from current active dataset)
   const totalCount = quotations.length;
-  const draftCount = quotations.filter(q => q.status === "Draft").length;
-  const pendingCount = quotations.filter(q => q.status === "Pending Approval").length;
-  const approvedCount = quotations.filter(q => q.status === "Approved").length;
-  const sentCount = quotations.filter(q => q.status === "Sent").length;
+  const draftCount = quotations.filter((q) => q.status === "Draft").length;
+  const pendingCount = quotations.filter(
+    (q) => q.status === "Pending Approval",
+  ).length;
+  const approvedCount = quotations.filter(
+    (q) => q.status === "Approved",
+  ).length;
+  const sentCount = quotations.filter((q) => q.status === "Sent").length;
 
   // Handle Refresh from database
   const handleRefresh = () => {
@@ -171,49 +181,44 @@ export default function QuotationsPage() {
   };
 
   // Handle Duplicate quotation action
-  const handleDuplicate = (id: string) => {
-    const qToCopy = quotations.find(q => q.id === id);
-    if (!qToCopy) return;
-
-    const newNumber = `QT-2026-${String(quotations.length + 1).padStart(3, "0")}`;
-    const duplicated: Quotation = {
-      ...qToCopy,
-      id: `Q-${Date.now()}`,
-      quotationNumber: newNumber,
-      customerName: `${qToCopy.customerName} (Copy)`,
-      status: "Draft",
-      createdDate: new Date().toISOString().split("T")[0],
-      lastUpdated: new Date().toISOString().replace("T", " ").substring(0, 16),
-      comments: [],
-      history: [
-        { id: `h-${Date.now()}`, action: `Duplicated from ${qToCopy.quotationNumber}`, time: "Just now" }
-      ]
-    };
-
-    setQuotations(prev => [duplicated, ...prev]);
-    toast.success(`Quotation duplicated as Draft`, {
-      description: `New quotation number: ${newNumber}`
-    });
-    setActiveDropdownId(null);
+  const handleDuplicate = async (id: string) => {
+    try {
+      const res = await fetch(`/api/quotations/${id}/duplicate`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to duplicate quotation.");
+      }
+      toast.success(`Quotation duplicated as Draft`, {
+        description: `New quotation number: ${data.quotationNumber}`,
+      });
+      fetchQuotations();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to duplicate quotation.");
+    } finally {
+      setActiveDropdownId(null);
+    }
   };
 
   // Action placeholder handlers
   const handleActionToast = (action: string, qNo: string) => {
     toast.info(`${action} Action Clicked`, {
-      description: `Triggered placeholder action for Quotation: ${qNo}`
+      description: `Triggered placeholder action for Quotation: ${qNo}`,
     });
     setActiveDropdownId(null);
   };
 
   // Filter application
-  const filteredQuotations = quotations.filter(q => {
+  const filteredQuotations = quotations.filter((q) => {
     // 1. Search Query
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       const matchSearch =
         q.quotationNumber.toLowerCase().includes(query) ||
         q.customerName.toLowerCase().includes(query) ||
-        (q.customerCompany && q.customerCompany.toLowerCase().includes(query)) ||
+        (q.customerCompany &&
+          q.customerCompany.toLowerCase().includes(query)) ||
         q.customerCity.toLowerCase().includes(query) ||
         q.customerMobile.includes(query) ||
         q.createdBy.toLowerCase().includes(query);
@@ -245,7 +250,12 @@ export default function QuotationsPage() {
     }
 
     // 6. Quotation Number Input
-    if (quotationNumberFilter.trim() && !q.quotationNumber.toLowerCase().includes(quotationNumberFilter.toLowerCase())) {
+    if (
+      quotationNumberFilter.trim() &&
+      !q.quotationNumber
+        .toLowerCase()
+        .includes(quotationNumberFilter.toLowerCase())
+    ) {
       return false;
     }
 
@@ -277,9 +287,13 @@ export default function QuotationsPage() {
   const sortedQuotations = [...filteredQuotations].sort((a, b) => {
     switch (sortByFilter) {
       case "newest":
-        return new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime();
+        return (
+          new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime()
+        );
       case "oldest":
-        return new Date(a.createdDate).getTime() - new Date(b.createdDate).getTime();
+        return (
+          new Date(a.createdDate).getTime() - new Date(b.createdDate).getTime()
+        );
       case "amount-desc":
         return b.totalAmount - a.totalAmount;
       case "amount-asc":
@@ -297,7 +311,7 @@ export default function QuotationsPage() {
   const currentItems = sortedQuotations.slice(startIndex, endIndex);
 
   // Users list for dropdown
-  const uniqueUsers = Array.from(new Set(quotations.map(q => q.createdBy)));
+  const uniqueUsers = Array.from(new Set(quotations.map((q) => q.createdBy)));
 
   // Clear all filters
   const handleResetFilters = () => {
@@ -314,13 +328,14 @@ export default function QuotationsPage() {
     setMinAmountFilter("");
     setMaxAmountFilter("");
     toast.success("Filters cleared", {
-      description: "Showing all available quotations."
+      description: "Showing all available quotations.",
     });
   };
 
   // Helper styles for Category Badges
   const getCategoryBadge = (category: Quotation["category"]) => {
-    const base = "inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border";
+    const base =
+      "inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border";
     switch (category) {
       case "Solar System":
         return `${base} bg-amber-50/75 text-amber-700 border-amber-100/50`;
@@ -337,7 +352,8 @@ export default function QuotationsPage() {
 
   // Helper styles for Variant Badges
   const getVariantBadge = (variant: Quotation["variant"]) => {
-    const base = "inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border";
+    const base =
+      "inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border";
     switch (variant) {
       case "On Grid":
         return `${base} bg-violet-50 text-violet-700 border-violet-100/50`;
@@ -352,7 +368,8 @@ export default function QuotationsPage() {
 
   // Helper styles for Version Badges
   const getVersionBadge = (version: Quotation["version"]) => {
-    const base = "inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border";
+    const base =
+      "inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border";
     switch (version) {
       case "V1":
         return `${base} bg-slate-100 text-slate-700 border-slate-200/50`;
@@ -367,7 +384,8 @@ export default function QuotationsPage() {
 
   // Helper styles for Status Badges
   const getStatusBadge = (status: Quotation["status"]) => {
-    const base = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border select-none";
+    const base =
+      "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border select-none";
     switch (status) {
       case "Draft":
         return `${base} bg-slate-50 text-slate-650 border-slate-250/50`;
@@ -386,7 +404,12 @@ export default function QuotationsPage() {
 
   // Helper avatar generator
   const getInitials = (name: string) => {
-    return name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
+    return name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
   };
 
   const getAvatarColor = (name: string) => {
@@ -416,7 +439,8 @@ export default function QuotationsPage() {
                 Quotations
               </h1>
               <p className="mt-0.5 text-xs text-slate-500 m-0 leading-relaxed font-medium">
-                Create, manage, and track professional solar energy project quotations and proposals for customers.
+                Create, manage, and track professional solar energy project
+                quotations and proposals for customers.
               </p>
             </div>
           </div>
@@ -428,7 +452,10 @@ export default function QuotationsPage() {
               disabled={isRefreshing}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-650 shadow-sm hover:bg-slate-50 hover:text-slate-900 active:scale-95 transition-all duration-150 cursor-pointer disabled:opacity-50"
             >
-              <RefreshCw size={13} className={isRefreshing ? "animate-spin" : ""} />
+              <RefreshCw
+                size={13}
+                className={isRefreshing ? "animate-spin" : ""}
+              />
               Refresh
             </button>
 
@@ -466,10 +493,8 @@ export default function QuotationsPage() {
 
       {/* Main content body */}
       <div className="mx-auto max-w-7xl w-full px-6 mt-6 flex flex-col gap-6">
-        
         {/* 2. KPI Section */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          
           {/* Card 1: Total */}
           <div className="bg-white border border-slate-200 rounded-xl p-4.5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col gap-3 group">
             <div className="flex items-center justify-between text-slate-400">
@@ -490,7 +515,9 @@ export default function QuotationsPage() {
             </div>
             <div className="flex items-center gap-1.5">
               <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-sm" />
-              <span className="text-[10px] text-slate-450 font-medium">All active proposals</span>
+              <span className="text-[10px] text-slate-450 font-medium">
+                All active proposals
+              </span>
             </div>
           </div>
 
@@ -514,7 +541,9 @@ export default function QuotationsPage() {
             </div>
             <div className="flex items-center gap-1.5">
               <div className="h-1.5 w-1.5 rounded-full bg-slate-400 shadow-sm" />
-              <span className="text-[10px] text-slate-450 font-medium">Work in progress</span>
+              <span className="text-[10px] text-slate-450 font-medium">
+                Work in progress
+              </span>
             </div>
           </div>
 
@@ -538,7 +567,9 @@ export default function QuotationsPage() {
             </div>
             <div className="flex items-center gap-1.5">
               <div className="h-1.5 w-1.5 rounded-full bg-amber-500 shadow-sm animate-pulse" />
-              <span className="text-[10px] text-slate-450 font-medium">Awaiting verification</span>
+              <span className="text-[10px] text-slate-450 font-medium">
+                Awaiting verification
+              </span>
             </div>
           </div>
 
@@ -562,7 +593,9 @@ export default function QuotationsPage() {
             </div>
             <div className="flex items-center gap-1.5">
               <div className="h-1.5 w-1.5 rounded-full bg-emerald-600 shadow-sm" />
-              <span className="text-[10px] text-slate-450 font-medium">Ready for dispatch</span>
+              <span className="text-[10px] text-slate-450 font-medium">
+                Ready for dispatch
+              </span>
             </div>
           </div>
 
@@ -586,20 +619,23 @@ export default function QuotationsPage() {
             </div>
             <div className="flex items-center gap-1.5">
               <div className="h-1.5 w-1.5 rounded-full bg-blue-500 shadow-sm" />
-              <span className="text-[10px] text-slate-450 font-medium">Delivered to client</span>
+              <span className="text-[10px] text-slate-450 font-medium">
+                Delivered to client
+              </span>
             </div>
           </div>
-
         </section>
 
         {/* 3. Search & Filters Section */}
         <section className="bg-white border border-slate-200 rounded-xl p-4.5 shadow-sm flex flex-col gap-4">
-          
           {/* Row 1: Primary Search & Quick Filters */}
           <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3.5">
             {/* Search Input */}
             <div className="relative flex-1 min-w-[280px]">
-              <Search className="absolute left-3.5 top-3 text-slate-400 shrink-0" size={15} />
+              <Search
+                className="absolute left-3.5 top-3 text-slate-400 shrink-0"
+                size={15}
+              />
               <input
                 type="text"
                 placeholder="Search by quote no, customer, company, location, creator..."
@@ -619,10 +655,11 @@ export default function QuotationsPage() {
 
             {/* Quick Filters */}
             <div className="flex flex-wrap items-center gap-3">
-              
               {/* Status */}
               <div className="flex items-center gap-1.5 border border-slate-200 px-2.5 py-1.5 rounded-xl bg-slate-50/30">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider select-none">Status</span>
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider select-none">
+                  Status
+                </span>
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
@@ -639,7 +676,9 @@ export default function QuotationsPage() {
 
               {/* Category */}
               <div className="flex items-center gap-1.5 border border-slate-200 px-2.5 py-1.5 rounded-xl bg-slate-50/30">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider select-none">Category</span>
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider select-none">
+                  Category
+                </span>
                 <select
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
@@ -655,22 +694,28 @@ export default function QuotationsPage() {
 
               {/* Created By */}
               <div className="flex items-center gap-1.5 border border-slate-200 px-2.5 py-1.5 rounded-xl bg-slate-50/30">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider select-none">Created By</span>
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider select-none">
+                  Created By
+                </span>
                 <select
                   value={createdByFilter}
                   onChange={(e) => setCreatedByFilter(e.target.value)}
                   className="bg-transparent text-xs font-semibold text-slate-700 outline-none cursor-pointer hover:text-slate-900 border-none py-0 pl-1 pr-5 max-w-[120px]"
                 >
                   <option value="all">All</option>
-                  {uniqueUsers.map(u => (
-                    <option key={u} value={u}>{u}</option>
+                  {uniqueUsers.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
                   ))}
                 </select>
               </div>
 
               {/* Sort */}
               <div className="flex items-center gap-1.5 border border-slate-200 px-2.5 py-1.5 rounded-xl bg-slate-50/30">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider select-none">Sort</span>
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider select-none">
+                  Sort
+                </span>
                 <select
                   value={sortByFilter}
                   onChange={(e) => setSortByFilter(e.target.value)}
@@ -695,19 +740,22 @@ export default function QuotationsPage() {
               >
                 <SlidersHorizontal size={13} />
                 Advanced
-                <ChevronDown size={12} className={`transition-transform duration-250 ${showAdvancedFilters ? "rotate-180" : ""}`} />
+                <ChevronDown
+                  size={12}
+                  className={`transition-transform duration-250 ${showAdvancedFilters ? "rotate-180" : ""}`}
+                />
               </button>
-
             </div>
           </div>
 
           {/* Row 2: Advanced Filters (Collapsible with smooth animation) */}
           {showAdvancedFilters && (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 pt-3.5 border-t border-slate-100 transition-all duration-300">
-              
               {/* Customer */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Customer Name</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Customer Name
+                </label>
                 <div className="relative">
                   <input
                     type="text"
@@ -717,7 +765,10 @@ export default function QuotationsPage() {
                     className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs outline-none bg-slate-50/30 focus:bg-white focus:border-[#1d6fa4] placeholder-slate-400 text-slate-700"
                   />
                   {customerFilter && (
-                    <button onClick={() => setCustomerFilter("")} className="absolute right-2 top-2 text-slate-400 hover:text-slate-600">
+                    <button
+                      onClick={() => setCustomerFilter("")}
+                      className="absolute right-2 top-2 text-slate-400 hover:text-slate-600"
+                    >
                       <X size={12} />
                     </button>
                   )}
@@ -726,7 +777,9 @@ export default function QuotationsPage() {
 
               {/* Quotation Number */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Quotation No</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Quotation No
+                </label>
                 <div className="relative">
                   <input
                     type="text"
@@ -736,7 +789,10 @@ export default function QuotationsPage() {
                     className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs outline-none bg-slate-50/30 focus:bg-white focus:border-[#1d6fa4] placeholder-slate-400 text-slate-700"
                   />
                   {quotationNumberFilter && (
-                    <button onClick={() => setQuotationNumberFilter("")} className="absolute right-2 top-2 text-slate-400 hover:text-slate-600">
+                    <button
+                      onClick={() => setQuotationNumberFilter("")}
+                      className="absolute right-2 top-2 text-slate-400 hover:text-slate-600"
+                    >
                       <X size={12} />
                     </button>
                   )}
@@ -745,7 +801,9 @@ export default function QuotationsPage() {
 
               {/* Version */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Version</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Version
+                </label>
                 <select
                   value={versionFilter}
                   onChange={(e) => setVersionFilter(e.target.value)}
@@ -760,7 +818,9 @@ export default function QuotationsPage() {
 
               {/* Amount Range */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Amount Range (₹)</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Amount Range (₹)
+                </label>
                 <div className="flex items-center gap-1.5">
                   <input
                     type="number"
@@ -769,7 +829,9 @@ export default function QuotationsPage() {
                     onChange={(e) => setMinAmountFilter(e.target.value)}
                     className="w-1/2 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs outline-none bg-slate-50/30 focus:bg-white focus:border-[#1d6fa4] text-slate-700"
                   />
-                  <span className="text-slate-400 text-[10px] font-bold">to</span>
+                  <span className="text-slate-400 text-[10px] font-bold">
+                    to
+                  </span>
                   <input
                     type="number"
                     placeholder="Max"
@@ -782,7 +844,9 @@ export default function QuotationsPage() {
 
               {/* Date Range */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Created Date Range</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Created Date Range
+                </label>
                 <div className="flex items-center gap-1.5">
                   <input
                     type="date"
@@ -790,7 +854,9 @@ export default function QuotationsPage() {
                     onChange={(e) => setStartDateFilter(e.target.value)}
                     className="w-1/2 px-2 py-1.5 border border-slate-200 rounded-lg text-xs outline-none bg-slate-50/30 focus:bg-white focus:border-[#1d6fa4] text-slate-700 text-[11px]"
                   />
-                  <span className="text-slate-400 text-[10px] font-bold">to</span>
+                  <span className="text-slate-400 text-[10px] font-bold">
+                    to
+                  </span>
                   <input
                     type="date"
                     value={endDateFilter}
@@ -799,7 +865,6 @@ export default function QuotationsPage() {
                   />
                 </div>
               </div>
-
             </div>
           )}
 
@@ -818,60 +883,90 @@ export default function QuotationsPage() {
             maxAmountFilter) && (
             <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 border-t border-slate-100">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Active Filters:</span>
-                
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
+                  Active Filters:
+                </span>
+
                 {searchQuery && (
                   <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
                     Search: "{searchQuery}"
-                    <button onClick={() => setSearchQuery("")}><X size={10} /></button>
+                    <button onClick={() => setSearchQuery("")}>
+                      <X size={10} />
+                    </button>
                   </span>
                 )}
                 {statusFilter !== "all" && (
                   <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
                     Status: {statusFilter}
-                    <button onClick={() => setStatusFilter("all")}><X size={10} /></button>
+                    <button onClick={() => setStatusFilter("all")}>
+                      <X size={10} />
+                    </button>
                   </span>
                 )}
                 {categoryFilter !== "all" && (
                   <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
                     Category: {categoryFilter}
-                    <button onClick={() => setCategoryFilter("all")}><X size={10} /></button>
+                    <button onClick={() => setCategoryFilter("all")}>
+                      <X size={10} />
+                    </button>
                   </span>
                 )}
                 {createdByFilter !== "all" && (
                   <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
                     Creator: {createdByFilter}
-                    <button onClick={() => setCreatedByFilter("all")}><X size={10} /></button>
+                    <button onClick={() => setCreatedByFilter("all")}>
+                      <X size={10} />
+                    </button>
                   </span>
                 )}
                 {versionFilter !== "all" && (
                   <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
                     Version: {versionFilter}
-                    <button onClick={() => setVersionFilter("all")}><X size={10} /></button>
+                    <button onClick={() => setVersionFilter("all")}>
+                      <X size={10} />
+                    </button>
                   </span>
                 )}
                 {customerFilter && (
                   <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
                     Customer: "{customerFilter}"
-                    <button onClick={() => setCustomerFilter("")}><X size={10} /></button>
+                    <button onClick={() => setCustomerFilter("")}>
+                      <X size={10} />
+                    </button>
                   </span>
                 )}
                 {quotationNumberFilter && (
                   <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
                     Quote #: {quotationNumberFilter}
-                    <button onClick={() => setQuotationNumberFilter("")}><X size={10} /></button>
+                    <button onClick={() => setQuotationNumberFilter("")}>
+                      <X size={10} />
+                    </button>
                   </span>
                 )}
                 {(startDateFilter || endDateFilter) && (
                   <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
                     Date Range
-                    <button onClick={() => { setStartDateFilter(""); setEndDateFilter(""); }}><X size={10} /></button>
+                    <button
+                      onClick={() => {
+                        setStartDateFilter("");
+                        setEndDateFilter("");
+                      }}
+                    >
+                      <X size={10} />
+                    </button>
                   </span>
                 )}
                 {(minAmountFilter || maxAmountFilter) && (
                   <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
                     Amount Range
-                    <button onClick={() => { setMinAmountFilter(""); setMaxAmountFilter(""); }}><X size={10} /></button>
+                    <button
+                      onClick={() => {
+                        setMinAmountFilter("");
+                        setMaxAmountFilter("");
+                      }}
+                    >
+                      <X size={10} />
+                    </button>
                   </span>
                 )}
               </div>
@@ -885,31 +980,38 @@ export default function QuotationsPage() {
               </button>
             </div>
           )}
-
         </section>
 
         {/* 4. Quotation Table Section */}
         {currentItems.length === 0 ? (
-          
           /* 5. Premium Empty State */
           <section className="bg-white border border-slate-200 rounded-xl py-16 px-6 shadow-sm flex flex-col items-center justify-center text-center">
             <div className="relative mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-slate-50 border border-slate-150">
               <div className="absolute inset-0 bg-[#1d6fa4]/5 rounded-full scale-110 animate-pulse" />
-              <FileText size={38} className="text-[#1d6fa4] stroke-[1.25] relative z-10" />
+              <FileText
+                size={38}
+                className="text-[#1d6fa4] stroke-[1.25] relative z-10"
+              />
             </div>
 
             <h3 className="text-lg font-bold text-slate-800 tracking-tight m-0">
               No quotations created yet
             </h3>
-            
+
             <p className="text-xs text-slate-400 mt-2 max-w-sm mx-auto m-0 leading-relaxed font-medium">
-              {searchQuery || statusFilter !== "all" || categoryFilter !== "all" || showAdvancedFilters
+              {searchQuery ||
+              statusFilter !== "all" ||
+              categoryFilter !== "all" ||
+              showAdvancedFilters
                 ? "We couldn't find any quotations matching your active filter criteria. Try broadening your filters or click clear below."
                 : "Create customer proposals for your solar projects, submit them for administrative review, generate PDF copies, and dispatch them."}
             </p>
 
             <div className="mt-6 flex flex-col sm:flex-row items-center gap-3">
-              {searchQuery || statusFilter !== "all" || categoryFilter !== "all" || showAdvancedFilters ? (
+              {searchQuery ||
+              statusFilter !== "all" ||
+              categoryFilter !== "all" ||
+              showAdvancedFilters ? (
                 <button
                   type="button"
                   onClick={handleResetFilters}
@@ -929,7 +1031,11 @@ export default function QuotationsPage() {
 
                   <button
                     type="button"
-                    onClick={() => toast.info("Quote Templates", { description: "Opening system templates list..." })}
+                    onClick={() =>
+                      toast.info("Quote Templates", {
+                        description: "Opening system templates list...",
+                      })
+                    }
                     className="inline-flex items-center gap-1.5 px-4.5 py-2 text-xs font-bold border border-slate-200 text-[#555] bg-white hover:bg-slate-50 hover:text-slate-900 rounded-xl transition duration-150 cursor-pointer shadow-sm active:scale-95"
                   >
                     <Layers size={13} />
@@ -940,7 +1046,6 @@ export default function QuotationsPage() {
             </div>
           </section>
         ) : (
-          
           /* Data Listing Container with Table wrapper */
           <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col">
             <div className="overflow-x-auto w-full">
@@ -996,7 +1101,9 @@ export default function QuotationsPage() {
                             className="text-[#1d6fa4] hover:text-[#15537c] hover:underline decoration-transparent"
                             onClick={(e) => {
                               e.stopPropagation();
-                              toast.info("Viewing details for: " + q.quotationNumber);
+                              toast.info(
+                                "Viewing details for: " + q.quotationNumber,
+                              );
                             }}
                           >
                             {q.quotationNumber}
@@ -1010,7 +1117,8 @@ export default function QuotationsPage() {
                               {q.customerName}
                             </span>
                             <span className="text-[10px] text-slate-400 font-semibold tracking-wide">
-                              {q.customerCompany || "Individual Client"} • {q.customerCity}
+                              {q.customerCompany || "Individual Client"} •{" "}
+                              {q.customerCity}
                             </span>
                           </div>
                         </td>
@@ -1024,15 +1132,19 @@ export default function QuotationsPage() {
 
                         {/* Variant */}
                         <td className="py-3.5 px-5 whitespace-nowrap">
-                          <span className={getVariantBadge(q.variant)}>
-                            {q.variant}
-                          </span>
+                          {q.category === "Solar System" && q.variant && q.variant !== "—" && q.variant !== "N/A" ? (
+                            <span className={getVariantBadge(q.variant)}>
+                              {q.variant}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400 font-semibold text-xs">—</span>
+                          )}
                         </td>
 
                         {/* Version */}
                         <td className="py-3.5 px-5 text-center whitespace-nowrap">
-                          <span className={getVersionBadge(q.version)}>
-                            {q.version}
+                          <span className={getVersionBadge(q.version || "V1")}>
+                            {q.version ? (q.version.startsWith("V") || q.version.startsWith("v") ? q.version.toUpperCase() : `V${q.version}`) : "V1"}
                           </span>
                         </td>
 
@@ -1044,7 +1156,9 @@ export default function QuotationsPage() {
                         {/* Created By */}
                         <td className="py-3.5 px-5 whitespace-nowrap">
                           <div className="flex items-center gap-2.5">
-                            <div className={`h-7 w-7 rounded-full flex items-center justify-center font-bold text-[9px] border shadow-inner ${avatarStyle} shrink-0`}>
+                            <div
+                              className={`h-7 w-7 rounded-full flex items-center justify-center font-bold text-[9px] border shadow-inner ${avatarStyle} shrink-0`}
+                            >
                               {getInitials(q.createdBy)}
                             </div>
                             <div className="flex flex-col">
@@ -1062,14 +1176,17 @@ export default function QuotationsPage() {
                         <td className="py-3.5 px-5 text-slate-500 font-medium whitespace-nowrap">
                           <div className="flex flex-col gap-0.5">
                             <span className="text-[11px] font-semibold text-slate-650">
-                              {new Date(q.createdDate).toLocaleDateString("en-US", {
-                                day: "numeric",
-                                month: "short",
-                                year: "numeric",
-                              })}
+                              {new Date(q.createdDate).toLocaleDateString(
+                                "en-US",
+                                {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                },
+                              )}
                             </span>
                             <span className="text-[9px] text-slate-400 font-medium uppercase">
-                              Updated {q.lastUpdated.split(" ")[1] || "10:00"}
+                              Updated {q.lastUpdated?.split(" ")[1] || "10:00"}
                             </span>
                           </div>
                         </td>
@@ -1083,15 +1200,22 @@ export default function QuotationsPage() {
 
                         {/* Actions Custom Dropdown */}
                         <td className="py-3.5 px-5 text-right whitespace-nowrap relative">
-                          <div className="inline-block" ref={isDropdownOpen ? dropdownRef : null}>
+                          <div
+                            className="inline-block"
+                            ref={isDropdownOpen ? dropdownRef : null}
+                          >
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setActiveDropdownId(isDropdownOpen ? null : q.id);
+                                setActiveDropdownId(
+                                  isDropdownOpen ? null : q.id,
+                                );
                               }}
                               className={`p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer border-none bg-transparent ${
-                                isDropdownOpen ? "bg-slate-100 text-slate-700" : ""
+                                isDropdownOpen
+                                  ? "bg-slate-100 text-slate-700"
+                                  : ""
                               }`}
                               title="More actions"
                             >
@@ -1101,24 +1225,39 @@ export default function QuotationsPage() {
                             {/* Dropdown Box Menu */}
                             {isDropdownOpen && (
                               <div className="absolute right-5 mt-1 w-44 rounded-xl bg-white border border-slate-200 shadow-lg py-1.5 z-40 text-left divide-y divide-slate-100 animate-in fade-in zoom-in-95 duration-100">
-                                
                                 {/* View / Edit Block */}
                                 <div className="py-1">
                                   <button
                                     type="button"
-                                    onClick={() => handleActionToast("View Detail", q.quotationNumber)}
+                                    onClick={() =>
+                                      handleActionToast(
+                                        "View Detail",
+                                        q.quotationNumber,
+                                      )
+                                    }
                                     className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
                                   >
-                                    <Eye size={13.5} className="text-slate-450" />
+                                    <Eye
+                                      size={13.5}
+                                      className="text-slate-450"
+                                    />
                                     View Details
                                   </button>
 
                                   <button
                                     type="button"
-                                    onClick={() => handleActionToast("Edit Proposal", q.quotationNumber)}
+                                    onClick={() =>
+                                      handleActionToast(
+                                        "Edit Proposal",
+                                        q.quotationNumber,
+                                      )
+                                    }
                                     className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
                                   >
-                                    <Edit size={13.5} className="text-slate-450" />
+                                    <Edit
+                                      size={13.5}
+                                      className="text-slate-450"
+                                    />
                                     Edit Proposal
                                   </button>
                                 </div>
@@ -1127,10 +1266,18 @@ export default function QuotationsPage() {
                                 <div className="py-1">
                                   <button
                                     type="button"
-                                    onClick={() => handleActionToast("Generate PDF", q.quotationNumber)}
+                                    onClick={() =>
+                                      handleActionToast(
+                                        "Generate PDF",
+                                        q.quotationNumber,
+                                      )
+                                    }
                                     className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
                                   >
-                                    <Download size={13.5} className="text-slate-450" />
+                                    <Download
+                                      size={13.5}
+                                      className="text-slate-450"
+                                    />
                                     Generate PDF
                                   </button>
 
@@ -1139,7 +1286,10 @@ export default function QuotationsPage() {
                                     onClick={() => handleDuplicate(q.id)}
                                     className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
                                   >
-                                    <Copy size={13.5} className="text-slate-450" />
+                                    <Copy
+                                      size={13.5}
+                                      className="text-slate-450"
+                                    />
                                     Duplicate
                                   </button>
                                 </div>
@@ -1148,10 +1298,18 @@ export default function QuotationsPage() {
                                 <div className="py-1">
                                   <button
                                     type="button"
-                                    onClick={() => handleActionToast("Timeline History", q.quotationNumber)}
+                                    onClick={() =>
+                                      handleActionToast(
+                                        "Timeline History",
+                                        q.quotationNumber,
+                                      )
+                                    }
                                     className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
                                   >
-                                    <History size={13.5} className="text-slate-450" />
+                                    <History
+                                      size={13.5}
+                                      className="text-slate-450"
+                                    />
                                     History Log
                                   </button>
                                 </div>
@@ -1161,17 +1319,23 @@ export default function QuotationsPage() {
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      if (confirm(`Are you sure you want to delete quotation ${q.quotationNumber}?`)) {
+                                      if (
+                                        confirm(
+                                          `Are you sure you want to delete quotation ${q.quotationNumber}?`,
+                                        )
+                                      ) {
                                         handleDelete(q.id);
                                       }
                                     }}
                                     className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-red-650 hover:bg-red-50/50 transition-colors border-none bg-transparent cursor-pointer"
                                   >
-                                    <Trash2 size={13.5} className="text-red-500" />
+                                    <Trash2
+                                      size={13.5}
+                                      className="text-red-500"
+                                    />
                                     Delete
                                   </button>
                                 </div>
-
                               </div>
                             )}
                           </div>
@@ -1195,39 +1359,45 @@ export default function QuotationsPage() {
                   {endIndex}
                 </span>{" "}
                 of{" "}
-                <span className="font-extrabold text-slate-800">{totalFilteredCount}</span>{" "}
+                <span className="font-extrabold text-slate-800">
+                  {totalFilteredCount}
+                </span>{" "}
                 matching entries
               </span>
-              
+
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   disabled={currentPage === 1}
-                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   className="px-3.5 py-1.5 border border-slate-200 hover:bg-white text-slate-650 font-bold hover:text-slate-900 rounded-xl text-xs bg-[#f8fafc] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent shadow-sm transition active:scale-95"
                 >
                   Previous
                 </button>
-                
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setCurrentPage(p)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition border cursor-pointer active:scale-95 ${
-                      currentPage === p
-                        ? "bg-[#1d6fa4] border-[#1d6fa4] text-white shadow-sm"
-                        : "border-slate-200 bg-white hover:bg-slate-50 text-slate-650"
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ))}
-                
+
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                  (p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setCurrentPage(p)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition border cursor-pointer active:scale-95 ${
+                        currentPage === p
+                          ? "bg-[#1d6fa4] border-[#1d6fa4] text-white shadow-sm"
+                          : "border-slate-200 bg-white hover:bg-slate-50 text-slate-650"
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ),
+                )}
+
                 <button
                   type="button"
                   disabled={currentPage === totalPages}
-                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  onClick={() =>
+                    setCurrentPage((p) => Math.min(totalPages, p + 1))
+                  }
                   className="px-3.5 py-1.5 border border-slate-200 hover:bg-white text-slate-650 font-bold hover:text-slate-900 rounded-xl text-xs bg-[#f8fafc] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent shadow-sm transition active:scale-95"
                 >
                   Next
@@ -1236,7 +1406,6 @@ export default function QuotationsPage() {
             </div>
           </div>
         )}
-
       </div>
     </div>
   );
