@@ -186,60 +186,69 @@ export default function ApprovalQueuePage() {
   ]);
 
   // Confirm Approvals
-  const handleApproveConfirm = (notes: string) => {
+  const handleApproveConfirm = async (notes: string) => {
     if (!approveItem) return;
-    
-    setApprovals(prev =>
-      prev.map(a =>
-        a.id === approveItem.id
-          ? { ...a, status: "Approved" }
-          : a
-      )
-    );
-
-    toast.success(`Quotation ${approveItem.quotationNumber} Approved`, {
-      description: `Approval notes saved: "${notes}"`
-    });
-
-    setApproveItem(null);
+    try {
+      const res = await fetch(`/api/quotations/${approveItem.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "Approved", approvalNotes: notes }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to approve quotation.");
+      }
+      toast.success(`Quotation ${approveItem.quotationNumber} Approved`);
+      fetchApprovals();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to approve quotation.");
+    } finally {
+      setApproveItem(null);
+    }
   };
 
-  // Confirm Rejections
-  const handleRejectConfirm = (reason: string) => {
+  // Confirm Rejections / Changes Requested
+  const handleRejectConfirm = async (reason: string) => {
     if (!rejectItem) return;
-
-    setApprovals(prev =>
-      prev.map(a =>
-        a.id === rejectItem.id
-          ? { ...a, status: "Rejected" }
-          : a
-      )
-    );
-
-    toast.error(`Quotation ${rejectItem.quotationNumber} Rejected`, {
-      description: `Reason for rejection: "${reason}"`
-    });
-
-    setRejectItem(null);
+    try {
+      const res = await fetch(`/api/quotations/${rejectItem.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "Changes Requested", approvalNotes: reason }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to reject quotation.");
+      }
+      toast.error(`Quotation ${rejectItem.quotationNumber} Revisions Requested`);
+      fetchApprovals();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to request changes.");
+    } finally {
+      setRejectItem(null);
+    }
   };
 
   // Confirm revision requests
-  const handleChangesConfirm = (data: { comment: string; priority: string; dueDate: string }) => {
+  const handleChangesConfirm = async (data: { comment: string; priority: string; dueDate: string }) => {
     if (!changesItem) return;
-
-    setApprovals(prev =>
-      prev.map(a =>
-        a.id === changesItem.id
-          ? { ...a, status: "Changes Requested" }
-          : a
-      )
-    );
-
-    toast.warning(`Revisions Requested for ${changesItem.quotationNumber}`, {
-      description: `Comment: "${data.comment}" (Due by: ${data.dueDate})`
-    });
-
-    setChangesItem(null);
+    try {
+      const res = await fetch(`/api/quotations/${changesItem.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "Changes Requested", approvalNotes: data.comment }),
+      });
+      const resData = await res.json();
+      if (!res.ok) {
+        throw new Error(resData.error || "Failed to request changes.");
+      }
+      toast.warning(`Revisions Requested for ${changesItem.quotationNumber}`);
+      fetchApprovals();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to request changes.");
+    } finally {
+      setChangesItem(null);
+    }
   };
 
   // Empty queue actions

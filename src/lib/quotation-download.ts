@@ -14,8 +14,8 @@ export async function downloadQuotationPdf(
   customerName: string
 ): Promise<boolean> {
   try {
-    const res = await fetch(`/api/quotations/${quotationId}/download`, {
-      method: "POST",
+    const res = await fetch(`/api/quotations/${quotationId}/download-pdf`, {
+      method: "GET",
     });
 
     if (!res.ok) {

@@ -165,8 +165,8 @@ function CreateQuotationWizardInner() {
   // Auto skip/adjust details based on Category selection
   useEffect(() => {
     if (category !== "Solar System") {
-      setVariant("N/A");
-    } else if (variant === "N/A" || variant === "") {
+      setVariant("" as any);
+    } else if (!variant || variant === "N/A" || (variant as string) === "—") {
       setVariant("On Grid");
     }
 
@@ -301,24 +301,123 @@ function CreateQuotationWizardInner() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Simulated Save Draft
-  const handleSaveDraft = () => {
-    toast.success("Draft saved successfully!", {
-      description: "You can resume editing this quotation from the list."
-    });
-    router.push("/quotations");
+  // Build payload for quotation creation
+  const buildQuotationPayload = (status: "Draft" | "Pending Approval" | "Approved") => {
+    return {
+      customerId: selectedCustomerId,
+      customerName: selectedCustomer?.name || "",
+      mobileNumber: selectedCustomer?.phone || "",
+      city: selectedCustomer?.city || "Chennai",
+      address: selectedCustomer?.address || "",
+      category,
+      variant: category === "Solar System" ? variant : null,
+      quotationDate,
+      validity,
+      expectedInstallation,
+      subtotal,
+      discount,
+      gst,
+      additionalCharges,
+      grandTotal,
+      paymentTerms,
+      warrantySummary,
+      notes,
+      systemSizeKw,
+      panelBrand,
+      panelWattage,
+      panelQuantity,
+      inverterBrand,
+      inverterModel,
+      structureType,
+      batteryIncluded,
+      batteryCapacity,
+      annualGeneration,
+      monthlySavings,
+      paybackPeriod,
+      plantLife,
+      heaterCapacity,
+      tankType,
+      tubeType,
+      standMaterial,
+      heaterWarranty,
+      pumpType,
+      pumpMotor,
+      pipeDetails,
+      pumpWarranty,
+      lightPole,
+      lightBattery,
+      lightPanel,
+      lightLedWattage,
+      lightBackup,
+      status,
+    };
   };
 
-  // Simulated Submission Workflow
-  const handleSubmitQuotation = (status: "Draft" | "Pending Approval" | "Approved") => {
+  // Real Save Draft API Submission
+  const handleSaveDraft = async () => {
+    if (!selectedCustomerId) {
+      toast.error("Please select a customer to save draft.");
+      return;
+    }
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      toast.success(status === "Pending Approval" ? "Approval requested successfully!" : "Quotation saved successfully", {
-        description: `Created Quotation for ${selectedCustomer?.name || "Customer"}.`
+    try {
+      const payload = buildQuotationPayload("Draft");
+      const res = await fetch("/api/quotations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to save quotation draft.");
+      }
+
+      toast.success("Draft saved successfully!", {
+        description: `Saved Quotation ${data.quotationNumber || ""} for ${selectedCustomer?.name || "Customer"}.`
       });
       router.push("/quotations");
-    }, 1200);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save draft.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Real Submission Workflow
+  const handleSubmitQuotation = async (status: "Draft" | "Pending Approval" | "Approved") => {
+    if (!selectedCustomerId) {
+      toast.error("Please select a customer before submitting.");
+      return;
+    }
+    if (!category) {
+      toast.error("Please select a quotation category.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const payload = buildQuotationPayload(status);
+      const res = await fetch("/api/quotations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to save quotation.");
+      }
+
+      toast.success(status === "Pending Approval" ? "Approval requested successfully!" : "Quotation saved successfully!", {
+        description: `Created Quotation ${data.quotationNumber || ""} for ${selectedCustomer?.name || "Customer"}.`
+      });
+      router.push("/quotations");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to submit quotation.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Stepper step completion configuration checks
@@ -472,7 +571,8 @@ function CreateQuotationWizardInner() {
           {/* STEP 1: SELECT CUSTOMER */}
           {currentStep === 1 && (
             <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col gap-5">
-              <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
+              {/* Target Customer Header */}
+              <div className="pb-1 border-b border-slate-100 flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-bold text-slate-900 m-0">Select Target Customer</h2>
                   <p className="text-xs text-slate-450 mt-1 m-0 font-medium">Choose a registered customer or create a new client record.</p>

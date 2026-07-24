@@ -9,8 +9,8 @@ export async function POST(
   props: { params: Promise<{ id: string }> }
 ) {
   try {
-    // Only Super Admins may generate documents
-    const user = await requireRole("SUPER_ADMIN");
+    // Super Admins and City Admins may generate documents
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
     const { id } = await props.params;
 
     // Read optional explicit templateId from request body

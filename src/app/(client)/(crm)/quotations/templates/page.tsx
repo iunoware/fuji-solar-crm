@@ -98,32 +98,42 @@ export default function QuotationTemplatesPage() {
     toast.success("Templates list refreshed from database.");
   };
 
-  const handleToggleStatus = (id: string) => {
-    setTemplates(prev => prev.map(t => {
-      if (t.id !== id) return t;
-      const nextStatus = t.status === "Active" ? "Inactive" : "Active";
-      toast.success(`Template ${t.name} set to ${nextStatus}.`);
-      return { ...t, status: nextStatus };
-    }));
-
-    // Update selected template drawer if open
-    if (selectedDrawerTemplate && selectedDrawerTemplate.id === id) {
-      setSelectedDrawerTemplate(prev => {
-        if (!prev) return null;
-        return { ...prev, status: prev.status === "Active" ? "Inactive" : "Active" };
+  const handleToggleStatus = async (id: string) => {
+    try {
+      const res = await fetch(`/api/quotations/templates/${id}/toggle`, {
+        method: "POST",
       });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to toggle template status.");
+      }
+      toast.success(`Template status updated.`);
+      fetchTemplates();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to toggle template status.");
     }
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     const target = templates.find(t => t.id === id);
     if (!target) return;
 
     if (confirm(`Are you sure you want to delete template ${target.name}?`)) {
-      setTemplates(prev => prev.filter(t => t.id !== id));
-      toast.error(`Deleted template ${target.name}.`);
-      if (selectedDrawerTemplate && selectedDrawerTemplate.id === id) {
-        setSelectedDrawerTemplate(null);
+      try {
+        const res = await fetch(`/api/quotations/templates/${id}`, {
+          method: "DELETE",
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Failed to delete template.");
+        }
+        toast.success(`Deleted template ${target.name}.`);
+        if (selectedDrawerTemplate && selectedDrawerTemplate.id === id) {
+          setSelectedDrawerTemplate(null);
+        }
+        fetchTemplates();
+      } catch (err: any) {
+        toast.error(err.message || "Failed to delete template.");
       }
     }
   };
@@ -165,28 +175,8 @@ export default function QuotationTemplatesPage() {
     }
   };
 
-  const handleUpload = (newTemplate: {
-    name: string;
-    category: string;
-    variant: string;
-    version: string;
-    description: string;
-  }) => {
-    const created: TemplateItem = {
-      id: `temp-${Date.now()}`,
-      name: newTemplate.name,
-      category: newTemplate.category,
-      variant: newTemplate.variant,
-      version: newTemplate.version,
-      status: "Active",
-      uploadedBy: "Super Admin",
-      uploadedDate: new Date().toISOString().split("T")[0],
-      lastUpdated: new Date().toISOString().split("T")[0],
-      usageCount: 0,
-      description: newTemplate.description
-    };
-
-    setTemplates(prev => [created, ...prev]);
+  const handleUpload = () => {
+    fetchTemplates();
   };
 
   // Filter & Search Logic

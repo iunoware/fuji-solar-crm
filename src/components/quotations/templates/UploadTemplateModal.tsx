@@ -26,8 +26,9 @@ export default function UploadTemplateModal({
   const [variant, setVariant] = useState("On Grid");
   const [version, setVersion] = useState("V1");
   
-  // File upload state simulation
+  // File upload state
   const [selectedFile, setSelectedFile] = useState<{ name: string; size: string; date: string } | null>(null);
+  const [selectedFileObj, setSelectedFileObj] = useState<File | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -56,6 +57,7 @@ export default function UploadTemplateModal({
       year: "numeric"
     });
 
+    setSelectedFileObj(file);
     setSelectedFile({
       name: file.name,
       size: sizeStr,
@@ -82,30 +84,80 @@ export default function UploadTemplateModal({
     if (file) processFile(file);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!name.trim()) {
       toast.error("Please enter a template configuration name.");
       return;
     }
-    if (!selectedFile) {
+    if (!selectedFileObj) {
       toast.error("Please attach a DOCX template file blueprint.");
       return;
     }
 
     setIsUploading(true);
-    
-    setTimeout(() => {
-      onUpload({
-        name: name.trim(),
-        category,
-        variant: category === "Solar System" ? variant : "N/A",
-        version,
-        description: description.trim()
+    try {
+      const formData = new FormData();
+      formData.append("file", selectedFileObj);
+      formData.append("name", name.trim());
+      formData.append("category", category);
+      formData.append("variant", category === "Solar System" ? variant : "N/A");
+      formData.append("version", version);
+      formData.append("description", description.trim());
+
+      const res = await fetch("/api/quotations/templates", {
+        method: "POST",
+        body: formData,
       });
-      setIsUploading(false);
+
+      const data = await res.json();
+
+      if (res.status === 409 && data.requiresConfirmation) {
+        const confirmReplace = window.confirm(
+          `A template already exists for this quotation type.\n\n"${data.message}"\n\nWould you like to replace it? The old template will become inactive.`
+        );
+        if (confirmReplace) {
+          formData.append("replaceExisting", "true");
+          const replaceRes = await fetch("/api/quotations/templates", {
+            method: "POST",
+            body: formData,
+          });
+          const replaceData = await replaceRes.json();
+          if (!replaceRes.ok) {
+            throw new Error(replaceData.error || "Failed to replace template.");
+          }
+          onUpload({
+            name: replaceData.template?.name || name.trim(),
+            category: replaceData.template?.category || category,
+            variant: replaceData.template?.variant || (category === "Solar System" ? variant : "N/A"),
+            version: replaceData.template?.version || version,
+            description: description.trim(),
+          });
+          onClose();
+          toast.success("Template replaced and activated successfully!");
+          return;
+        }
+        return;
+      }
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to upload template.");
+      }
+
+      onUpload({
+        name: data.template?.name || name.trim(),
+        category: data.template?.category || category,
+        variant: data.template?.variant || (category === "Solar System" ? variant : "N/A"),
+        version: data.template?.version || version,
+        description: description.trim(),
+      });
+
       onClose();
-      toast.success("Template config uploaded and compiled successfully!");
-    }, 1200);
+      toast.success("Template uploaded and activated successfully!");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to upload template.");
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   return (
