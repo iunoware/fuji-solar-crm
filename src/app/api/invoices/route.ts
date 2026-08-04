@@ -237,7 +237,12 @@ export async function GET(request: Request) {
             id: true,
             quotationNumber: true,
             finalAmount: true,
-            systemKw: true,
+            solarSystemQuotation: {
+              select: {
+                systemCapacity: true,
+                systemSize: true,
+              },
+            },
             status: true,
           },
         },
@@ -312,7 +317,7 @@ export async function GET(request: Request) {
         systemKw: project
           ? toNumber(project.systemKw)
           : latestQuotation
-            ? toNumber(latestQuotation.systemKw)
+            ? toNumber(latestQuotation.solarSystemQuotation?.systemCapacity || latestQuotation.solarSystemQuotation?.systemSize || 0)
             : 0,
 
         projectStatus: project?.status ?? null,

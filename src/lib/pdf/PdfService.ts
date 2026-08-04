@@ -1,5 +1,6 @@
 import { prisma } from "@/db/prisma";
 import { generateQuotationDocx } from "@/lib/docx-engine/merge";
+import { validateDocxBuffer } from "@/lib/docx-engine/validator";
 import { PdfMetadata, PdfConversionOptions } from "./PdfMetadata";
 import { PdfStorage, StorageLocation } from "./PdfStorage";
 import { promises as fs } from "fs";
@@ -68,6 +69,17 @@ export class PdfService implements IPdfService {
     // 2. Generate merged DOCX document using stored quotation template (Docxtemplater)
     const docxResult = await generateQuotationDocx(quotationId, quotation.templateId || undefined, userId);
     const absoluteDocxPath = path.join(process.cwd(), "public", docxResult.filePath);
+
+    // ── STEP 7: PRE-CONVERSION DOCX HEALTH GUARD ───────────────────────────
+    const docxFileBuf = await fs.readFile(absoluteDocxPath);
+    const healthCheck = validateDocxBuffer(docxFileBuf);
+    if (!healthCheck.isValid) {
+      console.error("❌ Pre-Conversion DOCX Health Check Failed:", healthCheck.xmlErrorDetails);
+      throw new Error(
+        `PDF conversion aborted: Generated DOCX document is invalid or corrupted. (${healthCheck.xmlErrorDetails})`
+      );
+    }
+    console.log("✓ Pre-Conversion DOCX Health Check Passed: Document XML is valid.");
 
     // 3. Determine document version number for PDF
     const existingDocs = await prisma.quotationDocument.findMany({

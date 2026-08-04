@@ -1,43 +1,59 @@
 import { prisma } from "@/db/prisma";
 import { dbStatusToFeStatus } from "@/lib/quotation-utils";
+import { numberToWordsIndian, formatRupees } from "@/lib/commercial-engine";
 import PizZip from "pizzip";
 import Docxtemplater from "docxtemplater";
 import { promises as fs } from "fs";
 import path from "path";
+import {
+  cleanDataDictionary,
+  auditTemplatePlaceholders,
+  validateDocxBuffer,
+  generateDiagnosticReport,
+  sanitizeTableLoopBoundaries,
+  PipelineStageLog,
+  GenerationDiagnosticReport,
+} from "./validator";
+import {
+  buildDocumentData,
+  validateDocumentData,
+  logPlaceholderMappings,
+} from "./mapper";
 
-/**
- * Helper to convert camelCase keys to snake_case
- */
 function camelToSnake(str: string): string {
   return str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 
-/**
- * Loads quotation details and merges them with the template to write a DOCX file.
- * @param quotationId  The quotation to generate a document for.
- * @param templateId   Optional: explicitly selected template ID. When omitted, falls back to
- *                     automatic category/variant matching then any active template.
- */
-export async function generateQuotationDocx(
-  quotationId: string,
-  templateId?: string,
-  userId?: string
-): Promise<{
+export interface DocxGenerationResult {
   success: boolean;
   filePath: string;
   fileName: string;
   outputPath: string;
   templateName: string;
   version: number;
-  documentId?: string;
-}> {
-  // 1. Fetch Quotation with all needed relations
+  documentId: string;
+  diagnostics?: GenerationDiagnosticReport;
+}
+
+/**
+ * Validates requirements and compiles DOCX document for a quotation using uploaded template.
+ */
+export async function generateQuotationDocx(
+  quotationId: string,
+  explicitTemplateId?: string,
+  userId?: string
+): Promise<DocxGenerationResult> {
+  const stageLogs: PipelineStageLog[] = [];
+
+  // 1. Fetch Quotation with all relational models
   const quotation = await prisma.quotation.findFirst({
     where: { id: quotationId, deletedAt: null },
     include: {
       createdBy: { select: { name: true, role: true } },
+      approvedBy: { select: { name: true } },
       customer: {
         select: {
+          id: true,
           name: true,
           phone: true,
           email: true,
@@ -46,29 +62,86 @@ export async function generateQuotationDocx(
         },
       },
       template: true,
+      solarSystemQuotation: true,
+      waterPumpQuotation: true,
+      waterHeaterQuotation: true,
+      streetLightQuotation: true,
+      components: { orderBy: { displayOrder: "asc" } },
+      timelines: { orderBy: { displayOrder: "asc" } },
     },
   });
 
+  // Pre-Generation Validation 1: Quotation Record
   if (!quotation) {
-    throw new Error("Quotation not found.");
+    stageLogs.push({ stage: "Quotation Load", status: "FAIL", message: `Quotation '${quotationId}' not found.` });
+    throw new Error(`Quotation record '${quotationId}' not found or deleted.`);
   }
 
-  // 2. Resolve Template — explicit ID takes priority
-  let template = null;
+  // Pre-Generation Validation 2: Customer Snapshot
+  if (!quotation.customer) {
+    stageLogs.push({ stage: "Customer Snapshot", status: "FAIL", message: "Customer snapshot missing." });
+    throw new Error(`Customer snapshot missing for quotation '${quotation.quotationNumber}'.`);
+  }
 
-  if (templateId) {
+  stageLogs.push({ stage: "Quotation Load", status: "PASS", message: `Loaded quotation '${quotation.quotationNumber}'.` });
+
+  const qAny = quotation as any;
+  const categoryStr = String(quotation.category);
+
+  // Pre-Generation Validation 3: Product-Specific Specification Model
+  const sol = quotation.solarSystemQuotation;
+  const wp = quotation.waterPumpQuotation;
+  const wh = quotation.waterHeaterQuotation;
+  const sl = quotation.streetLightQuotation;
+  const activeSpec = sol || wp || wh || sl;
+
+  if (!activeSpec) {
+    stageLogs.push({ stage: "Technical Specs", status: "FAIL", message: `No technical specification model for '${quotation.category}'.` });
+    throw new Error(`No product-specific technical specification record found for category '${quotation.category}'.`);
+  }
+
+  // Pre-Generation Validation 4: Components Check (For Solar System & Solar Water Pump)
+  const isSolarOrPump = categoryStr.includes("SOLAR_SYSTEM") || categoryStr.includes("Solar System") || categoryStr.includes("WATER_PUMP") || categoryStr.includes("Solar Water Pump");
+  if (isSolarOrPump && quotation.components.length === 0) {
+    stageLogs.push({ stage: "Components Check", status: "FAIL", message: "Components table empty." });
+    throw new Error(`Quotation requires system components specification table before generating document.`);
+  }
+
+  // Pre-Generation Validation 5: Timeline Check (For Solar System)
+  const isSolarSystem = categoryStr.includes("SOLAR_SYSTEM") || categoryStr.includes("Solar System");
+  if (isSolarSystem && quotation.timelines.length === 0) {
+    stageLogs.push({ stage: "Timeline Check", status: "FAIL", message: "Timeline stages empty." });
+    throw new Error(`Solar System quotation requires project execution timeline stages before generating document.`);
+  }
+
+  // 2. Resolve Active Template Automatically
+  let template = null;
+  const productModelVal = qAny.productModel || undefined;
+
+  if (explicitTemplateId) {
     template = await prisma.quotationTemplate.findUnique({
-      where: { id: templateId },
+      where: { id: explicitTemplateId },
     });
     if (!template) {
-      throw new Error("The selected template could not be found. It may have been deleted.");
+      throw new Error(`Selected template ID '${explicitTemplateId}' not found.`);
     }
     if (!template.isActive) {
-      throw new Error(`Template "${template.name}" is no longer active and cannot be used for generation.`);
+      throw new Error(`Template "${template.name}" is disabled and cannot be used.`);
     }
   } else {
-    // Auto-resolve: linked template → category+variant match → any active
     template = quotation.template;
+
+    if (!template && productModelVal) {
+      template = await prisma.quotationTemplate.findFirst({
+        where: {
+          category: quotation.category,
+          variant: quotation.variant ?? undefined,
+          productModel: productModelVal,
+          isActive: true,
+        },
+      });
+    }
+
     if (!template) {
       template = await prisma.quotationTemplate.findFirst({
         where: {
@@ -78,6 +151,16 @@ export async function generateQuotationDocx(
         },
       });
     }
+
+    if (!template) {
+      template = await prisma.quotationTemplate.findFirst({
+        where: {
+          category: quotation.category,
+          isActive: true,
+        },
+      });
+    }
+
     if (!template) {
       template = await prisma.quotationTemplate.findFirst({
         where: { isActive: true },
@@ -86,105 +169,152 @@ export async function generateQuotationDocx(
   }
 
   if (!template) {
-    throw new Error("No active quotation templates found. Please upload a template in the Template Management section.");
+    stageLogs.push({ stage: "Template Resolution", status: "FAIL", message: `No active template found for category '${quotation.category}'.` });
+    throw new Error(`No active template found for category '${quotation.category}'. Upload a template in Template Management.`);
   }
 
+  // ── PIPELINE STEP 1: Template Disk Access & Initial Integrity Validation ──
   const templatePath = path.join(process.cwd(), "public", template.filePath);
   const templateExists = await fs.access(templatePath).then(() => true).catch(() => false);
   if (!templateExists) {
-    throw new Error(`The template file '${template.fileName}' could not be located on the server disk.`);
+    stageLogs.push({ stage: "Step 1: Template Load", status: "FAIL", message: `Template file '${template.fileName}' missing on server.` });
+    throw new Error(`Template file '${template.fileName}' could not be located on server disk.`);
   }
 
-  // 3. Compile Placeholder Data from real DB fields
-  const quotationDate = quotation.issuedAt
-    ? quotation.issuedAt.toISOString().split("T")[0]
-    : quotation.createdAt.toISOString().split("T")[0];
+  const rawTemplateBuf = await fs.readFile(templatePath);
+  const templateHealth = validateDocxBuffer(rawTemplateBuf);
+  if (!templateHealth.isValid) {
+    stageLogs.push({
+      stage: "Step 1: Template Integrity",
+      status: "FAIL",
+      message: `Template DOCX file '${template.fileName}' is corrupted or invalid XML.`,
+      details: templateHealth.xmlErrorDetails,
+    });
+    throw new Error(`Template file '${template.fileName}' is corrupted or invalid DOCX: ${templateHealth.xmlErrorDetails}`);
+  }
 
-  // Pull technical fields from formData (JSON)
-  const fd = (quotation.formData as Record<string, any>) ?? {};
+  stageLogs.push({ stage: "Step 1: Template Load", status: "PASS", message: `Template '${template.name}' loaded and verified.` });
 
-  const data: Record<string, string | number> = {
-    // ── Customer ──────────────────────────────────────────────
-    customer_name:    quotation.customer?.name    ?? "",
-    customer_phone:   quotation.customer?.phone   ?? "",
-    customer_address: quotation.customer?.address ?? "",
-    customer_city:    (quotation.customer?.city as any)?.name ?? "",
+  // ── PIPELINE STEP 2: Audit Template Placeholders & Loop Balances ─────────
+  const auditResult = auditTemplatePlaceholders(rawTemplateBuf);
+  if (!auditResult.loopBalances.components.balanced) {
+    stageLogs.push({
+      stage: "Step 2: Loop Audit",
+      status: "FAIL",
+      message: `Unbalanced components loop tags: ${auditResult.loopBalances.components.open} open vs ${auditResult.loopBalances.components.close} close.`,
+    });
+    throw new Error(`Template contains unbalanced {{#components}} loop tags.`);
+  }
+  if (!auditResult.loopBalances.timelines.balanced) {
+    stageLogs.push({
+      stage: "Step 2: Loop Audit",
+      status: "FAIL",
+      message: `Unbalanced timelines loop tags: ${auditResult.loopBalances.timelines.open} open vs ${auditResult.loopBalances.timelines.close} close.`,
+    });
+    throw new Error(`Template contains unbalanced {{#timelines}} loop tags.`);
+  }
 
-    // ── Quotation ──────────────────────────────────────────────
-    quotation_number: quotation.quotationNumber ?? "",
-    quotation_date:   quotationDate,
-    validity:         fd.validityDays ? `${fd.validityDays} Days` : "",
-    version:          quotation.version.toString(),
-    status:           dbStatusToFeStatus(quotation.status),
-    created_by:       quotation.createdBy?.name ?? "System",
-    notes:            quotation.notes ?? "",
-    internal_remarks: quotation.internalRemarks ?? "",
-
-    // ── Commercial ─────────────────────────────────────────────
-    amount:        quotation.amount     ? Number(quotation.amount).toString()     : "0",
-    discount:      quotation.discount   ? Number(quotation.discount).toString()   : "0",
-    gst:           quotation.gst        ? Number(quotation.gst).toString()        : "0",
-    final_amount:  quotation.finalAmount? Number(quotation.finalAmount).toString(): "0",
-    rate_per_kw:   fd.ratePerKw         ? String(fd.ratePerKw)                   : "0",
-    payment_terms: fd.paymentTerms      ?? "",
-
-    // ── Technical (from formData JSON) ─────────────────────────
-    system_kw:        fd.systemKw        ?? "",
-    project_type:     fd.projectType     ?? "",
-    subsidy_scheme:   fd.subsidyScheme   ?? "",
-    panel_brand:      fd.panelBrand      ?? "",
-    panel_wattage:    fd.panelWattage    ? String(fd.panelWattage)   : "",
-    panel_quantity:   fd.panelQuantity   ? String(fd.panelQuantity)  : "",
-    inverter_brand:   fd.inverterBrand   ?? "",
-    inverter_model:   fd.inverterModel   ?? "",
-    structure_type:   fd.structureType   ?? "",
-    battery:          fd.batteryIncluded ? "Yes" : "No",
-    annual_generation:fd.annualGeneration? String(fd.annualGeneration): "",
-    monthly_savings:  fd.monthlySavings  ? String(fd.monthlySavings) : "",
-    payback_period:   fd.paybackPeriod   ? String(fd.paybackPeriod)  : "",
-    plant_life:       fd.plantLifeYears  ? String(fd.plantLifeYears) : "",
-
-    // ── Company Info ───────────────────────────────────────────
-    company_name:    "Fuji Solar",
-    company_phone:   "+91 98765 43210",
-    company_email:   "info@fujisolar.com",
-    company_address: "Chennai, Tamil Nadu, India",
-  };
-
-  // 4. Merge all remaining formData keys as snake_case placeholders
-  Object.keys(fd).forEach((key) => {
-    const value = fd[key];
-    if (value !== undefined && value !== null) {
-      const snakeKey = camelToSnake(key);
-      if (!(snakeKey in data)) {
-        data[snakeKey] = String(value);
-      }
-    }
+  stageLogs.push({
+    stage: "Step 2: Placeholder Audit",
+    status: "PASS",
+    message: `${auditResult.placeholdersFound.length} placeholders found in template (${auditResult.rawCount} occurrences).`,
   });
 
-  // 5. Render DOCX using Docxtemplater
+  // ── PIPELINE STEP 3: Construct, Validate & Sanitize Document Data ────────
+  const docData = buildDocumentData(quotation);
+
+  // Run Validation Engine
+  const dataValidation = validateDocumentData(docData);
+  if (!dataValidation.isValid) {
+    const errorMsg = dataValidation.errors.join("; ");
+    stageLogs.push({
+      stage: "Step 3: Document Data Validation",
+      status: "FAIL",
+      message: `Document data validation failed: ${errorMsg}`,
+      details: dataValidation.errors.join("\n"),
+    });
+    throw new Error(`Document data validation failed for quotation '${quotation.quotationNumber}': ${errorMsg}`);
+  }
+
+  if (dataValidation.warnings.length > 0) {
+    stageLogs.push({
+      stage: "Step 3: Document Data Validation",
+      status: "WARN",
+      message: `Validation warnings: ${dataValidation.warnings.join("; ")}`,
+    });
+  }
+
+  // Log placeholder mappings in development mode
+  logPlaceholderMappings(docData);
+
+  // Sanitize dictionary
+  const cleanedData = cleanDataDictionary(docData.flattened);
+  stageLogs.push({
+    stage: "Step 3: Data Dictionary",
+    status: "PASS",
+    message: "Strongly typed DocumentData constructed, validated, and XML sanitized.",
+  });
+
+  // ── PIPELINE STEP 4: Render DOCX using Docxtemplater & Loop Engine ───────
   let docxBuf: Buffer;
   try {
-    const content = await fs.readFile(templatePath, "binary");
-    const zip = new PizZip(content);
+    const zip = new PizZip(rawTemplateBuf);
+
+    // Sanitize table loop boundaries in word/document.xml before rendering
+    if (zip.files["word/document.xml"]) {
+      const originalXml = zip.files["word/document.xml"].asText();
+      const sanitizedXml = sanitizeTableLoopBoundaries(originalXml);
+      zip.file("word/document.xml", sanitizedXml);
+    }
+
     const doc = new Docxtemplater(zip, {
       paragraphLoop: true,
       linebreaks: true,
       delimiters: { start: "{{", end: "}}" },
+      nullGetter: () => "",
     });
 
-    doc.render(data);
+    doc.render(cleanedData);
 
     docxBuf = doc.getZip().generate({
       type: "nodebuffer",
       compression: "DEFLATE",
     });
+
+    stageLogs.push({
+      stage: "Step 4: Docxtemplater Render",
+      status: "PASS",
+      message: "Placeholders replaced and loops expanded cleanly.",
+    });
   } catch (err: any) {
-    console.error("Docxtemplater rendering error:", err);
-    throw new Error(`Failed to compile DOCX template tags: ${err.message || err}`);
+    stageLogs.push({
+      stage: "Step 4: Docxtemplater Render",
+      status: "FAIL",
+      message: `Failed to replace placeholders: ${err.message || err}`,
+      details: err?.properties?.errors ? JSON.stringify(err.properties.errors) : undefined,
+    });
+    throw new Error(`Failed to replace placeholders in template: ${err.message || err}`);
   }
 
-  // 6. Calculate Document Version Number
+  // ── PIPELINE STEP 5: Validate Generated DOCX XML Integrity ───────────────
+  const outputHealth = validateDocxBuffer(docxBuf);
+  if (!outputHealth.isValid) {
+    stageLogs.push({
+      stage: "Step 5: Generated DOCX XML Validation",
+      status: "FAIL",
+      message: `Generated DOCX contains malformed XML tags: ${outputHealth.xmlErrorDetails}`,
+      details: outputHealth.xmlErrorLocation,
+    });
+    throw new Error(`Generated DOCX failed XML validation: ${outputHealth.xmlErrorDetails}`);
+  }
+
+  stageLogs.push({
+    stage: "Step 5: Generated DOCX XML Validation",
+    status: "PASS",
+    message: "ZIP structure & document.xml XML syntax verified.",
+  });
+
+  // ── PIPELINE STEP 6: Save File & Generate Diagnostic Report ──────────────
   const existingDocs = await prisma.quotationDocument.findMany({
     where: { quotationId },
     orderBy: { version: "desc" },
@@ -199,43 +329,59 @@ export async function generateQuotationDocx(
 
   const absolutePath = path.join(targetDir, fileName);
   await fs.writeFile(absolutePath, docxBuf);
-
   const relativePath = `/uploads/quotations/${fileName}`;
 
-  // 7. Persist Document Record & Update Quotation Status
-  let docRecord = null;
-  if (userId) {
-    // Unset previous current version
-    await prisma.quotationDocument.updateMany({
-      where: { quotationId },
-      data: { isCurrent: false },
-    });
+  stageLogs.push({
+    stage: "Step 6: Disk Write",
+    status: "PASS",
+    message: `Generated DOCX saved to '${relativePath}'.`,
+  });
 
-    docRecord = await prisma.quotationDocument.create({
-      data: {
-        quotationId,
-        version: nextVersion,
-        fileFormat: "DOCX",
-        fileName,
-        filePath: relativePath,
-        status: "UNDER_REVIEW",
-        isCurrent: true,
-        isLocked: false,
-        templateId: template.id,
-        templateVersion: template.version,
-        templateName: template.name,
-        generatedById: userId,
-      },
-    });
+  const diagnosticReport = generateDiagnosticReport(
+    quotation.quotationNumber,
+    template.name,
+    relativePath,
+    stageLogs,
+    true,
+    auditResult.placeholdersFound.length,
+    Object.keys(cleanedData).length
+  );
 
-    await prisma.quotation.update({
-      where: { id: quotationId },
-      data: {
-        documentStatus: "UNDER_REVIEW",
-        templateId: template.id,
-      },
-    });
-  }
+  console.log(diagnosticReport.formattedReport);
+
+  // 7. Update Quotation documentStatus & version
+  await prisma.quotation.update({
+    where: { id: quotationId },
+    data: {
+      documentStatus: "DOCX_GENERATED",
+      version: nextVersion,
+    },
+  });
+
+  // 8. Create New Versioned QuotationDocument record
+  const createdDoc = await prisma.quotationDocument.create({
+    data: {
+      quotationId,
+      version: nextVersion,
+      fileFormat: "DOCX",
+      fileName,
+      filePath: relativePath,
+      status: "UNDER_REVIEW",
+      isCurrent: true,
+      templateId: template.id,
+      templateVersion: template.version,
+      templateName: template.name,
+      generatedById: userId || quotation.createdById,
+    },
+  });
+
+  await prisma.quotationDocument.updateMany({
+    where: {
+      quotationId,
+      id: { not: createdDoc.id },
+    },
+    data: { isCurrent: false },
+  });
 
   return {
     success: true,
@@ -244,6 +390,7 @@ export async function generateQuotationDocx(
     outputPath: absolutePath,
     templateName: template.name,
     version: nextVersion,
-    documentId: docRecord?.id,
+    documentId: createdDoc.id,
+    diagnostics: diagnosticReport,
   };
 }

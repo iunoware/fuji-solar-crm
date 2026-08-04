@@ -374,7 +374,7 @@ export default function ViewQuotationPage() {
               {activeTab === "technical" && <TechnicalTab quotation={quotation} />}
               {activeTab === "commercial" && <CommercialTab quotation={quotation} />}
               {activeTab === "preview" && <PreviewTab quotation={quotation} onDownload={handlePdfDownload} />}
-              {activeTab === "timeline" && <TimelineTab history={quotation.history} quotationDate={quotation.quotationDate} />}
+              {activeTab === "timeline" && <TimelineTab history={quotation.history} timelines={(quotation as any).timelines || []} quotationDate={quotation.quotationDate} />}
               {activeTab === "comments" && <CommentsTab comments={quotation.comments} onAddComment={handleAddComment} />}
             </div>
 

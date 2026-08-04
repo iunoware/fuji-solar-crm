@@ -16,6 +16,7 @@ import {
   GitBranch,
   FileText,
   LayoutTemplate,
+  BookOpen,
   CreditCard,
   FolderKanban,
   CheckSquare,
@@ -132,6 +133,11 @@ export default function Sidebar() {
           title: "Quotation Templates",
           icon: <LayoutTemplate size={18} className="shrink-0" />,
         },
+        // {
+        //   link: "/quotations/placeholders",
+        //   title: "Placeholder Library",
+        //   icon: <BookOpen size={18} className="shrink-0" />,
+        // },
         {
           link: "/payments",
           title: "Payments",
@@ -250,6 +256,11 @@ export default function Sidebar() {
           title: "Quotation Templates",
           icon: <LayoutTemplate size={18} className="shrink-0" />,
         },
+        // {
+        //   link: "/quotations/placeholders",
+        //   title: "Placeholder Library",
+        //   icon: <BookOpen size={18} className="shrink-0" />,
+        // },
         {
           link: "/payments",
           title: "Payments",

@@ -1,6 +1,7 @@
 "use client";
 
-import { LayoutTemplate, Upload, Download, RefreshCw, Layers } from "lucide-react";
+import Link from "next/link";
+import { LayoutTemplate, Upload, Download, RefreshCw, Layers, BookOpen } from "lucide-react";
 import { toast } from "sonner";
 
 interface TemplateHeaderProps {
@@ -46,6 +47,15 @@ export default function TemplateHeader({
       {/* Button controls */}
       <div className="flex items-center gap-2 flex-wrap">
         
+        {/* Placeholder Library Page Link */}
+        <Link
+          href="/quotations/placeholders"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-sky-200 bg-sky-50/70 hover:bg-sky-100 text-[#1d6fa4] rounded-xl font-extrabold text-xs transition active:scale-95 shadow-2xs cursor-pointer text-decoration-none"
+        >
+          <BookOpen size={14} className="stroke-[2.2]" />
+          Placeholder Library
+        </Link>
+
         {/* Refresh */}
         <button
           type="button"

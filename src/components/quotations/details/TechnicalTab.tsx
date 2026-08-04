@@ -42,6 +42,13 @@ interface TechnicalTabProps {
     lightPanel?: string;
     lightLedWattage?: string;
     lightBackup?: string;
+    components?: {
+      componentName: string;
+      make?: string;
+      description?: string;
+      quantity?: string;
+      displayOrder?: number;
+    }[];
   };
 }
 
@@ -237,6 +244,48 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
               <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Autonomy Backup</span>
               <span className="font-semibold text-slate-850 mt-1">{quotation.lightBackup || "3 Days Autonomy"}</span>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5. REUSABLE SYSTEM COMPONENTS TABLE (QuotationComponent Model) */}
+      {Array.isArray(quotation.components) && quotation.components.length > 0 && (
+        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col gap-4 animate-in fade-in duration-200">
+          <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0 flex items-center justify-between select-none">
+            <span className="flex items-center gap-1.5">
+              <Layers size={13} className="text-[#1d6fa4]" />
+              System Components Specification Table
+            </span>
+            <span className="text-[10px] text-[#1d6fa4] bg-sky-50 px-2 py-0.5 rounded font-extrabold border border-sky-200">
+              {quotation.components.length} Components Listed
+            </span>
+          </h3>
+
+          <div className="overflow-x-auto border border-slate-200 rounded-lg">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="bg-slate-50 text-slate-700 font-extrabold border-b border-slate-200 text-[10.5px] uppercase tracking-wider">
+                  <th className="py-2.5 px-3">Component</th>
+                  <th className="py-2.5 px-3">Make / Brand</th>
+                  <th className="py-2.5 px-3">Specification / Description</th>
+                  <th className="py-2.5 px-3">Quantity</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-150 font-semibold text-slate-800">
+                {quotation.components.map((comp, i) => (
+                  <tr key={i} className="hover:bg-slate-50/50">
+                    <td className="py-2.5 px-3 font-bold text-slate-900">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded bg-sky-50 border border-sky-200 text-[#1d6fa4] text-[10.5px]">
+                        {comp.componentName}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 font-bold text-slate-800">{comp.make || "—"}</td>
+                    <td className="py-2.5 px-3 font-medium text-slate-650">{comp.description || "—"}</td>
+                    <td className="py-2.5 px-3 font-extrabold text-slate-900">{comp.quantity || "1"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

@@ -631,7 +631,7 @@ export default function QuotationsPage() {
           {/* Row 1: Primary Search & Quick Filters */}
           <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3.5">
             {/* Search Input */}
-            <div className="relative flex-1 min-w-[280px]">
+            <div className="relative flex-1 min-w-70">
               <Search
                 className="absolute left-3.5 top-3 text-slate-400 shrink-0"
                 size={15}
@@ -682,7 +682,7 @@ export default function QuotationsPage() {
                 <select
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="bg-transparent text-xs font-semibold text-slate-700 outline-none cursor-pointer hover:text-slate-900 border-none py-0 pl-1 pr-5 max-w-[130px]"
+                  className="bg-transparent text-xs font-semibold text-slate-700 outline-none cursor-pointer hover:text-slate-900 border-none py-0 pl-1 pr-5 max-w-32.5"
                 >
                   <option value="all">All</option>
                   <option value="Solar System">Solar System</option>
@@ -700,7 +700,7 @@ export default function QuotationsPage() {
                 <select
                   value={createdByFilter}
                   onChange={(e) => setCreatedByFilter(e.target.value)}
-                  className="bg-transparent text-xs font-semibold text-slate-700 outline-none cursor-pointer hover:text-slate-900 border-none py-0 pl-1 pr-5 max-w-[120px]"
+                  className="bg-transparent text-xs font-semibold text-slate-700 outline-none cursor-pointer hover:text-slate-900 border-none py-0 pl-1 pr-5 max-w-30"
                 >
                   <option value="all">All</option>
                   {uniqueUsers.map((u) => (
@@ -1132,19 +1132,29 @@ export default function QuotationsPage() {
 
                         {/* Variant */}
                         <td className="py-3.5 px-5 whitespace-nowrap">
-                          {q.category === "Solar System" && q.variant && q.variant !== "—" && q.variant !== "N/A" ? (
+                          {q.category === "Solar System" &&
+                          q.variant &&
+                          q.variant !== "—" &&
+                          q.variant !== "N/A" ? (
                             <span className={getVariantBadge(q.variant)}>
                               {q.variant}
                             </span>
                           ) : (
-                            <span className="text-slate-400 font-semibold text-xs">—</span>
+                            <span className="text-slate-400 font-semibold text-xs">
+                              —
+                            </span>
                           )}
                         </td>
 
                         {/* Version */}
                         <td className="py-3.5 px-5 text-center whitespace-nowrap">
                           <span className={getVersionBadge(q.version || "V1")}>
-                            {q.version ? (q.version.startsWith("V") || q.version.startsWith("v") ? q.version.toUpperCase() : `V${q.version}`) : "V1"}
+                            {q.version
+                              ? q.version.startsWith("V") ||
+                                q.version.startsWith("v")
+                                ? q.version.toUpperCase()
+                                : `V${q.version}`
+                              : "V1"}
                           </span>
                         </td>
 
