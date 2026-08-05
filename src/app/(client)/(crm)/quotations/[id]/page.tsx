@@ -76,13 +76,23 @@ interface Quotation {
   createdRole: string;
   createdDate: string;
   lastUpdated: string;
-  status: "Draft" | "Pending Approval" | "Approved" | "Changes Requested" | "Sent" | "Cancelled";
+  status:
+    | "Draft"
+    | "Pending Approval"
+    | "Approved"
+    | "Changes Requested"
+    | "Sent"
+    | "Cancelled";
   comments: QuotationComment[];
   history: QuotationHistory[];
-  category: "Solar System" | "Solar Water Heater" | "Solar Water Pump" | "Solar Street Light";
+  category:
+    | "Solar System"
+    | "Solar Water Heater"
+    | "Solar Water Pump"
+    | "Solar Street Light";
   variant: "On Grid" | "Off Grid" | "Hybrid" | "N/A";
   version: string;
-  
+
   // Custom Product specs
   heaterCapacity?: string;
   tankType?: string;
@@ -107,7 +117,10 @@ export default function ViewQuotationPage() {
   const id = params.id as string;
 
   const [quotation, setQuotation] = useState<Quotation | null>(null);
-  const [currentUser, setCurrentUser] = useState<any>({ role: "CITY_ADMIN", name: "User" });
+  const [currentUser, setCurrentUser] = useState<any>({
+    role: "CITY_ADMIN",
+    name: "User",
+  });
   const [activeTab, setActiveTab] = useState("overview");
   const [isLoading, setIsLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -161,12 +174,18 @@ export default function ViewQuotationPage() {
   const stepProgress = useMemo(() => {
     if (!quotation) return 0;
     switch (quotation.status) {
-      case "Draft": return 20;
-      case "Pending Approval": return 50;
-      case "Changes Requested": return 35;
-      case "Approved": return 80;
-      case "Sent": return 100;
-      default: return 10;
+      case "Draft":
+        return 20;
+      case "Pending Approval":
+        return 50;
+      case "Changes Requested":
+        return 35;
+      case "Approved":
+        return 80;
+      case "Sent":
+        return 100;
+      default:
+        return 10;
     }
   }, [quotation]);
 
@@ -182,7 +201,7 @@ export default function ViewQuotationPage() {
         throw new Error(data.error || "Failed to duplicate quotation.");
       }
       toast.success(`Quotation ${quotation.quotationNumber} Duplicated!`, {
-        description: `New draft created: ${data.quotationNumber}`
+        description: `New draft created: ${data.quotationNumber}`,
       });
       router.push(`/quotations/${data.id}`);
     } catch (err: any) {
@@ -193,7 +212,11 @@ export default function ViewQuotationPage() {
   const handlePdfDownload = async () => {
     if (!quotation) return;
     toast.loading("Generating PDF download...", { id: "pdf-gen" });
-    const success = await downloadQuotationPdf(quotation.id, quotation.quotationNumber || quotation.id, quotation.customerName);
+    const success = await downloadQuotationPdf(
+      quotation.id,
+      quotation.quotationNumber || quotation.id,
+      quotation.customerName,
+    );
     toast.dismiss("pdf-gen");
     if (success) {
       toast.success("PDF Downloaded Successfully");
@@ -237,7 +260,10 @@ export default function ViewQuotationPage() {
       const res = await fetch(`/api/quotations/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "Changes Requested", approvalNotes: reason.trim() }),
+        body: JSON.stringify({
+          status: "Changes Requested",
+          approvalNotes: reason.trim(),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -296,7 +322,10 @@ export default function ViewQuotationPage() {
     return (
       <div className="min-h-screen grid place-items-center bg-slate-50 text-slate-900 forced-light">
         <div className="text-center p-8 bg-white border border-slate-150 rounded-xl shadow-xs">
-          <RefreshCw size={24} className="animate-spin mx-auto text-[#1d6fa4] mb-2" />
+          <RefreshCw
+            size={24}
+            className="animate-spin mx-auto text-[#1d6fa4] mb-2"
+          />
           <h2 className="text-xs font-bold text-slate-800 m-0">
             Loading quotation details...
           </h2>
@@ -307,7 +336,6 @@ export default function ViewQuotationPage() {
 
   return (
     <div className="forced-light bg-[#f8fafc] text-slate-900 min-h-screen w-full flex flex-col font-sans pb-24">
-      
       {/* View Header wrapper */}
       <div className="bg-white border-b border-slate-200 px-6 py-4 shadow-sm shrink-0">
         <div className="mx-auto max-w-7xl">
@@ -324,7 +352,6 @@ export default function ViewQuotationPage() {
 
       {/* Main Container view */}
       <div className="mx-auto max-w-7xl w-full px-6 mt-5 flex-1 flex flex-col gap-5">
-        
         {/* Ribbon Status Banner */}
         <StatusBanner quotation={quotation} />
 
@@ -338,10 +365,8 @@ export default function ViewQuotationPage() {
 
         {/* Workspace Columns Area */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-          
           {/* Main workspace (70%) */}
           <div className="lg:col-span-2 flex flex-col gap-4">
-            
             {/* Sticky Tabs Navigation */}
             <div className="sticky top-0 z-20 bg-[#f8fafc] py-2 border-b border-slate-200 select-none">
               <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-1">
@@ -349,10 +374,13 @@ export default function ViewQuotationPage() {
                   { id: "overview", label: "Overview" },
                   { id: "technical", label: "Technical Details" },
                   { id: "commercial", label: "Commercial Specs" },
-                  { id: "preview", label: "PDF Preview" },
+                  // { id: "preview", label: "PDF Preview" },
                   { id: "timeline", label: "Timeline History" },
-                  { id: "comments", label: `Comments (${quotation.comments.length})` }
-                ].map(t => (
+                  {
+                    id: "comments",
+                    label: `Comments (${quotation.comments.length})`,
+                  },
+                ].map((t) => (
                   <button
                     key={t.id}
                     onClick={() => setActiveTab(t.id)}
@@ -370,14 +398,35 @@ export default function ViewQuotationPage() {
 
             {/* Active Content view block */}
             <div className="min-h-[300px]">
-              {activeTab === "overview" && <OverviewTab quotation={quotation} />}
-              {activeTab === "technical" && <TechnicalTab quotation={quotation} />}
-              {activeTab === "commercial" && <CommercialTab quotation={quotation} />}
-              {activeTab === "preview" && <PreviewTab quotation={quotation} onDownload={handlePdfDownload} />}
-              {activeTab === "timeline" && <TimelineTab history={quotation.history} timelines={(quotation as any).timelines || []} quotationDate={quotation.quotationDate} />}
-              {activeTab === "comments" && <CommentsTab comments={quotation.comments} onAddComment={handleAddComment} />}
+              {activeTab === "overview" && (
+                <OverviewTab quotation={quotation} />
+              )}
+              {activeTab === "technical" && (
+                <TechnicalTab quotation={quotation} />
+              )}
+              {activeTab === "commercial" && (
+                <CommercialTab quotation={quotation} />
+              )}
+              {activeTab === "preview" && (
+                <PreviewTab
+                  quotation={quotation}
+                  onDownload={handlePdfDownload}
+                />
+              )}
+              {activeTab === "timeline" && (
+                <TimelineTab
+                  history={quotation.history}
+                  timelines={(quotation as any).timelines || []}
+                  quotationDate={quotation.quotationDate}
+                />
+              )}
+              {activeTab === "comments" && (
+                <CommentsTab
+                  comments={quotation.comments}
+                  onAddComment={handleAddComment}
+                />
+              )}
             </div>
-
           </div>
 
           {/* Sticky Side Summary card (30%) - Hidden on Mobile */}
@@ -389,7 +438,6 @@ export default function ViewQuotationPage() {
               stepProgress={stepProgress}
             />
           </aside>
-
         </div>
       </div>
 
@@ -412,7 +460,6 @@ export default function ViewQuotationPage() {
         customerName={quotation.customerName}
         onSuccess={handleGenerateSuccess}
       />
-
     </div>
   );
 }

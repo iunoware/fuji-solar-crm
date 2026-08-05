@@ -13,9 +13,15 @@ interface CommercialTabProps {
     ratePerKw?: number;
     systemSizeKw?: number;
     subtotal?: number;
+    amount?: number;
     discount: number;
     gst: number;
+    gstAmount?: number;
     additionalCharges?: number;
+    subsidyAmount?: number;
+    totalProjectCost?: number;
+    finalAmount?: number;
+    grandTotal?: number;
     totalAmount: number;
     paymentTerms: string;
     validity: string;
@@ -27,13 +33,14 @@ interface CommercialTabProps {
 }
 
 export default function CommercialTab({ quotation }: CommercialTabProps) {
-  const rate = quotation.ratePerKw || 55000;
-  const kw = quotation.systemSizeKw || 5;
-  const subtotalAmt = quotation.subtotal || (rate * kw);
-  const discountAmt = quotation.discount || 0;
-  const taxPercent = quotation.gst || 13.8;
-  const gstAmt = Math.round((subtotalAmt - discountAmt) * (taxPercent / 100));
-  const extraAmt = quotation.additionalCharges || 0;
+  // Single Source of Truth Commercial Data
+  const subtotalAmt = Number(quotation.subtotal || quotation.amount || 0);
+  const discountAmt = Number(quotation.discount || 0);
+  const taxPercent = Number(quotation.gst || 0);
+  const gstAmt = Number(quotation.gstAmount || Math.round((subtotalAmt - discountAmt) * (taxPercent / 100)));
+  const extraAmt = Number(quotation.additionalCharges || 0);
+  const subsidyAmt = Number(quotation.subsidyAmount || 0);
+  const grandTotalAmt = Number(quotation.finalAmount ?? quotation.grandTotal ?? quotation.totalAmount ?? 0);
 
   return (
     <div className="flex flex-col gap-5">
@@ -86,11 +93,17 @@ export default function CommercialTab({ quotation }: CommercialTabProps) {
                   <td className="py-2.5 px-4 text-right font-semibold">₹{extraAmt.toLocaleString("en-IN")}</td>
                 </tr>
               )}
+              {subsidyAmt > 0 && (
+                <tr className="text-emerald-700 bg-emerald-50/20">
+                  <td className="py-2.5 px-4 font-semibold">Government Subsidy Benefit (Deduction)</td>
+                  <td className="py-2.5 px-4 text-right font-bold">- ₹{subsidyAmt.toLocaleString("en-IN")}</td>
+                </tr>
+              )}
               
               {/* Grand Total */}
               <tr className="bg-slate-50/50 text-slate-850 font-black text-sm border-t border-slate-200">
                 <td className="py-3 px-4 font-extrabold text-slate-900">Total Net Amount Payable</td>
-                <td className="py-3 px-4 text-right text-lg text-[#1d6fa4] font-black">₹{quotation.totalAmount.toLocaleString("en-IN")}</td>
+                <td className="py-3 px-4 text-right text-lg text-[#1d6fa4] font-black">₹{grandTotalAmt.toLocaleString("en-IN")}</td>
               </tr>
             </tbody>
           </table>

@@ -95,6 +95,7 @@ export interface CommercialCalculationInputs {
   gstPercent?: number;
   additionalCharges?: number;
   subsidyAmount?: number;
+  subtotal?: number;
 }
 
 export interface CommercialCalculationResult {

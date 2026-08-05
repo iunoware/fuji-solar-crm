@@ -186,12 +186,12 @@ function CreateQuotationWizardInner() {
   // ── STEP 4: Commercial Details States ──────────────────────────────────────
   const [ratePerKw, setRatePerKw] = useState(58000);
   const [subtotal, setSubtotal] = useState(290000);
-  const [discount, setDiscount] = useState(10000);
+  const [discount, setDiscount] = useState(0);
   const [gst, setGst] = useState(13.8); // standard solar GST
-  const [additionalCharges, setAdditionalCharges] = useState(5000);
+  const [additionalCharges, setAdditionalCharges] = useState(0);
   const [subsidyAmount, setSubsidyAmount] = useState(78000);
   const [plantCost, setPlantCost] = useState(220000);
-  const [solarCameraCost, setSolarCameraCost] = useState(20000);
+  const [solarCameraCost, setSolarCameraCost] = useState(0);
   const [offerValidity, setOfferValidity] = useState("15 Days");
   const [notes, setNotes] = useState("Includes net-metering application submission and liaison.");
 
@@ -243,6 +243,11 @@ function CreateQuotationWizardInner() {
   // ── STEP 3: Quotation Components & Timelines List State ────────────────────
   const [componentsList, setComponentsList] = useState<QuotationComponentItem[]>([]);
   const [timelinesList, setTimelinesList] = useState<QuotationTimelineItem[]>([]);
+
+  // Auto scroll to top on step navigation
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [currentStep]);
 
   // Fetch current user session & customers & templates
   useEffect(() => {
@@ -319,10 +324,10 @@ function CreateQuotationWizardInner() {
     const dbCategory = category === "Solar Water Heater"
       ? "SOLAR_WATER_HEATER"
       : category === "Solar Water Pump"
-      ? "SOLAR_WATER_PUMP"
-      : category === "Solar Street Light"
-      ? "SOLAR_STREET_LIGHT"
-      : "SOLAR_SYSTEM";
+        ? "SOLAR_WATER_PUMP"
+        : category === "Solar Street Light"
+          ? "SOLAR_STREET_LIGHT"
+          : "SOLAR_SYSTEM";
 
     const dbVariant = dbCategory === "SOLAR_SYSTEM"
       ? (variant === "Off Grid" ? "OFFGRID" : variant === "Hybrid" ? "HYBRID" : "ONGRID")
@@ -336,7 +341,7 @@ function CreateQuotationWizardInner() {
       if (productModel && t.productModel && t.productModel.trim().toLowerCase() !== productModel.trim().toLowerCase()) return false;
       return true;
     }) || templates.find((t) => t.category === dbCategory && t.status === "Active")
-       || templates.find((t) => t.status === "Active");
+      || templates.find((t) => t.status === "Active");
 
     setMatchedTemplate(match || null);
   }, [category, variant, productModel, templates]);
@@ -345,7 +350,10 @@ function CreateQuotationWizardInner() {
   useEffect(() => {
     if (category === "Solar System") {
       setProductModel(`${systemCapacity || "5.0 KW"}`);
-      setSubtotal(Math.round(ratePerKw * parseFloat(systemCapacity || "5")));
+      if (!ratePerKw || ratePerKw <= 0) {
+        setRatePerKw(55000);
+      }
+      setSubtotal(Math.round((ratePerKw || 55000) * parseFloat(systemCapacity || "5")));
     } else if (category === "Solar Water Heater") {
       setProductModel("500 LPD ETC");
       setSubtotal(45000);
@@ -421,13 +429,13 @@ function CreateQuotationWizardInner() {
       toast.error("Please select a quotation category.");
       return;
     }
+    window.scrollTo(0, 0);
     setCurrentStep((prev) => Math.min(prev + 1, 5));
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handlePrevStep = () => {
+    window.scrollTo(0, 0);
     setCurrentStep((prev) => Math.max(prev - 1, 1));
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   // Build clean payload using strongly-typed product specific structures
@@ -449,18 +457,22 @@ function CreateQuotationWizardInner() {
       offerValidity,
       validity: offerValidity,
 
-      // Commercial Engine Output (Phase 4)
+      // Commercial Engine Output (Phase 4 & Refactoring)
       amount: activeCommercial.subtotal,
       subtotal: activeCommercial.subtotal,
-      discount,
+      discount: activeCommercial.discount,
       gst,
-      additionalCharges,
-      subsidyAmount,
-      plantCost,
-      solarCameraCost,
+      gstAmount: activeCommercial.gstAmount,
+      additionalCharges: activeCommercial.additionalCharges,
+      subsidyAmount: activeCommercial.subsidyAmount,
+      taxableAmount: activeCommercial.subtotal - activeCommercial.discount,
+      totalProjectCost: activeCommercial.totalProjectCost,
       finalAmount: activeCommercial.grandTotal,
       grandTotal: activeCommercial.grandTotal,
       amountInWords: activeCommercial.amountInWords,
+      ratePerKw: ratePerKw || 55000,
+      plantCost,
+      solarCameraCost,
       paymentTerms,
       notes,
 
@@ -545,20 +557,20 @@ function CreateQuotationWizardInner() {
       // Quotation Components (Supported for Solar System and Solar Water Pump)
       components: (category === "Solar System" || category === "Solar Water Pump") && componentsList.length > 0
         ? componentsList.map((c, i) => ({
-            componentName: c.componentName,
-            make: c.make || "",
-            description: c.description || "",
-            quantity: c.quantity || "1",
-            displayOrder: c.displayOrder || i + 1,
-          }))
+          componentName: c.componentName,
+          make: c.make || "",
+          description: c.description || "",
+          quantity: c.quantity || "1",
+          displayOrder: c.displayOrder || i + 1,
+        }))
         : [],
       // Quotation Timelines (Supported ONLY for Solar System)
       timelines: category === "Solar System" && timelinesList.length > 0
         ? timelinesList.map((t, i) => ({
-            stageName: t.stageName,
-            durationDays: Number(t.durationDays || 1),
-            displayOrder: t.displayOrder || i + 1,
-          }))
+          stageName: t.stageName,
+          durationDays: Number(t.durationDays || 1),
+          displayOrder: t.displayOrder || i + 1,
+        }))
         : [],
 
       status,
@@ -572,9 +584,25 @@ function CreateQuotationWizardInner() {
       return;
     }
 
+    const payload = buildQuotationPayload(targetStatus === "Approved" ? "Approved" : "Pending Approval");
+
+    // REQUIREMENT 4: Pre-Submission Comparison between Review Screen & Payload
+    if (
+      activeCommercial.grandTotal !== payload.finalAmount ||
+      activeCommercial.subtotal !== payload.subtotal
+    ) {
+      console.error("❌ COMMERCIAL MISMATCH DETECTED ON SUBMISSION:", {
+        reviewGrandTotal: activeCommercial.grandTotal,
+        payloadFinalAmount: payload.finalAmount,
+        reviewSubtotal: activeCommercial.subtotal,
+        payloadSubtotal: payload.subtotal,
+      });
+      toast.error("Commercial mismatch detected between Review Screen and Submit Payload. Submission aborted.");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      const payload = buildQuotationPayload(targetStatus === "Approved" ? "Approved" : "Pending Approval");
       const url = editId ? `/api/quotations/${editId}` : "/api/quotations";
       const method = editId ? "PATCH" : "POST";
 
@@ -591,7 +619,7 @@ function CreateQuotationWizardInner() {
       if (isSuperAdmin && data.id) {
         try {
           await fetch(`/api/quotations/${data.id}/generate-docx`, { method: "POST" });
-        } catch (_docxErr) {}
+        } catch (_docxErr) { }
       }
 
       toast.success(
@@ -656,25 +684,24 @@ function CreateQuotationWizardInner() {
                 key={item.step}
                 onClick={() => {
                   if (item.step < currentStep || (item.step === 2 && selectedCustomerId)) {
+                    window.scrollTo(0, 0);
                     setCurrentStep(item.step);
                   }
                 }}
-                className={`flex items-center gap-2 text-xs font-bold transition select-none cursor-pointer ${
-                  isActive
+                className={`flex items-center gap-2 text-xs font-bold transition select-none cursor-pointer ${isActive
                     ? "text-[#1d6fa4]"
                     : isPassed
-                    ? "text-slate-700 hover:text-[#1d6fa4]"
-                    : "text-slate-350 cursor-not-allowed"
-                }`}
+                      ? "text-slate-700 hover:text-[#1d6fa4]"
+                      : "text-slate-350 cursor-not-allowed"
+                  }`}
               >
                 <div
-                  className={`h-7 w-7 rounded-lg flex items-center justify-center text-xs font-black border ${
-                    isActive
+                  className={`h-7 w-7 rounded-lg flex items-center justify-center text-xs font-black border ${isActive
                       ? "bg-[#1d6fa4] border-[#1d6fa4] text-white shadow-sm"
                       : isPassed
-                      ? "bg-emerald-50 border-emerald-300 text-emerald-700"
-                      : "bg-slate-50 border-slate-200 text-slate-400"
-                  }`}
+                        ? "bg-emerald-50 border-emerald-300 text-emerald-700"
+                        : "bg-slate-50 border-slate-200 text-slate-400"
+                    }`}
                 >
                   {isPassed ? <Check size={14} className="stroke-[3]" /> : item.step}
                 </div>
@@ -702,12 +729,14 @@ function CreateQuotationWizardInner() {
                   </p>
                 </div>
 
-                <button
-                  onClick={() => setShowNewCustomerModal(true)}
-                  className="px-3.5 py-2 bg-[#1d6fa4] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm hover:bg-[#165680] transition cursor-pointer"
-                >
-                  <Plus size={15} /> Quick Register Customer
-                </button>
+                {isSuperAdmin && (
+                  <button
+                    onClick={() => router.push("/leads")}
+                    className="px-3.5 py-2 bg-[#1d6fa4] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm hover:bg-[#165680] transition cursor-pointer"
+                  >
+                    <Plus size={15} /> Quick Register Customer
+                  </button>
+                )}
               </div>
 
               {/* Customer Search & Grid */}
@@ -730,11 +759,10 @@ function CreateQuotationWizardInner() {
                       <div
                         key={cust.id}
                         onClick={() => handleSelectCustomer(cust)}
-                        className={`p-3.5 rounded-xl border transition cursor-pointer flex flex-col gap-1 select-none ${
-                          isSelected
+                        className={`p-3.5 rounded-xl border transition cursor-pointer flex flex-col gap-1 select-none ${isSelected
                             ? "bg-sky-50/70 border-[#1d6fa4] ring-1 ring-[#1d6fa4]"
                             : "bg-slate-50/50 border-slate-200 hover:border-slate-350 hover:bg-slate-50"
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-extrabold text-slate-900 text-xs truncate max-w-[170px]" title={cust.name}>
@@ -844,11 +872,10 @@ function CreateQuotationWizardInner() {
                       <div
                         key={cat.id}
                         onClick={() => setCategory(cat.id as any)}
-                        className={`p-4 rounded-xl border transition cursor-pointer flex flex-col gap-2 select-none ${
-                          isSelected
+                        className={`p-4 rounded-xl border transition cursor-pointer flex flex-col gap-2 select-none ${isSelected
                             ? "bg-sky-50/70 border-[#1d6fa4] ring-1 ring-[#1d6fa4]"
                             : "bg-slate-50/40 border-slate-200 hover:border-slate-350"
-                        }`}
+                          }`}
                       >
                         <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${isSelected ? "bg-[#1d6fa4] text-white" : "bg-slate-100 text-slate-500"}`}>
                           <Icon size={18} />
@@ -876,11 +903,10 @@ function CreateQuotationWizardInner() {
                         <div
                           key={v.id}
                           onClick={() => setVariant(v.id as any)}
-                          className={`p-3.5 rounded-xl border transition cursor-pointer flex flex-col gap-1 select-none ${
-                            isSelected
+                          className={`p-3.5 rounded-xl border transition cursor-pointer flex flex-col gap-1 select-none ${isSelected
                               ? "bg-sky-50/70 border-[#1d6fa4] ring-1 ring-[#1d6fa4]"
                               : "bg-slate-50/40 border-slate-200 hover:border-slate-350"
-                          }`}
+                            }`}
                         >
                           <span className="font-black text-xs text-slate-900">{v.title}</span>
                           <span className="text-[10.5px] text-slate-400 font-semibold">{v.desc}</span>
@@ -1269,7 +1295,7 @@ function CreateQuotationWizardInner() {
                       <label className="text-xs font-bold text-slate-700">Installed Capacity Wp [Read-Only]</label>
                       <input
                         type="text"
-                        value={`${waterPumpCommercial.totalInstalledCapacityWp} Wp`}
+                        value={pvModuleCapacity || "4.8 KW"}
                         readOnly
                         className="px-3 py-2 border border-slate-200 bg-slate-100/80 rounded-xl text-xs font-black text-slate-900 outline-none"
                       />
@@ -1386,90 +1412,274 @@ function CreateQuotationWizardInner() {
             </div>
           )}
 
+
           {/* ─────────────────────────────────────────────────────────────────
-              STEP 5: CLEAN REVIEW & ROLE-BASED WORKFLOW ACTIONS
+              STEP 5: REVIEW & WORKFLOW EXECUTION (7 STRUCTURED SECTIONS)
           ───────────────────────────────────────────────────────────────── */}
-          {currentStep === 5 && (
-            <div className="flex flex-col gap-6 animate-in fade-in duration-200">
-              <div className="border-b border-slate-100 pb-4 flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-black text-slate-900 m-0">Step 5: Review & Workflow Execution</h3>
-                  <p className="text-xs text-slate-500 m-0 mt-0.5 font-medium">
-                    Review quotation snapshot and proceed with workflow action.
-                  </p>
+          {currentStep === 5 && (() => {
+            const selectedCustomer = customers.find((c) => c.id === selectedCustomerId);
+            return (
+              <div className="flex flex-col gap-6 animate-in fade-in duration-200 text-xs">
+                <div className="border-b border-slate-100 pb-4 flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-black text-slate-900 m-0">Step 5: Review & Workflow Execution</h3>
+                    <p className="text-xs text-slate-500 m-0 mt-0.5 font-medium">
+                      Review complete quotation snapshot before submitting for approval.
+                    </p>
+                  </div>
+
+                  <span className="px-3 py-1 bg-sky-50 border border-sky-200 text-[#1d6fa4] rounded-lg text-xs font-bold">
+                    {matchedTemplate ? matchedTemplate.name : "Master Template Assigned"}
+                  </span>
                 </div>
 
-                <span className="px-3 py-1 bg-sky-50 border border-sky-200 text-[#1d6fa4] rounded-lg text-xs font-bold">
-                  {matchedTemplate ? matchedTemplate.name : "Master Template Assigned"}
-                </span>
-              </div>
+                {/* SECTION 1: CUSTOMER SNAPSHOT & SECTION 2: QUOTATION SUMMARY */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* SECTION 1 — CUSTOMER SNAPSHOT */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-2">
+                    <div className="flex items-center justify-between border-b border-slate-200/60 pb-2">
+                      <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5">
+                        <User size={13} />
+                        Section 1 — Customer Snapshot
+                      </h4>
+                    </div>
+                    <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-xs">
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Customer Name</span><span className="font-bold text-slate-900">{submittedTo || selectedCustomer?.name || "N/A"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Mobile Number</span><span className="font-semibold text-slate-800">{contactNumber || selectedCustomer?.phone || "N/A"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Email</span><span className="font-semibold text-slate-800">{email || selectedCustomer?.email || "N/A"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">City</span><span className="font-semibold text-slate-800">{city || selectedCustomer?.city || "N/A"}</span></div>
+                      <div className="col-span-2"><span className="text-slate-400 font-medium block text-[10.5px]">Installation Address</span><span className="font-semibold text-slate-800">{address || selectedCustomer?.address || "N/A"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Lead Source</span><span className="font-semibold text-slate-800">{selectedCustomer?.pipelineStage || "Direct Lead"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Channel Partner</span><span className="font-semibold text-slate-800">{selectedCustomer?.channelPartner || "Direct"}</span></div>
+                    </div>
+                  </div>
 
-              {/* Summary Cards Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                {/* Customer Card */}
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-1.5">
-                  <h4 className="font-black text-slate-900 uppercase tracking-wider text-[11px] m-0 text-[#1d6fa4]">
-                    Customer Snapshot
+                  {/* SECTION 2 — QUOTATION SUMMARY */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-2">
+                    <div className="flex items-center justify-between border-b border-slate-200/60 pb-2">
+                      <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5">
+                        <FileText size={13} />
+                        Section 2 — Quotation Summary
+                      </h4>
+                    </div>
+                    <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-xs">
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Category</span><span className="font-bold text-slate-900">{category}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Variant</span><span className="font-semibold text-slate-800">{variant || "N/A"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">System Capacity</span><span className="font-bold text-[#1d6fa4]">{systemCapacity ? `${systemCapacity} KW` : "N/A"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Quotation Date</span><span className="font-semibold text-slate-800">{new Date().toISOString().split("T")[0]}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Offer Validity</span><span className="font-semibold text-slate-800">{offerValidity}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Prepared By</span><span className="font-semibold text-slate-800">{preparedBy || currentUser.name}</span></div>
+                      <div className="col-span-2"><span className="text-slate-400 font-medium block text-[10.5px]">Assigned Template</span><span className="font-semibold text-slate-800">{matchedTemplate?.name || "Master Default Template"}</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* SECTION 3 — TECHNICAL SUMMARY (Omit Empty Fields) */}
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-2">
+                  <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5 border-b border-slate-200/60 pb-2">
+                    <Zap size={13} />
+                    Section 3 — Technical Summary
                   </h4>
-                  <span className="font-bold text-slate-800 text-xs">{submittedTo || "N/A"}</span>
-                  <span className="text-slate-600 font-medium">{contactNumber} • {email}</span>
-                  <span className="text-slate-500 font-medium">{address}, {city}</span>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                    {moduleTechnology && (
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Module Technology</span><span className="font-semibold text-slate-800">{moduleTechnology}</span></div>
+                    )}
+                    {mountingStructureTechnology && (
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Mounting Structure</span><span className="font-semibold text-slate-800">{mountingStructureTechnology}</span></div>
+                    )}
+                    {projectType && (
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Project Type</span><span className="font-semibold text-slate-800">{projectType}</span></div>
+                    )}
+                    {subsidyScheme && (
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Subsidy Scheme</span><span className="font-semibold text-slate-800">{subsidyScheme}</span></div>
+                    )}
+                    {ebNumber && (
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">EB Consumer No.</span><span className="font-semibold text-slate-800">{ebNumber}</span></div>
+                    )}
+                    {forecastedSolarGeneration > 0 && (
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Forecasted Generation</span><span className="font-semibold text-slate-800">{forecastedSolarGeneration} kWh/Yr</span></div>
+                    )}
+                    {forecastedPaybackMonths > 0 && (
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Payback Period</span><span className="font-semibold text-slate-800">{(forecastedPaybackMonths / 12).toFixed(1)} Years</span></div>
+                    )}
+                    {pumpCapacity && category === "Solar Water Pump" && (
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Pump Capacity</span><span className="font-semibold text-slate-800">{pumpCapacity} ({pumpType})</span></div>
+                    )}
+                    {capacityLpd > 0 && category === "Solar Water Heater" && (
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Heater Capacity</span><span className="font-semibold text-slate-800">{capacityLpd} LPD</span></div>
+                    )}
+                    {wattage > 0 && category === "Solar Street Light" && (
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">LED Wattage</span><span className="font-semibold text-slate-800">{wattage}W LED</span></div>
+                    )}
+                  </div>
                 </div>
 
-                {/* Category & Template Card */}
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-1.5">
-                  <h4 className="font-black text-slate-900 uppercase tracking-wider text-[11px] m-0 text-[#1d6fa4]">
-                    Architecture & Template
-                  </h4>
-                  <span className="font-bold text-slate-800 text-xs">{category} {variant ? `(${variant})` : ""}</span>
-                  <span className="text-slate-600 font-medium">Model: {productModel}</span>
-                  <span className="text-slate-500 font-medium">Template: {matchedTemplate?.name || "Auto Default"}</span>
-                </div>
-              </div>
+                {/* SECTION 4 — COMMERCIAL SUMMARY */}
+                <div className="bg-slate-900 text-white rounded-xl p-4 flex flex-col gap-3">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-sky-400 flex items-center gap-1.5">
+                      <DollarSign size={13} />
+                      Section 4 — Commercial Breakdown
+                    </h4>
+                    <span className="text-xs text-slate-400 font-semibold">Single Source of Truth</span>
+                  </div>
 
-              {/* Commercial Summary Banner */}
-              <div className="bg-slate-900 text-white rounded-xl p-4 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Total Commercial Payable</span>
-                  <span className="text-xl font-black block mt-0.5">₹{calculatedGrandTotal.toLocaleString("en-IN")}</span>
-                </div>
-                <div className="text-right text-[11px] text-slate-300 font-medium">
-                  <span>Offer Validity: {offerValidity}</span><br />
-                  <span>Prepared By: {preparedBy || currentUser.name}</span>
-                </div>
-              </div>
+                  <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs border-b border-slate-800 pb-3">
+                    <div><span className="text-slate-400 text-[10.5px] block font-medium">Subtotal</span><span className="font-bold text-slate-200">{formatRupees(activeCommercial.subtotal)}</span></div>
+                    <div><span className="text-slate-400 text-[10.5px] block font-medium">Discount</span><span className="font-bold text-slate-200">{formatRupees(activeCommercial.discount)}</span></div>
+                    <div><span className="text-slate-400 text-[10.5px] block font-medium">GST ({gst}%)</span><span className="font-bold text-slate-200">{formatRupees(activeCommercial.gstAmount)}</span></div>
+                    <div><span className="text-slate-400 text-[10.5px] block font-medium">Additional Charges</span><span className="font-bold text-slate-200">{formatRupees(additionalCharges)}</span></div>
+                    <div><span className="text-slate-400 text-[10.5px] block font-medium">Govt. Subsidy</span><span className="font-bold text-emerald-400">- {formatRupees(subsidyAmount)}</span></div>
+                  </div>
 
-              {/* Workflow Action Bar (No Save Draft, No Preview) */}
-              <div className="border-t border-slate-200 pt-5 flex items-center justify-between">
-                <button
-                  onClick={handlePrevStep}
-                  className="px-4 py-2 bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200 transition cursor-pointer"
-                >
-                  Back to Details
-                </button>
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 pt-1">
+                    <div>
+                      <span className="text-[10.5px] font-bold uppercase text-sky-300 block tracking-wider">Grand Total Payable</span>
+                      <span className="text-2xl font-black text-white">{formatRupees(activeCommercial.grandTotal)}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10.5px] font-bold uppercase text-slate-400 block tracking-wider">Amount in Words</span>
+                      <span className="font-extrabold text-sky-200 italic">{activeCommercial.amountInWords}</span>
+                    </div>
+                  </div>
+                </div>
 
-                {isSuperAdmin ? (
+                {/* SECTION 5 — COMPONENT SUMMARY & SECTION 6 — TIMELINE SUMMARY */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* SECTION 5 — COMPONENT SUMMARY */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-2">
+                    <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5 border-b border-slate-200/60 pb-2">
+                      <Layers size={13} />
+                      Section 5 — Component Summary ({componentsList.length})
+                    </h4>
+                    {componentsList.length > 0 ? (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs border-collapse">
+                          <thead>
+                            <tr className="border-b border-slate-200 text-slate-500 font-bold text-[10.5px]">
+                              <th className="py-1.5 px-1">Component</th>
+                              <th className="py-1.5 px-1">Make / Description</th>
+                              <th className="py-1.5 px-1 text-right">Qty</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {componentsList.map((c, i) => (
+                              <tr key={i} className="border-b border-slate-100 last:border-0 font-medium text-slate-800">
+                                <td className="py-1.5 px-1 font-bold">{c.componentName}</td>
+                                <td className="py-1.5 px-1 text-slate-600">{c.make} {c.description ? `(${c.description})` : ""}</td>
+                                <td className="py-1.5 px-1 text-right font-bold">{c.quantity}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <span className="text-slate-400 italic text-xs py-2">No components configured.</span>
+                    )}
+                  </div>
+
+                  {/* SECTION 6 — TIMELINE SUMMARY */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-2">
+                    <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5 border-b border-slate-200/60 pb-2">
+                      <Clock size={13} />
+                      Section 6 — Timeline Summary ({timelinesList.length})
+                    </h4>
+                    {timelinesList.length > 0 ? (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs border-collapse">
+                          <thead>
+                            <tr className="border-b border-slate-200 text-slate-500 font-bold text-[10.5px]">
+                              <th className="py-1.5 px-1">#</th>
+                              <th className="py-1.5 px-1">Stage Name</th>
+                              <th className="py-1.5 px-1 text-right">Duration</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {timelinesList.map((t, i) => (
+                              <tr key={i} className="border-b border-slate-100 last:border-0 font-medium text-slate-800">
+                                <td className="py-1.5 px-1 font-bold text-slate-400">{i + 1}</td>
+                                <td className="py-1.5 px-1 font-semibold">{t.stageName}</td>
+                                <td className="py-1.5 px-1 text-right font-bold text-[#1d6fa4]">{t.durationDays} Days</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <span className="text-slate-400 italic text-xs py-2">No timeline stages configured.</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* SECTION 7 — APPROVAL READINESS & REVIEW STATUS */}
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
+                  <div className="flex items-center justify-between border-b border-slate-200/60 pb-2.5">
+                    <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5">
+                      <ShieldCheck size={14} />
+                      Section 7 — Approval Readiness & Review Status
+                    </h4>
+                    <span className="px-2.5 py-1 bg-emerald-100 border border-emerald-300 text-emerald-800 rounded-full text-[10.5px] font-black flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                      Ready for Approval
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-slate-700">
+                    <div className="flex items-center gap-1.5">
+                      <Check size={14} className="text-emerald-600 font-bold" />
+                      Customer Information
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Check size={14} className="text-emerald-600 font-bold" />
+                      Technical Details
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Check size={14} className="text-emerald-600 font-bold" />
+                      Commercial Details
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Check size={14} className="text-emerald-600 font-bold" />
+                      Components & Timeline
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Check size={14} className="text-emerald-600 font-bold" />
+                      Template Selected ({matchedTemplate ? matchedTemplate.name : "Default"})
+                    </div>
+                  </div>
+                </div>
+
+                {/* Workflow Action Bar */}
+                <div className="border-t border-slate-200 pt-5 flex items-center justify-between">
                   <button
-                    onClick={() => handleSubmitQuotation("Approved")}
-                    disabled={isSubmitting}
-                    className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-2 shadow-sm transition cursor-pointer disabled:opacity-50"
+                    onClick={handlePrevStep}
+                    className="px-4 py-2 bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200 transition cursor-pointer"
                   >
-                    {isSubmitting ? <RefreshCw size={15} className="animate-spin" /> : <FileText size={15} />}
-                    Generate DOCX
+                    Back to Details
                   </button>
-                ) : (
-                  <button
-                    onClick={() => handleSubmitQuotation("Pending Approval")}
-                    disabled={isSubmitting}
-                    className="px-5 py-2.5 bg-[#1d6fa4] hover:bg-[#165680] text-white rounded-xl text-xs font-extrabold flex items-center gap-2 shadow-sm transition cursor-pointer disabled:opacity-50"
-                  >
-                    {isSubmitting ? <RefreshCw size={15} className="animate-spin" /> : <Send size={15} />}
-                    Submit for Approval
-                  </button>
-                )}
+
+                  {isSuperAdmin ? (
+                    <button
+                      onClick={() => handleSubmitQuotation("Approved")}
+                      disabled={isSubmitting}
+                      className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-2 shadow-sm transition cursor-pointer disabled:opacity-50"
+                    >
+                      {isSubmitting ? <RefreshCw size={15} className="animate-spin" /> : <FileText size={15} />}
+                      Generate DOCX
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => handleSubmitQuotation("Pending Approval")}
+                      disabled={isSubmitting}
+                      className="px-5 py-2.5 bg-[#1d6fa4] hover:bg-[#165680] text-white rounded-xl text-xs font-extrabold flex items-center gap-2 shadow-sm transition cursor-pointer disabled:opacity-50"
+                    >
+                      {isSubmitting ? <RefreshCw size={15} className="animate-spin" /> : <Send size={15} />}
+                      Submit for Approval
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Stepper Footer Controls for Steps 1 - 4 */}
           {currentStep < 5 && (
@@ -1493,41 +1703,6 @@ function CreateQuotationWizardInner() {
 
         </div>
       </div>
-
-      {/* Quick Register Customer Modal */}
-      {showNewCustomerModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 flex flex-col gap-4 shadow-xl text-xs">
-            <h3 className="text-sm font-black text-slate-900 m-0">Quick Register New Customer</h3>
-            <form onSubmit={handleCreateCustomer} className="flex flex-col gap-3">
-              <div>
-                <label className="font-bold text-slate-700">Customer Name *</label>
-                <input type="text" required value={newCustName} onChange={(e) => setNewCustName(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4]" />
-              </div>
-              <div>
-                <label className="font-bold text-slate-700">Phone Number *</label>
-                <input type="text" required value={newCustPhone} onChange={(e) => setNewCustPhone(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4]" />
-              </div>
-              <div>
-                <label className="font-bold text-slate-700">Email Address</label>
-                <input type="email" value={newCustEmail} onChange={(e) => setNewCustEmail(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4]" />
-              </div>
-              <div>
-                <label className="font-bold text-slate-700">City</label>
-                <input type="text" value={newCustCity} onChange={(e) => setNewCustCity(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4]" />
-              </div>
-              <div>
-                <label className="font-bold text-slate-700">Address</label>
-                <textarea rows={2} value={newCustAddress} onChange={(e) => setNewCustAddress(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:ring-1 focus:ring-[#1d6fa4] resize-none" />
-              </div>
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setShowNewCustomerModal(false)} className="px-3.5 py-1.5 bg-slate-100 text-slate-700 rounded-xl font-bold">Cancel</button>
-                <button type="submit" className="px-4 py-1.5 bg-[#1d6fa4] text-white rounded-xl font-bold">Register & Select</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
     </div>
   );

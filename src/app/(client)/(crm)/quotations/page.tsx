@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   FileText,
   Search,
@@ -66,10 +67,13 @@ interface Quotation {
 }
 
 export default function QuotationsPage() {
+  const router = useRouter();
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [generatingPdfId, setGeneratingPdfId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Quotation | null>(null);
 
   // Basic Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -95,12 +99,44 @@ export default function QuotationsPage() {
   const [activeDropdownId, setActiveDropdownId] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
+  // Server-side State
+  const [totalCount, setTotalCount] = useState(0);
+  const [draftCount, setDraftCount] = useState(0);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [approvedCount, setApprovedCount] = useState(0);
+  const [sentCount, setSentCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+
   const fetchQuotations = async () => {
+    setIsLoading(true);
     try {
-      const res = await fetch("/api/quotations");
+      const params = new URLSearchParams({
+        page: String(currentPage),
+        limit: String(itemsPerPage),
+        search: searchQuery,
+        status: statusFilter,
+        category: categoryFilter,
+        createdBy: createdByFilter !== "all" ? createdByFilter : "",
+        sortBy: sortByFilter,
+        customer: customerFilter,
+        quotationNumber: quotationNumberFilter,
+        startDate: startDateFilter,
+        endDate: endDateFilter,
+        version: versionFilter,
+        minAmount: minAmountFilter,
+        maxAmount: maxAmountFilter,
+      });
+
+      const res = await fetch(`/api/quotations?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
         setQuotations(data.items || data.quotations || []);
+        setTotalCount(data.total || 0);
+        setDraftCount(data.draftCount || 0);
+        setPendingCount(data.pendingCount || 0);
+        setApprovedCount(data.approvedCount || 0);
+        setSentCount(data.sentCount || 0);
+        setTotalPages(data.totalPages || 1);
       }
     } catch (err) {
       console.error("Failed to load quotations from database:", err);
@@ -112,28 +148,8 @@ export default function QuotationsPage() {
 
   useEffect(() => {
     fetchQuotations();
-  }, []);
-
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setActiveDropdownId(null);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
-
-  // Reset pagination to page 1 on filter changes
-  useEffect(() => {
-    setCurrentPage(1);
   }, [
+    currentPage,
     searchQuery,
     statusFilter,
     categoryFilter,
@@ -148,17 +164,6 @@ export default function QuotationsPage() {
     maxAmountFilter,
   ]);
 
-  // Derived KPI Counts (computed from current active dataset)
-  const totalCount = quotations.length;
-  const draftCount = quotations.filter((q) => q.status === "Draft").length;
-  const pendingCount = quotations.filter(
-    (q) => q.status === "Pending Approval",
-  ).length;
-  const approvedCount = quotations.filter(
-    (q) => q.status === "Approved",
-  ).length;
-  const sentCount = quotations.filter((q) => q.status === "Sent").length;
-
   // Handle Refresh from database
   const handleRefresh = () => {
     setIsRefreshing(true);
@@ -170,8 +175,11 @@ export default function QuotationsPage() {
   const handleDelete = async (id: string) => {
     try {
       const res = await fetch(`/api/quotations/${id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("Failed to delete quotation");
-      toast.success("Quotation deleted successfully");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to delete quotation");
+      }
+      toast.success(data.message || "Quotation deleted successfully");
       fetchQuotations();
     } catch (err: any) {
       toast.error(err.message || "Failed to delete quotation");
@@ -180,33 +188,45 @@ export default function QuotationsPage() {
     }
   };
 
-  // Handle Duplicate quotation action
-  const handleDuplicate = async (id: string) => {
+  // Handle Generate & Download PDF document
+  const handleGeneratePdf = async (q: Quotation) => {
+    if (generatingPdfId) return;
+
+    if (q.status === "Cancelled") {
+      toast.error("Cannot generate PDF for a cancelled quotation.");
+      return;
+    }
+
+    setGeneratingPdfId(q.id);
+    setActiveDropdownId(null);
+    const toastId = toast.loading(`Generating proposal document for ${q.quotationNumber}...`);
+
     try {
-      const res = await fetch(`/api/quotations/${id}/duplicate`, {
+      const res = await fetch(`/api/quotations/${q.id}/generate-docx`, {
         method: "POST",
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to duplicate quotation.");
-      }
-      toast.success(`Quotation duplicated as Draft`, {
-        description: `New quotation number: ${data.quotationNumber}`,
-      });
-      fetchQuotations();
-    } catch (err: any) {
-      toast.error(err.message || "Failed to duplicate quotation.");
-    } finally {
-      setActiveDropdownId(null);
-    }
-  };
 
-  // Action placeholder handlers
-  const handleActionToast = (action: string, qNo: string) => {
-    toast.info(`${action} Action Clicked`, {
-      description: `Triggered placeholder action for Quotation: ${qNo}`,
-    });
-    setActiveDropdownId(null);
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || "Failed to generate proposal document.");
+      }
+
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `Quotation_${q.quotationNumber}.docx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success(`Proposal document for ${q.quotationNumber} downloaded!`, { id: toastId });
+    } catch (err: any) {
+      toast.error(err.message || "Failed to generate document.", { id: toastId });
+    } finally {
+      setGeneratingPdfId(null);
+    }
   };
 
   // Filter application
@@ -304,11 +324,10 @@ export default function QuotationsPage() {
   });
 
   // Pagination calculation
-  const totalFilteredCount = sortedQuotations.length;
-  const totalPages = Math.ceil(totalFilteredCount / itemsPerPage) || 1;
+  const totalFilteredCount = totalCount;
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = Math.min(startIndex + itemsPerPage, totalFilteredCount);
-  const currentItems = sortedQuotations.slice(startIndex, endIndex);
+  const endIndex = Math.min(startIndex + quotations.length, totalCount);
+  const currentItems = quotations;
 
   // Users list for dropdown
   const uniqueUsers = Array.from(new Set(quotations.map((q) => q.createdBy)));
@@ -1134,7 +1153,7 @@ export default function QuotationsPage() {
                         <td className="py-3.5 px-5 whitespace-nowrap">
                           {q.category === "Solar System" &&
                           q.variant &&
-                          q.variant !== "—" &&
+                          (q.variant as string) !== "—" &&
                           q.variant !== "N/A" ? (
                             <span className={getVariantBadge(q.variant)}>
                               {q.variant}
@@ -1232,112 +1251,53 @@ export default function QuotationsPage() {
                               <MoreVertical size={16} />
                             </button>
 
-                            {/* Dropdown Box Menu */}
+                            {/* Dropdown Box Menu (Simplified to 3 actions: View Details, Generate PDF, Delete) */}
                             {isDropdownOpen && (
                               <div className="absolute right-5 mt-1 w-44 rounded-xl bg-white border border-slate-200 shadow-lg py-1.5 z-40 text-left divide-y divide-slate-100 animate-in fade-in zoom-in-95 duration-100">
-                                {/* View / Edit Block */}
-                                <div className="py-1">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleActionToast(
-                                        "View Detail",
-                                        q.quotationNumber,
-                                      )
-                                    }
-                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
-                                  >
-                                    <Eye
-                                      size={13.5}
-                                      className="text-slate-450"
-                                    />
-                                    View Details
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleActionToast(
-                                        "Edit Proposal",
-                                        q.quotationNumber,
-                                      )
-                                    }
-                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
-                                  >
-                                    <Edit
-                                      size={13.5}
-                                      className="text-slate-450"
-                                    />
-                                    Edit Proposal
-                                  </button>
-                                </div>
-
-                                {/* PDF / Duplicate Block */}
-                                <div className="py-1">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleActionToast(
-                                        "Generate PDF",
-                                        q.quotationNumber,
-                                      )
-                                    }
-                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
-                                  >
-                                    <Download
-                                      size={13.5}
-                                      className="text-slate-450"
-                                    />
-                                    Generate PDF
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDuplicate(q.id)}
-                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
-                                  >
-                                    <Copy
-                                      size={13.5}
-                                      className="text-slate-450"
-                                    />
-                                    Duplicate
-                                  </button>
-                                </div>
-
-                                {/* Timeline Block */}
-                                <div className="py-1">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleActionToast(
-                                        "Timeline History",
-                                        q.quotationNumber,
-                                      )
-                                    }
-                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
-                                  >
-                                    <History
-                                      size={13.5}
-                                      className="text-slate-450"
-                                    />
-                                    History Log
-                                  </button>
-                                </div>
-
-                                {/* Delete Block */}
+                                {/* 1. View Details */}
                                 <div className="py-1">
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      if (
-                                        confirm(
-                                          `Are you sure you want to delete quotation ${q.quotationNumber}?`,
-                                        )
-                                      ) {
-                                        handleDelete(q.id);
-                                      }
+                                      setActiveDropdownId(null);
+                                      router.push(`/quotations/${q.id}`);
                                     }}
-                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-red-650 hover:bg-red-50/50 transition-colors border-none bg-transparent cursor-pointer"
+                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
+                                  >
+                                    <Eye
+                                      size={13.5}
+                                      className="text-[#1d6fa4]"
+                                    />
+                                    View Details
+                                  </button>
+                                </div>
+
+                                {/* 2. Generate PDF */}
+                                <div className="py-1">
+                                  <button
+                                    type="button"
+                                    disabled={generatingPdfId === q.id}
+                                    onClick={() => handleGeneratePdf(q)}
+                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer disabled:opacity-50"
+                                  >
+                                    {generatingPdfId === q.id ? (
+                                      <RefreshCw size={13.5} className="animate-spin text-[#1d6fa4]" />
+                                    ) : (
+                                      <Download size={13.5} className="text-slate-500" />
+                                    )}
+                                    {generatingPdfId === q.id ? "Generating..." : "Generate PDF"}
+                                  </button>
+                                </div>
+
+                                {/* 3. Delete */}
+                                <div className="py-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveDropdownId(null);
+                                      setDeleteTarget(q);
+                                    }}
+                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-red-600 hover:bg-red-50/50 transition-colors border-none bg-transparent cursor-pointer"
                                   >
                                     <Trash2
                                       size={13.5}
@@ -1417,6 +1377,67 @@ export default function QuotationsPage() {
           </div>
         )}
       </div>
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-150 text-xs">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-5 flex flex-col gap-4 shadow-xl">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-full bg-red-50 text-red-600 flex items-center justify-center shrink-0 border border-red-100">
+                <Trash2 size={20} />
+              </div>
+              <div>
+                <h3 className="text-sm font-black text-slate-900 m-0">Delete Quotation?</h3>
+                <p className="text-[11px] text-slate-500 font-medium m-0 mt-0.5">
+                  This action cannot be undone.
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col gap-1.5 text-slate-700 font-medium">
+              <div className="flex justify-between">
+                <span className="text-slate-400 font-semibold text-[11px]">Quotation:</span>
+                <span className="font-bold text-slate-900">{deleteTarget.quotationNumber}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400 font-semibold text-[11px]">Customer:</span>
+                <span className="font-semibold text-slate-800">{deleteTarget.customerName}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400 font-semibold text-[11px]">Status:</span>
+                <span className="font-bold text-slate-800">{deleteTarget.status}</span>
+              </div>
+            </div>
+
+            {deleteTarget.status === "Approved" && (
+              <div className="bg-amber-50 border border-amber-200 text-amber-800 p-2.5 rounded-xl text-[11px] font-semibold flex items-center gap-1.5">
+                <AlertCircle size={14} className="text-amber-600 shrink-0" />
+                <span>Approved quotations are locked for compliance and cannot be deleted.</span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2.5 pt-1 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 bg-slate-100 border border-slate-200 text-slate-700 rounded-xl font-bold hover:bg-slate-200 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleteTarget.status === "Approved"}
+                onClick={() => {
+                  handleDelete(deleteTarget.id);
+                  setDeleteTarget(null);
+                }}
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold shadow-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

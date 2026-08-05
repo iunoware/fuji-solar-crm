@@ -71,34 +71,54 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
             <div className="grid grid-cols-2 gap-y-3.5 gap-x-4 text-xs">
               <div className="flex flex-col gap-0.5">
                 <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">System Size Capacity</span>
-                <span className="font-extrabold text-[#1d6fa4] text-sm mt-1">{quotation.systemSizeKw || 5} kW</span>
+                <span className="font-extrabold text-[#1d6fa4] text-sm mt-1">{(quotation as any).systemSizeKw || 5} kW</span>
               </div>
 
               <div className="flex flex-col gap-0.5">
                 <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Panel Brand / Watts</span>
-                <span className="font-semibold text-slate-800 mt-1">{quotation.panelBrand || "Waaree"} ({quotation.panelWattage || 540}W)</span>
+                <span className="font-semibold text-slate-800 mt-1">{(quotation as any).panelBrand || "Waaree"} ({(quotation as any).panelWattage || 540}W)</span>
               </div>
 
               <div className="flex flex-col gap-0.5">
                 <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">PV Panels Quantity</span>
-                <span className="font-bold text-slate-850 mt-1">{quotation.panelQuantity || 10} Panels</span>
+                <span className="font-bold text-slate-850 mt-1">{(quotation as any).panelQuantity || 10} Panels</span>
               </div>
 
               <div className="flex flex-col gap-0.5">
                 <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Inverter Brand & Model</span>
-                <span className="font-semibold text-slate-800 mt-1">{quotation.inverterBrand || "Growatt"} {quotation.inverterModel || "MIN 5000TL"}</span>
+                <span className="font-semibold text-slate-800 mt-1">{(quotation as any).inverterBrand || "Growatt"} {(quotation as any).inverterModel || "MIN 5000TL"}</span>
               </div>
 
               <div className="flex flex-col gap-0.5 col-span-2">
                 <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Mounting Structure Bracket</span>
-                <span className="font-semibold text-slate-800 mt-1">{quotation.structureType || "Roof Mounted Rack"}</span>
+                <span className="font-semibold text-slate-800 mt-1">{(quotation as any).structureType || "Roof Mounted Rack"}</span>
               </div>
 
               <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Battery Backup Included</span>
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Battery Backup</span>
                 <span className="font-semibold text-slate-850 mt-1">
-                  {quotation.batteryIncluded ? `Yes (${quotation.batteryCapacity || "10kWh"})` : "No Battery"}
+                  {(quotation as any).batteryIncluded || (quotation as any).batteryMake ? `Yes (${(quotation as any).batteryMake || "Included"})` : "No Battery"}
                 </span>
+              </div>
+
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Tariff Category</span>
+                <span className="font-semibold text-slate-800 mt-1">{(quotation as any).tariff || "LT-1A"}</span>
+              </div>
+
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">EB Consumer Number</span>
+                <span className="font-semibold text-slate-800 mt-1">{(quotation as any).ebNumber || "N/A"}</span>
+              </div>
+
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Required Space</span>
+                <span className="font-semibold text-slate-800 mt-1">{(quotation as any).requiredSpace || "450 Sq. Ft."}</span>
+              </div>
+
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Scheme & Reference</span>
+                <span className="font-semibold text-slate-800 mt-1">{(quotation as any).schemeType || "Central"} • {(quotation as any).reference || "Direct"}</span>
               </div>
             </div>
           </div>
@@ -131,10 +151,31 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
                 <span className="font-semibold text-slate-800 mt-1">{quotation.plantLife || 25} Years</span>
               </div>
 
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">EB Bill Before Solar</span>
+                <span className="font-semibold text-slate-800 mt-1">
+                  {(quotation as any).ebBillBeforeSolar ? `₹${(quotation as any).ebBillBeforeSolar.toLocaleString("en-IN")}` : "N/A"}
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">EB Bill After Solar</span>
+                <span className="font-semibold text-slate-800 mt-1">
+                  {(quotation as any).ebBillAfterSolar ? `₹${(quotation as any).ebBillAfterSolar.toLocaleString("en-IN")}` : "N/A"}
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-0.5 col-span-2">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Scope & Approvals</span>
+                <span className="font-semibold text-slate-700 mt-1">
+                  {(quotation as any).governmentApproval || "Net Metering Sanction Included"}. {(quotation as any).civilWork || "Concrete foundation included"}.
+                </span>
+              </div>
+
               <div className="flex flex-col gap-0.5 col-span-2">
                 <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Warranty Coverage Details</span>
                 <span className="font-semibold text-sky-700 mt-1">
-                  10 Years Inverter, 25 Years Linear Performance Panel Warranty.
+                  {(quotation as any).inverterWarranty || "5 Years Inverter"}, {(quotation as any).modulePerformanceWarranty || "25 Years Linear Performance Warranty"}.
                 </span>
               </div>
             </div>

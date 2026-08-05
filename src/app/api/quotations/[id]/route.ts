@@ -6,10 +6,12 @@ import { dbStatusToFeStatus, feStatusToDbStatus, dbRoleToFeRole } from "@/lib/qu
 import { CommercialCalculationService } from "@/lib/commercial-engine";
 
 function mapDbQuotationToFe(q: any) {
-  const customerName = q.customer?.name || q.project?.customer?.name || "N/A";
-  const mobileNumber = q.customer?.phone || q.project?.customer?.phone || "N/A";
-  const address = q.customer?.address || q.project?.customer?.address || "";
-  const city = q.customer?.city?.name || q.project?.customer?.city?.name || "Chennai";
+  // Historical Customer Snapshot (Primary Single Source of Truth)
+  const customerName = q.customerName || q.customer?.name || "N/A";
+  const mobileNumber = q.customerPhone || q.customer?.phone || "N/A";
+  const email = q.customerEmail || q.customer?.email || "";
+  const address = q.customerAddress || q.installationAddress || q.customer?.address || "";
+  const city = q.customerCity || q.customer?.city?.name || "Chennai";
 
   const sol = q.solarSystemQuotation || {};
   const wp = q.waterPumpQuotation || {};
@@ -35,13 +37,31 @@ function mapDbQuotationToFe(q: any) {
 
   const feVersion = q.version ? `V${q.version}` : "V1";
 
+  // Extract component specs
+  const comps = q.components || [];
+  const panelComp = comps.find((c: any) =>
+    (c.componentName || "").toLowerCase().includes("panel") || (c.componentName || "").toLowerCase().includes("pv")
+  );
+  const inverterComp = comps.find((c: any) =>
+    (c.componentName || "").toLowerCase().includes("inverter")
+  );
+
+  const panelBrand = sol.moduleTechnology || panelComp?.make || "";
+  const panelWattage = panelComp?.description ? parseInt(String(panelComp.description).replace(/\D/g, ""), 10) || 540 : 540;
+  const panelQuantity = panelComp?.quantity ? parseInt(String(panelComp.quantity).replace(/\D/g, ""), 10) || 10 : 10;
+  const inverterBrand = inverterComp?.make || "Growatt";
+  const inverterModel = inverterComp?.description || "MIN 5000TL-X";
+
   return {
     id: q.id,
     quotationNumber: q.quotationNumber,
     customerName,
     mobileNumber,
+    email,
     address,
     city,
+    leadSource: q.customer?.source || "",
+    channelPartner: q.customer?.channelPartner?.name || "",
     ebNumber: sol.ebNumber || "",
     gstNumber: "",
     quotationDate: q.issuedAt ? q.issuedAt.toISOString().split("T")[0] : q.createdAt.toISOString().split("T")[0],
@@ -51,18 +71,51 @@ function mapDbQuotationToFe(q: any) {
     variant: feVariant,
     version: feVersion,
     systemSizeKw: sol.systemCapacity ? Number(sol.systemCapacity) : Number(sol.systemSize || 0),
-    panelBrand: sol.moduleTechnology || "",
-    panelWattage: 0,
-    panelQuantity: 0,
-    inverterBrand: "",
-    inverterModel: "",
+    panelBrand,
+    panelWattage,
+    panelQuantity,
+    inverterBrand,
+    inverterModel,
     structureType: sol.mountingStructureTechnology || "",
     batteryIncluded: (sol.batteryMake || sol.batteryQuantity) ? true : false,
-    ratePerKw: sol.ratePerKw ? Number(sol.ratePerKw) : 0,
+    batteryMake: sol.batteryMake || "",
+    batteryDescription: sol.batteryDescription || "",
+    batteryQuantity: sol.batteryQuantity || null,
+
+    // Additional Technical Specs
+    tariff: sol.tariff || "",
+    plantCapacity: sol.plantCapacity || "",
+    requiredSpace: sol.requiredSpace || "",
+    schemeType: sol.schemeType || "",
+    reference: sol.reference || "",
+    serialNumber: sol.serialNumber || "",
+    governmentApproval: sol.governmentApproval || "",
+    civilWork: sol.civilWork || "",
+    energyRatePerAnnum: sol.energyRatePerAnnum ? Number(sol.energyRatePerAnnum) : null,
+    ebBillBeforeSolar: sol.ebBillBeforeSolar ? Number(sol.ebBillBeforeSolar) : null,
+    ebBillAfterSolar: sol.ebBillAfterSolar ? Number(sol.ebBillAfterSolar) : null,
+    moduleProductWarranty: sol.moduleProductWarranty || "",
+    modulePerformanceWarranty: sol.modulePerformanceWarranty || "",
+    inverterWarranty: sol.inverterWarranty || "",
+
+    // Commercial Single Source of Truth DTO (Originating ONLY from Quotation)
+    subtotal: Number(q.amount || 0),
+    amount: Number(q.amount || 0),
     discount: Number(q.discount || 0),
     gst: Number(q.gst || 0),
+    gstAmount: Number(q.gstAmount || 0),
+    additionalCharges: Number(q.additionalCharges || 0),
+    subsidyAmount: Number(q.subsidyAmount || sol.subsidyAmount || 0),
+    taxableAmount: Number(q.taxableAmount || (Number(q.amount || 0) - Number(q.discount || 0))),
+    totalProjectCost: Number(q.totalProjectCost || 0),
     totalAmount: Number(q.finalAmount || 0),
-    paymentTerms: wp.paymentTerms || wh.paymentTerms || sl.paymentTerms || "",
+    finalAmount: Number(q.finalAmount || 0),
+    grandTotal: Number(q.finalAmount || 0),
+    amountInWords: q.amountInWords || "",
+    ratePerKw: Number(q.ratePerKw || sol.ratePerKw || 0),
+    unitPrice: Number(q.unitPrice || 0),
+    quantity: q.quantity || 1,
+    paymentTerms: q.paymentTerms || wp.paymentTerms || wh.paymentTerms || sl.paymentTerms || "",
     validity: sol.offerValidity || wh.offerValidity || sl.offerValidity || "",
     annualGeneration: sol.forecastedSolarGeneration ? Number(sol.forecastedSolarGeneration) : 0,
     monthlySavings: sol.ebBillBeforeSolar && sol.ebBillAfterSolar ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar) : 0,
@@ -278,9 +331,9 @@ export async function PATCH(
       variant: existing.variant ?? undefined,
       systemSizeKw: systemKw,
       ratePerKw: rate,
-      plantCost: Number(wpBody.plantCost || wpEx?.plantCost || whBody.unitPrice || whEx?.unitPrice || 0),
-      solarCameraCost: Number(wpBody.solarCameraCost || wpEx?.solarCameraCost || 0),
-      unitPrice: Number(whBody.unitPrice || whEx?.unitPrice || slBody.rate || slEx?.rate || 0),
+      plantCost: Number(wpBody.plantCost || (wpEx as any)?.plantCost || whBody.unitPrice || (whEx as any)?.unitPrice || 0),
+      solarCameraCost: Number(wpBody.solarCameraCost || (wpEx as any)?.solarCameraCost || 0),
+      unitPrice: Number(whBody.unitPrice || (whEx as any)?.unitPrice || slBody.rate || (slEx as any)?.rate || 0),
       quantity: Number(body.quantity || 1),
       discount: disc,
       gstPercent: gstRate,
@@ -359,10 +412,21 @@ export async function PATCH(
       const u = await tx.quotation.update({
         where: { id },
         data: {
-          amount,
-          discount: disc,
-          gst: gstRate,
-          finalAmount,
+          // Commercial Single Source of Truth
+          amount: commCalculation.subtotal,
+          discount: commCalculation.discount,
+          gst: commCalculation.gstRate,
+          gstAmount: commCalculation.gstAmount,
+          additionalCharges: commCalculation.additionalCharges,
+          subsidyAmount: commCalculation.subsidyAmount,
+          taxableAmount: commCalculation.subtotal - commCalculation.discount,
+          totalProjectCost: commCalculation.totalProjectCost,
+          finalAmount: commCalculation.grandTotal,
+          amountInWords: commCalculation.amountInWords,
+          ratePerKw: rate > 0 ? rate : undefined,
+          unitPrice: Number(whBody.unitPrice || slBody.rate || 0) || undefined,
+          quantity: Number(body.quantity || 1),
+          paymentTerms: body.paymentTerms || wpBody.paymentTerms || whBody.paymentTerms || slBody.paymentTerms || undefined,
           status: nextStatus,
           approvalNotes,
           approvedById,

@@ -24,6 +24,15 @@ interface SummaryPanelProps {
     variant: string;
     version: string;
     status: string;
+    subtotal?: number;
+    discount?: number;
+    gst?: number;
+    gstAmount?: number;
+    additionalCharges?: number;
+    subsidyAmount?: number;
+    totalProjectCost?: number;
+    finalAmount?: number;
+    grandTotal?: number;
     totalAmount: number;
   };
   onSubmit: () => void;
@@ -39,6 +48,7 @@ export default function SummaryPanel({
 }: SummaryPanelProps) {
   
   const qNo = quotation.quotationNumber || quotation.id;
+  const displayAmount = quotation.finalAmount ?? quotation.grandTotal ?? quotation.totalAmount ?? 0;
 
   const handleShare = () => {
     toast.success("Sharing options opened for " + qNo);
@@ -116,8 +126,13 @@ export default function SummaryPanel({
       <div className="bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 rounded-xl p-3.5 mt-1 text-xs">
         <span className="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Estimated Total</span>
         <span className="text-2xl font-black text-[#1d6fa4] block tracking-tight mt-1 leading-none">
-          ₹{quotation.totalAmount.toLocaleString("en-IN")}
+          ₹{displayAmount.toLocaleString("en-IN")}
         </span>
+        {Number(quotation.subsidyAmount) > 0 && (
+          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md inline-block mt-2">
+            Incl. ₹{Number(quotation.subsidyAmount).toLocaleString("en-IN")} Govt Subsidy
+          </span>
+        )}
         
         {/* Progress Tracker */}
         <div className="flex flex-col gap-1.5 mt-3 pt-3 border-t border-slate-150/40">

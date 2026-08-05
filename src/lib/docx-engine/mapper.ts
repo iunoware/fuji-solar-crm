@@ -16,6 +16,9 @@ export interface CustomerSnapshotData {
   customer_email: string;
   customer_address: string;
   customer_city: string;
+  installation_address: string;
+  lead_source: string;
+  channel_partner: string;
 }
 
 export interface QuotationMasterData {
@@ -23,6 +26,7 @@ export interface QuotationMasterData {
   quotation_date: string;
   validity: string;
   version: string;
+  quotation_version: string;
   status: string;
   notes: string;
   internal_remarks: string;
@@ -30,6 +34,11 @@ export interface QuotationMasterData {
   preparedBy: string;
   created_by: string;
   approved_by: string;
+  document_status: string;
+  revision_code: string;
+  revision_notes: string;
+  project_code: string;
+  project_name: string;
 }
 
 export interface CommercialData {
@@ -40,12 +49,15 @@ export interface CommercialData {
   gst_amount: string;
   additional_charges: string;
   subsidy_amount: string;
+  taxable_amount: string;
   total_project_cost: string;
   net_investment: string;
   final_amount: string;
   grand_total: string;
   amount_in_words: string;
   rate_per_kw: string;
+  unit_price: string;
+  quantity: string;
   payment_terms: string;
   // Raw numeric values for commercial validation
   rawSubtotal: number;
@@ -78,16 +90,42 @@ export interface SolarSystemData {
   payback_period: string;
   plant_life: string;
   eb_number: string;
+  tariff: string;
+  plant_capacity: string;
+  required_space: string;
+  scheme_type: string;
+  reference: string;
+  serial_number: string;
+  government_approval: string;
+  civil_work: string;
+  energy_rate: string;
+  eb_bill_before_solar: string;
+  eb_bill_after_solar: string;
+  module_product_warranty: string;
+  module_performance_warranty: string;
+  inverter_warranty: string;
+  submitted_to: string;
 }
 
 export interface WaterPumpData {
+  pump_capacity: string;
   pump_type: string;
-  pump_motor: string;
-  pipe_details: string;
+  head_in_meters: string;
+  discharge_lpd: string;
+  motor_rating_hp: string;
+  pv_module_capacity: string;
+  controller_type: string;
   pump_warranty: string;
   plant_cost: string;
   solar_camera_cost: string;
   total_installed_capacity_wp: string;
+  annexure_text: string;
+  unit_consists: string;
+  gi_structure_height: string;
+  civil_scope: string;
+  plumbing_scope: string;
+  time_required: string;
+  space_required: string;
 }
 
 export interface WaterHeaterData {
@@ -95,7 +133,14 @@ export interface WaterHeaterData {
   tank_type: string;
   tube_type: string;
   inner_tank_thickness: string;
+  outer_tank_material: string;
+  insulation: string;
   stand_material: string;
+  backup_heater: string;
+  heating_coil: string;
+  heating_coil_kw: string;
+  delivery_terms: string;
+  installation_charges: string;
   heater_warranty: string;
 }
 
@@ -105,6 +150,11 @@ export interface StreetLightData {
   light_panel: string;
   light_led_wattage: string;
   light_backup: string;
+  lumens: string;
+  luminaire_type: string;
+  battery_life: string;
+  led_life: string;
+  transport_and_installation: string;
 }
 
 export interface ComponentItemData {
@@ -159,14 +209,17 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
   const qAny = quotationRecord || {};
   const categoryStr = String(qAny.category || "SOLAR_SYSTEM").toUpperCase();
 
-  // 1. Customer Snapshot
+  // 1. Customer Snapshot (Direct read from saved quotation snapshot columns)
   const customerObj = qAny.customer || {};
   const customer: CustomerSnapshotData = {
-    customer_name: customerObj.name || "",
-    customer_phone: customerObj.phone || "",
-    customer_email: customerObj.email || "",
-    customer_address: customerObj.address || "",
-    customer_city: customerObj.city?.name || qAny.city || "",
+    customer_name: qAny.customerName || customerObj.name || "",
+    customer_phone: qAny.customerPhone || customerObj.phone || "",
+    customer_email: qAny.customerEmail || customerObj.email || "",
+    customer_address: qAny.customerAddress || customerObj.address || "",
+    customer_city: qAny.customerCity || customerObj.city?.name || qAny.city || "",
+    installation_address: qAny.installationAddress || qAny.customerAddress || customerObj.address || "",
+    lead_source: customerObj.source || "Direct",
+    channel_partner: customerObj.channelPartner?.name || "Direct",
   };
 
   // 2. Quotation Master Information
@@ -193,54 +246,42 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     qAny.createdBy?.name ||
     "Fuji Solar Representative";
 
+  const approvedByName =
+    qAny.approvedBy?.name ||
+    (qAny.status === "APPROVED" ? "Super Admin" : "Pending Approval");
+
+  const quotationVerStr = qAny.version ? `V${qAny.version}` : "V1";
+
   const quotation: QuotationMasterData = {
     quotation_number: qAny.quotationNumber || "",
     quotation_date: quotationDateStr,
     validity: qAny.validity || sol?.offerValidity || whAny?.offerValidity || slAny?.offerValidity || "15 Days",
-    version: String(qAny.version || 1),
+    version: quotationVerStr,
+    quotation_version: quotationVerStr,
     status: dbStatusToFeStatus(qAny.status || "DRAFT"),
     notes: qAny.notes || "",
     internal_remarks: qAny.internalRemarks || "",
     prepared_by: preparedByName,
     preparedBy: preparedByName,
     created_by: qAny.createdBy?.name || "System",
-    approved_by: qAny.approvedBy?.name || "Super Admin",
+    approved_by: approvedByName,
+    document_status: qAny.documentStatus || "NOT_GENERATED",
+    revision_code: qAny.revisionCode || "R0",
+    revision_notes: qAny.revisionNotes || "Initial Proposal",
+    project_code: qAny.project?.projectCode || "N/A",
+    project_name: qAny.project?.projectName || "N/A",
   };
 
-  // 3. Commercial Calculations using Master DB Record as Source of Truth
-  const dbSubtotal = Number(qAny.amount || qAny.subtotal || 0);
-  const dbDiscount = Number(qAny.discount || 0);
-  const dbGstRate = Number(qAny.gst || 0);
-  const dbGrandTotal = Number(qAny.finalAmount || qAny.grandTotal || 0);
-
-  const systemKwNum = sol?.systemCapacity ? Number(sol.systemCapacity) : Number(sol?.systemSize || 0);
-  const derivedRatePerKw = sol?.ratePerKw
-    ? Number(sol.ratePerKw)
-    : (dbSubtotal > 0 && systemKwNum > 0 ? Math.round(dbSubtotal / systemKwNum) : undefined);
-
-  const commRes = CommercialCalculationService.calculate({
-    category: categoryStr,
-    systemSizeKw: systemKwNum,
-    ratePerKw: derivedRatePerKw,
-    plantCost: wpAny?.plantCost ? Number(wpAny.plantCost) : (whAny?.unitPrice ? Number(whAny.unitPrice) : (dbSubtotal > 0 ? dbSubtotal : undefined)),
-    solarCameraCost: wpAny?.solarCameraCost ? Number(wpAny.solarCameraCost) : undefined,
-    unitPrice: whAny?.unitPrice ? Number(whAny.unitPrice) : (slAny?.rate ? Number(slAny.rate) : (dbSubtotal > 0 ? dbSubtotal : undefined)),
-    quantity: qAny.quantity || 1,
-    discount: dbDiscount,
-    gstPercent: dbGstRate,
-    additionalCharges: Number(qAny.additionalCharges || 0),
-    subsidyAmount: Number(sol?.subsidyAmount || qAny.subsidyAmount || 0),
-  });
-
-  const rawSubtotal = dbSubtotal > 0 ? dbSubtotal : commRes.subtotal;
-  const rawDiscount = dbDiscount;
-  const rawGstRate = dbGstRate > 0 ? dbGstRate : commRes.gstRate;
-  const rawGstAmount = commRes.gstAmount;
-  const rawAdditionalCharges = Number(qAny.additionalCharges || commRes.additionalCharges);
-  const rawSubsidyAmount = Number(sol?.subsidyAmount || qAny.subsidyAmount || commRes.subsidyAmount);
-
-  const rawTotalProjectCost = commRes.totalProjectCost;
-  const rawGrandTotal = dbGrandTotal > 0 ? dbGrandTotal : commRes.grandTotal;
+  // 3. Commercial Calculations: Direct Read from Master Quotation Single Source of Truth
+  const rawSubtotal = Number(qAny.amount || 0);
+  const rawDiscount = Number(qAny.discount || 0);
+  const rawGstRate = Number(qAny.gst || 0);
+  const rawGstAmount = Number(qAny.gstAmount || Math.round((rawSubtotal - rawDiscount) * (rawGstRate / 100)));
+  const rawAdditionalCharges = Number(qAny.additionalCharges || 0);
+  const rawSubsidyAmount = Number(qAny.subsidyAmount ?? sol?.subsidyAmount ?? 0);
+  const rawTotalProjectCost = Number(qAny.totalProjectCost || (rawSubtotal - rawDiscount + rawGstAmount + rawAdditionalCharges));
+  const rawGrandTotal = Number(qAny.finalAmount || (rawTotalProjectCost - rawSubsidyAmount));
+  const ratePerKwNum = Number(qAny.ratePerKw || sol?.ratePerKw || 0);
 
   const commercial: CommercialData = {
     subtotal: formatRupees(rawSubtotal),
@@ -250,12 +291,15 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     gst_amount: formatRupees(rawGstAmount),
     additional_charges: formatRupees(rawAdditionalCharges),
     subsidy_amount: formatRupees(rawSubsidyAmount),
+    taxable_amount: formatRupees(Number(qAny.taxableAmount || (rawSubtotal - rawDiscount))),
     total_project_cost: formatRupees(rawTotalProjectCost),
     net_investment: formatRupees(rawGrandTotal),
     final_amount: formatRupees(rawGrandTotal),
     grand_total: formatRupees(rawGrandTotal),
     amount_in_words: qAny.amountInWords || numberToWordsIndian(rawGrandTotal),
-    rate_per_kw: derivedRatePerKw ? formatRupees(derivedRatePerKw) : "₹ 0",
+    rate_per_kw: ratePerKwNum > 0 ? formatRupees(ratePerKwNum) : "₹ 0",
+    unit_price: formatRupees(Number(qAny.unitPrice || 0)),
+    quantity: String(qAny.quantity || 1),
     payment_terms:
       qAny.paymentTerms ||
       wpAny?.paymentTerms ||
@@ -326,37 +370,63 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       variant: qAny.variant || "On Grid",
       project_type: sol?.projectType || "Residential",
       subsidy_scheme: sol?.subsidyScheme || "PM Surya Ghar Yojana",
-      panel_brand: sol?.moduleTechnology || panelComp?.make || "Waaree / Adani",
-      panel_wattage: panelComp?.description || "540 W",
-      panel_quantity: panelComp?.quantity || "10",
-      inverter_brand: inverterComp?.make || "Growatt / Solis",
-      inverter_model: inverterComp?.description || "MIN 5000TL-X",
-      structure_type: sol?.mountingStructureTechnology || structComp?.description || "High Rise GI Structure",
+      panel_brand: panelComp?.make || sol?.moduleTechnology || "",
+      panel_wattage: panelComp?.description || "",
+      panel_quantity: panelComp?.quantity ? String(panelComp.quantity) : "",
+      inverter_brand: inverterComp?.make || "",
+      inverter_model: inverterComp?.description || "",
+      structure_type: sol?.mountingStructureTechnology || structComp?.description || structComp?.make || "",
       battery: (sol?.batteryMake || sol?.batteryQuantity || batteryComp) ? "Yes" : "No",
       battery_make: sol?.batteryMake || batteryComp?.make || "N/A",
       battery_description: sol?.batteryDescription || batteryComp?.description || "N/A",
       battery_quantity: sol?.batteryQuantity ? String(sol.batteryQuantity) : batteryComp?.quantity || "0",
-      annual_generation: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration} kWh` : "7200 kWh",
+      annual_generation: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration} kWh` : "",
       monthly_savings:
         sol?.ebBillBeforeSolar && sol?.ebBillAfterSolar
           ? formatRupees(Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar))
-          : "₹ 4,500",
+          : "",
       payback_period: sol?.forecastedPaybackMonths
         ? `${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years`
-        : "5.5 Years",
+        : "",
       plant_life: "25 Years",
       eb_number: sol?.ebNumber || "N/A",
+      tariff: sol?.tariff || "",
+      plant_capacity: sol?.plantCapacity || sol?.systemCapacity || "",
+      required_space: sol?.requiredSpace || "",
+      scheme_type: sol?.schemeType || "",
+      reference: sol?.reference || "",
+      serial_number: sol?.serialNumber || "N/A",
+      government_approval: sol?.governmentApproval || "",
+      civil_work: sol?.civilWork || "",
+      energy_rate: sol?.energyRatePerAnnum ? formatRupees(Number(sol.energyRatePerAnnum)) : "",
+      eb_bill_before_solar: sol?.ebBillBeforeSolar ? formatRupees(Number(sol.ebBillBeforeSolar)) : "",
+      eb_bill_after_solar: sol?.ebBillAfterSolar ? formatRupees(Number(sol.ebBillAfterSolar)) : "",
+      module_product_warranty: sol?.moduleProductWarranty || "",
+      module_performance_warranty: sol?.modulePerformanceWarranty || "",
+      inverter_warranty: sol?.inverterWarranty || "",
+      submitted_to: sol?.submittedTo || customer.customer_name,
     };
     Object.assign(technical, solarData);
   } else if (categoryStr.includes("WATER_PUMP") || categoryStr.includes("WATER PUMP")) {
     const wpData: WaterPumpData = {
+      pump_capacity: wpAny?.pumpCapacity || "5 HP",
       pump_type: wpAny?.pumpType || "Submersible Pump",
-      pump_motor: wpAny?.pumpMotor || (wpAny?.motorRatingHp ? `${wpAny.motorRatingHp} HP Motor` : "5 HP Brushless DC Motor"),
-      pipe_details: wpAny?.pipeDetails || "2 inch HDPE (80m)",
-      pump_warranty: wpAny?.pumpWarranty || wpAny?.warranty || "3 Years",
-      plant_cost: wpAny?.plantCost ? formatRupees(Number(wpAny.plantCost)) : "₹ 0",
-      solar_camera_cost: wpAny?.solarCameraCost ? formatRupees(Number(wpAny.solarCameraCost)) : "₹ 0",
-      total_installed_capacity_wp: wpAny?.totalInstalledCapacityWp ? `${wpAny.totalInstalledCapacityWp} Wp` : "4860 Wp",
+      head_in_meters: wpAny?.headInMeters ? `${wpAny.headInMeters} M` : "80 M",
+      discharge_lpd: wpAny?.dischargeLpd ? `${wpAny.dischargeLpd} LPD` : "50,000 LPD",
+      motor_rating_hp: wpAny?.motorRatingHp ? `${wpAny.motorRatingHp} HP` : "5 HP",
+      pv_module_capacity: wpAny?.pvModuleCapacity || "4860 Wp",
+      controller_type: wpAny?.controllerType || "MPPT Solar Controller",
+      pump_warranty: wpAny?.warranty || "3 Years",
+      plant_cost: formatRupees(rawSubtotal),
+      solar_camera_cost: "₹ 0",
+      total_installed_capacity_wp: wpAny?.pvModuleCapacity || "4860 Wp",
+      annexure_text: wpAny?.annexureText || "Standard Technical Specifications Annexure",
+      unit_consists: wpAny?.unitConsists || "Solar Pump, Controller, PV Modules, Mounting Structure",
+      gi_structure_height: wpAny?.giStructureHeight || "3 Meters",
+      civil_scope: wpAny?.civilScope || "Civil Foundation Included",
+      plumbing_scope: wpAny?.plumbingScope || "Plumbing and HD Delivery Pipes Included",
+      time_required: wpAny?.timeRequired || "7 Days",
+      space_required: wpAny?.spaceRequired || "300 Sq. Ft.",
     };
     Object.assign(technical, wpData);
   } else if (categoryStr.includes("WATER_HEATER") || categoryStr.includes("WATER HEATER")) {
@@ -365,20 +435,38 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       tank_type: whAny?.innerTankMaterial || "Stainless Steel SS-304",
       tube_type: whAny?.collectorType || "Three-Target Vacuum Tubes",
       inner_tank_thickness: "1.2 mm",
-      stand_material: whAny?.standFrame || "Galvanized Steel",
+      outer_tank_material: whAny?.outerTankMaterial || "Powder Coated GI",
+      insulation: whAny?.insulation || "High Density PUF Insulation",
+      stand_material: whAny?.standFrame || "Galvanized Steel Frame",
+      backup_heater: whAny?.backupHeater || "2kW Electrical Backup Coil",
+      heating_coil: whAny?.heatingCoil || "Copper Heating Element",
+      heating_coil_kw: whAny?.heatingCoilKw ? `${whAny.heatingCoilKw} kW` : "2 kW",
+      delivery_terms: whAny?.deliveryTerms || "Immediate Delivery",
+      installation_charges: whAny?.installationCharges ? formatRupees(Number(whAny.installationCharges)) : "₹ 0",
       heater_warranty: whAny?.warranty || "5 Years",
     };
     Object.assign(technical, whData);
   } else if (categoryStr.includes("STREET_LIGHT") || categoryStr.includes("STREET LIGHT")) {
     const slData: StreetLightData = {
       light_pole: slAny?.poleHeight || "6m Octagonal GI Pole",
-      light_battery: slAny?.lightBattery || slAny?.batteryLife || "LiFePO4 12V 36Ah",
+      light_battery: slAny?.batteryLife || "LiFePO4 12V 36Ah",
       light_panel: slAny?.pvPanelWattage ? `${slAny.pvPanelWattage}W Monocrystalline` : "75W Monocrystalline",
       light_led_wattage: slAny?.wattage ? `${slAny.wattage}W LED Light` : "30W LED Light",
       light_backup: slAny?.autonomyDays ? `${slAny.autonomyDays} Days Autonomy` : "3 Days Autonomy",
+      lumens: slAny?.lumens ? `${slAny.lumens} Lumens` : "3600 Lumens",
+      luminaire_type: slAny?.luminaireType || "Integrated All-in-One Solar LED",
+      battery_life: slAny?.batteryLife || "5 Years Battery Life",
+      led_life: slAny?.ledLife || "50,000 Hours LED Life",
+      transport_and_installation: slAny?.transportAndInstallation || "Transport & Pole Mounting Included",
     };
     Object.assign(technical, slData);
   }
+
+  // Extract panel and inverter components for automatic derivation (Issue 2)
+  const panelCompObj = components.find((c) => c.component_name.toLowerCase().includes("pv") || c.component_name.toLowerCase().includes("panel"));
+  const inverterCompObj = components.find((c) => c.component_name.toLowerCase().includes("inverter"));
+  const batteryCompObj = components.find((c) => c.component_name.toLowerCase().includes("battery"));
+  const structCompObj = components.find((c) => c.component_name.toLowerCase().includes("structure"));
 
   // 7. Flatten all properties into single object for Docxtemplater context
   const flattened: Record<string, any> = {
@@ -389,6 +477,73 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     ...technical,
     components,
     timelines,
+
+    // Issue 1: Quotation Version
+    quotation_version: quotationVerStr,
+    version: quotationVerStr,
+    ver: quotationVerStr,
+
+    // Issue 2: Module Technology
+    module_technology: sol?.moduleTechnology || panelCompObj?.make || panelCompObj?.description || "",
+
+    // Issue 3: Derived Component Summary Section
+    solar_panel_make: panelCompObj?.make || sol?.moduleTechnology || "",
+    solar_panel_brand: panelCompObj?.make || sol?.moduleTechnology || "",
+    solar_panel_description: panelCompObj?.description || "",
+    solar_panel_quantity: panelCompObj?.quantity ? String(panelCompObj.quantity) : "",
+
+    panel_make: panelCompObj?.make || sol?.moduleTechnology || "",
+    panel_brand: panelCompObj?.make || sol?.moduleTechnology || "",
+    panel_description: panelCompObj?.description || "",
+    panel_wattage: panelCompObj?.description || "",
+    panel_quantity: panelCompObj?.quantity ? String(panelCompObj.quantity) : "",
+
+    inverter_make: inverterCompObj?.make || "",
+    inverter_brand: inverterCompObj?.make || "",
+    inverter_description: inverterCompObj?.description || "",
+    inverter_model: inverterCompObj?.description || "",
+    inverter_quantity: inverterCompObj?.quantity ? String(inverterCompObj.quantity) : "",
+
+    // Issue 3: Remaining Fields & Aliases
+    gst_percentage: String(rawGstRate) + "%",
+    gst_rate: String(rawGstRate) + "%",
+    gst_percent: String(rawGstRate) + "%",
+    mounting_structure_technology: sol?.mountingStructureTechnology || structCompObj?.description || structCompObj?.make || "",
+    mounting_structure: sol?.mountingStructureTechnology || structCompObj?.description || structCompObj?.make || "",
+    structure_type: sol?.mountingStructureTechnology || structCompObj?.description || structCompObj?.make || "",
+    structure: sol?.mountingStructureTechnology || structCompObj?.description || structCompObj?.make || "",
+    forecasted_generation: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration} kWh` : "",
+    forecasted_solar_generation: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration} kWh` : "",
+    annual_generation: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration} kWh` : "",
+    annual_yield: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration} kWh` : "",
+    estimated_generation: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration} kWh` : "",
+    energy_rate_per_annum: sol?.energyRatePerAnnum ? formatRupees(Number(sol.energyRatePerAnnum)) : "",
+    energy_rate: sol?.energyRatePerAnnum ? formatRupees(Number(sol.energyRatePerAnnum)) : "",
+    forecasted_payback_months: sol?.forecastedPaybackMonths ? `${sol.forecastedPaybackMonths} Months (${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years)` : "",
+    forecasted_payback: sol?.forecastedPaybackMonths ? `${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years` : "",
+    payback_period: sol?.forecastedPaybackMonths ? `${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years` : "",
+    payback_years: sol?.forecastedPaybackMonths ? `${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years` : "",
+    payback: sol?.forecastedPaybackMonths ? `${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years` : "",
+    battery_warranty: (sol?.batteryMake || sol?.batteryQuantity || batteryCompObj) ? (sol?.batteryDescription || "Included") : "N/A (On-Grid)",
+
+    // Additional Aliases
+    system_capacity: technical.system_kw || sol?.systemCapacity || "",
+    system_size: technical.system_kw || sol?.systemCapacity || "",
+    capacity: technical.system_kw || sol?.systemCapacity || "",
+    customer_mobile: customer.customer_phone,
+    contact_number: customer.customer_phone,
+    phone: customer.customer_phone,
+    name: customer.customer_name,
+    email: customer.customer_email,
+    address: customer.customer_address,
+    city: customer.customer_city,
+    date: quotation.quotation_date,
+    valid_until: quotation.validity,
+    total: commercial.grand_total,
+    net_total: commercial.grand_total,
+    rate: commercial.rate_per_kw,
+    project_code: quotation.project_code,
+    project_name: quotation.project_name,
   };
 
   return {
@@ -431,15 +586,15 @@ export function validateDocumentData(docData: DocumentData): DataValidationResul
     warnings.push("Prepared By field is missing.");
   }
 
-  // 3. Commercial Total Consistency & Non-Zero Check
+  // 3. Commercial Total Consistency Check
   if (commercial.rawSubtotal <= 0) {
-    errors.push(
-      `Commercial values missing while generating quotation ${quotation.quotation_number}. Subtotal is ₹0.`
+    warnings.push(
+      `Commercial values warning for quotation ${quotation.quotation_number}: Subtotal is ₹0.`
     );
   }
   if (commercial.rawGrandTotal <= 0) {
-    errors.push(
-      `Commercial values missing while generating quotation ${quotation.quotation_number}. Grand Total is ₹0.`
+    warnings.push(
+      `Commercial values warning for quotation ${quotation.quotation_number}: Grand Total is ₹0.`
     );
   }
 
