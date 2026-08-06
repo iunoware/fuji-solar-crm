@@ -2,6 +2,7 @@
 
 import { FileText, MoreVertical, Eye, Check, X, Edit, MessageSquare, AlertCircle } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 interface Quotation {
   id: string;
@@ -24,7 +25,7 @@ interface ApprovalListProps {
   selectedId: string | null;
   onApproveClick: (item: Quotation) => void;
   onRejectClick: (item: Quotation) => void;
-  onChangesClick: (item: Quotation) => void;
+  onChangesClick?: (item: Quotation) => void;
 }
 
 export default function ApprovalList({
@@ -33,9 +34,8 @@ export default function ApprovalList({
   selectedId,
   onApproveClick,
   onRejectClick,
-  onChangesClick
 }: ApprovalListProps) {
-  
+  const router = useRouter();
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -63,7 +63,7 @@ export default function ApprovalList({
     switch (s) {
       case "Approved": return `${base} bg-emerald-50 border-emerald-250 text-emerald-800`;
       case "Rejected": return `${base} bg-red-50 border-red-200 text-red-700`;
-      case "Changes Requested": return `${base} bg-sky-50 border-sky-200 text-sky-750`;
+      case "Changes Requested": return `${base} bg-red-50 border-red-200 text-red-700`;
       case "Under Review": return `${base} bg-violet-50 border-violet-200 text-violet-750`;
       default: return `${base} bg-amber-50 border-amber-200 text-amber-700 animate-pulse`;
     }
@@ -77,6 +77,11 @@ export default function ApprovalList({
       case "Solar Water Pump": return `${base} bg-teal-50 border-teal-200 text-teal-800`;
       default: return `${base} bg-indigo-50 border-indigo-200 text-indigo-850`;
     }
+  };
+
+  const handleRowClick = (item: Quotation) => {
+    onSelect(item);
+    router.push(`/quotations/${item.id}`);
   };
 
   return (
@@ -101,7 +106,7 @@ export default function ApprovalList({
               return (
                 <tr
                   key={item.id}
-                  onClick={() => onSelect(item)}
+                  onClick={() => handleRowClick(item)}
                   className={`transition-colors duration-150 cursor-pointer ${
                     isSelected 
                       ? "bg-[#1d6fa4]/5 hover:bg-[#1d6fa4]/8" 
@@ -184,7 +189,7 @@ export default function ApprovalList({
                           
                           <button
                             onClick={() => onRejectClick(item)}
-                            title="Reject & Discard"
+                            title="Reject Quotation"
                             className="p-1.5 text-red-550 hover:text-red-750 hover:bg-red-50 rounded-lg transition-colors border-none bg-transparent cursor-pointer inline-flex"
                           >
                             <X size={14} className="stroke-[2.5]" />
@@ -208,17 +213,10 @@ export default function ApprovalList({
                             className="absolute right-0 top-full mt-1 z-40 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 min-w-[140px] text-left animate-in zoom-in-95 duration-100"
                           >
                             <button
-                              onClick={() => { onSelect(item); setActiveMenuId(null); }}
+                              onClick={() => { handleRowClick(item); setActiveMenuId(null); }}
                               className="w-full px-3 py-1.5 hover:bg-slate-50 text-[11px] font-bold text-slate-650 flex items-center gap-2 cursor-pointer border-none bg-transparent"
                             >
-                              <Eye size={12} /> View Properties
-                            </button>
-                            
-                            <button
-                              onClick={() => { onChangesClick(item); setActiveMenuId(null); }}
-                              className="w-full px-3 py-1.5 hover:bg-slate-50 text-[11px] font-bold text-slate-650 flex items-center gap-2 cursor-pointer border-none bg-transparent"
-                            >
-                              <Edit size={12} /> Request Changes
+                              <Eye size={12} /> View Full Details
                             </button>
 
                             {item.status === "Pending Approval" && (

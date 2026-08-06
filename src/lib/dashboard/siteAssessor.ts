@@ -66,7 +66,12 @@ export async function getSiteAssessorDashboardData(
             isLatestVersion: true,
           },
           select: {
-            systemKw: true,
+            solarSystemQuotation: {
+              select: {
+                systemCapacity: true,
+                systemSize: true,
+              },
+            },
           },
         },
       },
@@ -93,7 +98,7 @@ export async function getSiteAssessorDashboardData(
       phone: c.phone,
       city: c.city?.name || "—",
       address: c.address || "—",
-      systemCapacity: c.quotations?.[0]?.systemKw ? Number(c.quotations[0].systemKw) : null,
+      systemCapacity: (c as any).quotations?.[0]?.solarSystemQuotation?.systemCapacity ? Number((c as any).quotations[0].solarSystemQuotation.systemCapacity) : null,
       assignedDate: c.siteAssessorAssignedAt?.toISOString() || c.updatedAt.toISOString(),
       salesRep: c.assignedUser?.name || "—",
     })),

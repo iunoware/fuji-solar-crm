@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Info, RefreshCw } from "lucide-react";
+import { Info, RefreshCw, Clock } from "lucide-react";
 import { toast } from "sonner";
 
 // Component Imports
@@ -13,11 +13,12 @@ import TechnicalTab from "@/components/quotations/details/TechnicalTab";
 import CommercialTab from "@/components/quotations/details/CommercialTab";
 import PreviewTab from "@/components/quotations/details/PreviewTab";
 import TimelineTab from "@/components/quotations/details/TimelineTab";
-import CommentsTab from "@/components/quotations/details/CommentsTab";
 import SummaryPanel from "@/components/quotations/details/SummaryPanel";
 import ActionBar from "@/components/quotations/details/ActionBar";
 import TemplateSelectionDialog from "@/components/quotations/details/generate-doc/TemplateSelectionDialog";
 import DocumentDownloadCenter from "@/components/quotations/details/DocumentDownloadCenter";
+import RejectModal from "@/components/quotations/approval/RejectModal";
+import RevisionHistoryCard from "@/components/quotations/details/RevisionHistoryCard";
 
 import { downloadQuotationPdf } from "@/lib/quotation-download";
 
@@ -76,13 +77,29 @@ interface Quotation {
   createdRole: string;
   createdDate: string;
   lastUpdated: string;
-  status: "Draft" | "Pending Approval" | "Approved" | "Changes Requested" | "Sent" | "Cancelled";
+  status:
+    | "Draft"
+    | "Pending Approval"
+    | "Approved"
+    | "Changes Requested"
+    | "Rejected"
+    | "Sent"
+    | "Cancelled";
+  rejectedBy?: string;
+  rejectedDate?: string;
+  rejectionReason?: string;
+  parentQuotationId?: string;
+  parentQuotationNumber?: string;
   comments: QuotationComment[];
   history: QuotationHistory[];
-  category: "Solar System" | "Solar Water Heater" | "Solar Water Pump" | "Solar Street Light";
+  category:
+    | "Solar System"
+    | "Solar Water Heater"
+    | "Solar Water Pump"
+    | "Solar Street Light";
   variant: "On Grid" | "Off Grid" | "Hybrid" | "N/A";
   version: string;
-  
+
   // Custom Product specs
   heaterCapacity?: string;
   tankType?: string;
@@ -107,11 +124,15 @@ export default function ViewQuotationPage() {
   const id = params.id as string;
 
   const [quotation, setQuotation] = useState<Quotation | null>(null);
-  const [currentUser, setCurrentUser] = useState<any>({ role: "CITY_ADMIN", name: "User" });
+  const [currentUser, setCurrentUser] = useState<any>({
+    role: "CITY_ADMIN",
+    name: "User",
+  });
   const [activeTab, setActiveTab] = useState("overview");
   const [isLoading, setIsLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
 
   const isSuperAdmin = currentUser.role === "SUPER_ADMIN";
 
@@ -161,12 +182,18 @@ export default function ViewQuotationPage() {
   const stepProgress = useMemo(() => {
     if (!quotation) return 0;
     switch (quotation.status) {
-      case "Draft": return 20;
-      case "Pending Approval": return 50;
-      case "Changes Requested": return 35;
-      case "Approved": return 80;
-      case "Sent": return 100;
-      default: return 10;
+      case "Draft":
+        return 20;
+      case "Pending Approval":
+        return 50;
+      case "Changes Requested":
+        return 35;
+      case "Approved":
+        return 80;
+      case "Sent":
+        return 100;
+      default:
+        return 10;
     }
   }, [quotation]);
 
@@ -182,7 +209,7 @@ export default function ViewQuotationPage() {
         throw new Error(data.error || "Failed to duplicate quotation.");
       }
       toast.success(`Quotation ${quotation.quotationNumber} Duplicated!`, {
-        description: `New draft created: ${data.quotationNumber}`
+        description: `New draft created: ${data.quotationNumber}`,
       });
       router.push(`/quotations/${data.id}`);
     } catch (err: any) {
@@ -193,7 +220,11 @@ export default function ViewQuotationPage() {
   const handlePdfDownload = async () => {
     if (!quotation) return;
     toast.loading("Generating PDF download...", { id: "pdf-gen" });
-    const success = await downloadQuotationPdf(quotation.id, quotation.quotationNumber || quotation.id, quotation.customerName);
+    const success = await downloadQuotationPdf(
+      quotation.id,
+      quotation.quotationNumber || quotation.id,
+      quotation.customerName,
+    );
     toast.dismiss("pdf-gen");
     if (success) {
       toast.success("PDF Downloaded Successfully");
@@ -229,25 +260,34 @@ export default function ViewQuotationPage() {
     }
   };
 
-  const handleReject = async () => {
+  const handleRejectConfirm = async (reason: string) => {
     if (!quotation) return;
-    const reason = prompt("Enter reasons for requesting revisions:");
-    if (!reason || !reason.trim()) return;
     try {
       const res = await fetch(`/api/quotations/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "Changes Requested", approvalNotes: reason.trim() }),
+        body: JSON.stringify({
+          status: "Rejected",
+          rejectionReason: reason,
+          approvalNotes: reason,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Failed to request changes.");
+        throw new Error(data.error || "Failed to reject quotation.");
       }
-      toast.error("Quotation changes requested successfully.");
+      toast.error("Quotation rejected successfully.");
       setQuotation(data.quotation || data);
     } catch (err: any) {
-      toast.error(err.message || "Failed to request changes.");
+      toast.error(err.message || "Failed to reject quotation.");
+    } finally {
+      setIsRejectModalOpen(false);
     }
+  };
+
+  const handleCreateRevision = () => {
+    if (!quotation) return;
+    router.push(`/quotations/new?revisionOf=${id}`);
   };
 
   const handleSubmitForApproval = async () => {
@@ -296,7 +336,10 @@ export default function ViewQuotationPage() {
     return (
       <div className="min-h-screen grid place-items-center bg-slate-50 text-slate-900 forced-light">
         <div className="text-center p-8 bg-white border border-slate-150 rounded-xl shadow-xs">
-          <RefreshCw size={24} className="animate-spin mx-auto text-[#1d6fa4] mb-2" />
+          <RefreshCw
+            size={24}
+            className="animate-spin mx-auto text-[#1d6fa4] mb-2"
+          />
           <h2 className="text-xs font-bold text-slate-800 m-0">
             Loading quotation details...
           </h2>
@@ -307,24 +350,61 @@ export default function ViewQuotationPage() {
 
   return (
     <div className="forced-light bg-[#f8fafc] text-slate-900 min-h-screen w-full flex flex-col font-sans pb-24">
-      
       {/* View Header wrapper */}
       <div className="bg-white border-b border-slate-200 px-6 py-4 shadow-sm shrink-0">
         <div className="mx-auto max-w-7xl">
           <Header
             quotation={quotation}
-            isSuperAdmin={isSuperAdmin}
-            isGenerating={isGenerating}
-            onDuplicate={handleDuplicate}
             onPdfClick={handlePdfDownload}
-            onGenerateDocxClick={() => setIsDialogOpen(true)}
           />
         </div>
       </div>
 
       {/* Main Container view */}
       <div className="mx-auto max-w-7xl w-full px-6 mt-5 flex-1 flex flex-col gap-5">
-        
+        {/* Pending Approval Top Banner */}
+        {quotation.status === "Pending Approval" && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs select-none shadow-sm">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-amber-100 text-amber-700 rounded-lg shrink-0">
+                <Clock size={20} className="animate-pulse" />
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <div className="flex items-center gap-2">
+                  <span className="font-black text-amber-950 text-sm">Pending Approval Review</span>
+                  <span className="bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full font-extrabold text-[10px]">
+                    {quotation.version}
+                  </span>
+                </div>
+                <span className="text-amber-800 font-semibold">
+                  Submitted by <strong className="text-slate-900">{quotation.createdBy}</strong> ({quotation.createdRole}) on {quotation.createdDate}
+                  {quotation.parentQuotationNumber && (
+                    <> • Revision of <strong className="text-[#1d6fa4]">{quotation.parentQuotationNumber}</strong></>
+                  )}
+                </span>
+              </div>
+            </div>
+            {isSuperAdmin && (
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsRejectModalOpen(true)}
+                  className="px-4 py-1.5 bg-white border border-red-300 text-red-700 hover:bg-red-50 font-bold rounded-xl cursor-pointer transition shadow-xs"
+                >
+                  Reject
+                </button>
+                <button
+                  type="button"
+                  onClick={handleApprove}
+                  className="px-4.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl cursor-pointer transition shadow-xs"
+                >
+                  Approve Quotation
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Ribbon Status Banner */}
         <StatusBanner quotation={quotation} />
 
@@ -334,14 +414,13 @@ export default function ViewQuotationPage() {
           quotationNumber={quotation.quotationNumber}
           customerName={quotation.customerName}
           currentUserRole={currentUser.role}
+          status={quotation.status}
         />
 
         {/* Workspace Columns Area */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-          
           {/* Main workspace (70%) */}
           <div className="lg:col-span-2 flex flex-col gap-4">
-            
             {/* Sticky Tabs Navigation */}
             <div className="sticky top-0 z-20 bg-[#f8fafc] py-2 border-b border-slate-200 select-none">
               <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-1">
@@ -349,10 +428,8 @@ export default function ViewQuotationPage() {
                   { id: "overview", label: "Overview" },
                   { id: "technical", label: "Technical Details" },
                   { id: "commercial", label: "Commercial Specs" },
-                  { id: "preview", label: "PDF Preview" },
                   { id: "timeline", label: "Timeline History" },
-                  { id: "comments", label: `Comments (${quotation.comments.length})` }
-                ].map(t => (
+                ].map((t) => (
                   <button
                     key={t.id}
                     onClick={() => setActiveTab(t.id)}
@@ -369,27 +446,42 @@ export default function ViewQuotationPage() {
             </div>
 
             {/* Active Content view block */}
-            <div className="min-h-[300px]">
-              {activeTab === "overview" && <OverviewTab quotation={quotation} />}
-              {activeTab === "technical" && <TechnicalTab quotation={quotation} />}
-              {activeTab === "commercial" && <CommercialTab quotation={quotation} />}
-              {activeTab === "preview" && <PreviewTab quotation={quotation} onDownload={handlePdfDownload} />}
-              {activeTab === "timeline" && <TimelineTab history={quotation.history} quotationDate={quotation.quotationDate} />}
-              {activeTab === "comments" && <CommentsTab comments={quotation.comments} onAddComment={handleAddComment} />}
+            <div className="min-h-75">
+              {activeTab === "overview" && (
+                <OverviewTab quotation={quotation} />
+              )}
+              {activeTab === "technical" && (
+                <TechnicalTab quotation={quotation} />
+              )}
+              {activeTab === "commercial" && (
+                <CommercialTab quotation={quotation} />
+              )}
+              {activeTab === "preview" && (
+                <PreviewTab
+                  quotation={quotation}
+                  onDownload={handlePdfDownload}
+                />
+              )}
+              {activeTab === "timeline" && (
+                <TimelineTab
+                  history={quotation.history}
+                  timelines={(quotation as any).timelines || []}
+                  quotationDate={quotation.quotationDate}
+                />
+              )}
             </div>
-
           </div>
 
           {/* Sticky Side Summary card (30%) - Hidden on Mobile */}
-          <aside className="hidden lg:block w-full sticky top-24 shrink-0">
+          <aside className="hidden lg:flex flex-col gap-4 w-full sticky top-24 shrink-0">
+            {(quotation as any).revisionChain && (quotation as any).revisionChain.length > 0 && (
+              <RevisionHistoryCard chain={(quotation as any).revisionChain} />
+            )}
             <SummaryPanel
               quotation={quotation}
-              onSubmit={handleSubmitForApproval}
-              onPdfClick={handlePdfDownload}
               stepProgress={stepProgress}
             />
           </aside>
-
         </div>
       </div>
 
@@ -398,10 +490,20 @@ export default function ViewQuotationPage() {
         quotation={quotation}
         currentUserRole={currentUser.role}
         onApprove={handleApprove}
-        onReject={handleReject}
+        onReject={() => setIsRejectModalOpen(true)}
         onSubmit={handleSubmitForApproval}
         onPdfClick={handlePdfDownload}
+        onCreateRevision={handleCreateRevision}
       />
+
+      {/* Reject Modal */}
+      {isRejectModalOpen && (
+        <RejectModal
+          quotationNumber={quotation.quotationNumber || quotation.id}
+          onClose={() => setIsRejectModalOpen(false)}
+          onConfirm={handleRejectConfirm}
+        />
+      )}
 
       {/* Template Selection Dialog — mounted once, toggled by isDialogOpen */}
       <TemplateSelectionDialog
@@ -412,7 +514,6 @@ export default function ViewQuotationPage() {
         customerName={quotation.customerName}
         onSuccess={handleGenerateSuccess}
       />
-
     </div>
   );
 }

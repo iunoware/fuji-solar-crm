@@ -11,8 +11,25 @@ import { toast } from "sonner";
 export async function downloadQuotationPdf(
   quotationId: string,
   quotationNumber: string,
-  customerName: string
+  customerName: string,
+  status?: string
 ): Promise<boolean> {
+  if (status) {
+    const s = String(status).toUpperCase();
+    if (s !== "APPROVED" && s !== "SENT" && status !== "Approved" && status !== "Sent") {
+      let msg = "This quotation must be approved before the PDF can be downloaded.";
+      if (s === "DRAFT" || status === "Draft") {
+        msg = "This quotation must be submitted and approved before the PDF can be downloaded.";
+      } else if (s === "PENDING_APPROVAL" || status === "Pending Approval") {
+        msg = "Waiting for Super Admin approval.";
+      } else if (s === "REJECTED" || status === "Rejected" || s === "CHANGES_REQUESTED" || status === "Changes Requested") {
+        msg = "This quotation was rejected. Create a revision and submit it again.";
+      }
+      toast.error(msg);
+      return false;
+    }
+  }
+
   try {
     const res = await fetch(`/api/quotations/${quotationId}/download-pdf`, {
       method: "GET",

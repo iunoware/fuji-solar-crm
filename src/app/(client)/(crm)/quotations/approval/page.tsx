@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import ApprovalHeader from "@/components/quotations/approval/ApprovalHeader";
 import ApprovalStats from "@/components/quotations/approval/ApprovalStats";
@@ -42,7 +43,27 @@ interface Quotation {
 }
 
 export default function ApprovalQueuePage() {
-  
+  const router = useRouter();
+
+  // Role check guard: Only Super Admin can access Approval Queue
+  useEffect(() => {
+    async function checkRole() {
+      try {
+        const res = await fetch("/api/auth/me");
+        if (res.ok) {
+          const user = await res.json();
+          if (user.role !== "SUPER_ADMIN") {
+            toast.error("Access denied. Approval Queue is restricted to Super Admins.");
+            router.replace("/quotations");
+          }
+        }
+      } catch (err) {
+        console.error("Failed role check for Approval Queue:", err);
+      }
+    }
+    checkRole();
+  }, [router]);
+
   // State lists
   const [approvals, setApprovals] = useState<Quotation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -77,7 +98,7 @@ export default function ApprovalQueuePage() {
   const [categoryFilter, setCategoryFilter] = useState("");
   const [cityFilter, setCityFilter] = useState("");
   const [requestedByFilter, setRequestedByFilter] = useState("");
-  
+
   // Advanced Row Filters
   const [versionFilter, setVersionFilter] = useState("");
   const [sortBy, setSortBy] = useState("newest");
@@ -91,22 +112,26 @@ export default function ApprovalQueuePage() {
 
   // Drawer selected item reference
   const selectedItem = useMemo(() => {
-    return approvals.find(a => a.id === selectedId) || null;
+    return approvals.find((a) => a.id === selectedId) || null;
   }, [selectedId, approvals]);
 
   // Compute KPI Statistics
   const stats = useMemo(() => {
-    const pending = approvals.filter(a => a.status === "Pending Approval").length;
-    const approved = approvals.filter(a => a.status === "Approved").length;
-    const rejected = approvals.filter(a => a.status === "Rejected").length;
-    const highPriority = approvals.filter(a => a.priority === "High" && a.status === "Pending Approval").length;
-    
+    const pending = approvals.filter(
+      (a) => a.status === "Pending Approval",
+    ).length;
+    const approved = approvals.filter((a) => a.status === "Approved").length;
+    const rejected = approvals.filter((a) => a.status === "Rejected").length;
+    const highPriority = approvals.filter(
+      (a) => a.priority === "High" && a.status === "Pending Approval",
+    ).length;
+
     return {
       pending,
       approvedToday: approved + 2, // offset for realistic stats
       rejectedToday: rejected,
       avgTime: "2.4 hrs",
-      highPriority
+      highPriority,
     };
   }, [approvals]);
 
@@ -116,7 +141,7 @@ export default function ApprovalQueuePage() {
     setTimeout(() => {
       setIsRefreshing(false);
       toast.success("Approval Queue Refreshed", {
-        description: "Inbox synchronised with latest submissions."
+        description: "Inbox synchronised with latest submissions.",
       });
     }, 800);
   };
@@ -124,7 +149,7 @@ export default function ApprovalQueuePage() {
   // Filter calculations
   const filteredItems = useMemo(() => {
     return approvals
-      .filter(item => {
+      .filter((item) => {
         // Search Filter
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase();
@@ -144,10 +169,20 @@ export default function ApprovalQueuePage() {
         if (categoryFilter && item.category !== categoryFilter) return false;
 
         // City Filter
-        if (cityFilter.trim() && !item.city.toLowerCase().includes(cityFilter.toLowerCase())) return false;
+        if (
+          cityFilter.trim() &&
+          !item.city.toLowerCase().includes(cityFilter.toLowerCase())
+        )
+          return false;
 
         // Requested By Filter
-        if (requestedByFilter.trim() && !item.createdBy.toLowerCase().includes(requestedByFilter.toLowerCase())) return false;
+        if (
+          requestedByFilter.trim() &&
+          !item.createdBy
+            .toLowerCase()
+            .includes(requestedByFilter.toLowerCase())
+        )
+          return false;
 
         // Version Filter
         if (versionFilter && item.version !== versionFilter) return false;
@@ -160,7 +195,10 @@ export default function ApprovalQueuePage() {
       })
       .sort((a, b) => {
         if (sortBy === "oldest") {
-          return new Date(a.createdDate).getTime() - new Date(b.createdDate).getTime();
+          return (
+            new Date(a.createdDate).getTime() -
+            new Date(b.createdDate).getTime()
+          );
         }
         if (sortBy === "amount-high") {
           return b.totalAmount - a.totalAmount;
@@ -169,7 +207,9 @@ export default function ApprovalQueuePage() {
           return a.totalAmount - b.totalAmount;
         }
         // default: newest
-        return new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime();
+        return (
+          new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime()
+        );
       });
   }, [
     approvals,
@@ -182,7 +222,7 @@ export default function ApprovalQueuePage() {
     versionFilter,
     minAmount,
     maxAmount,
-    sortBy
+    sortBy,
   ]);
 
   // Confirm Approvals
@@ -207,47 +247,29 @@ export default function ApprovalQueuePage() {
     }
   };
 
-  // Confirm Rejections / Changes Requested
+  // Confirm Rejections
   const handleRejectConfirm = async (reason: string) => {
     if (!rejectItem) return;
     try {
       const res = await fetch(`/api/quotations/${rejectItem.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "Changes Requested", approvalNotes: reason }),
+        body: JSON.stringify({
+          status: "Rejected",
+          rejectionReason: reason,
+          approvalNotes: reason,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to reject quotation.");
       }
-      toast.error(`Quotation ${rejectItem.quotationNumber} Revisions Requested`);
+      toast.error(`Quotation ${rejectItem.quotationNumber} Rejected`);
       fetchApprovals();
     } catch (err: any) {
-      toast.error(err.message || "Failed to request changes.");
+      toast.error(err.message || "Failed to reject quotation.");
     } finally {
       setRejectItem(null);
-    }
-  };
-
-  // Confirm revision requests
-  const handleChangesConfirm = async (data: { comment: string; priority: string; dueDate: string }) => {
-    if (!changesItem) return;
-    try {
-      const res = await fetch(`/api/quotations/${changesItem.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "Changes Requested", approvalNotes: data.comment }),
-      });
-      const resData = await res.json();
-      if (!res.ok) {
-        throw new Error(resData.error || "Failed to request changes.");
-      }
-      toast.warning(`Revisions Requested for ${changesItem.quotationNumber}`);
-      fetchApprovals();
-    } catch (err: any) {
-      toast.error(err.message || "Failed to request changes.");
-    } finally {
-      setChangesItem(null);
     }
   };
 
@@ -270,26 +292,18 @@ export default function ApprovalQueuePage() {
 
   return (
     <div className="forced-light bg-[#f8fafc] text-slate-900 min-h-screen w-full flex flex-col font-sans pb-16">
-      
       {/* Header Container */}
       <header className="border-b border-slate-200 bg-white px-6 py-5 shadow-xs shrink-0">
         <div className="mx-auto max-w-7xl">
-          <ApprovalHeader onRefresh={handleRefresh} isRefreshing={isRefreshing} />
+          <ApprovalHeader
+            onRefresh={handleRefresh}
+            isRefreshing={isRefreshing}
+          />
         </div>
       </header>
 
       {/* Main content body grid */}
       <div className="mx-auto max-w-7xl w-full px-6 mt-6 flex flex-col gap-6">
-        
-        {/* KPI Panel */}
-        <ApprovalStats
-          pendingCount={stats.pending}
-          approvedToday={stats.approvedToday}
-          rejectedToday={stats.rejectedToday}
-          avgTime={stats.avgTime}
-          highPriorityCount={stats.highPriority}
-        />
-
         {/* Filter Section */}
         <ApprovalFilters
           searchQuery={searchQuery}
@@ -316,9 +330,8 @@ export default function ApprovalQueuePage() {
 
         {/* Dynamic List Workspace Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-          
           {/* Main Approval list rows */}
-          <div className="lg:col-span-2 flex flex-col gap-4">
+          <div className="lg:col-span-3 flex flex-col gap-4">
             {filteredItems.length > 0 ? (
               <ApprovalList
                 items={filteredItems as any}
@@ -326,51 +339,28 @@ export default function ApprovalQueuePage() {
                 selectedId={selectedId}
                 onApproveClick={(item: any) => setApproveItem(item)}
                 onRejectClick={(item: any) => setRejectItem(item)}
-                onChangesClick={(item: any) => setChangesItem(item)}
               />
             ) : (
               <EmptyState
                 onClearFilters={handleClearFilters}
                 isFilterEmpty={
-                  !!(searchQuery ||
+                  !!(
+                    searchQuery ||
                     priorityFilter ||
                     categoryFilter ||
                     cityFilter ||
                     requestedByFilter ||
                     versionFilter ||
                     minAmount ||
-                    maxAmount)
+                    maxAmount
+                  )
                 }
                 onViewApproved={handleViewApproved}
               />
             )}
           </div>
-
-          {/* Sticky Side Summary Details */}
-          <div className="lg:col-span-1">
-            <ApprovalSummary
-              pendingCount={stats.pending}
-              selectedItem={selectedItem as any}
-              onApprove={(item: any) => setApproveItem(item)}
-              onReject={(item: any) => setRejectItem(item)}
-              onChanges={(item: any) => setChangesItem(item)}
-            />
-          </div>
-
         </div>
-
       </div>
-
-      {/* Side Workspace Drawer */}
-      {selectedItem && (
-        <ApprovalDrawer
-          item={selectedItem}
-          onClose={() => setSelectedId(null)}
-          onApprove={(item) => setApproveItem(item)}
-          onReject={(item) => setRejectItem(item)}
-          onChanges={(item) => setChangesItem(item)}
-        />
-      )}
 
       {/* Approve Modal */}
       {approveItem && (
@@ -389,16 +379,6 @@ export default function ApprovalQueuePage() {
           onConfirm={handleRejectConfirm}
         />
       )}
-
-      {/* Request Changes Modal */}
-      {changesItem && (
-        <RequestChangesModal
-          quotationNumber={changesItem.quotationNumber}
-          onClose={() => setChangesItem(null)}
-          onConfirm={handleChangesConfirm}
-        />
-      )}
-
     </div>
   );
 }

@@ -34,9 +34,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-gray-50 text-gray-900 overflow-hidden">
+      <body className="min-h-full bg-gray-50 text-gray-900 overflow-hidden" suppressHydrationWarning>
         <div className="flex h-screen w-screen overflow-hidden">
           {/* <Sidebar /> */}
           <div className="flex flex-col flex-1 min-w-0 overflow-hidden">

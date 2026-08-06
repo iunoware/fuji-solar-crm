@@ -4,7 +4,8 @@ export function dbStatusToFeStatus(status: QuotationStatus): string {
   switch (status) {
     case "DRAFT": return "Draft";
     case "PENDING_APPROVAL": return "Pending Approval";
-    case "CHANGES_REQUESTED": return "Changes Requested";
+    case "CHANGES_REQUESTED": return "Rejected";
+    case "REJECTED": return "Rejected";
     case "APPROVED": return "Approved";
     case "SENT": return "Sent";
     case "CANCELLED": return "Cancelled";
@@ -16,7 +17,8 @@ export function feStatusToDbStatus(status: string): QuotationStatus {
   switch (status) {
     case "Draft": return "DRAFT";
     case "Pending Approval": return "PENDING_APPROVAL";
-    case "Changes Requested": return "CHANGES_REQUESTED";
+    case "Changes Requested": return "REJECTED";
+    case "Rejected": return "REJECTED";
     case "Approved": return "APPROVED";
     case "Sent": return "SENT";
     case "Cancelled": return "CANCELLED";

@@ -9,7 +9,11 @@ function mapDbQuotationToFe(q: any) {
   const mobileNumber = q.customer?.phone || "N/A";
   const address = q.customer?.address || "";
   const city = q.customer?.city?.name || "Chennai";
-  const fd = (q.formData as Record<string, any>) || {};
+
+  const sol = q.solarSystemQuotation || {};
+  const wp = q.waterPumpQuotation || {};
+  const wh = q.waterHeaterQuotation || {};
+  const sl = q.streetLightQuotation || {};
 
   const rawCat = String(q.category || "SOLAR_SYSTEM").toUpperCase();
   const feCategory = rawCat.includes("HEATER")
@@ -37,32 +41,32 @@ function mapDbQuotationToFe(q: any) {
     mobileNumber,
     address,
     city,
-    ebNumber: fd.ebNumber || "",
-    gstNumber: fd.gstNumber || "",
+    ebNumber: sol.ebNumber || "",
+    gstNumber: "",
     quotationDate: q.issuedAt ? q.issuedAt.toISOString().split("T")[0] : q.createdAt.toISOString().split("T")[0],
-    projectType: fd.projectType || "Residential",
-    subsidyScheme: fd.subsidyScheme || "",
+    projectType: sol.projectType || "Residential",
+    subsidyScheme: sol.subsidyScheme || "",
     category: feCategory,
     variant: feVariant,
     version: feVersion,
-    systemSizeKw: Number(fd.systemKw || 0),
-    panelBrand: fd.panelBrand || "",
-    panelWattage: fd.panelWattage || 0,
-    panelQuantity: fd.panelQuantity || 0,
-    inverterBrand: fd.inverterBrand || "",
-    inverterModel: fd.inverterModel || "",
-    structureType: fd.structureType || "",
-    batteryIncluded: fd.batteryIncluded,
-    ratePerKw: Number(fd.ratePerKw || 0),
+    systemSizeKw: sol.systemCapacity ? Number(sol.systemCapacity) : Number(sol.systemSize || 0),
+    panelBrand: sol.moduleTechnology || "",
+    panelWattage: 0,
+    panelQuantity: 0,
+    inverterBrand: "",
+    inverterModel: "",
+    structureType: sol.mountingStructureTechnology || "",
+    batteryIncluded: (sol.batteryMake || sol.batteryQuantity) ? true : false,
+    ratePerKw: sol.ratePerKw ? Number(sol.ratePerKw) : 0,
     discount: Number(q.discount || 0),
     gst: Number(q.gst || 0),
     totalAmount: Number(q.finalAmount || 0),
-    paymentTerms: fd.paymentTerms || "",
-    validity: fd.validity || "",
-    annualGeneration: Number(fd.annualGeneration || 0),
-    monthlySavings: Number(fd.monthlySavings || 0),
-    paybackPeriod: Number(fd.paybackPeriod || 0),
-    plantLife: fd.plantLifeYears || 0,
+    paymentTerms: wp.paymentTerms || wh.paymentTerms || sl.paymentTerms || "",
+    validity: sol.offerValidity || wh.offerValidity || sl.offerValidity || "",
+    annualGeneration: sol.forecastedSolarGeneration ? Number(sol.forecastedSolarGeneration) : 0,
+    monthlySavings: sol.ebBillBeforeSolar && sol.ebBillAfterSolar ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar) : 0,
+    paybackPeriod: sol.forecastedPaybackMonths ? Number(sol.forecastedPaybackMonths) / 12 : 0,
+    plantLife: 25,
     notes: q.notes || "",
     internalRemarks: q.internalRemarks || "",
     template: q.templateId ? "Uploaded Template" : "Standard Template",
@@ -74,6 +78,16 @@ function mapDbQuotationToFe(q: any) {
     approvedBy: q.approvedBy?.name || "",
     approvedDate: q.approvedAt ? q.approvedAt.toISOString().split("T")[0] : "",
     approvalNotes: q.approvalNotes || "",
+
+    // Relational Specification Objects
+    solarSystemQuotation: q.solarSystemQuotation || null,
+    waterPumpQuotation: q.waterPumpQuotation || null,
+    waterHeaterQuotation: q.waterHeaterQuotation || null,
+    streetLightQuotation: q.streetLightQuotation || null,
+
+    // Dynamic Components & Timelines
+    components: q.components || [],
+    timelines: q.timelines || [],
   };
 }
 
@@ -87,7 +101,15 @@ export async function POST(
 
     const source = await prisma.quotation.findFirst({
       where: { id, deletedAt: null },
-      include: { customer: true },
+      include: {
+        customer: true,
+        solarSystemQuotation: true,
+        waterPumpQuotation: true,
+        waterHeaterQuotation: true,
+        streetLightQuotation: true,
+        components: { orderBy: { displayOrder: "asc" } },
+        timelines: { orderBy: { displayOrder: "asc" } },
+      },
     });
 
     if (!source) {
@@ -105,9 +127,7 @@ export async function POST(
           const prefix = `Q-${currentYear}-`;
 
           const latest = await tx.quotation.findFirst({
-            where: {
-              quotationNumber: { startsWith: prefix },
-            },
+            where: { quotationNumber: { startsWith: prefix } },
             orderBy: { quotationNumber: "desc" },
           });
 
@@ -128,33 +148,194 @@ export async function POST(
             throw new Error("Duplicate number found");
           }
 
-          const fd = (source.formData as Record<string, any>) || {};
+          const sol = source.solarSystemQuotation;
+          const wp = source.waterPumpQuotation;
+          const wh = source.waterHeaterQuotation;
+          const sl = source.streetLightQuotation;
+
+          const nextVersion = (source.version || 1) + 1;
+          const isRevision = source.status === "REJECTED" || source.status === "CHANGES_REQUESTED";
 
           const duplicated = await tx.quotation.create({
             data: {
               quotationNumber,
               category: source.category,
               variant: source.variant,
-              version: 1,
+              templateId: source.templateId,
+              version: nextVersion,
+              parentQuotationId: source.id,
               isLatestVersion: true,
               amount: source.amount,
               discount: source.discount,
               gst: source.gst,
               finalAmount: source.finalAmount,
               status: "DRAFT",
-              notes: source.notes ? `Duplicated from ${source.quotationNumber}. ${source.notes}` : `Duplicated from ${source.quotationNumber}.`,
+              notes: source.notes ? `${isRevision ? "Revision" : "Duplicated"} from ${source.quotationNumber}. ${source.notes}` : `${isRevision ? "Revision" : "Duplicated"} from ${source.quotationNumber}.`,
               internalRemarks: source.internalRemarks,
               createdById: user.id,
               issuedAt: new Date(),
               customerId: source.customerId,
-              formData: {
-                ...fd,
-                duplicatedFrom: source.quotationNumber,
-              },
+
+              // Duplicate Product Specifications
+              ...(sol && {
+                solarSystemQuotation: {
+                  create: {
+                    systemCapacity: sol.systemCapacity,
+                    subsidyScheme: sol.subsidyScheme,
+                    serialNumber: sol.serialNumber,
+                    submittedTo: sol.submittedTo,
+                    address: sol.address,
+                    contactNumber: sol.contactNumber,
+                    ebNumber: sol.ebNumber,
+                    tariff: sol.tariff,
+                    plantCapacity: sol.plantCapacity,
+                    moduleTechnology: sol.moduleTechnology,
+                    mountingStructureTechnology: sol.mountingStructureTechnology,
+                    projectType: sol.projectType,
+                    requiredSpace: sol.requiredSpace,
+                    schemeType: sol.schemeType,
+                    reference: sol.reference,
+                    forecastedSolarGeneration: sol.forecastedSolarGeneration,
+                    energyRatePerAnnum: sol.energyRatePerAnnum,
+                    forecastedPaybackMonths: sol.forecastedPaybackMonths,
+                    ebBillBeforeSolar: sol.ebBillBeforeSolar,
+                    ebBillAfterSolar: sol.ebBillAfterSolar,
+                    governmentApproval: sol.governmentApproval,
+                    civilWork: sol.civilWork,
+                    systemSize: sol.systemSize,
+                    quantity: sol.quantity,
+                    ratePerKw: sol.ratePerKw,
+                    gst: sol.gst,
+                    additionalCharges: sol.additionalCharges,
+                    totalAmount: sol.totalAmount,
+                    subsidyAmount: sol.subsidyAmount,
+                    offerValidity: sol.offerValidity,
+                    moduleProductWarranty: sol.moduleProductWarranty,
+                    modulePerformanceWarranty: sol.modulePerformanceWarranty,
+                    inverterWarranty: sol.inverterWarranty,
+                    preparedBy: user.name,
+                    batteryMake: sol.batteryMake,
+                    batteryDescription: sol.batteryDescription,
+                    batteryQuantity: sol.batteryQuantity,
+                  },
+                },
+              }),
+
+              ...(wp && {
+                waterPumpQuotation: {
+                  create: {
+                    submittedTo: wp.submittedTo,
+                    address: wp.address,
+                    contactNumber: wp.contactNumber,
+                    preparedBy: user.name,
+                    pumpCapacity: wp.pumpCapacity,
+                    pumpType: wp.pumpType,
+                    headInMeters: wp.headInMeters,
+                    dischargeLpd: wp.dischargeLpd,
+                    motorRatingHp: wp.motorRatingHp,
+                    pvModuleCapacity: wp.pvModuleCapacity,
+                    controllerType: wp.controllerType,
+                    annexureText: wp.annexureText,
+                    unitConsists: wp.unitConsists,
+                    giStructureHeight: wp.giStructureHeight,
+                    civilScope: wp.civilScope,
+                    plumbingScope: wp.plumbingScope,
+                    paymentTerms: wp.paymentTerms,
+                    warranty: wp.warranty,
+                    timeRequired: wp.timeRequired,
+                    spaceRequired: wp.spaceRequired,
+                  },
+                },
+              }),
+
+              ...(wh && {
+                waterHeaterQuotation: {
+                  create: {
+                    submittedTo: wh.submittedTo,
+                    address: wh.address,
+                    contactNumber: wh.contactNumber,
+                    preparedBy: user.name,
+                    capacityLpd: wh.capacityLpd,
+                    collectorType: wh.collectorType,
+                    innerTankMaterial: wh.innerTankMaterial,
+                    outerTankMaterial: wh.outerTankMaterial,
+                    insulation: wh.insulation,
+                    standFrame: wh.standFrame,
+                    backupHeater: wh.backupHeater,
+                    systemCost: wh.systemCost,
+                    gst: wh.gst,
+                    installationCharges: wh.installationCharges,
+                    totalAmount: wh.totalAmount,
+                    offerValidity: wh.offerValidity,
+                    heatingCoil: wh.heatingCoil,
+                    heatingCoilKw: wh.heatingCoilKw,
+                    paymentTerms: wh.paymentTerms,
+                    deliveryTerms: wh.deliveryTerms,
+                    warranty: wh.warranty,
+                  },
+                },
+              }),
+
+              ...(sl && {
+                streetLightQuotation: {
+                  create: {
+                    submittedTo: sl.submittedTo,
+                    address: sl.address,
+                    contactNumber: sl.contactNumber,
+                    preparedBy: user.name,
+                    unitPrice: sl.unitPrice,
+                    quantity: sl.quantity,
+                    gst: sl.gst,
+                    totalAmount: sl.totalAmount,
+                    offerValidity: sl.offerValidity,
+                    lumens: sl.lumens,
+                    wattage: sl.wattage,
+                    pvPanelWattage: sl.pvPanelWattage,
+                    poleHeight: sl.poleHeight,
+                    autonomyDays: sl.autonomyDays,
+                    luminaireType: sl.luminaireType,
+                    paymentTerms: sl.paymentTerms,
+                    warranty: sl.warranty,
+                    batteryLife: sl.batteryLife,
+                    ledLife: sl.ledLife,
+                    transportAndInstallation: sl.transportAndInstallation,
+                  },
+                },
+              }),
+
+              // Duplicate components
+              ...(source.components.length > 0 && {
+                components: {
+                  create: source.components.map((c) => ({
+                    componentName: c.componentName,
+                    make: c.make,
+                    description: c.description,
+                    quantity: c.quantity,
+                    displayOrder: c.displayOrder,
+                  })),
+                },
+              }),
+
+              // Duplicate timelines
+              ...(source.timelines.length > 0 && {
+                timelines: {
+                  create: source.timelines.map((t) => ({
+                    stageName: t.stageName,
+                    durationDays: t.durationDays,
+                    displayOrder: t.displayOrder,
+                  })),
+                },
+              }),
             },
             include: {
               customer: { include: { city: true } },
               createdBy: { select: { name: true, role: true } },
+              solarSystemQuotation: true,
+              waterPumpQuotation: true,
+              waterHeaterQuotation: true,
+              streetLightQuotation: true,
+              components: { orderBy: { displayOrder: "asc" } },
+              timelines: { orderBy: { displayOrder: "asc" } },
             },
           });
 
@@ -163,8 +344,10 @@ export async function POST(
             data: {
               quotationId: duplicated.id,
               performedById: user.id,
-              action: "Duplicated",
-              remarks: `Quotation duplicated from source ${source.quotationNumber}`,
+              action: isRevision ? "Revision Created" : "Duplicated",
+              remarks: isRevision 
+                ? `Revision (V${nextVersion}) created from rejected quotation ${source.quotationNumber}` 
+                : `Quotation duplicated from source ${source.quotationNumber}`,
             },
           });
 
@@ -205,7 +388,7 @@ export async function POST(
   } catch (error: any) {
     console.error("❌ Error duplicating quotation:", error);
     return NextResponse.json(
-      { error: error?.message || "Failed to duplicate quotation." },
+      { error: error?.message || "Failed to duplicate quotation" },
       { status: 500 }
     );
   }

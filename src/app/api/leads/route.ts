@@ -22,7 +22,7 @@ function mapLegacyStageToDbStage(stage: string | undefined): PipelineStage {
 
 export async function GET() {
   try {
-    const user = await requireRole("SUPER_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const customers = await prisma.customer.findMany({
       where: {
@@ -132,7 +132,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const user = await requireRole("SUPER_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const body = await request.json();
     const {

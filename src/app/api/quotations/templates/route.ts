@@ -41,6 +41,7 @@ export async function GET(_request: Request) {
       name: t.name,
       category: t.category,
       variant: t.variant,
+      productModel: t.productModel || null,
       version: `v${t.version}`,
       uploadedBy: t.uploadedBy?.name || "System",
       uploadedDate: t.createdAt.toISOString().split("T")[0],
@@ -68,6 +69,7 @@ export async function POST(request: Request) {
     const name = formData.get("name") as string | null;
     const category = formData.get("category") as string | null;
     const variant = formData.get("variant") as string | null;
+    const productModel = formData.get("productModel") as string | null;
 
     if (!file) {
       return NextResponse.json({ error: "Template file is required." }, { status: 400 });
@@ -84,7 +86,7 @@ export async function POST(request: Request) {
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // ── Phase 2: Validate placeholders ──────────────────────────────────────
+    // Validate placeholders
     let validation = null;
     try {
       const { tags, rawOccurrences } = extractPlaceholdersFromDocx(buffer);
@@ -99,11 +101,12 @@ export async function POST(request: Request) {
     const targetCategory = feCategoryToDbCategory(category || "Solar System");
     const targetVariant = feVariantToDbVariant(variant);
 
-    // ── Check if active template already exists for Category + Variant ──────
+    // Check if active template already exists for Category + Variant + ProductModel
     const existingActive = await prisma.quotationTemplate.findFirst({
       where: {
         category: targetCategory,
         variant: targetVariant,
+        productModel: productModel ? productModel.trim() : null,
         isActive: true,
       },
     });
@@ -115,13 +118,13 @@ export async function POST(request: Request) {
         {
           requiresConfirmation: true,
           existingTemplateName: existingActive.name,
-          message: `A template already exists for ${category || targetCategory} (${variant || "Standard"}). Would you like to replace it?`,
+          message: `A template already exists for ${category || targetCategory} (${variant || "Standard"}${productModel ? ` - ${productModel}` : ""}). Would you like to replace it?`,
         },
         { status: 409 }
       );
     }
 
-    // ── Resolve unique name ─────────────────────────────────────────────────
+    // Resolve unique name
     const templateName = (name || file.name.replace(/\.docx$/i, "")).trim();
     const existing = await prisma.quotationTemplate.findUnique({
       where: { name: templateName },
@@ -130,13 +133,13 @@ export async function POST(request: Request) {
       ? `${templateName} - ${new Date().toLocaleDateString("en-US")}`
       : templateName;
 
-    // ── Version number ──────────────────────────────────────────────────────
+    // Version number
     const latestTemplate = await prisma.quotationTemplate.findFirst({
       orderBy: { version: "desc" },
     });
     const nextVersion = latestTemplate ? latestTemplate.version + 1 : 1;
 
-    // ── Persist file to disk ────────────────────────────────────────────────
+    // Persist file to disk
     const uploadDir = path.join(process.cwd(), "public", "uploads", "templates");
     await fs.mkdir(uploadDir, { recursive: true });
 
@@ -145,18 +148,23 @@ export async function POST(request: Request) {
     const absolutePath = path.join(uploadDir, uniqueFileName);
     await fs.writeFile(absolutePath, buffer);
 
-    // ── Deactivate existing templates for same category+variant ────────────
+    // Deactivate existing templates for same category+variant+productModel
     await prisma.quotationTemplate.updateMany({
-      where: { category: targetCategory, variant: targetVariant },
+      where: {
+        category: targetCategory,
+        variant: targetVariant,
+        productModel: productModel ? productModel.trim() : null,
+      },
       data: { isActive: false },
     });
 
-    // ── Create DB record ────────────────────────────────────────────────────
+    // Create DB record
     const created = await prisma.quotationTemplate.create({
       data: {
         name: uniqueTemplateName,
         category: targetCategory,
         variant: targetVariant,
+        productModel: productModel ? productModel.trim() : null,
         fileName: file.name,
         filePath,
         version: nextVersion,
@@ -173,6 +181,7 @@ export async function POST(request: Request) {
       name: created.name,
       category: created.category,
       variant: created.variant,
+      productModel: created.productModel,
       version: `v${created.version}`,
       uploadedBy: created.uploadedBy?.name || "System",
       uploadedDate: created.createdAt.toISOString().split("T")[0],

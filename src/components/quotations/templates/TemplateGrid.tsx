@@ -8,6 +8,7 @@ interface TemplateItem {
   name: string;
   category: string;
   variant: string;
+  productModel?: string;
   version: string;
   status: "Active" | "Inactive";
   uploadedBy: string;
@@ -107,6 +108,11 @@ export default function TemplateGrid({
               {temp.category === "Solar System" && (
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-violet-50 border border-violet-100 text-violet-750 text-[10px] font-extrabold leading-none">
                   {temp.variant}
+                </span>
+              )}
+              {temp.productModel && (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-sky-50 border border-sky-100 text-sky-750 text-[10px] font-extrabold leading-none">
+                  {temp.productModel}
                 </span>
               )}
             </div>

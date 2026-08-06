@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { X, FileCode, Upload, CheckCircle2, RefreshCw } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { X, FileCode, Upload, CheckCircle2, RefreshCw, AlertTriangle, HelpCircle, Check, Activity, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { extractPlaceholdersFromDocx, calculateTemplateHealth, HealthScoreResult } from "@/lib/docx-engine/parser";
 
 interface UploadTemplateModalProps {
   onClose: () => void;
@@ -24,15 +25,26 @@ export default function UploadTemplateModal({
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("Solar System");
   const [variant, setVariant] = useState("On Grid");
+  const [productModel, setProductModel] = useState("");
   const [version, setVersion] = useState("V1");
   
-  // File upload state
+  // File upload & Health Score state
   const [selectedFile, setSelectedFile] = useState<{ name: string; size: string; date: string } | null>(null);
   const [selectedFileObj, setSelectedFileObj] = useState<File | null>(null);
+  const [healthResult, setHealthResult] = useState<HealthScoreResult | null>(null);
+  const [extractedTagsList, setExtractedTagsList] = useState<string[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Recalculate health score whenever category changes if file attached
+  useEffect(() => {
+    if (extractedTagsList.length > 0) {
+      const health = calculateTemplateHealth(extractedTagsList, category);
+      setHealthResult(health);
+    }
+  }, [category, extractedTagsList]);
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -43,7 +55,7 @@ export default function UploadTemplateModal({
     setIsDragOver(false);
   };
 
-  const processFile = (file: File) => {
+  const processFile = async (file: File) => {
     const ext = file.name.substring(file.name.lastIndexOf(".")).toLowerCase();
     if (ext !== ".docx") {
       toast.error("Only .docx templates are supported. Please upload a Word Document.");
@@ -69,7 +81,17 @@ export default function UploadTemplateModal({
       setName(file.name.replace(/\.docx$/i, "").replace(/[-_]/g, " "));
     }
 
-    toast.success("File attached successfully!");
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const extracted = extractPlaceholdersFromDocx(Buffer.from(arrayBuffer));
+      setExtractedTagsList(extracted.tags);
+      const health = calculateTemplateHealth(extracted.tags, category);
+      setHealthResult(health);
+      toast.success(`Scanned ${extracted.tags.length} template placeholders! Health Score: ${health.score}%`);
+    } catch (err) {
+      console.error("Failed to parse DOCX file client-side:", err);
+      toast.success("File attached successfully!");
+    }
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -101,6 +123,7 @@ export default function UploadTemplateModal({
       formData.append("name", name.trim());
       formData.append("category", category);
       formData.append("variant", category === "Solar System" ? variant : "N/A");
+      formData.append("productModel", productModel.trim());
       formData.append("version", version);
       formData.append("description", description.trim());
 
@@ -230,6 +253,17 @@ export default function UploadTemplateModal({
               )}
 
               <div className="flex flex-col gap-1">
+                <label className="font-bold text-slate-750">Product Model (Optional)</label>
+                <input
+                  type="text"
+                  placeholder="e.g. 500 LPD ETC, 25W, 5 HP"
+                  value={productModel}
+                  onChange={(e) => setProductModel(e.target.value)}
+                  className="px-3 py-2 border border-slate-200 rounded-xl outline-none text-slate-700 font-semibold"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
                 <label className="font-bold text-slate-750">Active Version</label>
                 <input
                   type="text"
@@ -287,27 +321,145 @@ export default function UploadTemplateModal({
             </div>
           </div>
 
-          {/* Section 3: File Attachment Preview */}
+          {/* Section 3: File Attachment Preview & Health Score Analysis */}
           {selectedFile && (
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-3 animate-in slide-in-from-bottom-2 duration-150 select-none">
-              <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-xl bg-blue-50 text-[#1d6fa4] border border-blue-100 flex items-center justify-center shadow-inner">
-                  <FileCode size={18} />
+            <div className="flex flex-col gap-3">
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-3 animate-in slide-in-from-bottom-2 duration-150 select-none">
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-xl bg-blue-50 text-[#1d6fa4] border border-blue-100 flex items-center justify-center shadow-inner">
+                    <FileCode size={18} />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-bold text-slate-800 truncate max-w-[200px]" title={selectedFile.name}>
+                      {selectedFile.name}
+                    </span>
+                    <span className="text-[9.5px] text-slate-400 font-semibold mt-0.5">
+                      Size: {selectedFile.size} • Uploaded: {selectedFile.date}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex flex-col">
-                  <span className="font-bold text-slate-800 truncate max-w-[200px]" title={selectedFile.name}>
-                    {selectedFile.name}
-                  </span>
-                  <span className="text-[9.5px] text-slate-400 font-semibold mt-0.5">
-                    Size: {selectedFile.size} • Uploaded: {selectedFile.date}
-                  </span>
+                
+                <div className="text-emerald-600 flex items-center gap-1">
+                  <CheckCircle2 size={16} className="stroke-[2.5]" />
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider">Scanned</span>
                 </div>
               </div>
-              
-              <div className="text-emerald-600 flex items-center gap-1">
-                <CheckCircle2 size={16} className="stroke-[2.5]" />
-                <span className="text-[10px] font-extrabold uppercase tracking-wider">Ready</span>
-              </div>
+
+              {/* Template Health Analysis Card */}
+              {healthResult && (
+                <div className="bg-slate-50/80 border border-slate-200 rounded-2xl p-4 flex flex-col gap-3.5 animate-in fade-in duration-200">
+                  {/* Score Header */}
+                  <div className="flex items-center justify-between border-b border-slate-200 pb-2.5 select-none">
+                    <div className="flex items-center gap-2">
+                      <Activity size={16} className="text-[#1d6fa4]" />
+                      <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider m-0">
+                        Template Health Score
+                      </h4>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span className={`px-2 py-0.5 rounded font-black text-[10px] uppercase border ${
+                        healthResult.status === "EXCELLENT"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : healthResult.status === "GOOD"
+                          ? "bg-sky-50 text-sky-700 border-sky-200"
+                          : healthResult.status === "NEEDS_ATTENTION"
+                          ? "bg-amber-50 text-amber-700 border-amber-200"
+                          : "bg-rose-50 text-rose-700 border-rose-200"
+                      }`}>
+                        {healthResult.status.replace(/_/g, " ")}
+                      </span>
+
+                      <span className="text-sm font-black text-slate-900">
+                        {healthResult.score}%
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Progress Bar */}
+                  <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden select-none">
+                    <div
+                      className={`h-full transition-all duration-500 rounded-full ${
+                        healthResult.score >= 85
+                          ? "bg-emerald-500"
+                          : healthResult.score >= 70
+                          ? "bg-sky-500"
+                          : healthResult.score >= 50
+                          ? "bg-amber-500"
+                          : "bg-rose-500"
+                      }`}
+                      style={{ width: `${healthResult.score}%` }}
+                    />
+                  </div>
+
+                  {/* Health Breakdown Metrics */}
+                  <div className="grid grid-cols-4 gap-2 text-center text-[10.5px] select-none font-bold">
+                    <div className="bg-white border border-slate-200 p-2 rounded-xl">
+                      <span className="text-slate-400 block text-[9px] uppercase">Detected</span>
+                      <span className="text-slate-800 text-xs font-black">{healthResult.totalDetected}</span>
+                    </div>
+                    <div className="bg-emerald-50/70 border border-emerald-200/80 p-2 rounded-xl text-emerald-800">
+                      <span className="block text-[9px] uppercase">Valid</span>
+                      <span className="text-xs font-black">{healthResult.validCount}</span>
+                    </div>
+                    <div className="bg-amber-50/70 border border-amber-200/80 p-2 rounded-xl text-amber-800">
+                      <span className="block text-[9px] uppercase">Unknown</span>
+                      <span className="text-xs font-black">{healthResult.unknownCount}</span>
+                    </div>
+                    <div className="bg-rose-50/70 border border-rose-200/80 p-2 rounded-xl text-rose-800">
+                      <span className="block text-[9px] uppercase">Missing</span>
+                      <span className="text-xs font-black">{healthResult.missingCount}</span>
+                    </div>
+                  </div>
+
+                  {/* Highlights: Unknown Tags & Suggestions */}
+                  {healthResult.unknownTags.length > 0 && (
+                    <div className="bg-amber-50 border border-amber-200/80 rounded-xl p-3 flex flex-col gap-2">
+                      <div className="flex items-center gap-1.5 text-amber-800 font-extrabold text-[11px]">
+                        <AlertTriangle size={14} />
+                        <span>Unknown Placeholders Detected ({healthResult.unknownTags.length}):</span>
+                      </div>
+
+                      <div className="flex flex-col gap-1.5">
+                        {healthResult.unknownTags.map((tag) => {
+                          const suggestion = healthResult.suggestions[tag];
+                          return (
+                            <div key={tag} className="flex items-center justify-between text-[10.5px] bg-white border border-amber-200 rounded-lg px-2.5 py-1">
+                              <code className="text-amber-900 font-bold font-mono">{"{{"}{tag}{"}}"}</code>
+                              {suggestion ? (
+                                <span className="text-slate-600 font-semibold flex items-center gap-1">
+                                  <Sparkles size={11} className="text-[#1d6fa4]" />
+                                  Suggest: <code className="text-[#1d6fa4] font-bold font-mono">{"{{"}{suggestion}{"}}"}</code>
+                                </span>
+                              ) : (
+                                <span className="text-slate-400 font-medium">Unrecognized Tag</span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Highlights: Missing Recommended Placeholders */}
+                  {healthResult.recommendedMissing.length > 0 && (
+                    <div className="bg-rose-50/70 border border-rose-200/80 rounded-xl p-3 flex flex-col gap-2">
+                      <div className="flex items-center gap-1.5 text-rose-800 font-extrabold text-[11px]">
+                        <HelpCircle size={14} />
+                        <span>Recommended Placeholders Missing ({healthResult.recommendedMissing.length}):</span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {healthResult.recommendedMissing.map((key) => (
+                          <span key={key} className="bg-white border border-rose-200 text-rose-800 px-2 py-0.5 rounded text-[10px] font-mono font-bold">
+                            {"{{"}{key}{"}}"}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 

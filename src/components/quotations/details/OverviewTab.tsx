@@ -31,24 +31,30 @@ interface OverviewTabProps {
     createdBy: string;
     createdRole: string;
     subtotal?: number;
+    amount?: number;
     ratePerKw?: number;
     systemSizeKw?: number;
     discount: number;
     gst: number;
+    gstAmount?: number;
     additionalCharges?: number;
+    subsidyAmount?: number;
+    totalProjectCost?: number;
+    finalAmount?: number;
+    grandTotal?: number;
     totalAmount: number;
   };
 }
 
 export default function OverviewTab({ quotation }: OverviewTabProps) {
-  // Safe default calculations
-  const rate = quotation.ratePerKw || 55000;
-  const kw = quotation.systemSizeKw || 5;
-  const subtotalAmt = quotation.subtotal || (rate * kw);
-  const discountAmt = quotation.discount || 0;
-  const taxPercent = quotation.gst || 13.8;
-  const gstAmt = Math.round((subtotalAmt - discountAmt) * (taxPercent / 100));
-  const extraAmt = quotation.additionalCharges || 0;
+  // Single Source of Truth Commercial Data
+  const subtotalAmt = Number(quotation.subtotal || quotation.amount || 0);
+  const discountAmt = Number(quotation.discount || 0);
+  const taxPercent = Number(quotation.gst || 0);
+  const gstAmt = Number(quotation.gstAmount || Math.round((subtotalAmt - discountAmt) * (taxPercent / 100)));
+  const extraAmt = Number(quotation.additionalCharges || 0);
+  const subsidyAmt = Number(quotation.subsidyAmount || 0);
+  const grandTotalAmt = Number(quotation.finalAmount ?? quotation.grandTotal ?? quotation.totalAmount ?? 0);
 
   return (
     <div className="flex flex-col gap-5">
@@ -207,7 +213,7 @@ export default function OverviewTab({ quotation }: OverviewTabProps) {
           </div>
           <div className="text-right">
             <span className="text-lg font-black text-slate-900 tracking-tight">
-              ₹{quotation.totalAmount.toLocaleString("en-IN")}
+              ₹{grandTotalAmt.toLocaleString("en-IN")}
             </span>
           </div>
         </div>

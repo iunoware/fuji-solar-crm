@@ -1,17 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Edit,
-  Copy,
-  Download,
-  Share2,
-  MoreHorizontal,
-  FileText,
-} from "lucide-react";
-import { toast } from "sonner";
-import GenerateDocumentButton from "./generate-doc/GenerateDocumentButton";
+import { ArrowLeft, Edit, Download, FileText } from "lucide-react";
 
 interface HeaderProps {
   quotation: {
@@ -23,30 +13,12 @@ interface HeaderProps {
     version: string;
     status: string;
   };
-  /** Whether the current user is a Super Admin (controls Generate button visibility) */
-  isSuperAdmin: boolean;
-  isGenerating: boolean;
-  onDuplicate: () => void;
   onPdfClick: () => void;
-  /** Opens the Template Selection dialog */
-  onGenerateDocxClick: () => void;
 }
 
-export default function Header({
-  quotation,
-  isSuperAdmin,
-  isGenerating,
-  onDuplicate,
-  onPdfClick,
-  onGenerateDocxClick,
-}: HeaderProps) {
+export default function Header({ quotation, onPdfClick }: HeaderProps) {
   const qNo = quotation.quotationNumber || quotation.id;
-
-  const handleShare = () => {
-    toast.success("Sharing Options Opened", {
-      description: `Link generated for quotation ${qNo}. Copied to clipboard.`,
-    });
-  };
+  const canDownloadPdf = quotation.status === "Approved" || quotation.status === "Sent";
 
   const getStatusBadgeClass = (status: string) => {
     const base =
@@ -60,7 +32,8 @@ export default function Header({
         return `${base} bg-emerald-50 border-emerald-250 text-emerald-800`;
       case "Sent":
         return `${base} bg-blue-50 border-blue-200 text-blue-700`;
-      case "Cancelled":
+      case "Rejected":
+      case "Changes Requested":
         return `${base} bg-red-50 border-red-200 text-red-700`;
       default:
         return `${base} bg-slate-50 border-slate-200 text-slate-650`;
@@ -119,61 +92,28 @@ export default function Header({
 
         {/* Action utility row */}
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Edit */}
-          <Link
-            href={`/quotations/new?edit=${quotation.id}`}
-            className="inline-flex items-center gap-1.5 px-3 py-2 border border-slate-200 bg-white hover:bg-slate-50 hover:text-slate-900 rounded-xl font-bold text-xs text-slate-650 transition active:scale-95 shadow-sm cursor-pointer"
-          >
-            <Edit size={13} />
-            Edit
-          </Link>
+          {/* Edit — Draft status only */}
+          {quotation.status === "Draft" && (
+            <Link
+              href={`/quotations/${quotation.id}/edit`}
+              className="inline-flex items-center gap-1.5 px-3 py-2 border border-slate-200 bg-white hover:bg-slate-50 hover:text-slate-900 rounded-xl font-bold text-xs text-slate-650 transition active:scale-95 shadow-sm cursor-pointer"
+            >
+              <Edit size={13} />
+              Edit Draft
+            </Link>
+          )}
 
-          {/* Duplicate */}
-          <button
-            type="button"
-            onClick={onDuplicate}
-            className="inline-flex items-center gap-1.5 px-3 py-2 border border-slate-200 bg-white hover:bg-slate-50 hover:text-slate-900 rounded-xl font-bold text-xs text-slate-650 transition active:scale-95 shadow-sm cursor-pointer"
-          >
-            <Copy size={13} />
-            Duplicate
-          </button>
-
-          {/* Download PDF */}
-          <button
-            type="button"
-            onClick={onPdfClick}
-            className="inline-flex items-center gap-1.5 px-3 py-2 border border-slate-200 bg-white hover:bg-slate-50 hover:text-slate-900 rounded-xl font-bold text-xs text-slate-650 transition active:scale-95 shadow-sm cursor-pointer"
-          >
-            <Download size={13} />
-            Download PDF
-          </button>
-
-          {/* Generate Document — Super Admin only */}
-          <GenerateDocumentButton
-            isSuperAdmin={isSuperAdmin}
-            isGenerating={isGenerating}
-            onClick={onGenerateDocxClick}
-          />
-
-          {/* Share */}
-          <button
-            type="button"
-            onClick={handleShare}
-            className="inline-flex items-center gap-1.5 px-3 py-2 border border-slate-200 bg-white hover:bg-slate-50 hover:text-slate-900 rounded-xl font-bold text-xs text-slate-650 transition active:scale-95 shadow-sm cursor-pointer"
-          >
-            <Share2 size={13} />
-            Share
-          </button>
-
-          {/* More actions menu */}
-          <button
-            type="button"
-            onClick={() => toast.info("Extended options menu clicked")}
-            className="p-2 border border-slate-200 hover:bg-slate-50 rounded-xl transition text-slate-500 cursor-pointer inline-flex"
-            title="More Options"
-          >
-            <MoreHorizontal size={14} />
-          </button>
+          {/* Download PDF — Approved/Sent status only */}
+          {canDownloadPdf && (
+            <button
+              type="button"
+              onClick={onPdfClick}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-md hover:shadow-lg"
+            >
+              <Download size={13} />
+              Download PDF
+            </button>
+          )}
         </div>
       </div>
     </div>
