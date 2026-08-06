@@ -53,6 +53,7 @@ function mapDbQuotationToFe(q: any) {
 
   return {
     id: q.id,
+    customerId: q.customerId || q.customer?.id || "",
     quotationNumber: q.quotationNumber,
     customerName,
     mobileNumber,
@@ -65,7 +66,7 @@ function mapDbQuotationToFe(q: any) {
     gstNumber: "",
     quotationDate: q.issuedAt ? q.issuedAt.toISOString().split("T")[0] : q.createdAt.toISOString().split("T")[0],
     projectType: sol.projectType || "Residential",
-    subsidyScheme: sol.subsidyScheme || "",
+    subsidyScheme: q.applySubsidy ? (q.subsidyScheme || sol.subsidyScheme || "") : "",
     category: feCategory,
     variant: feVariant,
     version: feVersion,
@@ -97,6 +98,48 @@ function mapDbQuotationToFe(q: any) {
     modulePerformanceWarranty: sol.modulePerformanceWarranty || "",
     inverterWarranty: sol.inverterWarranty || "",
 
+    // Water Pump Specifications
+    pumpCapacity: wp.pumpCapacity || "",
+    pumpType: wp.pumpType || "",
+    headInMeters: wp.headInMeters ? Number(wp.headInMeters) : null,
+    dischargeLpd: wp.dischargeLpd ? Number(wp.dischargeLpd) : null,
+    motorRatingHp: wp.motorRatingHp ? Number(wp.motorRatingHp) : null,
+    pvModuleCapacity: wp.pvModuleCapacity || "",
+    controllerType: wp.controllerType || "",
+    plantCost: wp.plantCost ? Number(wp.plantCost) : Number(q.amount || 0),
+    solarCameraCost: wp.solarCameraCost ? Number(wp.solarCameraCost) : 0,
+    annexureText: wp.annexureText || "",
+    unitConsists: wp.unitConsists || "",
+    giStructureHeight: wp.giStructureHeight || "",
+    civilScope: wp.civilScope || "",
+    plumbingScope: wp.plumbingScope || "",
+    warranty: wp.warranty || wh.warranty || "",
+    timeRequired: wp.timeRequired || "",
+    spaceRequired: wp.spaceRequired || "",
+
+    // Water Heater Specifications
+    capacityLpd: wh.capacityLpd ? Number(wh.capacityLpd) : null,
+    collectorType: wh.collectorType || "",
+    innerTankMaterial: wh.innerTankMaterial || "",
+    outerTankMaterial: wh.outerTankMaterial || "",
+    insulation: wh.insulation || "",
+    standFrame: wh.standFrame || "",
+    backupHeater: wh.backupHeater || "",
+    heatingCoil: wh.heatingCoil || "",
+    heatingCoilKw: wh.heatingCoilKw ? Number(wh.heatingCoilKw) : null,
+    deliveryTerms: wh.deliveryTerms || "",
+
+    // Street Light Specifications
+    lumens: sl.lumens ? Number(sl.lumens) : null,
+    wattage: sl.wattage ? Number(sl.wattage) : null,
+    pvPanelWattage: sl.pvPanelWattage ? Number(sl.pvPanelWattage) : null,
+    poleHeight: sl.poleHeight || "",
+    autonomyDays: sl.autonomyDays ? Number(sl.autonomyDays) : null,
+    luminaireType: sl.luminaireType || "",
+    batteryLife: sl.batteryLife || "",
+    ledLife: sl.ledLife || "",
+    transportAndInstallation: sl.transportAndInstallation || "",
+
     // Commercial Single Source of Truth DTO (Originating ONLY from Quotation)
     subtotal: Number(q.amount || 0),
     amount: Number(q.amount || 0),
@@ -104,8 +147,9 @@ function mapDbQuotationToFe(q: any) {
     gst: Number(q.gst || 0),
     gstAmount: Number(q.gstAmount || 0),
     additionalCharges: Number(q.additionalCharges || 0),
-    subsidyAmount: Number(q.subsidyAmount || sol.subsidyAmount || 0),
-    taxableAmount: Number(q.taxableAmount || (Number(q.amount || 0) - Number(q.discount || 0))),
+    applySubsidy: Boolean(q.applySubsidy),
+    subsidyAmount: q.applySubsidy ? Number(q.subsidyAmount || sol.subsidyAmount || 0) : 0,
+    taxableAmount: Number(q.taxableAmount || (Number(q.amount || 0) - Number(q.discount || 0) + Number(q.additionalCharges || 0))),
     totalProjectCost: Number(q.totalProjectCost || 0),
     totalAmount: Number(q.finalAmount || 0),
     finalAmount: Number(q.finalAmount || 0),
@@ -439,19 +483,31 @@ export async function POST(request: Request) {
           const whSpec = body.waterHeaterQuotation || {};
           const slSpec = body.streetLightQuotation || {};
 
+          const plantCostVal = Number(wpSpec.plantCost || body.plantCost || whSpec.unitPrice || body.unitPrice || 0);
+          const cameraCostVal = Number(wpSpec.solarCameraCost || body.solarCameraCost || 0);
+          const unitPriceVal = Number(whSpec.unitPrice || slSpec.rate || body.unitPrice || body.plantCost || 0);
+          const subtotalVal = Number(body.subtotal || body.amount || 0);
+
+          const applySubsidyVal = Boolean(body.applySubsidy);
+          const subsidySchemeVal = applySubsidyVal ? String(body.subsidyScheme || solSpec.subsidyScheme || "") : "";
+          const subsidyAmountVal = applySubsidyVal ? Number(body.subsidyAmount || solSpec.subsidyAmount || 0) : 0;
+
           const commCalculation = CommercialCalculationService.calculate({
             category: dbCategory,
             variant: dbVariant,
             systemSizeKw: systemKw,
             ratePerKw: rate,
-            plantCost: Number(wpSpec.plantCost || whSpec.unitPrice || 0),
-            solarCameraCost: Number(wpSpec.solarCameraCost || 0),
-            unitPrice: Number(whSpec.unitPrice || slSpec.rate || 0),
+            plantCost: plantCostVal,
+            solarCameraCost: cameraCostVal,
+            unitPrice: unitPriceVal,
             quantity: Number(body.quantity || 1),
             discount: disc,
             gstPercent: gstRate,
-            additionalCharges: Number(additionalCharges || 0),
-            subsidyAmount: Number(solSpec.subsidyAmount || body.subsidyAmount || 0),
+            additionalCharges: Number(additionalCharges || body.additionalCharges || 0),
+            applySubsidy: applySubsidyVal,
+            subsidyScheme: subsidySchemeVal,
+            subsidyAmount: subsidyAmountVal,
+            subtotal: subtotalVal,
           });
 
           const baseSubtotal = commCalculation.subtotal;
@@ -496,13 +552,26 @@ export async function POST(request: Request) {
           const isLocked = statusValue === "APPROVED";
           const lockedAt = statusValue === "APPROVED" ? new Date() : null;
 
+          let calculatedVersion = 1;
+          const parentQuotationId = body.parentQuotationId || null;
+          if (parentQuotationId) {
+            const parentQuo = await tx.quotation.findFirst({
+              where: { id: parentQuotationId },
+              select: { id: true, version: true },
+            });
+            if (parentQuo) {
+              calculatedVersion = (parentQuo.version || 1) + 1;
+            }
+          }
+
           const newQuo = await tx.quotation.create({
             data: {
               quotationNumber,
               category: dbCategory,
               variant: dbVariant,
               templateId: resolvedTemplateId,
-              version: 1,
+              version: calculatedVersion,
+              parentQuotationId: parentQuotationId || null,
               isLatestVersion: true,
 
               // Historical Customer & Document Snapshot
@@ -521,8 +590,10 @@ export async function POST(request: Request) {
               gst: commCalculation.gstRate,
               gstAmount: commCalculation.gstAmount,
               additionalCharges: commCalculation.additionalCharges,
-              subsidyAmount: commCalculation.subsidyAmount,
-              taxableAmount: commCalculation.subtotal - commCalculation.discount,
+              applySubsidy: commCalculation.applySubsidy,
+              subsidyScheme: commCalculation.applySubsidy ? commCalculation.subsidyScheme : null,
+              subsidyAmount: commCalculation.applySubsidy ? commCalculation.subsidyAmount : 0,
+              taxableAmount: commCalculation.taxableAmount,
               totalProjectCost: commCalculation.totalProjectCost,
               finalAmount: commCalculation.grandTotal,
               amountInWords: commCalculation.amountInWords,
@@ -600,6 +671,8 @@ export async function POST(request: Request) {
                     motorRatingHp: body.motorRatingHp ? Number(body.motorRatingHp) : null,
                     pvModuleCapacity: body.pvModuleCapacity || null,
                     controllerType: body.controllerType || null,
+                    plantCost: plantCostVal ? plantCostVal : null,
+                    solarCameraCost: cameraCostVal ? cameraCostVal : null,
                     annexureText: body.annexureText || null,
                     unitConsists: body.unitConsists || null,
                     giStructureHeight: body.giStructureHeight || null,
@@ -747,11 +820,17 @@ export async function POST(request: Request) {
 
         break;
       } catch (err: any) {
-        attempts++;
-        if (attempts >= maxAttempts) {
-          throw new Error("Could not generate a unique quotation number. Please try submitting again: " + err.message);
+        const isDuplicate = err?.message === "Duplicate number found" || err?.code === "P2002";
+        if (isDuplicate) {
+          attempts++;
+          if (attempts >= maxAttempts) {
+            throw new Error("Could not generate a unique quotation number. Please try submitting again.");
+          }
+          await new Promise((resolve) => setTimeout(resolve, Math.random() * 50 + 20));
+        } else {
+          console.error("❌ Prisma quotation.create Error:", err);
+          throw err;
         }
-        await new Promise((resolve) => setTimeout(resolve, Math.random() * 50 + 20));
       }
     }
 

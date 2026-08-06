@@ -22,6 +22,19 @@ export async function GET(
       return NextResponse.json({ error: "Quotation not found." }, { status: 404 });
     }
 
+    // PDF Download Permission Enforcement
+    if (quotation.status !== "APPROVED" && quotation.status !== "SENT") {
+      let message = "This quotation must be approved before the PDF can be downloaded.";
+      if (quotation.status === "DRAFT") {
+        message = "This quotation must be submitted and approved before the PDF can be downloaded.";
+      } else if (quotation.status === "PENDING_APPROVAL") {
+        message = "Waiting for Super Admin approval.";
+      } else if (quotation.status === "REJECTED" || quotation.status === "CHANGES_REQUESTED") {
+        message = "This quotation was rejected. Create a revision and submit it again.";
+      }
+      return NextResponse.json({ error: message }, { status: 403 });
+    }
+
     // 1. Look for existing current PDF document
     const pdfDoc = await prisma.quotationDocument.findFirst({
       where: { quotationId: id, fileFormat: "PDF", isCurrent: true },

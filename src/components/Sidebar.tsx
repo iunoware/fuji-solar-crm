@@ -30,6 +30,7 @@ import {
   Menu,
   X,
   Target,
+  UserCheck,
 } from "lucide-react";
 import axios from "axios";
 import { useNotifications } from "@/context/NotificationContext";
@@ -127,6 +128,11 @@ export default function Sidebar() {
           link: "/quotations",
           title: "Quotations",
           icon: <FileText size={18} className="shrink-0" />,
+        },
+        {
+          link: "/quotations/approval",
+          title: "Approval Queue",
+          icon: <UserCheck size={18} className="shrink-0" />,
         },
         {
           link: "/quotations/templates",

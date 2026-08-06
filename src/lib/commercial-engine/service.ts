@@ -94,6 +94,8 @@ export interface CommercialCalculationInputs {
   discount?: number;
   gstPercent?: number;
   additionalCharges?: number;
+  applySubsidy?: boolean;
+  subsidyScheme?: string;
   subsidyAmount?: number;
   subtotal?: number;
 }
@@ -101,18 +103,24 @@ export interface CommercialCalculationInputs {
 export interface CommercialCalculationResult {
   subtotal: number;
   discount: number;
+  taxableSubtotal: number;
+  additionalCharges: number;
+  taxableAmount: number;
   gstRate: number;
   gstAmount: number;
-  additionalCharges: number;
-  subsidyAmount: number;
   totalProjectCost: number;
+  applySubsidy: boolean;
+  subsidyScheme: string;
+  subsidyAmount: number;
   grandTotal: number;
   amountInWords: string;
   formatted: {
     subtotal: string;
     discount: string;
-    gstAmount: string;
+    taxableSubtotal: string;
     additionalCharges: string;
+    taxableAmount: string;
+    gstAmount: string;
     subsidyAmount: string;
     totalProjectCost: string;
     grandTotal: string;
@@ -142,30 +150,31 @@ export class CommercialCalculationService {
   public static calculate(inputs: CommercialCalculationInputs): CommercialCalculationResult {
     const category = String(inputs.category || "SOLAR_SYSTEM").toUpperCase();
 
-    const discount = Math.max(0, inputs.discount || 0);
+    const discount = 0; // Discount is not part of the quotation workflow
     const gstRate = Math.min(100, Math.max(0, inputs.gstPercent || 0));
     const additionalCharges = Math.max(0, inputs.additionalCharges || 0);
 
+    const applySubsidy = Boolean(inputs.applySubsidy);
+    const subsidyScheme = applySubsidy ? String(inputs.subsidyScheme || "") : "";
+    const subsidyAmount = applySubsidy ? Math.max(0, inputs.subsidyAmount || 0) : 0;
+
     let subtotal = 0;
-    let subsidyAmount = 0;
 
     if (category.includes("SOLAR_SYSTEM") || category.includes("SOLAR SYSTEM")) {
       const kw = Math.max(0, inputs.systemSizeKw || 0);
       const qty = Math.max(1, inputs.quantity || 1);
       const rate = Math.max(0, inputs.ratePerKw || 0);
       subtotal = Math.round(kw * qty * rate);
-      if (!subtotal && inputs.subtotal) {
-        subtotal = Math.max(0, inputs.subtotal);
+      if (!subtotal && (inputs.subtotal || inputs.plantCost)) {
+        subtotal = Math.max(0, inputs.subtotal || inputs.plantCost || 0);
       }
-      subsidyAmount = Math.max(0, inputs.subsidyAmount || 0);
     } else if (category.includes("WATER_PUMP") || category.includes("WATER PUMP")) {
-      const plant = Math.max(0, inputs.plantCost || 0);
+      const plant = Math.max(0, inputs.plantCost || inputs.unitPrice || 0);
       const camera = Math.max(0, inputs.solarCameraCost || 0);
       subtotal = Math.round(plant + camera);
       if (!subtotal && inputs.subtotal) {
         subtotal = Math.max(0, inputs.subtotal);
       }
-      subsidyAmount = Math.max(0, inputs.subsidyAmount || 0);
     } else {
       // Water Heater & Street Light
       const price = Math.max(0, inputs.unitPrice || inputs.plantCost || inputs.ratePerKw || 0);
@@ -174,36 +183,43 @@ export class CommercialCalculationService {
       if (!subtotal && inputs.subtotal) {
         subtotal = Math.max(0, inputs.subtotal);
       }
-      subsidyAmount = Math.max(0, inputs.subsidyAmount || 0);
     }
 
-    // Mathematical Rules:
-    // 1. Taxable Amount = Subtotal - Discount
-    const taxableAmount = Math.max(0, subtotal - discount);
-    // 2. GST Amount = Taxable Amount × (GST % / 100)
+    // Standardized Commercial Calculations (Base for Tax = Subtotal - Discount + Additional Charges):
+    // 1. Taxable Subtotal = Subtotal - Discount
+    const taxableSubtotal = Math.max(0, subtotal - discount);
+    // 2. Taxable Base (Base for GST) = Taxable Subtotal + Additional Charges
+    const taxableAmount = Math.max(0, taxableSubtotal + additionalCharges);
+    // 3. GST Amount = Taxable Base × (GST % / 100)
     const gstAmount = Math.round(taxableAmount * (gstRate / 100));
-    // 3. Total Project Cost = Taxable Amount + GST Amount + Additional Charges
-    const totalProjectCost = Math.round(taxableAmount + gstAmount + additionalCharges);
-    // 4. Grand Total / Net Investment = Total Project Cost - Subsidy Amount
-    const grandTotal = Math.max(0, Math.round(totalProjectCost - subsidyAmount));
+    // 4. Total Project Cost = Taxable Base + GST Amount
+    const totalProjectCost = Math.round(taxableAmount + gstAmount);
+    // 5. Grand Total / Customer Payable = Total Project Cost (SUBSIDY IS INFORMATIONAL ONLY - NEVER DEDUCTED!)
+    const grandTotal = totalProjectCost;
 
     const amountInWords = numberToWordsIndian(grandTotal);
 
     return {
       subtotal,
       discount,
+      taxableSubtotal,
+      additionalCharges,
+      taxableAmount,
       gstRate,
       gstAmount,
-      additionalCharges,
-      subsidyAmount,
       totalProjectCost,
+      applySubsidy,
+      subsidyScheme,
+      subsidyAmount,
       grandTotal,
       amountInWords,
       formatted: {
         subtotal: formatRupees(subtotal),
         discount: formatRupees(discount),
-        gstAmount: formatRupees(gstAmount),
+        taxableSubtotal: formatRupees(taxableSubtotal),
         additionalCharges: formatRupees(additionalCharges),
+        taxableAmount: formatRupees(taxableAmount),
+        gstAmount: formatRupees(gstAmount),
         subsidyAmount: formatRupees(subsidyAmount),
         totalProjectCost: formatRupees(totalProjectCost),
         grandTotal: formatRupees(grandTotal),

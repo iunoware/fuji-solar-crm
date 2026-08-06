@@ -274,18 +274,18 @@ export default function QuotationComponentsEditor({
               <th className="py-2.5 px-3 w-[15%]">Quantity</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-150 font-medium">
+          <tbody className="font-medium">
             {components.map((row, idx) => (
-              <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
+              <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
                 {/* Read-Only Component Name Badge */}
-                <td className="py-2.5 px-3 font-extrabold text-slate-900 select-none align-middle">
+                <td className="py-3 px-3.5 font-extrabold text-slate-900 select-none align-middle">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-50 border border-sky-200 text-[#1d6fa4] text-[11px] font-extrabold">
                     {row.componentName}
                   </span>
                 </td>
 
                 {/* Editable Make */}
-                <td className="py-2.5 px-3 align-middle">
+                <td className="py-3 px-3.5 align-middle">
                   <input
                     type="text"
                     value={row.make || ""}
@@ -296,7 +296,7 @@ export default function QuotationComponentsEditor({
                 </td>
 
                 {/* Editable Description */}
-                <td className="py-2.5 px-3 align-middle">
+                <td className="py-3 px-3.5 align-middle">
                   <input
                     type="text"
                     value={row.description || ""}
@@ -307,7 +307,7 @@ export default function QuotationComponentsEditor({
                 </td>
 
                 {/* Editable Quantity */}
-                <td className="py-2.5 px-3 align-middle">
+                <td className="py-3 px-3.5 align-middle">
                   <input
                     type="text"
                     value={row.quantity || ""}

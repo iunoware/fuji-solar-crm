@@ -54,6 +54,7 @@ function mapDbQuotationToFe(q: any) {
 
   return {
     id: q.id,
+    customerId: q.customerId || q.customer?.id || "",
     quotationNumber: q.quotationNumber,
     customerName,
     mobileNumber,
@@ -64,9 +65,13 @@ function mapDbQuotationToFe(q: any) {
     channelPartner: q.customer?.channelPartner?.name || "",
     ebNumber: sol.ebNumber || "",
     gstNumber: "",
-    quotationDate: q.issuedAt ? q.issuedAt.toISOString().split("T")[0] : q.createdAt.toISOString().split("T")[0],
+    quotationDate: q.issuedAt
+      ? new Date(q.issuedAt).toISOString().split("T")[0]
+      : q.createdAt
+      ? new Date(q.createdAt).toISOString().split("T")[0]
+      : "",
     projectType: sol.projectType || "Residential",
-    subsidyScheme: sol.subsidyScheme || "",
+    subsidyScheme: q.applySubsidy ? (q.subsidyScheme || sol.subsidyScheme || "") : "",
     category: feCategory,
     variant: feVariant,
     version: feVersion,
@@ -98,6 +103,48 @@ function mapDbQuotationToFe(q: any) {
     modulePerformanceWarranty: sol.modulePerformanceWarranty || "",
     inverterWarranty: sol.inverterWarranty || "",
 
+    // Water Pump Specifications
+    pumpCapacity: wp.pumpCapacity || "",
+    pumpType: wp.pumpType || "",
+    headInMeters: wp.headInMeters ? Number(wp.headInMeters) : null,
+    dischargeLpd: wp.dischargeLpd ? Number(wp.dischargeLpd) : null,
+    motorRatingHp: wp.motorRatingHp ? Number(wp.motorRatingHp) : null,
+    pvModuleCapacity: wp.pvModuleCapacity || "",
+    controllerType: wp.controllerType || "",
+    plantCost: wp.plantCost ? Number(wp.plantCost) : Number(q.amount || 0),
+    solarCameraCost: wp.solarCameraCost ? Number(wp.solarCameraCost) : 0,
+    annexureText: wp.annexureText || "",
+    unitConsists: wp.unitConsists || "",
+    giStructureHeight: wp.giStructureHeight || "",
+    civilScope: wp.civilScope || "",
+    plumbingScope: wp.plumbingScope || "",
+    warranty: wp.warranty || wh.warranty || "",
+    timeRequired: wp.timeRequired || "",
+    spaceRequired: wp.spaceRequired || "",
+
+    // Water Heater Specifications
+    capacityLpd: wh.capacityLpd ? Number(wh.capacityLpd) : null,
+    collectorType: wh.collectorType || "",
+    innerTankMaterial: wh.innerTankMaterial || "",
+    outerTankMaterial: wh.outerTankMaterial || "",
+    insulation: wh.insulation || "",
+    standFrame: wh.standFrame || "",
+    backupHeater: wh.backupHeater || "",
+    heatingCoil: wh.heatingCoil || "",
+    heatingCoilKw: wh.heatingCoilKw ? Number(wh.heatingCoilKw) : null,
+    deliveryTerms: wh.deliveryTerms || "",
+
+    // Street Light Specifications
+    lumens: sl.lumens ? Number(sl.lumens) : null,
+    wattage: sl.wattage ? Number(sl.wattage) : null,
+    pvPanelWattage: sl.pvPanelWattage ? Number(sl.pvPanelWattage) : null,
+    poleHeight: sl.poleHeight || "",
+    autonomyDays: sl.autonomyDays ? Number(sl.autonomyDays) : null,
+    luminaireType: sl.luminaireType || "",
+    batteryLife: sl.batteryLife || "",
+    ledLife: sl.ledLife || "",
+    transportAndInstallation: sl.transportAndInstallation || "",
+
     // Commercial Single Source of Truth DTO (Originating ONLY from Quotation)
     subtotal: Number(q.amount || 0),
     amount: Number(q.amount || 0),
@@ -105,8 +152,9 @@ function mapDbQuotationToFe(q: any) {
     gst: Number(q.gst || 0),
     gstAmount: Number(q.gstAmount || 0),
     additionalCharges: Number(q.additionalCharges || 0),
-    subsidyAmount: Number(q.subsidyAmount || sol.subsidyAmount || 0),
-    taxableAmount: Number(q.taxableAmount || (Number(q.amount || 0) - Number(q.discount || 0))),
+    applySubsidy: Boolean(q.applySubsidy),
+    subsidyAmount: q.applySubsidy ? Number(q.subsidyAmount || sol.subsidyAmount || 0) : 0,
+    taxableAmount: Number(q.taxableAmount || (Number(q.amount || 0) - Number(q.discount || 0) + Number(q.additionalCharges || 0))),
     totalProjectCost: Number(q.totalProjectCost || 0),
     totalAmount: Number(q.finalAmount || 0),
     finalAmount: Number(q.finalAmount || 0),
@@ -126,12 +174,17 @@ function mapDbQuotationToFe(q: any) {
     template: q.templateId ? "Uploaded Template" : "Standard Template",
     createdBy: q.createdBy?.name || "System",
     createdRole: q.createdBy ? dbRoleToFeRole(q.createdBy.role) : "System",
-    createdDate: q.createdAt.toISOString().split("T")[0],
+    createdDate: q.createdAt ? new Date(q.createdAt).toISOString().split("T")[0] : "",
     status: dbStatusToFeStatus(q.status),
     documentStatus: q.documentStatus || "NOT_GENERATED",
     approvedBy: q.approvedBy?.name || "",
-    approvedDate: q.approvedAt ? q.approvedAt.toISOString().split("T")[0] : "",
+    approvedDate: q.approvedAt ? new Date(q.approvedAt).toISOString().split("T")[0] : "",
     approvalNotes: q.approvalNotes || "",
+    rejectedBy: q.rejectedBy?.name || "",
+    rejectedDate: q.rejectedAt ? new Date(q.rejectedAt).toISOString().split("T")[0] : "",
+    rejectionReason: q.rejectionReason || q.approvalNotes || "",
+    parentQuotationId: q.parentQuotationId || null,
+    parentQuotationNumber: q.parentQuotation?.quotationNumber || null,
     projectId: q.project?.id || "",
     projectName: q.project?.projectName || "",
     projectCode: q.project?.projectCode || "",
@@ -151,14 +204,14 @@ function mapDbQuotationToFe(q: any) {
       id: c.id,
       userName: c.user?.name || "System",
       role: dbRoleToFeRole(c.user?.role || "USER"),
-      time: c.createdAt.toLocaleString("en-US", {
+      time: c.createdAt ? new Date(c.createdAt).toLocaleString("en-US", {
         day: "numeric",
         month: "short",
         year: "numeric",
         hour: "numeric",
         minute: "2-digit",
         hour12: true,
-      }),
+      }) : "",
       comment: c.comment,
     })) : [],
     history: q.approvalHistory ? q.approvalHistory.map((h: any) => ({
@@ -166,12 +219,12 @@ function mapDbQuotationToFe(q: any) {
       action: h.action,
       user: h.performedBy?.name || "System",
       role: dbRoleToFeRole(h.performedBy?.role || "USER"),
-      date: h.createdAt.toISOString().split("T")[0],
-      time: h.createdAt.toLocaleTimeString("en-US", {
+      date: h.createdAt ? new Date(h.createdAt).toISOString().split("T")[0] : "",
+      time: h.createdAt ? new Date(h.createdAt).toLocaleTimeString("en-US", {
         hour: "numeric",
         minute: "2-digit",
         hour12: true,
-      }),
+      }) : "",
       remarks: h.remarks || "",
     })) : [],
   };
@@ -182,7 +235,7 @@ export async function GET(
   props: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER", "SITE_ASSESSOR");
     const { id } = await props.params;
 
     const q = await prisma.quotation.findFirst({
@@ -194,6 +247,8 @@ export async function GET(
         customer: { include: { city: true } },
         createdBy: { select: { name: true, role: true } },
         approvedBy: { select: { name: true } },
+        rejectedBy: { select: { name: true } },
+        parentQuotation: { select: { id: true, quotationNumber: true } },
         approvalHistory: {
           include: { performedBy: { select: { name: true, role: true } } },
           orderBy: { createdAt: "desc" },
@@ -223,8 +278,61 @@ export async function GET(
       return NextResponse.json({ error: "Quotation not found" }, { status: 404 });
     }
 
-    return NextResponse.json(mapDbQuotationToFe(q));
+    // Build full revision chain for history timeline
+    let rootId = q.parentQuotationId || q.id;
+    let parentWalker: any = q;
+    while (parentWalker.parentQuotationId) {
+      const p: any = await prisma.quotation.findFirst({
+        where: { id: parentWalker.parentQuotationId },
+        select: { id: true, parentQuotationId: true },
+      });
+      if (!p) break;
+      rootId = p.id;
+      parentWalker = p;
+    }
+
+    const revisionFamily = await prisma.quotation.findMany({
+      where: {
+        OR: [
+          { id: rootId },
+          { parentQuotationId: rootId },
+          { parentQuotation: { parentQuotationId: rootId } },
+        ],
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        quotationNumber: true,
+        version: true,
+        status: true,
+        createdAt: true,
+        rejectedAt: true,
+        rejectionReason: true,
+        parentQuotationId: true,
+      },
+      orderBy: { version: "asc" },
+    });
+
+    const mapped: any = mapDbQuotationToFe(q);
+    mapped.revisionChain = revisionFamily.map((r: any) => ({
+      id: r.id,
+      quotationNumber: r.quotationNumber,
+      version: `V${r.version}`,
+      status: dbStatusToFeStatus(r.status),
+      createdAt: r.createdAt ? new Date(r.createdAt).toISOString().split("T")[0] : "",
+      rejectedAt: r.rejectedAt ? new Date(r.rejectedAt).toISOString().split("T")[0] : "",
+      rejectionReason: r.rejectionReason || "",
+      isCurrent: r.id === q.id,
+    }));
+
+    return NextResponse.json(mapped);
   } catch (error: any) {
+    if (error?.message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (error?.message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Forbidden access to quotation details" }, { status: 403 });
+    }
     console.error("❌ Error fetching quotation:", error);
     return NextResponse.json(
       { error: error?.message || "Failed to fetch quotation" },
@@ -250,6 +358,7 @@ export async function PATCH(
         waterPumpQuotation: true,
         waterHeaterQuotation: true,
         streetLightQuotation: true,
+        parentQuotation: { select: { id: true, quotationNumber: true } },
       },
     });
 
@@ -267,12 +376,12 @@ export async function PATCH(
       gst,
     } = body;
 
-    // Detect details edit
+    // Detect details edit vs workflow update
     const hasFieldEdits = Object.keys(body).some(
-      (key) => key !== "status" && key !== "approvalNotes" && key !== "reason"
+      (key) => key !== "status" && key !== "approvalNotes" && key !== "rejectionReason" && key !== "reason"
     );
 
-    // Lockout logic: Prevent editing approved quotations unless user is SUPER_ADMIN
+    // Lockout logic: Prevent editing approved or rejected quotations
     if (hasFieldEdits) {
       if (existing.status === "APPROVED") {
         if (user.role !== "SUPER_ADMIN") {
@@ -287,6 +396,12 @@ export async function PATCH(
             { status: 403 }
           );
         }
+      }
+      if (existing.status === "REJECTED") {
+        return NextResponse.json(
+          { error: "Rejected quotations are locked and read-only. Create a revision to make changes." },
+          { status: 403 }
+        );
       }
       if (existing.status === "PENDING_APPROVAL" && user.role !== "SUPER_ADMIN") {
         return NextResponse.json(
@@ -309,45 +424,13 @@ export async function PATCH(
       return NextResponse.json({ error: "Customer not found. Please register the customer as a lead first." }, { status: 400 });
     }
 
-    const solEx = existing.solarSystemQuotation;
-    const wpEx = existing.waterPumpQuotation;
-    const whEx = existing.waterHeaterQuotation;
-    const slEx = existing.streetLightQuotation;
-
-    const solBody = body.solarSystemQuotation || {};
-    const wpBody = body.waterPumpQuotation || {};
-    const whBody = body.waterHeaterQuotation || {};
-    const slBody = body.streetLightQuotation || {};
-
-    const systemKw = systemSizeKw !== undefined ? Number(systemSizeKw) : Number(solBody.systemCapacity || solEx?.systemCapacity || solEx?.systemSize || 0);
-    const rate = ratePerKw !== undefined ? Number(ratePerKw) : Number(solBody.ratePerKw || solEx?.ratePerKw || 0);
-    const disc = discount !== undefined ? Number(discount) : Number(existing.discount || 0);
-    const gstRate = gst !== undefined ? Number(gst) : Number(existing.gst || 0);
-    const addCharges = body.additionalCharges !== undefined ? Number(body.additionalCharges) : 0;
-    const subAmt = solBody.subsidyAmount !== undefined ? Number(solBody.subsidyAmount) : Number(solEx?.subsidyAmount || 0);
-
-    const commCalculation = CommercialCalculationService.calculate({
-      category: existing.category,
-      variant: existing.variant ?? undefined,
-      systemSizeKw: systemKw,
-      ratePerKw: rate,
-      plantCost: Number(wpBody.plantCost || (wpEx as any)?.plantCost || whBody.unitPrice || (whEx as any)?.unitPrice || 0),
-      solarCameraCost: Number(wpBody.solarCameraCost || (wpEx as any)?.solarCameraCost || 0),
-      unitPrice: Number(whBody.unitPrice || (whEx as any)?.unitPrice || slBody.rate || (slEx as any)?.rate || 0),
-      quantity: Number(body.quantity || 1),
-      discount: disc,
-      gstPercent: gstRate,
-      additionalCharges: addCharges,
-      subsidyAmount: subAmt,
-    });
-
-    const amount = commCalculation.subtotal;
-    const finalAmount = commCalculation.grandTotal;
-
     let nextStatus: QuotationStatus = existing.status;
     let approvalNotes = existing.approvalNotes;
     let approvedById = existing.approvedById;
     let approvedAt = existing.approvedAt;
+    let rejectedById = existing.rejectedById;
+    let rejectedAt = existing.rejectedAt;
+    let rejectionReason = existing.rejectionReason;
     let isLocked = existing.isLocked;
     let lockedAt = existing.lockedAt;
 
@@ -375,31 +458,34 @@ export async function PATCH(
           isLocked = true;
           lockedAt = new Date();
           actionLabel = "Approved";
-        } else if (requestedDbStatus === "CHANGES_REQUESTED") {
+        } else if (requestedDbStatus === "REJECTED" || requestedDbStatus === "CHANGES_REQUESTED") {
           if (user.role !== "SUPER_ADMIN") {
-            return NextResponse.json({ error: "Only Super Admins can request changes." }, { status: 403 });
+            return NextResponse.json({ error: "Only Super Admins can reject quotations." }, { status: 403 });
           }
           if (existing.status !== "PENDING_APPROVAL") {
-            return NextResponse.json({ error: "Changes can only be requested for quotations pending approval." }, { status: 400 });
+            return NextResponse.json({ error: "Only quotations pending approval can be rejected." }, { status: 400 });
           }
-          const reason = body.approvalNotes || body.reason;
+          const reason = body.rejectionReason || body.approvalNotes || body.reason;
           if (!reason || !reason.trim()) {
-            return NextResponse.json({ error: "A reason is required when requesting changes." }, { status: 400 });
+            return NextResponse.json({ error: "A rejection reason is required when rejecting a quotation." }, { status: 400 });
           }
-          nextStatus = "CHANGES_REQUESTED";
+          nextStatus = "REJECTED";
+          rejectedById = user.id;
+          rejectedAt = new Date();
+          rejectionReason = reason.trim();
           approvalNotes = reason.trim();
-          isLocked = false;
-          lockedAt = null;
-          actionLabel = "Changes Requested";
+          isLocked = true;
+          lockedAt = new Date();
+          actionLabel = "Rejected";
           remarks = reason.trim();
         } else if (requestedDbStatus === "PENDING_APPROVAL") {
-          if (existing.status !== "DRAFT" && existing.status !== "CHANGES_REQUESTED") {
-            return NextResponse.json({ error: "Only draft or changes-requested quotations can be submitted for approval." }, { status: 400 });
+          if (existing.status !== "DRAFT" && existing.status !== "REJECTED" && existing.status !== "CHANGES_REQUESTED") {
+            return NextResponse.json({ error: "Only draft or rejected quotations can be submitted for approval." }, { status: 400 });
           }
           nextStatus = "PENDING_APPROVAL";
           actionLabel = "Submitted For Approval";
         } else if (requestedDbStatus === "DRAFT") {
-          if (existing.status !== "CHANGES_REQUESTED" && existing.status !== "DRAFT") {
+          if (existing.status !== "REJECTED" && existing.status !== "CHANGES_REQUESTED" && existing.status !== "DRAFT") {
             return NextResponse.json({ error: "Invalid status transition to Draft." }, { status: 400 });
           }
           nextStatus = "DRAFT";
@@ -408,18 +494,122 @@ export async function PATCH(
       }
     }
 
+    // Comprehensive logging before update
+    console.log(`🔍 [AUDIT BEFORE UPDATE] Quotation ${id}:`, {
+      hasFieldEdits,
+      status: existing.status,
+      nextStatus,
+      amount: Number(existing.amount),
+      gstAmount: Number(existing.gstAmount),
+      totalProjectCost: Number(existing.totalProjectCost),
+      finalAmount: Number(existing.finalAmount),
+    });
+
     const updated = await prisma.$transaction(async (tx) => {
-      const u = await tx.quotation.update({
-        where: { id },
-        data: {
-          // Commercial Single Source of Truth
+      let updateData: any = {
+        status: nextStatus,
+        approvalNotes,
+        approvedById,
+        approvedAt,
+        rejectedById,
+        rejectedAt,
+        rejectionReason,
+        isLocked,
+        lockedAt,
+        notes: body.notes !== undefined ? body.notes : undefined,
+        internalRemarks: body.internalRemarks !== undefined ? body.internalRemarks : undefined,
+        issuedAt: body.quotationDate ? new Date(body.quotationDate) : undefined,
+      };
+
+      // ONLY recalculate and update commercial & spec data if actual details fields were edited
+      if (hasFieldEdits) {
+        const solEx = existing.solarSystemQuotation;
+        const wpEx = existing.waterPumpQuotation;
+        const whEx = existing.waterHeaterQuotation;
+        const slEx = existing.streetLightQuotation;
+
+        const solBody = body.solarSystemQuotation || {};
+        const wpBody = body.waterPumpQuotation || {};
+        const whBody = body.waterHeaterQuotation || {};
+        const slBody = body.streetLightQuotation || {};
+
+        const parseKw = (val: any) => {
+          if (val === undefined || val === null) return 0;
+          if (typeof val === "number") return val;
+          const match = String(val).match(/[\d.]+/);
+          return match ? parseFloat(match[0]) : 0;
+        };
+
+        const systemKw = systemSizeKw !== undefined 
+          ? parseKw(systemSizeKw) 
+          : parseKw(solBody.systemCapacity || solEx?.systemCapacity || solEx?.systemSize || 0);
+
+        const rate = ratePerKw !== undefined 
+          ? Number(ratePerKw) 
+          : Number(solBody.ratePerKw || solEx?.ratePerKw || existing.ratePerKw || 0);
+
+        const disc = discount !== undefined 
+          ? Number(discount) 
+          : Number(existing.discount || 0);
+
+        const gstRate = gst !== undefined 
+          ? Number(gst) 
+          : Number(existing.gst || 0);
+
+        const addCharges = body.additionalCharges !== undefined 
+          ? Number(body.additionalCharges) 
+          : Number(existing.additionalCharges || 0);
+
+        const applySubsidyVal = body.applySubsidy !== undefined 
+          ? Boolean(body.applySubsidy) 
+          : Boolean(existing.applySubsidy);
+
+        const subsidySchemeVal = applySubsidyVal 
+          ? String(body.subsidyScheme ?? existing.subsidyScheme ?? solBody.subsidyScheme ?? (solEx as any)?.subsidyScheme ?? "") 
+          : "";
+
+        const subAmt = applySubsidyVal 
+          ? (body.subsidyAmount !== undefined 
+              ? Number(body.subsidyAmount) 
+              : Number(solBody.subsidyAmount || (solEx as any)?.subsidyAmount || existing.subsidyAmount || 0)) 
+          : 0;
+
+        const plantCostVal = Number(wpBody.plantCost || body.plantCost || (wpEx as any)?.plantCost || whBody.unitPrice || body.unitPrice || (whEx as any)?.unitPrice || 0);
+        const cameraCostVal = Number(wpBody.solarCameraCost || body.solarCameraCost || (wpEx as any)?.solarCameraCost || 0);
+        const unitPriceVal = Number(whBody.unitPrice || slBody.rate || body.unitPrice || body.plantCost || (whEx as any)?.unitPrice || (slEx as any)?.rate || 0);
+        const subtotalVal = Number(body.subtotal || body.amount || existing.amount || 0);
+
+        const commCalculation = CommercialCalculationService.calculate({
+          category: existing.category,
+          variant: existing.variant ?? undefined,
+          systemSizeKw: systemKw,
+          ratePerKw: rate,
+          plantCost: plantCostVal,
+          solarCameraCost: cameraCostVal,
+          unitPrice: unitPriceVal,
+          quantity: Number(body.quantity || existing.quantity || 1),
+          discount: disc,
+          gstPercent: gstRate,
+          additionalCharges: addCharges,
+          applySubsidy: applySubsidyVal,
+          subsidyScheme: subsidySchemeVal,
+          subsidyAmount: subAmt,
+          subtotal: subtotalVal,
+        });
+
+        const finalAmount = commCalculation.grandTotal;
+
+        updateData = {
+          ...updateData,
           amount: commCalculation.subtotal,
           discount: commCalculation.discount,
           gst: commCalculation.gstRate,
           gstAmount: commCalculation.gstAmount,
           additionalCharges: commCalculation.additionalCharges,
-          subsidyAmount: commCalculation.subsidyAmount,
-          taxableAmount: commCalculation.subtotal - commCalculation.discount,
+          applySubsidy: commCalculation.applySubsidy,
+          subsidyScheme: commCalculation.applySubsidy ? commCalculation.subsidyScheme : null,
+          subsidyAmount: commCalculation.applySubsidy ? commCalculation.subsidyAmount : 0,
+          taxableAmount: commCalculation.taxableAmount,
           totalProjectCost: commCalculation.totalProjectCost,
           finalAmount: commCalculation.grandTotal,
           amountInWords: commCalculation.amountInWords,
@@ -427,137 +617,196 @@ export async function PATCH(
           unitPrice: Number(whBody.unitPrice || slBody.rate || 0) || undefined,
           quantity: Number(body.quantity || 1),
           paymentTerms: body.paymentTerms || wpBody.paymentTerms || whBody.paymentTerms || slBody.paymentTerms || undefined,
-          status: nextStatus,
-          approvalNotes,
-          approvedById,
-          approvedAt,
-          isLocked,
-          lockedAt,
-          notes: body.notes !== undefined ? body.notes : undefined,
-          internalRemarks: body.internalRemarks !== undefined ? body.internalRemarks : undefined,
-          issuedAt: body.quotationDate ? new Date(body.quotationDate) : undefined,
           customerId: customerObj.id,
-          pdfUrl: hasFieldEdits ? null : undefined,
-          pdfGeneratedAt: hasFieldEdits ? null : undefined,
-          generatedById: hasFieldEdits ? null : undefined,
-        },
+          pdfUrl: null,
+          pdfGeneratedAt: null,
+          generatedById: null,
+        };
+
+        // Update product specification record if relevant
+        if (existing.category === "SOLAR_SYSTEM") {
+          await tx.solarSystemQuotation.upsert({
+            where: { quotationId: id },
+            create: {
+              quotationId: id,
+              systemCapacity: body.systemCapacity ? String(body.systemCapacity) : (systemKw ? String(systemKw) : null),
+              subsidyScheme: body.subsidyScheme || null,
+              serialNumber: body.serialNumber || null,
+              submittedTo: body.submittedTo || customerObj.name,
+              address: body.address || customerObj.address,
+              contactNumber: body.contactNumber || customerObj.phone,
+              ebNumber: body.ebNumber || null,
+              tariff: body.tariff || null,
+              plantCapacity: body.plantCapacity || (systemKw ? String(systemKw) : null),
+              moduleTechnology: body.moduleTechnology || body.panelBrand || null,
+              mountingStructureTechnology: body.mountingStructureTechnology || body.structureType || null,
+              projectType: body.projectType || "Residential",
+              requiredSpace: body.requiredSpace || null,
+              schemeType: body.schemeType || null,
+              reference: body.reference || null,
+              forecastedSolarGeneration: body.forecastedSolarGeneration ? Number(body.forecastedSolarGeneration) : null,
+              energyRatePerAnnum: body.energyRatePerAnnum ? Number(body.energyRatePerAnnum) : null,
+              forecastedPaybackMonths: body.forecastedPaybackMonths ? Number(body.forecastedPaybackMonths) : null,
+              ebBillBeforeSolar: body.ebBillBeforeSolar ? Number(body.ebBillBeforeSolar) : null,
+              ebBillAfterSolar: body.ebBillAfterSolar ? Number(body.ebBillAfterSolar) : null,
+              governmentApproval: body.governmentApproval || null,
+              civilWork: body.civilWork || null,
+              systemSize: body.systemSize || (systemKw ? String(systemKw) : null),
+              quantity: body.quantity ? Number(body.quantity) : 1,
+              ratePerKw: rate ? rate : null,
+              gst: gstRate ? gstRate : null,
+              additionalCharges: body.additionalCharges ? Number(body.additionalCharges) : null,
+              totalAmount: finalAmount,
+              subsidyAmount: body.subsidyAmount ? Number(body.subsidyAmount) : null,
+              offerValidity: body.offerValidity || null,
+              moduleProductWarranty: body.moduleProductWarranty || null,
+              modulePerformanceWarranty: body.modulePerformanceWarranty || null,
+              inverterWarranty: body.inverterWarranty || null,
+              preparedBy: body.preparedBy || user.name,
+              batteryMake: (existing.variant === "OFFGRID" || existing.variant === "HYBRID") ? (body.batteryMake || null) : null,
+              batteryDescription: (existing.variant === "OFFGRID" || existing.variant === "HYBRID") ? (body.batteryDescription || null) : null,
+              batteryQuantity: (existing.variant === "OFFGRID" || existing.variant === "HYBRID") ? (body.batteryQuantity ? Number(body.batteryQuantity) : null) : null,
+            },
+            update: {
+              ...(body.systemCapacity !== undefined && { systemCapacity: String(body.systemCapacity) }),
+              ...(body.subsidyScheme !== undefined && { subsidyScheme: body.subsidyScheme }),
+              ...(body.serialNumber !== undefined && { serialNumber: body.serialNumber }),
+              ...(body.submittedTo !== undefined && { submittedTo: body.submittedTo }),
+              ...(body.address !== undefined && { address: body.address }),
+              ...(body.contactNumber !== undefined && { contactNumber: body.contactNumber }),
+              ...(body.ebNumber !== undefined && { ebNumber: body.ebNumber }),
+              ...(body.tariff !== undefined && { tariff: body.tariff }),
+              ...(body.plantCapacity !== undefined && { plantCapacity: body.plantCapacity }),
+              ...(body.moduleTechnology !== undefined && { moduleTechnology: body.moduleTechnology }),
+              ...(body.mountingStructureTechnology !== undefined && { mountingStructureTechnology: body.mountingStructureTechnology }),
+              ...(body.projectType !== undefined && { projectType: body.projectType }),
+              ...(body.requiredSpace !== undefined && { requiredSpace: body.requiredSpace }),
+              ...(body.schemeType !== undefined && { schemeType: body.schemeType }),
+              ...(body.reference !== undefined && { reference: body.reference }),
+              ...(body.forecastedSolarGeneration !== undefined && { forecastedSolarGeneration: Number(body.forecastedSolarGeneration) }),
+              ...(body.energyRatePerAnnum !== undefined && { energyRatePerAnnum: Number(body.energyRatePerAnnum) }),
+              ...(body.forecastedPaybackMonths !== undefined && { forecastedPaybackMonths: Number(body.forecastedPaybackMonths) }),
+              ...(body.ebBillBeforeSolar !== undefined && { ebBillBeforeSolar: Number(body.ebBillBeforeSolar) }),
+              ...(body.ebBillAfterSolar !== undefined && { ebBillAfterSolar: Number(body.ebBillAfterSolar) }),
+              ...(body.governmentApproval !== undefined && { governmentApproval: body.governmentApproval }),
+              ...(body.civilWork !== undefined && { civilWork: body.civilWork }),
+              ...(body.systemSize !== undefined && { systemSize: body.systemSize }),
+              ...(body.quantity !== undefined && { quantity: Number(body.quantity) }),
+              ...(body.ratePerKw !== undefined && { ratePerKw: Number(body.ratePerKw) }),
+              ...(body.gst !== undefined && { gst: Number(body.gst) }),
+              ...(body.additionalCharges !== undefined && { additionalCharges: Number(body.additionalCharges) }),
+              ...(body.totalAmount !== undefined && { totalAmount: Number(body.totalAmount) }),
+              ...(body.subsidyAmount !== undefined && { subsidyAmount: Number(body.subsidyAmount) }),
+              ...(body.offerValidity !== undefined && { offerValidity: body.offerValidity }),
+              ...(body.moduleProductWarranty !== undefined && { moduleProductWarranty: body.moduleProductWarranty }),
+              ...(body.modulePerformanceWarranty !== undefined && { modulePerformanceWarranty: body.modulePerformanceWarranty }),
+              ...(body.inverterWarranty !== undefined && { inverterWarranty: body.inverterWarranty }),
+              ...(body.preparedBy !== undefined && { preparedBy: body.preparedBy }),
+              ...(body.batteryMake !== undefined && { batteryMake: body.batteryMake }),
+              ...(body.batteryDescription !== undefined && { batteryDescription: body.batteryDescription }),
+              ...(body.batteryQuantity !== undefined && { batteryQuantity: Number(body.batteryQuantity) }),
+            },
+          });
+        }
+
+        if (existing.category === "SOLAR_WATER_PUMP") {
+          await tx.waterPumpQuotation.upsert({
+            where: { quotationId: id },
+            create: {
+              quotationId: id,
+              submittedTo: body.submittedTo || customerObj.name,
+              address: body.address || customerObj.address,
+              contactNumber: body.contactNumber || customerObj.phone,
+              preparedBy: body.preparedBy || user.name,
+              pumpCapacity: body.pumpCapacity || null,
+              pumpType: body.pumpType || null,
+              headInMeters: body.headInMeters ? Number(body.headInMeters) : null,
+              dischargeLpd: body.dischargeLpd ? Number(body.dischargeLpd) : null,
+              motorRatingHp: body.motorRatingHp ? Number(body.motorRatingHp) : null,
+              pvModuleCapacity: body.pvModuleCapacity || null,
+              controllerType: body.controllerType || null,
+              plantCost: plantCostVal ? plantCostVal : null,
+              solarCameraCost: cameraCostVal ? cameraCostVal : null,
+              annexureText: body.annexureText || null,
+              unitConsists: body.unitConsists || null,
+              giStructureHeight: body.giStructureHeight || null,
+              civilScope: body.civilScope || null,
+              plumbingScope: body.plumbingScope || null,
+              paymentTerms: body.paymentTerms || null,
+              warranty: body.warranty || null,
+              timeRequired: body.timeRequired || null,
+              spaceRequired: body.spaceRequired || null,
+            },
+            update: {
+              ...(body.submittedTo !== undefined && { submittedTo: body.submittedTo }),
+              ...(body.address !== undefined && { address: body.address }),
+              ...(body.contactNumber !== undefined && { contactNumber: body.contactNumber }),
+              ...(body.preparedBy !== undefined && { preparedBy: body.preparedBy }),
+              ...(body.pumpCapacity !== undefined && { pumpCapacity: body.pumpCapacity }),
+              ...(body.pumpType !== undefined && { pumpType: body.pumpType }),
+              ...(body.headInMeters !== undefined && { headInMeters: Number(body.headInMeters) }),
+              ...(body.dischargeLpd !== undefined && { dischargeLpd: Number(body.dischargeLpd) }),
+              ...(body.motorRatingHp !== undefined && { motorRatingHp: Number(body.motorRatingHp) }),
+              ...(body.pvModuleCapacity !== undefined && { pvModuleCapacity: body.pvModuleCapacity }),
+              ...(body.controllerType !== undefined && { controllerType: body.controllerType }),
+              ...(plantCostVal > 0 && { plantCost: plantCostVal }),
+              ...(cameraCostVal >= 0 && { solarCameraCost: cameraCostVal }),
+              ...(body.annexureText !== undefined && { annexureText: body.annexureText }),
+              ...(body.unitConsists !== undefined && { unitConsists: body.unitConsists }),
+              ...(body.giStructureHeight !== undefined && { giStructureHeight: body.giStructureHeight }),
+              ...(body.civilScope !== undefined && { civilScope: body.civilScope }),
+              ...(body.plumbingScope !== undefined && { plumbingScope: body.plumbingScope }),
+              ...(body.paymentTerms !== undefined && { paymentTerms: body.paymentTerms }),
+              ...(body.warranty !== undefined && { warranty: body.warranty }),
+              ...(body.timeRequired !== undefined && { timeRequired: body.timeRequired }),
+              ...(body.spaceRequired !== undefined && { spaceRequired: body.spaceRequired }),
+            },
+          });
+        }
+
+        if (Array.isArray(body.components)) {
+          await tx.quotationComponent.deleteMany({ where: { quotationId: id } });
+          if (body.components.length > 0) {
+            await tx.quotationComponent.createMany({
+              data: body.components.map((c: any, index: number) => ({
+                quotationId: id,
+                componentName: c.componentName || c.name || `Component ${index + 1}`,
+                make: c.make || c.brand || null,
+                description: c.description || c.spec || null,
+                quantity: c.quantity ? String(c.quantity) : null,
+                displayOrder: c.displayOrder !== undefined ? Number(c.displayOrder) : index,
+              })),
+            });
+          }
+        }
+
+        if (Array.isArray(body.timelines)) {
+          await tx.quotationTimeline.deleteMany({ where: { quotationId: id } });
+          if (body.timelines.length > 0) {
+            await tx.quotationTimeline.createMany({
+              data: body.timelines.map((t: any, index: number) => ({
+                quotationId: id,
+                stageName: t.stageName || t.stage || `Stage ${index + 1}`,
+                durationDays: Number(t.durationDays || t.days || 0),
+                displayOrder: t.displayOrder !== undefined ? Number(t.displayOrder) : index,
+              })),
+            });
+          }
+        }
+      }
+
+      const u = await tx.quotation.update({
+        where: { id },
+        data: updateData,
       });
 
-      // Update product specification record if relevant
-      if (existing.category === "SOLAR_SYSTEM") {
-        await tx.solarSystemQuotation.upsert({
-          where: { quotationId: id },
-          create: {
-            quotationId: id,
-            systemCapacity: body.systemCapacity ? String(body.systemCapacity) : (systemKw ? String(systemKw) : null),
-            subsidyScheme: body.subsidyScheme || null,
-            serialNumber: body.serialNumber || null,
-            submittedTo: body.submittedTo || customerObj.name,
-            address: body.address || customerObj.address,
-            contactNumber: body.contactNumber || customerObj.phone,
-            ebNumber: body.ebNumber || null,
-            tariff: body.tariff || null,
-            plantCapacity: body.plantCapacity || (systemKw ? String(systemKw) : null),
-            moduleTechnology: body.moduleTechnology || body.panelBrand || null,
-            mountingStructureTechnology: body.mountingStructureTechnology || body.structureType || null,
-            projectType: body.projectType || "Residential",
-            requiredSpace: body.requiredSpace || null,
-            schemeType: body.schemeType || null,
-            reference: body.reference || null,
-            forecastedSolarGeneration: body.forecastedSolarGeneration ? Number(body.forecastedSolarGeneration) : null,
-            energyRatePerAnnum: body.energyRatePerAnnum ? Number(body.energyRatePerAnnum) : null,
-            forecastedPaybackMonths: body.forecastedPaybackMonths ? Number(body.forecastedPaybackMonths) : null,
-            ebBillBeforeSolar: body.ebBillBeforeSolar ? Number(body.ebBillBeforeSolar) : null,
-            ebBillAfterSolar: body.ebBillAfterSolar ? Number(body.ebBillAfterSolar) : null,
-            governmentApproval: body.governmentApproval || null,
-            civilWork: body.civilWork || null,
-            systemSize: body.systemSize || (systemKw ? String(systemKw) : null),
-            quantity: body.quantity ? Number(body.quantity) : 1,
-            ratePerKw: rate ? rate : null,
-            gst: gstRate ? gstRate : null,
-            additionalCharges: body.additionalCharges ? Number(body.additionalCharges) : null,
-            totalAmount: finalAmount,
-            subsidyAmount: body.subsidyAmount ? Number(body.subsidyAmount) : null,
-            offerValidity: body.offerValidity || null,
-            moduleProductWarranty: body.moduleProductWarranty || null,
-            modulePerformanceWarranty: body.modulePerformanceWarranty || null,
-            inverterWarranty: body.inverterWarranty || null,
-            preparedBy: body.preparedBy || user.name,
-            batteryMake: (existing.variant === "OFFGRID" || existing.variant === "HYBRID") ? (body.batteryMake || null) : null,
-            batteryDescription: (existing.variant === "OFFGRID" || existing.variant === "HYBRID") ? (body.batteryDescription || null) : null,
-            batteryQuantity: (existing.variant === "OFFGRID" || existing.variant === "HYBRID") ? (body.batteryQuantity ? Number(body.batteryQuantity) : null) : null,
-          },
-          update: {
-            ...(body.systemCapacity !== undefined && { systemCapacity: String(body.systemCapacity) }),
-            ...(body.subsidyScheme !== undefined && { subsidyScheme: body.subsidyScheme }),
-            ...(body.serialNumber !== undefined && { serialNumber: body.serialNumber }),
-            ...(body.submittedTo !== undefined && { submittedTo: body.submittedTo }),
-            ...(body.address !== undefined && { address: body.address }),
-            ...(body.contactNumber !== undefined && { contactNumber: body.contactNumber }),
-            ...(body.ebNumber !== undefined && { ebNumber: body.ebNumber }),
-            ...(body.tariff !== undefined && { tariff: body.tariff }),
-            ...(body.plantCapacity !== undefined && { plantCapacity: body.plantCapacity }),
-            ...(body.moduleTechnology !== undefined && { moduleTechnology: body.moduleTechnology }),
-            ...(body.mountingStructureTechnology !== undefined && { mountingStructureTechnology: body.mountingStructureTechnology }),
-            ...(body.projectType !== undefined && { projectType: body.projectType }),
-            ...(body.requiredSpace !== undefined && { requiredSpace: body.requiredSpace }),
-            ...(body.schemeType !== undefined && { schemeType: body.schemeType }),
-            ...(body.reference !== undefined && { reference: body.reference }),
-            ...(body.forecastedSolarGeneration !== undefined && { forecastedSolarGeneration: Number(body.forecastedSolarGeneration) }),
-            ...(body.energyRatePerAnnum !== undefined && { energyRatePerAnnum: Number(body.energyRatePerAnnum) }),
-            ...(body.forecastedPaybackMonths !== undefined && { forecastedPaybackMonths: Number(body.forecastedPaybackMonths) }),
-            ...(body.ebBillBeforeSolar !== undefined && { ebBillBeforeSolar: Number(body.ebBillBeforeSolar) }),
-            ...(body.ebBillAfterSolar !== undefined && { ebBillAfterSolar: Number(body.ebBillAfterSolar) }),
-            ...(body.governmentApproval !== undefined && { governmentApproval: body.governmentApproval }),
-            ...(body.civilWork !== undefined && { civilWork: body.civilWork }),
-            ...(body.systemSize !== undefined && { systemSize: body.systemSize }),
-            ...(body.quantity !== undefined && { quantity: Number(body.quantity) }),
-            ...(body.ratePerKw !== undefined && { ratePerKw: Number(body.ratePerKw) }),
-            ...(body.gst !== undefined && { gst: Number(body.gst) }),
-            ...(body.additionalCharges !== undefined && { additionalCharges: Number(body.additionalCharges) }),
-            ...(body.totalAmount !== undefined && { totalAmount: Number(body.totalAmount) }),
-            ...(body.subsidyAmount !== undefined && { subsidyAmount: Number(body.subsidyAmount) }),
-            ...(body.offerValidity !== undefined && { offerValidity: body.offerValidity }),
-            ...(body.moduleProductWarranty !== undefined && { moduleProductWarranty: body.moduleProductWarranty }),
-            ...(body.modulePerformanceWarranty !== undefined && { modulePerformanceWarranty: body.modulePerformanceWarranty }),
-            ...(body.inverterWarranty !== undefined && { inverterWarranty: body.inverterWarranty }),
-            ...(body.preparedBy !== undefined && { preparedBy: body.preparedBy }),
-            ...(body.batteryMake !== undefined && { batteryMake: body.batteryMake }),
-            ...(body.batteryDescription !== undefined && { batteryDescription: body.batteryDescription }),
-            ...(body.batteryQuantity !== undefined && { batteryQuantity: Number(body.batteryQuantity) }),
-          },
-        });
-      }
-
-      if (Array.isArray(body.components)) {
-        await tx.quotationComponent.deleteMany({ where: { quotationId: id } });
-        if (body.components.length > 0) {
-          await tx.quotationComponent.createMany({
-            data: body.components.map((c: any, index: number) => ({
-              quotationId: id,
-              componentName: c.componentName || c.name || `Component ${index + 1}`,
-              make: c.make || c.brand || null,
-              description: c.description || c.spec || null,
-              quantity: c.quantity ? String(c.quantity) : null,
-              displayOrder: c.displayOrder !== undefined ? Number(c.displayOrder) : index,
-            })),
-          });
-        }
-      }
-
-      if (Array.isArray(body.timelines)) {
-        await tx.quotationTimeline.deleteMany({ where: { quotationId: id } });
-        if (body.timelines.length > 0) {
-          await tx.quotationTimeline.createMany({
-            data: body.timelines.map((t: any, index: number) => ({
-              quotationId: id,
-              stageName: t.stageName || t.stage || `Stage ${index + 1}`,
-              durationDays: Number(t.durationDays || t.days || 0),
-              displayOrder: t.displayOrder !== undefined ? Number(t.displayOrder) : index,
-            })),
-          });
-        }
-      }
+      console.log(`✅ [AUDIT AFTER UPDATE] Quotation ${id}:`, {
+        status: u.status,
+        amount: Number(u.amount),
+        gstAmount: Number(u.gstAmount),
+        totalProjectCost: Number(u.totalProjectCost),
+        finalAmount: Number(u.finalAmount),
+      });
 
       await tx.quotationApprovalHistory.create({
         data: {
@@ -616,6 +865,8 @@ export async function PATCH(
           customer: { include: { city: true } },
           createdBy: { select: { name: true, role: true } },
           approvedBy: { select: { name: true } },
+          rejectedBy: { select: { name: true } },
+          parentQuotation: { select: { id: true, quotationNumber: true } },
           approvalHistory: {
             include: { performedBy: { select: { name: true, role: true } } },
             orderBy: { createdAt: "desc" },
@@ -641,6 +892,12 @@ export async function PATCH(
 
     return NextResponse.json(mapDbQuotationToFe(updated));
   } catch (error: any) {
+    if (error?.message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (error?.message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
     console.error("❌ Error updating quotation:", error);
     return NextResponse.json(
       { error: error?.message || "Failed to update quotation" },

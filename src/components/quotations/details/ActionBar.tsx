@@ -21,6 +21,7 @@ interface ActionBarProps {
   onReject: () => void;
   onSubmit: () => void;
   onPdfClick: () => void;
+  onCreateRevision?: () => void;
 }
 
 export default function ActionBar({
@@ -29,7 +30,8 @@ export default function ActionBar({
   onApprove,
   onReject,
   onSubmit,
-  onPdfClick
+  onPdfClick,
+  onCreateRevision
 }: ActionBarProps) {
   
   const isSuperAdmin = currentUserRole === "SUPER_ADMIN";
@@ -45,7 +47,7 @@ export default function ActionBar({
           className="inline-flex items-center gap-1.5 px-4.5 py-2 border border-slate-200 bg-white text-slate-650 hover:bg-slate-50 hover:text-slate-900 rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-sm decoration-transparent"
         >
           <ArrowLeft size={13.5} className="stroke-[2.5]" />
-          Back List
+          Back to List
         </Link>
 
         {/* Dynamic Context Buttons */}
@@ -61,7 +63,7 @@ export default function ActionBar({
                   className="inline-flex items-center gap-1.5 px-4 py-2 border border-red-250 bg-white text-red-700 hover:bg-red-50 rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-sm"
                 >
                   <XCircle size={13.5} />
-                  Reject & Revise
+                  Reject
                 </button>
                 <button
                   type="button"
@@ -79,8 +81,8 @@ export default function ActionBar({
             )
           )}
 
-          {/* Case 2: Draft / Changes Requested state */}
-          {(status === "Draft" || status === "Changes Requested") && (
+          {/* Case 2: Draft state */}
+          {status === "Draft" && (
             <>
               <Link
                 href={`/quotations/new?edit=${quotation.id}`}
@@ -101,27 +103,28 @@ export default function ActionBar({
             </>
           )}
 
-          {/* Case 3: Approved / Sent state */}
+          {/* Case 3: Rejected / Changes Requested state */}
+          {(status === "Rejected" || status === "Changes Requested") && (
+            <button
+              type="button"
+              onClick={onCreateRevision || onSubmit}
+              className="inline-flex items-center gap-1.5 px-4.5 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-md hover:shadow-lg"
+            >
+              <Save size={13.5} />
+              Create Revision
+            </button>
+          )}
+
+          {/* Case 4: Approved / Sent state */}
           {(status === "Approved" || status === "Sent") && (
-            <>
-              {isSuperAdmin && (
-                <Link
-                  href={`/quotations/new?edit=${quotation.id}`}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-sm decoration-transparent"
-                >
-                  <Edit size={13.5} />
-                  Edit (Admin override)
-                </Link>
-              )}
-              <button
-                type="button"
-                onClick={onPdfClick}
-                className="inline-flex items-center gap-1.5 px-4.5 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-md hover:shadow-lg"
-              >
-                <Download size={13.5} />
-                Download Proposal PDF
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={onPdfClick}
+              className="inline-flex items-center gap-1.5 px-4.5 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-md hover:shadow-lg"
+            >
+              <Download size={13.5} />
+              Download Proposal PDF
+            </button>
           )}
 
         </div>

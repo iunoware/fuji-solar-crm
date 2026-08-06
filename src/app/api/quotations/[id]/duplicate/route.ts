@@ -153,20 +153,24 @@ export async function POST(
           const wh = source.waterHeaterQuotation;
           const sl = source.streetLightQuotation;
 
+          const nextVersion = (source.version || 1) + 1;
+          const isRevision = source.status === "REJECTED" || source.status === "CHANGES_REQUESTED";
+
           const duplicated = await tx.quotation.create({
             data: {
               quotationNumber,
               category: source.category,
               variant: source.variant,
               templateId: source.templateId,
-              version: 1,
+              version: nextVersion,
+              parentQuotationId: source.id,
               isLatestVersion: true,
               amount: source.amount,
               discount: source.discount,
               gst: source.gst,
               finalAmount: source.finalAmount,
               status: "DRAFT",
-              notes: source.notes ? `Duplicated from ${source.quotationNumber}. ${source.notes}` : `Duplicated from ${source.quotationNumber}.`,
+              notes: source.notes ? `${isRevision ? "Revision" : "Duplicated"} from ${source.quotationNumber}. ${source.notes}` : `${isRevision ? "Revision" : "Duplicated"} from ${source.quotationNumber}.`,
               internalRemarks: source.internalRemarks,
               createdById: user.id,
               issuedAt: new Date(),
@@ -340,8 +344,10 @@ export async function POST(
             data: {
               quotationId: duplicated.id,
               performedById: user.id,
-              action: "Duplicated",
-              remarks: `Quotation duplicated from source ${source.quotationNumber}`,
+              action: isRevision ? "Revision Created" : "Duplicated",
+              remarks: isRevision 
+                ? `Revision (V${nextVersion}) created from rejected quotation ${source.quotationNumber}` 
+                : `Quotation duplicated from source ${source.quotationNumber}`,
             },
           });
 

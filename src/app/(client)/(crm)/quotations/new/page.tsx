@@ -25,7 +25,8 @@ import {
   Search,
   Layers,
   Clock,
-  BatteryCharging
+  BatteryCharging,
+  RotateCcw
 } from "lucide-react";
 import { toast } from "sonner";
 import QuotationComponentsEditor, {
@@ -66,7 +67,8 @@ interface Template {
 function CreateQuotationWizardInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const editId = searchParams.get("edit");
+  const revisionOfId = searchParams.get("revisionOf") || searchParams.get("edit");
+  const [sourceRevisionInfo, setSourceRevisionInfo] = useState<any>(null);
 
   // User session state
   const [currentUser, setCurrentUser] = useState<any>({ role: "CITY_ADMIN", name: "User" });
@@ -189,7 +191,8 @@ function CreateQuotationWizardInner() {
   const [discount, setDiscount] = useState(0);
   const [gst, setGst] = useState(13.8); // standard solar GST
   const [additionalCharges, setAdditionalCharges] = useState(0);
-  const [subsidyAmount, setSubsidyAmount] = useState(78000);
+  const [applySubsidy, setApplySubsidy] = useState<boolean>(false);
+  const [subsidyAmount, setSubsidyAmount] = useState<number>(78000);
   const [plantCost, setPlantCost] = useState(220000);
   const [solarCameraCost, setSolarCameraCost] = useState(0);
   const [offerValidity, setOfferValidity] = useState("15 Days");
@@ -198,7 +201,7 @@ function CreateQuotationWizardInner() {
   // ── Real-Time Commercial Calculations Engine (Phase 4 & Refactoring) ──────
   const activeCommercial = useMemo(() => {
     const kw = parseFloat(systemCapacity) || 5;
-    const res = CommercialCalculationService.calculate({
+    return CommercialCalculationService.calculate({
       category: category,
       variant: variant,
       systemSizeKw: kw,
@@ -207,23 +210,13 @@ function CreateQuotationWizardInner() {
       solarCameraCost: solarCameraCost,
       unitPrice: unitPrice,
       quantity: quantity || 1,
-      discount: discount,
+      discount: 0,
       gstPercent: gst,
       additionalCharges: additionalCharges,
+      applySubsidy: applySubsidy,
+      subsidyScheme: subsidyScheme,
       subsidyAmount: subsidyAmount,
     });
-
-    return {
-      subtotal: res.subtotal,
-      discount: res.discount,
-      gstAmount: res.gstAmount,
-      additionalCharges: res.additionalCharges,
-      subsidyAmount: res.subsidyAmount,
-      totalProjectCost: res.totalProjectCost,
-      grandTotal: res.grandTotal,
-      amountInWords: res.amountInWords,
-      formatted: res.formatted,
-    };
   }, [
     category,
     variant,
@@ -237,6 +230,8 @@ function CreateQuotationWizardInner() {
     discount,
     gst,
     additionalCharges,
+    applySubsidy,
+    subsidyScheme,
     subsidyAmount,
   ]);
 
@@ -295,15 +290,201 @@ function CreateQuotationWizardInner() {
   }, []);
 
   // Customer Auto-Fill Snapshot Handler
-  const handleSelectCustomer = (cust: Customer) => {
+  const handleSelectCustomer = (cust: Customer, isSilent: boolean = false) => {
     setSelectedCustomerId(cust.id);
     setSubmittedTo(cust.name);
     setAddress(cust.address || "");
     setContactNumber(cust.phone || "");
     setEmail(cust.email || "");
     setCity(cust.city || "Chennai");
-    toast.success(`Loaded customer snapshot for ${cust.name}`);
+    if (!isSilent) {
+      toast.success(`Loaded customer snapshot for ${cust.name}`);
+    }
   };
+
+  // Load Source Quotation for Revision Mode
+  useEffect(() => {
+    if (!revisionOfId) return;
+
+    async function loadRevisionSource() {
+      try {
+        const res = await fetch(`/api/quotations/${revisionOfId}`);
+        if (!res.ok) return;
+        const q = await res.json();
+
+        setSourceRevisionInfo({
+          id: q.id,
+          quotationNumber: q.quotationNumber,
+          version: q.version,
+          rejectedDate: q.rejectedDate,
+          rejectionReason: q.rejectionReason,
+        });
+
+        // 1. Step 1: Customer Snapshot & State — REUSE handleSelectCustomer
+        const targetCustomerId = q.customerId || q.customer?.id || "";
+        const matchedLead = customers.find(c =>
+          (targetCustomerId && c.id === targetCustomerId) ||
+          (q.mobileNumber && c.phone === q.mobileNumber) ||
+          (q.customerName && c.name === q.customerName)
+        );
+
+        const custToSelect: Customer = matchedLead || {
+          id: targetCustomerId || `cust-${q.id}`,
+          name: q.customerName || q.submittedTo || "",
+          phone: q.mobileNumber || q.contactNumber || "",
+          email: q.email || "",
+          city: q.city || "Chennai",
+          address: q.address || "",
+          pipelineStage: "Lead",
+          channelPartner: q.channelPartner || "Direct",
+        };
+
+        handleSelectCustomer(custToSelect, true);
+
+        // 2. Step 2: Category & Variant
+        if (q.category) setCategory(q.category);
+        if (q.variant && q.variant !== "—") setVariant(q.variant);
+
+        // 3. Step 3: Technical Specs
+        if (q.systemSizeKw) {
+          setSystemCapacity(`${q.systemSizeKw} KW`);
+          setPlantCapacity(`${q.systemSizeKw} KW`);
+        }
+        if (q.subsidyScheme) setSubsidyScheme(q.subsidyScheme);
+        if (q.ebNumber) setEbNumber(q.ebNumber);
+        if (q.tariff) setTariff(q.tariff);
+        if (q.panelBrand) setModuleTechnology(q.panelBrand);
+        if (q.structureType) setMountingStructureTechnology(q.structureType);
+        if (q.projectType) setProjectType(q.projectType);
+        if (q.requiredSpace) setRequiredSpace(q.requiredSpace);
+        if (q.schemeType) setSchemeType(q.schemeType);
+        if (q.reference) setReference(q.reference);
+        if (q.serialNumber) setSerialNumber(q.serialNumber);
+        if (q.governmentApproval) setGovernmentApproval(q.governmentApproval);
+        if (q.civilWork) setCivilWork(q.civilWork);
+        if (q.annualGeneration) setForecastedSolarGeneration(q.annualGeneration);
+        if (q.paybackPeriod) setForecastedPaybackMonths(Math.round(q.paybackPeriod * 12));
+        if (q.moduleProductWarranty) setModuleProductWarranty(q.moduleProductWarranty);
+        if (q.modulePerformanceWarranty) setModulePerformanceWarranty(q.modulePerformanceWarranty);
+        if (q.inverterWarranty) setInverterWarranty(q.inverterWarranty);
+
+        // Battery Specs
+        if (q.batteryMake) setBatteryMake(q.batteryMake);
+        if (q.batteryDescription) setBatteryDescription(q.batteryDescription);
+        if (q.batteryQuantity) setBatteryQuantity(q.batteryQuantity);
+
+        // Water Pump Specs
+        if (q.pumpCapacity) setPumpCapacity(q.pumpCapacity);
+        if (q.pumpType) setPumpType(q.pumpType);
+        if (q.headInMeters) setHeadInMeters(Number(q.headInMeters));
+        if (q.dischargeLpd) setDischargeLpd(Number(q.dischargeLpd));
+        if (q.motorRatingHp) setMotorRatingHp(Number(q.motorRatingHp));
+        if (q.pvModuleCapacity) setPvModuleCapacity(q.pvModuleCapacity);
+        if (q.controllerType) setControllerType(q.controllerType);
+        if (q.annexureText) setAnnexureText(q.annexureText);
+        if (q.unitConsists) setUnitConsists(q.unitConsists);
+        if (q.giStructureHeight) setGiStructureHeight(q.giStructureHeight);
+        if (q.civilScope) setCivilScope(q.civilScope);
+        if (q.plumbingScope) setPlumbingScope(q.plumbingScope);
+        if (q.warranty) setWarranty(q.warranty);
+        if (q.timeRequired) setTimeRequired(q.timeRequired);
+        if (q.spaceRequired) setSpaceRequired(q.spaceRequired);
+        if (q.plantCost) setPlantCost(q.plantCost);
+        if (q.solarCameraCost) setSolarCameraCost(q.solarCameraCost);
+
+        // Water Heater Specs
+        if (q.capacityLpd) setCapacityLpd(Number(q.capacityLpd));
+        if (q.collectorType) setCollectorType(q.collectorType);
+        if (q.innerTankMaterial) setInnerTankMaterial(q.innerTankMaterial);
+        if (q.outerTankMaterial) setOuterTankMaterial(q.outerTankMaterial);
+        if (q.insulation) setInsulation(q.insulation);
+        if (q.standFrame) setStandFrame(q.standFrame);
+        if (q.backupHeater) setBackupHeater(q.backupHeater);
+        if (q.heatingCoil) setHeatingCoil(q.heatingCoil);
+        if (q.heatingCoilKw) setHeatingCoilKw(Number(q.heatingCoilKw));
+        if (q.deliveryTerms) setDeliveryTerms(q.deliveryTerms);
+
+        // Street Light Specs
+        if (q.lumens) setLumens(Number(q.lumens));
+        if (q.wattage) setWattage(Number(q.wattage));
+        if (q.pvPanelWattage) setPvPanelWattage(Number(q.pvPanelWattage));
+        if (q.poleHeight) setPoleHeight(q.poleHeight);
+        if (q.autonomyDays) setAutonomyDays(Number(q.autonomyDays));
+        if (q.luminaireType) setLuminaireType(q.luminaireType);
+        if (q.batteryLife) setBatteryLife(q.batteryLife);
+        if (q.ledLife) setLedLife(q.ledLife);
+        if (q.transportAndInstallation) setTransportAndInstallation(q.transportAndInstallation);
+
+        // 4. Step 4: Commercial Values & Financials
+        if (q.ratePerKw) setRatePerKw(q.ratePerKw);
+        if (q.subtotal || q.amount) setSubtotal(q.subtotal || q.amount);
+        if (q.discount !== undefined) setDiscount(q.discount);
+        if (q.gst !== undefined) setGst(q.gst);
+        if (q.additionalCharges !== undefined) setAdditionalCharges(q.additionalCharges);
+        if (q.applySubsidy !== undefined) setApplySubsidy(Boolean(q.applySubsidy));
+        if (q.subsidyScheme) setSubsidyScheme(q.subsidyScheme);
+        if (q.subsidyAmount !== undefined) setSubsidyAmount(q.subsidyAmount);
+        if (q.unitPrice) setUnitPrice(q.unitPrice);
+        if (q.quantity) setQuantity(q.quantity);
+        if (q.paymentTerms) setPaymentTerms(q.paymentTerms);
+        if (q.validity) setOfferValidity(q.validity);
+        if (q.notes) setNotes(q.notes);
+
+        // Components & Timelines Lists
+        if (q.components && Array.isArray(q.components) && q.components.length > 0) {
+          setComponentsList(
+            q.components.map((c: any, idx: number) => ({
+              id: c.id || `comp-${idx}`,
+              componentName: c.componentName,
+              make: c.make || "",
+              description: c.description || "",
+              quantity: String(c.quantity || "1"),
+              displayOrder: c.displayOrder || idx + 1,
+            }))
+          );
+        }
+
+        if (q.timelines && Array.isArray(q.timelines) && q.timelines.length > 0) {
+          setTimelinesList(
+            q.timelines.map((t: any, idx: number) => ({
+              id: t.id || `time-${idx}`,
+              stageName: t.stageName,
+              description: t.description || "",
+              durationDays: Number(t.durationDays || 1),
+              displayOrder: t.displayOrder || idx + 1,
+            }))
+          );
+        }
+
+        toast.info(`Pre-filled revision data from ${q.quotationNumber} (${q.version})`);
+      } catch (err) {
+        console.error("Failed to load revision source quotation:", err);
+      }
+    }
+    loadRevisionSource();
+  }, [revisionOfId, customers]);
+
+  // Ensure revision customer is present in master customers list for UI card display
+  useEffect(() => {
+    if (selectedCustomerId && submittedTo) {
+      setCustomers((prev) => {
+        if (prev.some((c) => c.id === selectedCustomerId)) return prev;
+        return [
+          {
+            id: selectedCustomerId,
+            name: submittedTo,
+            phone: contactNumber,
+            email: email,
+            city: city,
+            address: address,
+            pipelineStage: "Lead",
+            channelPartner: "Direct",
+          },
+          ...prev,
+        ];
+      });
+    }
+  }, [selectedCustomerId, submittedTo, contactNumber, email, city, address]);
 
   // Filtered customer list
   const filteredCustomers = useMemo(() => {
@@ -357,17 +538,14 @@ function CreateQuotationWizardInner() {
     } else if (category === "Solar Water Heater") {
       setProductModel("500 LPD ETC");
       setSubtotal(45000);
-      setDiscount(2000);
       setAdditionalCharges(2500);
     } else if (category === "Solar Water Pump") {
       setProductModel("5 HP Submersible");
       setSubtotal(240000);
-      setDiscount(10000);
       setAdditionalCharges(8000);
     } else if (category === "Solar Street Light") {
       setProductModel("30W All-in-One");
       setSubtotal(unitPrice * quantity);
-      setDiscount(1500);
       setAdditionalCharges(1200);
     }
   }, [category, variant, systemCapacity, ratePerKw, unitPrice, quantity]);
@@ -419,15 +597,45 @@ function CreateQuotationWizardInner() {
     }
   };
 
-  // Step Navigation Handlers
+  // Step Navigation Handlers (Category-Aware Validation)
   const handleNextStep = () => {
     if (currentStep === 1 && !selectedCustomerId) {
       toast.error("Please select a customer to proceed.");
       return;
     }
-    if (currentStep === 2 && !category) {
-      toast.error("Please select a quotation category.");
-      return;
+    if (currentStep === 2) {
+      if (!category) {
+        toast.error("Please select a quotation category.");
+        return;
+      }
+      if (category === "Solar System" && !variant) {
+        toast.error("Please select a Solar System variant (On Grid, Off Grid, or Hybrid).");
+        return;
+      }
+    }
+    if (currentStep === 3) {
+      if (category === "Solar System" && !systemCapacity) {
+        toast.error("Please enter System Capacity to proceed.");
+        return;
+      }
+      if (category === "Solar Water Pump" && !pumpCapacity) {
+        toast.error("Please select Pump Capacity to proceed.");
+        return;
+      }
+      if (category === "Solar Water Heater" && (!capacityLpd || capacityLpd <= 0)) {
+        toast.error("Please enter Heater Capacity (LPD) to proceed.");
+        return;
+      }
+      if (category === "Solar Street Light" && (!wattage || wattage <= 0)) {
+        toast.error("Please enter LED Wattage to proceed.");
+        return;
+      }
+    }
+    if (currentStep === 4) {
+      if (!activeCommercial || activeCommercial.grandTotal <= 0) {
+        toast.error("Calculated Grand Total must be greater than ₹ 0.");
+        return;
+      }
     }
     window.scrollTo(0, 0);
     setCurrentStep((prev) => Math.min(prev + 1, 5));
@@ -464,8 +672,10 @@ function CreateQuotationWizardInner() {
       gst,
       gstAmount: activeCommercial.gstAmount,
       additionalCharges: activeCommercial.additionalCharges,
-      subsidyAmount: activeCommercial.subsidyAmount,
-      taxableAmount: activeCommercial.subtotal - activeCommercial.discount,
+      applySubsidy,
+      subsidyScheme: applySubsidy ? subsidyScheme : "",
+      subsidyAmount: applySubsidy ? activeCommercial.subsidyAmount : 0,
+      taxableAmount: activeCommercial.taxableAmount,
       totalProjectCost: activeCommercial.totalProjectCost,
       finalAmount: activeCommercial.grandTotal,
       grandTotal: activeCommercial.grandTotal,
@@ -478,7 +688,6 @@ function CreateQuotationWizardInner() {
 
       // Solar System Product Specifications
       systemCapacity,
-      subsidyScheme,
       serialNumber,
       ebNumber,
       tariff,
@@ -573,6 +782,7 @@ function CreateQuotationWizardInner() {
         }))
         : [],
 
+      parentQuotationId: sourceRevisionInfo?.id || null,
       status,
     };
   };
@@ -603,8 +813,8 @@ function CreateQuotationWizardInner() {
 
     setIsSubmitting(true);
     try {
-      const url = editId ? `/api/quotations/${editId}` : "/api/quotations";
-      const method = editId ? "PATCH" : "POST";
+      const url = "/api/quotations";
+      const method = "POST";
 
       const res = await fetch(url, {
         method,
@@ -649,10 +859,12 @@ function CreateQuotationWizardInner() {
             </Link>
             <div>
               <h1 className="text-base font-black text-slate-950 m-0 leading-tight">
-                {editId ? "Edit Quotation Specifications" : "Create Quotation Specification"}
+                {sourceRevisionInfo ? "Create Quotation Revision" : "Create Quotation Specification"}
               </h1>
               <p className="text-[11px] text-slate-400 font-semibold m-0">
-                Strongly-typed 5-step quotation wizard engine
+                {sourceRevisionInfo
+                  ? `Creating new revision based on ${sourceRevisionInfo.quotationNumber} (${sourceRevisionInfo.version})`
+                  : "Strongly-typed 5-step quotation wizard engine"}
               </p>
             </div>
           </div>
@@ -664,6 +876,47 @@ function CreateQuotationWizardInner() {
           </div>
         </div>
       </div>
+
+      {/* Revision Context Banner */}
+      {sourceRevisionInfo && (
+        <div className="bg-amber-50/90 border-b border-amber-200 px-6 py-3.5 shadow-xs">
+          <div className="mx-auto max-w-6xl flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs select-none">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-amber-100 text-amber-800 rounded-xl shrink-0 border border-amber-200">
+                <RotateCcw size={18} />
+              </div>
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-extrabold text-amber-950 text-xs uppercase tracking-wider">
+                    Creating Quotation Revision
+                  </span>
+                  <span className="bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full font-extrabold text-[10px] uppercase tracking-wider">
+                    Revision Mode
+                  </span>
+                </div>
+                <p className="text-amber-900 font-semibold m-0 flex flex-wrap items-center gap-1.5 text-[11.5px]">
+                  <span>Based on:</span>
+                  <strong className="text-slate-900 font-bold">{sourceRevisionInfo.quotationNumber}</strong>
+                  <span className="bg-amber-200/80 px-1.5 py-0.2 rounded text-[10px] font-extrabold text-amber-950">
+                    {sourceRevisionInfo.version}
+                  </span>
+                  {sourceRevisionInfo.rejectedDate && (
+                    <>
+                      <span className="text-amber-400">•</span>
+                      <span>Rejected on <strong>{sourceRevisionInfo.rejectedDate}</strong></span>
+                    </>
+                  )}
+                </p>
+                {sourceRevisionInfo.rejectionReason && (
+                  <p className="text-amber-900 font-medium italic mt-1 m-0 bg-white/90 p-2 rounded-lg border border-amber-200/80 text-[11px]">
+                    Rejection Reason: "{sourceRevisionInfo.rejectionReason}"
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Stepper Navigation Bar */}
       <div className="bg-white border-b border-slate-200 px-6 py-3 shadow-xs">
@@ -1253,11 +1506,11 @@ function CreateQuotationWizardInner() {
                       />
                     </div>
                     <div className="flex flex-col gap-1">
-                      <label className="text-xs font-bold text-slate-700">Subsidy Amount (₹)</label>
+                      <label className="text-xs font-bold text-slate-700">Discount (₹)</label>
                       <input
                         type="number"
-                        value={subsidyAmount}
-                        onChange={(e) => setSubsidyAmount(Math.max(0, parseFloat(e.target.value) || 0))}
+                        value={discount}
+                        onChange={(e) => setDiscount(Math.max(0, parseFloat(e.target.value) || 0))}
                         className="px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:ring-1 focus:ring-[#1d6fa4]"
                       />
                     </div>
@@ -1382,26 +1635,91 @@ function CreateQuotationWizardInner() {
                 </div>
               </div>
 
+              {/* Optional Government Subsidy Section (Available for All Product Categories) */}
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={applySubsidy}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setApplySubsidy(checked);
+                        if (!checked) {
+                          setSubsidyScheme("");
+                          setSubsidyAmount(0);
+                        } else if (!subsidyScheme) {
+                          setSubsidyScheme("PM Surya Ghar Muft Bijli Yojana");
+                          setSubsidyAmount(78000);
+                        }
+                      }}
+                      className="w-4 h-4 text-[#1d6fa4] rounded focus:ring-[#1d6fa4] border-slate-300"
+                    />
+                    <span className="text-xs font-bold text-slate-800">Apply Government Subsidy</span>
+                  </label>
+                  <span className="text-[10.5px] text-slate-500 font-medium">
+                    (Informational benefit credited directly to customer's bank account)
+                  </span>
+                </div>
+
+                {applySubsidy && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-200/80 animate-in fade-in duration-150">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-bold text-slate-700">Subsidy Scheme Name</label>
+                      <input
+                        type="text"
+                        value={subsidyScheme}
+                        onChange={(e) => setSubsidyScheme(e.target.value)}
+                        placeholder="e.g. PM Surya Ghar Muft Bijli Yojana / State Agri Subsidy"
+                        className="px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:ring-1 focus:ring-[#1d6fa4] bg-white"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-bold text-slate-700">Subsidy Amount (₹)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={subsidyAmount}
+                        onChange={(e) => setSubsidyAmount(Math.max(0, parseFloat(e.target.value) || 0))}
+                        placeholder="78000"
+                        className="px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:ring-1 focus:ring-[#1d6fa4] bg-white text-emerald-700 font-bold"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* Automatic Commercial Calculations & Amount In Words Banner */}
               <div className="bg-[#1d6fa4] text-white rounded-xl p-5 shadow-sm flex flex-col gap-3 select-none">
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="text-[10px] font-extrabold uppercase tracking-wider text-sky-200 block">
-                      {category === "Solar System" ? "Net Investment Amount (After Subsidy)" : "Calculated Grand Total (Tax Incl.)"}
+                      Calculated Total Project Cost (Tax Incl.)
                     </span>
                     <span className="text-2xl font-black block mt-0.5">
                       {formatRupees(activeCommercial.grandTotal)}
                     </span>
                   </div>
 
-                  <div className="text-right text-xs font-medium text-sky-100">
-                    <span>Subtotal: {formatRupees(activeCommercial.subtotal)}</span><br />
-                    <span>GST ({gst}%): {formatRupees(activeCommercial.gstAmount)}</span>
-                    {category === "Solar System" && (
-                      <><br /><span>Subsidy Deduction: - {formatRupees(subsidyAmount)}</span></>
-                    )}
+                  <div className="text-right text-xs font-medium text-sky-100 space-y-0.5">
+                    <div>Subtotal: <span className="font-bold text-white">{activeCommercial.formatted.subtotal}</span></div>
+                    {discount > 0 && <div>Discount: <span className="font-bold text-sky-200">- {activeCommercial.formatted.discount}</span></div>}
+                    {additionalCharges > 0 && <div>Add. Charges: <span className="font-bold text-white">+ {activeCommercial.formatted.additionalCharges}</span></div>}
+                    <div>GST ({gst}%): <span className="font-bold text-white">+ {activeCommercial.formatted.gstAmount}</span></div>
+                    <div>Total Cost: <span className="font-bold text-white">{activeCommercial.formatted.totalProjectCost}</span></div>
                   </div>
                 </div>
+
+                {applySubsidy && subsidyAmount > 0 && (
+                  <div className="bg-white/10 border border-sky-300/30 rounded-lg px-3.5 py-2 flex items-center justify-between text-xs">
+                    <span className="text-sky-100 font-medium flex items-center gap-1">
+                      ℹ <strong>Government Subsidy (Customer Account):</strong> {subsidyScheme || "Govt. Scheme"}
+                    </span>
+                    <span className="font-extrabold text-emerald-300 text-sm">
+                      {activeCommercial.formatted.subsidyAmount} (Direct to Bank)
+                    </span>
+                  </div>
+                )}
 
                 {/* Amount in Words Display */}
                 <div className="border-t border-sky-300/40 pt-2.5 flex items-center justify-between text-xs">
@@ -1464,8 +1782,21 @@ function CreateQuotationWizardInner() {
                     </div>
                     <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-xs">
                       <div><span className="text-slate-400 font-medium block text-[10.5px]">Category</span><span className="font-bold text-slate-900">{category}</span></div>
-                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Variant</span><span className="font-semibold text-slate-800">{variant || "N/A"}</span></div>
-                      <div><span className="text-slate-400 font-medium block text-[10.5px]">System Capacity</span><span className="font-bold text-[#1d6fa4]">{systemCapacity ? `${systemCapacity} KW` : "N/A"}</span></div>
+                      {category === "Solar System" && (
+                        <>
+                          <div><span className="text-slate-400 font-medium block text-[10.5px]">Variant</span><span className="font-semibold text-slate-800">{variant || "On Grid"}</span></div>
+                          <div><span className="text-slate-400 font-medium block text-[10.5px]">System Capacity</span><span className="font-bold text-[#1d6fa4]">{systemCapacity ? `${systemCapacity} KW` : "N/A"}</span></div>
+                        </>
+                      )}
+                      {category === "Solar Water Pump" && (
+                        <div><span className="text-slate-400 font-medium block text-[10.5px]">Pump Rating</span><span className="font-bold text-[#1d6fa4]">{pumpCapacity || "5 HP"} ({pumpType || "Submersible"})</span></div>
+                      )}
+                      {category === "Solar Water Heater" && (
+                        <div><span className="text-slate-400 font-medium block text-[10.5px]">Heater Capacity</span><span className="font-bold text-[#1d6fa4]">{capacityLpd ? `${capacityLpd} LPD` : "200 LPD"}</span></div>
+                      )}
+                      {category === "Solar Street Light" && (
+                        <div><span className="text-slate-400 font-medium block text-[10.5px]">Light Rating</span><span className="font-bold text-[#1d6fa4]">{wattage ? `${wattage}W LED` : "30W LED"}</span></div>
+                      )}
                       <div><span className="text-slate-400 font-medium block text-[10.5px]">Quotation Date</span><span className="font-semibold text-slate-800">{new Date().toISOString().split("T")[0]}</span></div>
                       <div><span className="text-slate-400 font-medium block text-[10.5px]">Offer Validity</span><span className="font-semibold text-slate-800">{offerValidity}</span></div>
                       <div><span className="text-slate-400 font-medium block text-[10.5px]">Prepared By</span><span className="font-semibold text-slate-800">{preparedBy || currentUser.name}</span></div>
@@ -1474,44 +1805,109 @@ function CreateQuotationWizardInner() {
                   </div>
                 </div>
 
-                {/* SECTION 3 — TECHNICAL SUMMARY (Omit Empty Fields) */}
+                {/* SECTION 3 — TECHNICAL SUMMARY (Dynamic Per Product Category) */}
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-2">
-                  <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5 border-b border-slate-200/60 pb-2">
-                    <Zap size={13} />
-                    Section 3 — Technical Summary
-                  </h4>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-                    {moduleTechnology && (
-                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Module Technology</span><span className="font-semibold text-slate-800">{moduleTechnology}</span></div>
-                    )}
-                    {mountingStructureTechnology && (
-                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Mounting Structure</span><span className="font-semibold text-slate-800">{mountingStructureTechnology}</span></div>
-                    )}
-                    {projectType && (
-                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Project Type</span><span className="font-semibold text-slate-800">{projectType}</span></div>
-                    )}
-                    {subsidyScheme && (
-                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Subsidy Scheme</span><span className="font-semibold text-slate-800">{subsidyScheme}</span></div>
-                    )}
-                    {ebNumber && (
-                      <div><span className="text-slate-400 font-medium block text-[10.5px]">EB Consumer No.</span><span className="font-semibold text-slate-800">{ebNumber}</span></div>
-                    )}
-                    {forecastedSolarGeneration > 0 && (
-                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Forecasted Generation</span><span className="font-semibold text-slate-800">{forecastedSolarGeneration} kWh/Yr</span></div>
-                    )}
-                    {forecastedPaybackMonths > 0 && (
-                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Payback Period</span><span className="font-semibold text-slate-800">{(forecastedPaybackMonths / 12).toFixed(1)} Years</span></div>
-                    )}
-                    {pumpCapacity && category === "Solar Water Pump" && (
-                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Pump Capacity</span><span className="font-semibold text-slate-800">{pumpCapacity} ({pumpType})</span></div>
-                    )}
-                    {capacityLpd > 0 && category === "Solar Water Heater" && (
-                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Heater Capacity</span><span className="font-semibold text-slate-800">{capacityLpd} LPD</span></div>
-                    )}
-                    {wattage > 0 && category === "Solar Street Light" && (
-                      <div><span className="text-slate-400 font-medium block text-[10.5px]">LED Wattage</span><span className="font-semibold text-slate-800">{wattage}W LED</span></div>
-                    )}
+                  <div className="flex items-center justify-between border-b border-slate-200/60 pb-2">
+                    <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5">
+                      <Zap size={13} />
+                      Section 3 — Technical Specifications ({category})
+                    </h4>
+                    <span className="px-2 py-0.5 bg-sky-100 text-[#1d6fa4] rounded text-[10px] font-bold uppercase tracking-wide">
+                      {category === "Solar System" ? (variant || "On Grid") : category}
+                    </span>
                   </div>
+
+                  {/* 1. SOLAR SYSTEM CATEGORY RENDER */}
+                  {category === "Solar System" && (
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">System Capacity</span><span className="font-bold text-[#1d6fa4]">{systemCapacity ? `${systemCapacity} KW` : "N/A"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Module Technology</span><span className="font-semibold text-slate-800">{moduleTechnology || "N/A"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Mounting Structure</span><span className="font-semibold text-slate-800">{mountingStructureTechnology || "N/A"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Project Type</span><span className="font-semibold text-slate-800">{projectType || "Residential"}</span></div>
+                      
+                      {variant === "On Grid" && subsidyScheme && (
+                        <div><span className="text-slate-400 font-medium block text-[10.5px]">Subsidy Scheme</span><span className="font-semibold text-slate-800">{subsidyScheme}</span></div>
+                      )}
+                      {ebNumber && (
+                        <div><span className="text-slate-400 font-medium block text-[10.5px]">EB Consumer No.</span><span className="font-semibold text-slate-800">{ebNumber}</span></div>
+                      )}
+                      {tariff && (
+                        <div><span className="text-slate-400 font-medium block text-[10.5px]">EB Tariff</span><span className="font-semibold text-slate-800">{tariff}</span></div>
+                      )}
+                      {forecastedSolarGeneration > 0 && (
+                        <div><span className="text-slate-400 font-medium block text-[10.5px]">Forecasted Generation</span><span className="font-semibold text-slate-800">{forecastedSolarGeneration} kWh/Yr</span></div>
+                      )}
+                      {forecastedPaybackMonths > 0 && (
+                        <div><span className="text-slate-400 font-medium block text-[10.5px]">Payback Period</span><span className="font-semibold text-slate-800">{(forecastedPaybackMonths / 12).toFixed(1)} Years</span></div>
+                      )}
+                      {requiredSpace && (
+                        <div><span className="text-slate-400 font-medium block text-[10.5px]">Required Space</span><span className="font-semibold text-slate-800">{requiredSpace}</span></div>
+                      )}
+
+                      {(variant === "Off Grid" || variant === "Hybrid") && (
+                        <>
+                          <div><span className="text-slate-400 font-medium block text-[10.5px]">Battery Brand</span><span className="font-semibold text-slate-800">{batteryMake || "Included"}</span></div>
+                          <div><span className="text-slate-400 font-medium block text-[10.5px]">Battery Specs</span><span className="font-semibold text-slate-800">{batteryDescription || "Solar C10 Battery"}</span></div>
+                          <div><span className="text-slate-400 font-medium block text-[10.5px]">Battery Qty</span><span className="font-bold text-slate-900">{batteryQuantity || 1} Nos</span></div>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  {/* 2. SOLAR WATER PUMP CATEGORY RENDER */}
+                  {category === "Solar Water Pump" && (
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Pump Capacity</span><span className="font-bold text-[#1d6fa4]">{pumpCapacity || "5 HP"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Pump Head</span><span className="font-semibold text-slate-800">{headInMeters ? `${headInMeters} M` : "80 M"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Pump Type</span><span className="font-semibold text-slate-800">{pumpType || "Submersible Pump"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Pump Description</span><span className="font-semibold text-slate-800">{pumpCapacity} {pumpType}</span></div>
+
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">PV Module Capacity</span><span className="font-semibold text-slate-800">{pvModuleCapacity || "4860 Wp"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Total Wp</span><span className="font-semibold text-slate-800">{pvModuleCapacity || "4860 Wp"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Solar Camera Cost</span><span className="font-bold text-emerald-600">{solarCameraCost > 0 ? formatRupees(solarCameraCost) : "₹ 0 (Not Selected)"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">GI Structure Height</span><span className="font-semibold text-slate-800">{giStructureHeight || "3 Meters"}</span></div>
+
+                      <div className="col-span-2"><span className="text-slate-400 font-medium block text-[10.5px]">Civil & Plumbing Scope</span><span className="font-semibold text-slate-800">{civilScope || "Foundation"} & {plumbingScope || "Plumbing"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Time Required</span><span className="font-semibold text-slate-800">{timeRequired || "7 Days"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Pump Drive Warranty</span><span className="font-semibold text-slate-800">{warranty || "3 Years"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Space Required</span><span className="font-semibold text-slate-800">{spaceRequired || "300 Sq. Ft."}</span></div>
+                    </div>
+                  )}
+
+                  {/* 3. SOLAR WATER HEATER CATEGORY RENDER */}
+                  {category === "Solar Water Heater" && (
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Product Name</span><span className="font-bold text-[#1d6fa4]">{collectorType || "Solar Water Heater"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Heater Capacity</span><span className="font-bold text-slate-900">{capacityLpd ? `${capacityLpd} LPD` : "200 LPD"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Unit Price</span><span className="font-bold text-slate-800">{formatRupees(unitPrice)}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Quantity</span><span className="font-bold text-slate-800">{quantity || 1} Nos</span></div>
+
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Inner Tank Material</span><span className="font-semibold text-slate-800">{innerTankMaterial || "SS-304"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Outer Tank Material</span><span className="font-semibold text-slate-800">{outerTankMaterial || "Powder Coated GI"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Insulation</span><span className="font-semibold text-slate-800">{insulation || "PUF Insulation"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Stand Frame</span><span className="font-semibold text-slate-800">{standFrame || "Galvanized Steel"}</span></div>
+
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Heating Coil</span><span className="font-semibold text-slate-800">{heatingCoil || "Copper Element"} ({heatingCoilKw || 2} kW)</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Backup Heater</span><span className="font-semibold text-slate-800">{backupHeater || "Electrical Backup"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Delivery Time</span><span className="font-semibold text-slate-800">{deliveryTerms || "Immediate"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Warranty</span><span className="font-semibold text-slate-800">{warranty || "5 Years"}</span></div>
+                    </div>
+                  )}
+
+                  {/* 4. SOLAR STREET LIGHT CATEGORY RENDER */}
+                  {category === "Solar Street Light" && (
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Product Name</span><span className="font-bold text-[#1d6fa4]">{luminaireType || "Integrated Solar LED Street Light"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">LED Wattage</span><span className="font-bold text-slate-900">{wattage ? `${wattage}W LED (${lumens || 3600} Lumens)` : "30W LED"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Pole Height & Type</span><span className="font-semibold text-slate-800">{poleHeight || "6m GI Pole"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Battery Specs</span><span className="font-semibold text-slate-800">{batteryLife || "LiFePO4 12V 36Ah"}</span></div>
+
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Solar Panel Wattage</span><span className="font-semibold text-slate-800">{pvPanelWattage ? `${pvPanelWattage}W Monocrystalline` : "75W Mono"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Operating Hours / Autonomy</span><span className="font-semibold text-slate-800">{autonomyDays ? `${autonomyDays} Days Autonomy` : "3 Days Autonomy"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Transport & Installation</span><span className="font-semibold text-slate-800">{transportAndInstallation || "Included"}</span></div>
+                      <div><span className="text-slate-400 font-medium block text-[10.5px]">Unit Price & Quantity</span><span className="font-bold text-slate-900">{formatRupees(unitPrice)} × {quantity || 1}</span></div>
+                    </div>
+                  )}
                 </div>
 
                 {/* SECTION 4 — COMMERCIAL SUMMARY */}
@@ -1524,13 +1920,27 @@ function CreateQuotationWizardInner() {
                     <span className="text-xs text-slate-400 font-semibold">Single Source of Truth</span>
                   </div>
 
-                  <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs border-b border-slate-800 pb-3">
-                    <div><span className="text-slate-400 text-[10.5px] block font-medium">Subtotal</span><span className="font-bold text-slate-200">{formatRupees(activeCommercial.subtotal)}</span></div>
-                    <div><span className="text-slate-400 text-[10.5px] block font-medium">Discount</span><span className="font-bold text-slate-200">{formatRupees(activeCommercial.discount)}</span></div>
-                    <div><span className="text-slate-400 text-[10.5px] block font-medium">GST ({gst}%)</span><span className="font-bold text-slate-200">{formatRupees(activeCommercial.gstAmount)}</span></div>
-                    <div><span className="text-slate-400 text-[10.5px] block font-medium">Additional Charges</span><span className="font-bold text-slate-200">{formatRupees(additionalCharges)}</span></div>
-                    <div><span className="text-slate-400 text-[10.5px] block font-medium">Govt. Subsidy</span><span className="font-bold text-emerald-400">- {formatRupees(subsidyAmount)}</span></div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs border-b border-slate-800 pb-3">
+                    <div><span className="text-slate-400 text-[10.5px] block font-medium">Subtotal</span><span className="font-bold text-slate-200">{activeCommercial.formatted.subtotal}</span></div>
+                    <div><span className="text-slate-400 text-[10.5px] block font-medium">Additional Charges</span><span className="font-bold text-slate-200">+ {activeCommercial.formatted.additionalCharges}</span></div>
+                    <div><span className="text-slate-400 text-[10.5px] block font-medium">GST ({gst}%)</span><span className="font-bold text-slate-200">+ {activeCommercial.formatted.gstAmount}</span></div>
+                    <div><span className="text-slate-400 text-[10.5px] block font-medium">Total Project Cost</span><span className="font-bold text-slate-100">{activeCommercial.formatted.totalProjectCost}</span></div>
                   </div>
+                  {applySubsidy && subsidyAmount > 0 && (
+                    <div className="bg-slate-800/90 border border-emerald-500/30 rounded-lg px-4 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2 text-xs">
+                      <div>
+                        <span className="text-emerald-400 font-extrabold uppercase text-[10.5px] tracking-wider block">
+                          Government Subsidy to Customer Account (Informational Only)
+                        </span>
+                        <span className="text-slate-300 text-[11px] font-medium block mt-0.5">
+                          Scheme: {subsidyScheme || "Govt. Scheme"} — Credited directly by Govt. to customer bank account. Quotation Total remains {activeCommercial.formatted.grandTotal}.
+                        </span>
+                      </div>
+                      <span className="text-emerald-400 font-black text-base whitespace-nowrap">
+                        {activeCommercial.formatted.subsidyAmount}
+                      </span>
+                    </div>
+                  )}
 
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 pt-1">
                     <div>
@@ -1557,17 +1967,17 @@ function CreateQuotationWizardInner() {
                         <table className="w-full text-left text-xs border-collapse">
                           <thead>
                             <tr className="border-b border-slate-200 text-slate-500 font-bold text-[10.5px]">
-                              <th className="py-1.5 px-1">Component</th>
-                              <th className="py-1.5 px-1">Make / Description</th>
-                              <th className="py-1.5 px-1 text-right">Qty</th>
+                              <th className="py-2 px-1.5">Component</th>
+                              <th className="py-2 px-1.5">Make / Description</th>
+                              <th className="py-2 px-1.5 text-right">Qty</th>
                             </tr>
                           </thead>
                           <tbody>
                             {componentsList.map((c, i) => (
-                              <tr key={i} className="border-b border-slate-100 last:border-0 font-medium text-slate-800">
-                                <td className="py-1.5 px-1 font-bold">{c.componentName}</td>
-                                <td className="py-1.5 px-1 text-slate-600">{c.make} {c.description ? `(${c.description})` : ""}</td>
-                                <td className="py-1.5 px-1 text-right font-bold">{c.quantity}</td>
+                              <tr key={i} className="hover:bg-slate-100/70 transition-colors font-medium text-slate-800">
+                                <td className="py-2 px-1.5 font-bold">{c.componentName}</td>
+                                <td className="py-2 px-1.5 text-slate-600">{c.make} {c.description ? `(${c.description})` : ""}</td>
+                                <td className="py-2 px-1.5 text-right font-bold">{c.quantity}</td>
                               </tr>
                             ))}
                           </tbody>

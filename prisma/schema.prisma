@@ -89,6 +89,7 @@ enum QuotationStatus {
   PENDING_APPROVAL
   CHANGES_REQUESTED
   APPROVED
+  REJECTED
   SENT
   CANCELLED
 }
@@ -279,6 +280,7 @@ model User {
 
   // Quotations approved by this user
   approvedQuotations  Quotation[] @relation("QuotationApprovedBy")
+  rejectedQuotations  Quotation[] @relation("QuotationRejectedBy")
   createdQuotations   Quotation[] @relation("QuotationCreatedBy")
   generatedQuotations Quotation[] @relation("QuotationGeneratedBy")
 
@@ -1267,6 +1269,8 @@ model Quotation {
   gst               Decimal  @default(0) @db.Decimal(12, 2)
   gstAmount         Decimal  @default(0) @db.Decimal(12, 2)
   additionalCharges Decimal  @default(0) @db.Decimal(12, 2)
+  applySubsidy      Boolean  @default(false)
+  subsidyScheme     String?  @db.VarChar(150)
   subsidyAmount     Decimal  @default(0) @db.Decimal(12, 2)
   taxableAmount     Decimal  @default(0) @db.Decimal(12, 2)
   totalProjectCost  Decimal  @default(0) @db.Decimal(12, 2)
@@ -1286,6 +1290,16 @@ model Quotation {
 
   approvedAt    DateTime?
   approvalNotes String?
+
+  rejectedById String?   @db.Uuid
+  rejectedBy   User?     @relation("QuotationRejectedBy", fields: [rejectedById], references: [id])
+  rejectedAt   DateTime?
+  rejectionReason String? @db.Text
+
+  // Revisions & Version Hierarchy
+  parentQuotationId String?     @db.Uuid
+  parentQuotation   Quotation?  @relation("QuotationRevisions", fields: [parentQuotationId], references: [id], onDelete: SetNull)
+  revisions         Quotation[] @relation("QuotationRevisions")
 
   // Generated PDF
   pdfUrl         String?
@@ -1514,6 +1528,8 @@ model WaterPumpQuotation {
   motorRatingHp    Decimal? @db.Decimal(10, 2)
   pvModuleCapacity String?  @db.VarChar(100)
   controllerType   String?  @db.VarChar(100)
+  plantCost        Decimal? @db.Decimal(12, 2)
+  solarCameraCost  Decimal? @db.Decimal(12, 2)
 
   // Annexure I
   annexureText String? @db.Text

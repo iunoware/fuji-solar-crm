@@ -48,7 +48,11 @@ export interface CommercialData {
   gst: string;
   gst_amount: string;
   additional_charges: string;
+  apply_subsidy: boolean;
+  has_subsidy: boolean;
+  subsidy_scheme: string;
   subsidy_amount: string;
+  subsidy_info_note: string;
   taxable_amount: string;
   total_project_cost: string;
   net_investment: string;
@@ -110,20 +114,36 @@ export interface SolarSystemData {
 export interface WaterPumpData {
   pump_capacity: string;
   pump_type: string;
+  pump_description?: string;
+  pump_details?: string;
+  pump_spec?: string;
   head_in_meters: string;
+  pump_head?: string;
+  head?: string;
+  head_m?: string;
   discharge_lpd: string;
   motor_rating_hp: string;
   pv_module_capacity: string;
+  total_installed_capacity_wp: string;
+  total_wp?: string;
+  total_capacity_wp?: string;
+  total_installed_capacity?: string;
   controller_type: string;
   pump_warranty: string;
+  pump_drive_warranty?: string;
+  drive_warranty?: string;
+  controller_warranty?: string;
   plant_cost: string;
   solar_camera_cost: string;
-  total_installed_capacity_wp: string;
+  camera_cost?: string;
+  camera_amount?: string;
   annexure_text: string;
   unit_consists: string;
   gi_structure_height: string;
   civil_scope: string;
   plumbing_scope: string;
+  civil_plumbing_scope?: string;
+  civil_and_plumbing_scope?: string;
   time_required: string;
   space_required: string;
 }
@@ -276,11 +296,16 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
   const rawSubtotal = Number(qAny.amount || 0);
   const rawDiscount = Number(qAny.discount || 0);
   const rawGstRate = Number(qAny.gst || 0);
-  const rawGstAmount = Number(qAny.gstAmount || Math.round((rawSubtotal - rawDiscount) * (rawGstRate / 100)));
   const rawAdditionalCharges = Number(qAny.additionalCharges || 0);
-  const rawSubsidyAmount = Number(qAny.subsidyAmount ?? sol?.subsidyAmount ?? 0);
-  const rawTotalProjectCost = Number(qAny.totalProjectCost || (rawSubtotal - rawDiscount + rawGstAmount + rawAdditionalCharges));
-  const rawGrandTotal = Number(qAny.finalAmount || (rawTotalProjectCost - rawSubsidyAmount));
+  
+  const applySubsidy = Boolean(qAny.applySubsidy);
+  const rawSubsidyAmount = applySubsidy ? Number(qAny.subsidyAmount ?? sol?.subsidyAmount ?? 0) : 0;
+  const subsidySchemeStr = applySubsidy ? String(qAny.subsidyScheme || sol?.subsidyScheme || "Govt. Scheme") : "";
+
+  const rawTaxableAmount = Number(qAny.taxableAmount || (rawSubtotal - rawDiscount + rawAdditionalCharges));
+  const rawGstAmount = Number(qAny.gstAmount || Math.round(rawTaxableAmount * (rawGstRate / 100)));
+  const rawTotalProjectCost = Number(qAny.totalProjectCost || (rawTaxableAmount + rawGstAmount));
+  const rawGrandTotal = rawTotalProjectCost;
   const ratePerKwNum = Number(qAny.ratePerKw || sol?.ratePerKw || 0);
 
   const commercial: CommercialData = {
@@ -290,8 +315,14 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     gst: String(rawGstRate),
     gst_amount: formatRupees(rawGstAmount),
     additional_charges: formatRupees(rawAdditionalCharges),
-    subsidy_amount: formatRupees(rawSubsidyAmount),
-    taxable_amount: formatRupees(Number(qAny.taxableAmount || (rawSubtotal - rawDiscount))),
+    apply_subsidy: applySubsidy,
+    has_subsidy: applySubsidy && rawSubsidyAmount > 0,
+    subsidy_scheme: subsidySchemeStr,
+    subsidy_amount: applySubsidy && rawSubsidyAmount > 0 ? formatRupees(rawSubsidyAmount) : "",
+    subsidy_info_note: applySubsidy && rawSubsidyAmount > 0 
+      ? `Government Subsidy of ${formatRupees(rawSubsidyAmount)} under ${subsidySchemeStr} will be credited directly to the customer's bank account. Quotation Total remains ${formatRupees(rawTotalProjectCost)}.` 
+      : "",
+    taxable_amount: formatRupees(rawTaxableAmount),
     total_project_cost: formatRupees(rawTotalProjectCost),
     net_investment: formatRupees(rawGrandTotal),
     final_amount: formatRupees(rawGrandTotal),
@@ -408,56 +439,111 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     };
     Object.assign(technical, solarData);
   } else if (categoryStr.includes("WATER_PUMP") || categoryStr.includes("WATER PUMP")) {
+    const wpCapacity = wpAny?.pumpCapacity || qAny.pumpCapacity || "5 HP";
+    const wpType = wpAny?.pumpType || qAny.pumpType || "Submersible Pump";
+    const wpHead = wpAny?.headInMeters || qAny.headInMeters;
+    const wpDischarge = wpAny?.dischargeLpd || qAny.dischargeLpd;
+    const wpMotor = wpAny?.motorRatingHp || qAny.motorRatingHp;
+    const wpPv = wpAny?.pvModuleCapacity || qAny.pvModuleCapacity || "4860 Wp";
+    const wpCtrl = wpAny?.controllerType || qAny.controllerType || "MPPT Solar Controller";
+    const wpWarranty = wpAny?.warranty || qAny.warranty || "3 Years";
+
+    const cameraCostVal = wpAny?.solarCameraCost ? Number(wpAny.solarCameraCost) : (qAny.solarCameraCost ? Number(qAny.solarCameraCost) : 0);
+    const cameraCostFormatted = cameraCostVal > 0 ? formatRupees(cameraCostVal) : "₹ 0";
+    const headStr = wpHead ? `${wpHead} M` : "80 M";
+    const civilStr = wpAny?.civilScope || qAny.civilScope || "Civil Foundation Included";
+    const plumbingStr = wpAny?.plumbingScope || qAny.plumbingScope || "Plumbing and HD Delivery Pipes Included";
+    const combinedScope = `${civilStr}. ${plumbingStr}.`;
+    const pumpDesc = `${wpCapacity} ${wpType}`;
+
     const wpData: WaterPumpData = {
-      pump_capacity: wpAny?.pumpCapacity || "5 HP",
-      pump_type: wpAny?.pumpType || "Submersible Pump",
-      head_in_meters: wpAny?.headInMeters ? `${wpAny.headInMeters} M` : "80 M",
-      discharge_lpd: wpAny?.dischargeLpd ? `${wpAny.dischargeLpd} LPD` : "50,000 LPD",
-      motor_rating_hp: wpAny?.motorRatingHp ? `${wpAny.motorRatingHp} HP` : "5 HP",
-      pv_module_capacity: wpAny?.pvModuleCapacity || "4860 Wp",
-      controller_type: wpAny?.controllerType || "MPPT Solar Controller",
-      pump_warranty: wpAny?.warranty || "3 Years",
+      pump_capacity: wpCapacity,
+      pump_type: wpType,
+      pump_description: pumpDesc,
+      pump_details: pumpDesc,
+      pump_spec: pumpDesc,
+      head_in_meters: headStr,
+      pump_head: headStr,
+      head: headStr,
+      head_m: headStr,
+      discharge_lpd: wpDischarge ? `${wpDischarge} LPD` : "50,000 LPD",
+      motor_rating_hp: wpMotor ? `${wpMotor} HP` : "5 HP",
+      pv_module_capacity: wpPv,
+      total_installed_capacity_wp: wpPv,
+      total_wp: wpPv,
+      total_capacity_wp: wpPv,
+      total_installed_capacity: wpPv,
+      controller_type: wpCtrl,
+      pump_warranty: wpWarranty,
+      pump_drive_warranty: wpWarranty,
+      drive_warranty: wpWarranty,
+      controller_warranty: wpWarranty,
       plant_cost: formatRupees(rawSubtotal),
-      solar_camera_cost: "₹ 0",
-      total_installed_capacity_wp: wpAny?.pvModuleCapacity || "4860 Wp",
-      annexure_text: wpAny?.annexureText || "Standard Technical Specifications Annexure",
-      unit_consists: wpAny?.unitConsists || "Solar Pump, Controller, PV Modules, Mounting Structure",
-      gi_structure_height: wpAny?.giStructureHeight || "3 Meters",
-      civil_scope: wpAny?.civilScope || "Civil Foundation Included",
-      plumbing_scope: wpAny?.plumbingScope || "Plumbing and HD Delivery Pipes Included",
-      time_required: wpAny?.timeRequired || "7 Days",
-      space_required: wpAny?.spaceRequired || "300 Sq. Ft.",
+      solar_camera_cost: cameraCostFormatted,
+      camera_cost: cameraCostFormatted,
+      camera_amount: cameraCostFormatted,
+      annexure_text: wpAny?.annexureText || qAny.annexureText || "Standard Technical Specifications Annexure",
+      unit_consists: wpAny?.unitConsists || qAny.unitConsists || "Solar Pump, Controller, PV Modules, Mounting Structure",
+      gi_structure_height: wpAny?.giStructureHeight || qAny.giStructureHeight || "3 Meters",
+      civil_scope: civilStr,
+      plumbing_scope: plumbingStr,
+      civil_plumbing_scope: combinedScope,
+      civil_and_plumbing_scope: combinedScope,
+      time_required: wpAny?.timeRequired || qAny.timeRequired || "7 Days",
+      space_required: wpAny?.spaceRequired || qAny.spaceRequired || "300 Sq. Ft.",
     };
     Object.assign(technical, wpData);
   } else if (categoryStr.includes("WATER_HEATER") || categoryStr.includes("WATER HEATER")) {
+    const whCapacity = whAny?.capacityLpd || qAny.capacityLpd;
+    const whCollector = whAny?.collectorType || qAny.collectorType || "Three-Target Vacuum Tubes";
+    const whInner = whAny?.innerTankMaterial || qAny.innerTankMaterial || "Stainless Steel SS-304";
+    const whOuter = whAny?.outerTankMaterial || qAny.outerTankMaterial || "Powder Coated GI";
+    const whIns = whAny?.insulation || qAny.insulation || "High Density PUF Insulation";
+    const whStand = whAny?.standFrame || qAny.standFrame || "Galvanized Steel Frame";
+    const whBackup = whAny?.backupHeater || qAny.backupHeater || "2kW Electrical Backup Coil";
+    const whCoil = whAny?.heatingCoil || qAny.heatingCoil || "Copper Heating Element";
+    const whCoilKw = whAny?.heatingCoilKw || qAny.heatingCoilKw;
+    const whDelivery = whAny?.deliveryTerms || qAny.deliveryTerms || "Immediate Delivery";
+    const whWarranty = whAny?.warranty || qAny.warranty || "5 Years";
+
     const whData: WaterHeaterData = {
-      heater_capacity: whAny?.capacityLpd ? `${whAny.capacityLpd} Liters` : "200 Liters",
-      tank_type: whAny?.innerTankMaterial || "Stainless Steel SS-304",
-      tube_type: whAny?.collectorType || "Three-Target Vacuum Tubes",
+      heater_capacity: whCapacity ? `${whCapacity} Liters` : "200 Liters",
+      tank_type: whInner,
+      tube_type: whCollector,
       inner_tank_thickness: "1.2 mm",
-      outer_tank_material: whAny?.outerTankMaterial || "Powder Coated GI",
-      insulation: whAny?.insulation || "High Density PUF Insulation",
-      stand_material: whAny?.standFrame || "Galvanized Steel Frame",
-      backup_heater: whAny?.backupHeater || "2kW Electrical Backup Coil",
-      heating_coil: whAny?.heatingCoil || "Copper Heating Element",
-      heating_coil_kw: whAny?.heatingCoilKw ? `${whAny.heatingCoilKw} kW` : "2 kW",
-      delivery_terms: whAny?.deliveryTerms || "Immediate Delivery",
+      outer_tank_material: whOuter,
+      insulation: whIns,
+      stand_material: whStand,
+      backup_heater: whBackup,
+      heating_coil: whCoil,
+      heating_coil_kw: whCoilKw ? `${whCoilKw} kW` : "2 kW",
+      delivery_terms: whDelivery,
       installation_charges: whAny?.installationCharges ? formatRupees(Number(whAny.installationCharges)) : "₹ 0",
-      heater_warranty: whAny?.warranty || "5 Years",
+      heater_warranty: whWarranty,
     };
     Object.assign(technical, whData);
   } else if (categoryStr.includes("STREET_LIGHT") || categoryStr.includes("STREET LIGHT")) {
+    const slPole = slAny?.poleHeight || qAny.poleHeight || "6m Octagonal GI Pole";
+    const slBattery = slAny?.batteryLife || qAny.batteryLife || "LiFePO4 12V 36Ah";
+    const slPv = slAny?.pvPanelWattage || qAny.pvPanelWattage;
+    const slWattage = slAny?.wattage || qAny.wattage;
+    const slAutonomy = slAny?.autonomyDays || qAny.autonomyDays;
+    const slLumens = slAny?.lumens || qAny.lumens;
+    const slLuminaire = slAny?.luminaireType || qAny.luminaireType || "Integrated All-in-One Solar LED";
+    const slLedLife = slAny?.ledLife || qAny.ledLife || "50,000 Hours LED Life";
+    const slTransport = slAny?.transportAndInstallation || qAny.transportAndInstallation || "Transport & Pole Mounting Included";
+
     const slData: StreetLightData = {
-      light_pole: slAny?.poleHeight || "6m Octagonal GI Pole",
-      light_battery: slAny?.batteryLife || "LiFePO4 12V 36Ah",
-      light_panel: slAny?.pvPanelWattage ? `${slAny.pvPanelWattage}W Monocrystalline` : "75W Monocrystalline",
-      light_led_wattage: slAny?.wattage ? `${slAny.wattage}W LED Light` : "30W LED Light",
-      light_backup: slAny?.autonomyDays ? `${slAny.autonomyDays} Days Autonomy` : "3 Days Autonomy",
-      lumens: slAny?.lumens ? `${slAny.lumens} Lumens` : "3600 Lumens",
-      luminaire_type: slAny?.luminaireType || "Integrated All-in-One Solar LED",
-      battery_life: slAny?.batteryLife || "5 Years Battery Life",
-      led_life: slAny?.ledLife || "50,000 Hours LED Life",
-      transport_and_installation: slAny?.transportAndInstallation || "Transport & Pole Mounting Included",
+      light_pole: slPole,
+      light_battery: slBattery,
+      light_panel: slPv ? `${slPv}W Monocrystalline` : "75W Monocrystalline",
+      light_led_wattage: slWattage ? `${slWattage}W LED Light` : "30W LED Light",
+      light_backup: slAutonomy ? `${slAutonomy} Days Autonomy` : "3 Days Autonomy",
+      lumens: slLumens ? `${slLumens} Lumens` : "3600 Lumens",
+      luminaire_type: slLuminaire,
+      battery_life: slBattery,
+      led_life: slLedLife,
+      transport_and_installation: slTransport,
     };
     Object.assign(technical, slData);
   }
@@ -544,7 +630,42 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     rate: commercial.rate_per_kw,
     project_code: quotation.project_code,
     project_name: quotation.project_name,
+    
+    // Explicit Water Pump Aliases
+    solar_camera_cost: technical.solar_camera_cost || "₹ 0",
+    camera_cost: technical.solar_camera_cost || "₹ 0",
+    camera_amount: technical.solar_camera_cost || "₹ 0",
+    plant_cost: technical.plant_cost || commercial.subtotal,
+    pump_head: technical.pump_head || technical.head_in_meters,
+    head: technical.head || technical.head_in_meters,
+    head_m: technical.head_m || technical.head_in_meters,
+    total_wp: technical.total_wp || technical.pv_module_capacity,
+    total_capacity_wp: technical.total_capacity_wp || technical.pv_module_capacity,
+    total_installed_capacity: technical.total_installed_capacity || technical.pv_module_capacity,
+    pump_description: technical.pump_description || technical.pump_type,
+    pump_details: technical.pump_details || technical.pump_type,
+    pump_spec: technical.pump_spec || technical.pump_type,
+    civil_plumbing_scope: technical.civil_plumbing_scope || technical.civil_scope,
+    civil_and_plumbing_scope: technical.civil_and_plumbing_scope || technical.civil_scope,
+    pump_drive_warranty: technical.pump_drive_warranty || technical.pump_warranty,
+    drive_warranty: technical.drive_warranty || technical.pump_warranty,
+    controller_warranty: technical.controller_warranty || technical.pump_warranty,
   };
+
+  if (categoryStr.includes("PUMP")) {
+    console.log("🔍 [DOCX PLACEHOLDER AUDIT - WATER PUMP]:", {
+      category: categoryStr,
+      pumpCapacity: technical.pump_capacity,
+      pumpHead: technical.head_in_meters,
+      plantCost: technical.plant_cost,
+      solarCameraCost: technical.solar_camera_cost,
+      pvModuleCapacity: technical.pv_module_capacity,
+      pumpWarranty: technical.pump_warranty,
+      subtotal: commercial.subtotal,
+      gstAmount: commercial.gst_amount,
+      grandTotal: commercial.grand_total,
+    });
+  }
 
   return {
     category: categoryStr,

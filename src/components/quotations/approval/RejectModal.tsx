@@ -31,7 +31,7 @@ export default function RejectModal({
         <div className="border-b border-slate-150 px-5 py-4 flex items-center justify-between select-none">
           <div className="flex items-center gap-2">
             <AlertTriangle size={18} className="text-red-650" />
-            <h3 className="text-sm font-black text-slate-950 m-0">Confirm Rejection</h3>
+            <h3 className="text-sm font-black text-slate-950 m-0">Reject Quotation</h3>
           </div>
           <button
             onClick={onClose}
@@ -43,19 +43,19 @@ export default function RejectModal({
 
         {/* Input area */}
         <div className="p-5 flex flex-col gap-4">
-          <div className="text-slate-500 font-semibold leading-relaxed m-0">
-            You are rejecting quotation <span className="font-extrabold text-slate-900">{quotationNumber}</span>. Rejection will move it back to returned status and alert the submitter.
+          <div className="text-slate-600 font-semibold leading-relaxed m-0 text-xs">
+            You are rejecting quotation <span className="font-extrabold text-slate-900">{quotationNumber}</span>. Rejected quotations become read-only and require a new revision.
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="font-bold text-slate-755">Reason for Rejection (Required)</label>
+            <label className="font-bold text-slate-755 text-xs">Reason (Required)</label>
             <textarea
-              placeholder="e.g. Commercial subtotal discount is higher than SLA thresholds."
-              rows={3}
+              placeholder={`Please update the panel pricing.\n\nCustomer requested a different inverter.\n\nCorrect the GST calculation.`}
+              rows={4}
               required
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="px-3 py-2 border border-slate-200 rounded-xl outline-none text-slate-750 font-medium resize-none text-xs focus:ring-1 focus:ring-red-500"
+              className="px-3 py-2 border border-slate-200 rounded-xl outline-none text-slate-800 font-medium resize-none text-xs focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
             />
           </div>
         </div>
@@ -74,9 +74,9 @@ export default function RejectModal({
             type="button"
             onClick={handleSubmit}
             disabled={!reason.trim()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white px-4 py-2 text-xs font-bold shadow-md transition border-none cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white px-4.5 py-2 text-xs font-bold shadow-md transition border-none cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Confirm Rejection
+            Reject
           </button>
         </div>
 

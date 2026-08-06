@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { downloadQuotationPdf } from "@/lib/quotation-download";
 import {
   FileText,
   Search,
@@ -61,7 +62,7 @@ interface Quotation {
   createdRole: string;
   createdDate: string;
   lastUpdated: string;
-  status: "Draft" | "Pending Approval" | "Approved" | "Sent" | "Cancelled";
+  status: "Draft" | "Pending Approval" | "Approved" | "Rejected" | "Changes Requested" | "Sent" | "Cancelled";
   comments: QuotationComment[];
   history: QuotationHistory[];
 }
@@ -74,6 +75,10 @@ export default function QuotationsPage() {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [generatingPdfId, setGeneratingPdfId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Quotation | null>(null);
+
+  // User Role State
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const isSuperAdmin = currentUser?.role === "SUPER_ADMIN";
 
   // Basic Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -147,6 +152,19 @@ export default function QuotationsPage() {
   };
 
   useEffect(() => {
+    async function loadUser() {
+      try {
+        const res = await fetch("/api/auth/me");
+        if (res.ok) {
+          const u = await res.json();
+          setCurrentUser(u);
+        }
+      } catch (e) {}
+    }
+    loadUser();
+  }, []);
+
+  useEffect(() => {
     fetchQuotations();
   }, [
     currentPage,
@@ -192,38 +210,27 @@ export default function QuotationsPage() {
   const handleGeneratePdf = async (q: Quotation) => {
     if (generatingPdfId) return;
 
-    if (q.status === "Cancelled") {
-      toast.error("Cannot generate PDF for a cancelled quotation.");
+    if (q.status !== "Approved" && q.status !== "Sent") {
+      let msg = "This quotation must be approved before the PDF can be downloaded.";
+      if (q.status === "Draft") {
+        msg = "This quotation must be submitted and approved before the PDF can be downloaded.";
+      } else if (q.status === "Pending Approval") {
+        msg = "Waiting for Super Admin approval.";
+      } else if (q.status === "Rejected" || (q.status as string) === "Changes Requested") {
+        msg = "This quotation was rejected. Create a revision and submit it again.";
+      }
+      toast.error(msg);
+      setActiveDropdownId(null);
       return;
     }
 
     setGeneratingPdfId(q.id);
     setActiveDropdownId(null);
-    const toastId = toast.loading(`Generating proposal document for ${q.quotationNumber}...`);
 
     try {
-      const res = await fetch(`/api/quotations/${q.id}/generate-docx`, {
-        method: "POST",
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || "Failed to generate proposal document.");
-      }
-
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `Quotation_${q.quotationNumber}.docx`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-
-      toast.success(`Proposal document for ${q.quotationNumber} downloaded!`, { id: toastId });
+      await downloadQuotationPdf(q.id, q.quotationNumber, q.customerName, q.status);
     } catch (err: any) {
-      toast.error(err.message || "Failed to generate document.", { id: toastId });
+      toast.error(err.message || "Failed to download PDF document.");
     } finally {
       setGeneratingPdfId(null);
     }
@@ -486,18 +493,20 @@ export default function QuotationsPage() {
               Templates
             </Link>
 
-            <Link
-              href="/quotations/approval"
-              className="relative inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-650 shadow-sm hover:bg-slate-50 hover:text-slate-900 active:scale-95 transition-all duration-150 cursor-pointer decoration-transparent text-center"
-            >
-              <UserCheck size={13} />
-              Approval Queue
-              {pendingCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 bg-amber-500 text-white font-extrabold text-[9px] h-4 w-4 rounded-full flex items-center justify-center border-2 border-white animate-pulse">
-                  {pendingCount}
-                </span>
-              )}
-            </Link>
+            {isSuperAdmin && (
+              <Link
+                href="/quotations/approval"
+                className="relative inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-650 shadow-sm hover:bg-slate-50 hover:text-slate-900 active:scale-95 transition-all duration-150 cursor-pointer decoration-transparent text-center"
+              >
+                <UserCheck size={13} />
+                Approval Queue
+                {pendingCount > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 bg-amber-500 text-white font-extrabold text-[9px] h-4 w-4 rounded-full flex items-center justify-center border-2 border-white animate-pulse">
+                    {pendingCount}
+                  </span>
+                )}
+              </Link>
+            )}
 
             <Link
               href="/quotations/new"
@@ -618,28 +627,28 @@ export default function QuotationsPage() {
             </div>
           </div>
 
-          {/* Card 5: Sent */}
+          {/* Card 5: Rejected */}
           <div className="bg-white border border-slate-200 rounded-xl p-4.5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col gap-3 group">
             <div className="flex items-center justify-between text-slate-400">
               <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                Sent
+                Rejected
               </span>
-              <div className="p-2 bg-blue-50/60 group-hover:bg-blue-100/70 group-hover:text-blue-700 rounded-lg text-blue-650 transition-colors duration-200">
-                <Send size={16} />
+              <div className="p-2 bg-red-50 group-hover:bg-red-100 group-hover:text-red-700 rounded-lg text-red-600 transition-colors duration-200">
+                <AlertCircle size={16} />
               </div>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-extrabold text-blue-800 tracking-tight">
-                {sentCount}
+              <span className="text-2xl font-extrabold text-red-800 tracking-tight">
+                {quotations.filter((q) => q.status === "Rejected" || (q.status as string) === "Changes Requested").length}
               </span>
-              <span className="text-[9px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded-full border border-blue-200/40">
-                Dispatched
+              <span className="text-[9px] font-bold text-red-700 bg-red-50 px-1.5 py-0.5 rounded-full border border-red-200/40">
+                Revision Needed
               </span>
             </div>
             <div className="flex items-center gap-1.5">
-              <div className="h-1.5 w-1.5 rounded-full bg-blue-500 shadow-sm" />
+              <div className="h-1.5 w-1.5 rounded-full bg-red-500 shadow-sm" />
               <span className="text-[10px] text-slate-450 font-medium">
-                Delivered to client
+                Requires revision
               </span>
             </div>
           </div>
@@ -688,8 +697,7 @@ export default function QuotationsPage() {
                   <option value="Draft">Draft</option>
                   <option value="Pending Approval">Pending Approval</option>
                   <option value="Approved">Approved</option>
-                  <option value="Sent">Sent</option>
-                  <option value="Cancelled">Cancelled</option>
+                  <option value="Rejected">Rejected</option>
                 </select>
               </div>
 
@@ -1285,7 +1293,7 @@ export default function QuotationsPage() {
                                     ) : (
                                       <Download size={13.5} className="text-slate-500" />
                                     )}
-                                    {generatingPdfId === q.id ? "Generating..." : "Generate PDF"}
+                                    {generatingPdfId === q.id ? "Downloading..." : "Download PDF"}
                                   </button>
                                 </div>
 

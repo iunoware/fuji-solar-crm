@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 import { PdfService } from "@/lib/pdf/PdfService";
 
@@ -9,6 +10,27 @@ export async function POST(
   try {
     const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
     const { id } = await props.params;
+
+    const quotation = await prisma.quotation.findFirst({
+      where: { id, deletedAt: null },
+      select: { status: true },
+    });
+
+    if (!quotation) {
+      return NextResponse.json({ error: "Quotation not found." }, { status: 404 });
+    }
+
+    if (quotation.status !== "APPROVED" && quotation.status !== "SENT") {
+      let message = "This quotation must be approved before the PDF can be downloaded.";
+      if (quotation.status === "DRAFT") {
+        message = "This quotation must be submitted and approved before the PDF can be downloaded.";
+      } else if (quotation.status === "PENDING_APPROVAL") {
+        message = "Waiting for Super Admin approval.";
+      } else if (quotation.status === "REJECTED" || quotation.status === "CHANGES_REQUESTED") {
+        message = "This quotation was rejected. Create a revision and submit it again.";
+      }
+      return NextResponse.json({ error: message }, { status: 403 });
+    }
 
     const pdfService = new PdfService();
     const result = await pdfService.generateQuotationPdf(id, user.id);

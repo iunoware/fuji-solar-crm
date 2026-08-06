@@ -1,19 +1,6 @@
 "use client";
 
-import {
-  User,
-  Zap,
-  Info,
-  DollarSign,
-  Send,
-  FileCheck,
-  Download,
-  Share2,
-  Edit,
-  ChevronRight
-} from "lucide-react";
-import { toast } from "sonner";
-import Link from "next/link";
+import { User, Zap, Info } from "lucide-react";
 
 interface SummaryPanelProps {
   quotation: {
@@ -35,30 +22,22 @@ interface SummaryPanelProps {
     grandTotal?: number;
     totalAmount: number;
   };
-  onSubmit: () => void;
-  onPdfClick: () => void;
   stepProgress: number;
 }
 
 export default function SummaryPanel({
   quotation,
-  onSubmit,
-  onPdfClick,
   stepProgress
 }: SummaryPanelProps) {
-  
-  const qNo = quotation.quotationNumber || quotation.id;
   const displayAmount = quotation.finalAmount ?? quotation.grandTotal ?? quotation.totalAmount ?? 0;
-
-  const handleShare = () => {
-    toast.success("Sharing options opened for " + qNo);
-  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
       case "Approved": return "text-emerald-700 bg-emerald-50 border-emerald-100";
       case "Pending Approval": return "text-amber-700 bg-amber-50 border-amber-100";
       case "Sent": return "text-blue-700 bg-blue-50 border-blue-100";
+      case "Rejected":
+      case "Changes Requested": return "text-red-700 bg-red-50 border-red-100";
       case "Cancelled": return "text-red-700 bg-red-50 border-red-100";
       default: return "text-slate-700 bg-slate-50 border-slate-100";
     }
@@ -148,53 +127,6 @@ export default function SummaryPanel({
           </div>
         </div>
       </div>
-
-      {/* Quick Action Lists */}
-      <div className="flex flex-col gap-2.5 mt-2">
-        <span className="text-[9.5px] uppercase font-bold text-slate-450 tracking-wider">Quick Actions</span>
-        
-        {/* Submit */}
-        {(quotation.status === "Draft" || quotation.status === "Changes Requested") && (
-          <button
-            type="button"
-            onClick={onSubmit}
-            className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold text-[#1d6fa4] bg-sky-50 border border-sky-100 hover:bg-[#1d6fa4] hover:text-white rounded-xl transition duration-150 cursor-pointer active:scale-[0.98] group"
-          >
-            <span className="flex items-center gap-1.5"><Send size={13} /> Submit for Approval</span>
-            <ChevronRight size={12} className="opacity-60 group-hover:translate-x-0.5 transition-transform" />
-          </button>
-        )}
-
-        {/* PDF Download */}
-        <button
-          type="button"
-          onClick={onPdfClick}
-          className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold text-slate-650 bg-slate-50 border border-slate-200 hover:bg-slate-100 hover:text-slate-900 rounded-xl transition duration-150 cursor-pointer active:scale-[0.98] group"
-        >
-          <span className="flex items-center gap-1.5"><Download size={13} /> Download PDF copy</span>
-          <ChevronRight size={12} className="opacity-60 group-hover:translate-x-0.5 transition-transform" />
-        </button>
-
-        {/* Share */}
-        <button
-          type="button"
-          onClick={handleShare}
-          className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold text-slate-650 bg-slate-50 border border-slate-200 hover:bg-slate-100 hover:text-slate-900 rounded-xl transition duration-150 cursor-pointer active:scale-[0.98] group"
-        >
-          <span className="flex items-center gap-1.5"><Share2 size={13} /> Share with client</span>
-          <ChevronRight size={12} className="opacity-60 group-hover:translate-x-0.5 transition-transform" />
-        </button>
-
-        {/* Edit */}
-        <Link
-          href={`/quotations/new?edit=${quotation.id}`}
-          className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold text-slate-650 bg-slate-50 border border-slate-200 hover:bg-slate-100 hover:text-slate-900 rounded-xl transition duration-150 active:scale-[0.98] group decoration-transparent"
-        >
-          <span className="flex items-center gap-1.5"><Edit size={13} /> Edit Proposal</span>
-          <ChevronRight size={12} className="opacity-60 group-hover:translate-x-0.5 transition-transform" />
-        </Link>
-      </div>
-
     </div>
   );
 }
