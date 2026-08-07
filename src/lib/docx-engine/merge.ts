@@ -173,6 +173,8 @@ export async function generateQuotationDocx(
     throw new Error(`No active template found for category '${quotation.category}'. Upload a template in Template Management.`);
   }
 
+  console.log("Template selected:", template.name);
+
   // ── PIPELINE STEP 1: Template Disk Access & Initial Integrity Validation ──
   const templatePath = path.join(process.cwd(), "public", template.filePath);
   const templateExists = await fs.access(templatePath).then(() => true).catch(() => false);
@@ -249,6 +251,7 @@ export async function generateQuotationDocx(
 
   // Sanitize dictionary
   const cleanedData = cleanDataDictionary(docData.flattened);
+  console.log("Placeholder map:", cleanedData);
   stageLogs.push({
     stage: "Step 3: Data Dictionary",
     status: "PASS",
@@ -271,7 +274,12 @@ export async function generateQuotationDocx(
       paragraphLoop: true,
       linebreaks: true,
       delimiters: { start: "{{", end: "}}" },
-      nullGetter: () => "",
+      nullGetter: (part) => {
+        if (part && part.value && process.env.NODE_ENV !== "production") {
+          console.log(`[DOCX Engine] Unmapped placeholder fallback to empty string: {{${part.value}}}`);
+        }
+        return "";
+      },
     });
 
     doc.render(cleanedData);

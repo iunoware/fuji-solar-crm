@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
-import { extractPlaceholdersFromDocx, validatePlaceholders } from "@/lib/docx-engine/parser";
 import { promises as fs } from "fs";
 import path from "path";
 
@@ -85,18 +84,6 @@ export async function POST(request: Request) {
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
-
-    // Validate placeholders
-    let validation = null;
-    try {
-      const { tags, rawOccurrences } = extractPlaceholdersFromDocx(buffer);
-      validation = validatePlaceholders(tags, rawOccurrences);
-    } catch (_parseError) {
-      return NextResponse.json(
-        { error: "Failed to parse DOCX file. Ensure the template is a valid Word document." },
-        { status: 400 }
-      );
-    }
 
     const targetCategory = feCategoryToDbCategory(category || "Solar System");
     const targetVariant = feVariantToDbVariant(variant);
@@ -186,10 +173,9 @@ export async function POST(request: Request) {
       uploadedBy: created.uploadedBy?.name || "System",
       uploadedDate: created.createdAt.toISOString().split("T")[0],
       status: created.isActive ? "Active" : "Inactive",
-      validation,
     };
 
-    return NextResponse.json({ success: true, template: formatted, validation });
+    return NextResponse.json({ success: true, template: formatted });
   } catch (error: any) {
     console.error("❌ Error uploading template:", error);
     return NextResponse.json(
