@@ -33,11 +33,15 @@ interface TemplateItem {
 interface TemplateDrawerProps {
   template: TemplateItem | null;
   onClose: () => void;
+  onDownload?: (temp: TemplateItem) => void;
+  onReplace?: (temp: TemplateItem) => void;
 }
 
 export default function TemplateDrawer({
   template,
-  onClose
+  onClose,
+  onDownload,
+  onReplace
 }: TemplateDrawerProps) {
   
   const [activeTab, setActiveTab] = useState("info");
@@ -262,14 +266,14 @@ export default function TemplateDrawer({
         {/* Drawer actions footer */}
         <div className="bg-slate-50 border-t border-slate-150 px-5 py-3.5 flex items-center justify-between select-none">
           <button
-            onClick={() => toast.success("Draft layout download initialized.")}
+            onClick={() => onDownload ? onDownload(template) : toast.info("Download requested")}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 border border-slate-250 bg-white hover:bg-slate-100 hover:text-slate-900 rounded-xl font-bold text-xs cursor-pointer shadow-sm text-slate-650"
           >
             Download DOCX
           </button>
           
           <button
-            onClick={() => toast.info("Replacement dialog launched.")}
+            onClick={() => onReplace ? onReplace(template) : toast.info("Replace requested")}
             className="inline-flex items-center gap-1.5 px-4.5 py-1.5 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl font-bold text-xs cursor-pointer shadow-md"
           >
             Replace File

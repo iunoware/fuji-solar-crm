@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 // Component Imports
@@ -13,6 +13,7 @@ import TemplateTable from "@/components/quotations/templates/TemplateTable";
 import EmptyState from "@/components/quotations/templates/EmptyState";
 import UploadTemplateModal from "@/components/quotations/templates/UploadTemplateModal";
 import TemplateDrawer from "@/components/quotations/templates/TemplateDrawer";
+import ConfirmModal from "@/components/quotations/templates/ConfirmModal";
 
 interface TemplateItem {
   id: string;
@@ -58,6 +59,10 @@ export default function QuotationTemplatesPage() {
   // Modals / Drawer toggles
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [selectedDrawerTemplate, setSelectedDrawerTemplate] = useState<TemplateItem | null>(null);
+  const [replacingTemplate, setReplacingTemplate] = useState<TemplateItem | null>(null);
+  const [deletingTemplate, setDeletingTemplate] = useState<TemplateItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Filters State
   const [searchQuery, setSearchQuery] = useState("");
@@ -114,27 +119,34 @@ export default function QuotationTemplatesPage() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    const target = templates.find(t => t.id === id);
-    if (!target) return;
+  const handleDelete = (id: string) => {
+    const target = templates.find((t) => t.id === id);
+    if (target) {
+      setDeletingTemplate(target);
+    }
+  };
 
-    if (confirm(`Are you sure you want to delete template ${target.name}?`)) {
-      try {
-        const res = await fetch(`/api/quotations/templates/${id}`, {
-          method: "DELETE",
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || "Failed to delete template.");
-        }
-        toast.success(`Deleted template ${target.name}.`);
-        if (selectedDrawerTemplate && selectedDrawerTemplate.id === id) {
-          setSelectedDrawerTemplate(null);
-        }
-        fetchTemplates();
-      } catch (err: any) {
-        toast.error(err.message || "Failed to delete template.");
+  const handleConfirmDelete = async () => {
+    if (!deletingTemplate) return;
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`/api/quotations/templates/${deletingTemplate.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to delete template.");
       }
+      toast.success(`Template deleted successfully`);
+      if (selectedDrawerTemplate && selectedDrawerTemplate.id === deletingTemplate.id) {
+        setSelectedDrawerTemplate(null);
+      }
+      setDeletingTemplate(null);
+      fetchTemplates();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete template.");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -156,22 +168,82 @@ export default function QuotationTemplatesPage() {
     toast.success(`Duplicated layout clone created as version ${nextVer}`);
   };
 
-  const handleDownload = (temp: TemplateItem) => {
-    toast.success(`Downloading raw configuration layout: ${temp.name}.docx`);
+  const handleDownload = async (temp: TemplateItem) => {
+    try {
+      toast.loading(`Downloading ${temp.name}.docx...`, { id: `dl-${temp.id}` });
+      const res = await fetch(`/api/quotations/templates/${temp.id}/download`);
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || "404 Template file not found");
+      }
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const downloadName = temp.name.endsWith(".docx") ? temp.name : `${temp.name}.docx`;
+      a.download = downloadName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success(`Downloaded ${downloadName}`, { id: `dl-${temp.id}` });
+    } catch (err: any) {
+      console.error("❌ Download error:", err);
+      toast.error(err.message || "Failed to download template file.", { id: `dl-${temp.id}` });
+    }
   };
 
   const handleReplace = (temp: TemplateItem) => {
-    const newFile = prompt("Enter new filename/link for layout sheet replace configuration:", `${temp.name}_v2.docx`);
-    if (newFile) {
-      setTemplates(prev => prev.map(t => {
-        if (t.id !== temp.id) return t;
-        return {
-          ...t,
-          name: newFile.replace(/\.docx$/i, ""),
-          lastUpdated: "Just now"
-        };
-      }));
-      toast.success("Quotation template blueprint sheet updated successfully.");
+    setReplacingTemplate(temp);
+    fileInputRef.current?.click();
+  };
+
+  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !replacingTemplate) return;
+
+    if (!file.name.toLowerCase().endsWith(".docx")) {
+      toast.error("Only DOCX files allowed");
+      e.target.value = "";
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      toast.loading("Replacing template file...", { id: "replace-toast" });
+      const res = await fetch(`/api/quotations/templates/${replacingTemplate.id}/replace`, {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to replace template file.");
+      }
+
+      toast.success("Template file replaced successfully!", { id: "replace-toast" });
+
+      await fetchTemplates();
+
+      if (selectedDrawerTemplate && selectedDrawerTemplate.id === replacingTemplate.id) {
+        setSelectedDrawerTemplate((prev) =>
+          prev
+            ? {
+                ...prev,
+                version: data.template?.version || prev.version,
+                lastUpdated: data.template?.lastUpdated || "Just now",
+              }
+            : null
+        );
+      }
+    } catch (err: any) {
+      console.error("❌ Replace error:", err);
+      toast.error(err.message || "Failed to replace template file.", { id: "replace-toast" });
+    } finally {
+      e.target.value = "";
+      setReplacingTemplate(null);
     }
   };
 
@@ -284,6 +356,15 @@ export default function QuotationTemplatesPage() {
 
       </main>
 
+      {/* Hidden File Input for Replace Action */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        accept=".docx"
+        className="hidden"
+        onChange={handleFileSelected}
+      />
+
       {/* Upload Dialog Modal Sheet */}
       {isUploadModalOpen && (
         <UploadTemplateModal
@@ -297,8 +378,23 @@ export default function QuotationTemplatesPage() {
         <TemplateDrawer
           template={selectedDrawerTemplate}
           onClose={() => setSelectedDrawerTemplate(null)}
+          onDownload={handleDownload as any}
+          onReplace={handleReplace as any}
         />
       )}
+
+      {/* Delete Confirmation Modal */}
+      <ConfirmModal
+        isOpen={!!deletingTemplate}
+        title="Delete Template?"
+        message={`Are you sure you want to delete template "${deletingTemplate?.name}"? This action cannot be undone.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="danger"
+        isLoading={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeletingTemplate(null)}
+      />
 
     </div>
   );

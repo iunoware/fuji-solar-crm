@@ -498,7 +498,7 @@ export default function ViewQuotationPage() {
 
       {/* Reject Modal */}
       {isRejectModalOpen && (
-        <RejectModal
+        <RejectModal 
           quotationNumber={quotation.quotationNumber || quotation.id}
           onClose={() => setIsRejectModalOpen(false)}
           onConfirm={handleRejectConfirm}

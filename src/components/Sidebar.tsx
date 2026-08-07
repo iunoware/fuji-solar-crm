@@ -129,11 +129,11 @@ export default function Sidebar() {
           title: "Quotations",
           icon: <FileText size={18} className="shrink-0" />,
         },
-        {
-          link: "/quotations/approval",
-          title: "Approval Queue",
-          icon: <UserCheck size={18} className="shrink-0" />,
-        },
+        // {
+        //   link: "/quotations/approval",
+        //   title: "Approval Queue",
+        //   icon: <UserCheck size={18} className="shrink-0" />,
+        // },
         {
           link: "/quotations/templates",
           title: "Quotation Templates",
@@ -601,7 +601,8 @@ export default function Sidebar() {
                         ? pathname === "/"
                         : pathname.startsWith(item.link);
 
-                    const hasSubItems = item.subItems && item.subItems.length > 0;
+                    const hasSubItems =
+                      item.subItems && item.subItems.length > 0;
 
                     // Extensible link to notification count mapping
                     const linkNotificationMap: Record<string, number> = {
@@ -662,7 +663,9 @@ export default function Sidebar() {
                                       : "text-[#a8b1c2] hover:text-white hover:bg-white/5"
                                   }`}
                                 >
-                                  <span className="text-[10px] text-white/30">├─</span>
+                                  <span className="text-[10px] text-white/30">
+                                    ├─
+                                  </span>
                                   <span>{subItem.title}</span>
                                 </Link>
                               );
