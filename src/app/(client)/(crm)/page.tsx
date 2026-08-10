@@ -1,3 +1,7 @@
+// this is a demo commit
+// This is to test the hosting
+// Gonna merge this to the main from praveen branch
+
 /* eslint-disable react-hooks/set-state-in-effect */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
@@ -689,8 +693,10 @@ export default function HomePage() {
             </h1>
             <p className="text-xs text-gray-400 font-semibold mt-1">
               Role:{" "}
-              <span className="text-gray-650">{String(profile?.role || "").replace("_", " ")}</span> •
-              Welcome back to your solar workspace.
+              <span className="text-gray-650">
+                {String(profile?.role || "").replace("_", " ")}
+              </span>{" "}
+              • Welcome back to your solar workspace.
             </p>
           </div>
           <div className="flex items-center gap-2.5 bg-gray-50 border border-gray-150 rounded-xl px-4 py-2 text-xs font-bold text-gray-700">
