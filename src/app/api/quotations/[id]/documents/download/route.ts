@@ -56,8 +56,15 @@ export async function GET(
       );
     }
 
-    const absolutePath = path.join(process.cwd(), "public", docRecord.filePath);
-    const fileExists = await fs.access(absolutePath).then(() => true).catch(() => false);
+    let absolutePath = path.join(process.cwd(), "public", docRecord.filePath);
+    let fileExists = await fs.access(absolutePath).then(() => true).catch(() => false);
+
+    if (!fileExists) {
+      const { generateQuotationDocx } = await import("@/lib/docx-engine/merge");
+      const genResult = await generateQuotationDocx(id, docRecord.templateId || undefined, user.id);
+      absolutePath = genResult.outputPath;
+      fileExists = await fs.access(absolutePath).then(() => true).catch(() => false);
+    }
 
     if (!fileExists) {
       return NextResponse.json(

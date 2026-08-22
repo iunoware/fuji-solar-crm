@@ -416,6 +416,16 @@ function checkClientPermission(currentUser: any, customer: any, toStage?: string
     };
   }
 
+  if (
+    currentUser.role !== "SUPER_ADMIN" &&
+    (customer?.currentStage === "LEAD_REGISTRATION" || toStage === "LEAD_REGISTRATION")
+  ) {
+    return {
+      allowed: false,
+      reason: "Lead Registration stage is not accessible.",
+    };
+  }
+
   if (currentUser.role === "SUPER_ADMIN" || currentUser.role === "CITY_ADMIN") {
     return { allowed: true };
   }
@@ -459,6 +469,26 @@ export default function Pipeline() {
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "value" | "days">("newest");
   const [selectedDealIds, setSelectedDealIds] = useState<Set<string>>(new Set());
 
+  const visibleStages = useMemo(() => {
+    if (currentUser?.role === "SUPER_ADMIN") {
+      return STAGE_CONFIGS;
+    }
+    return STAGE_CONFIGS.filter((s) => s.id !== "LEAD_REGISTRATION");
+  }, [currentUser]);
+
+  const visibleCustomers = useMemo(() => {
+    if (currentUser?.role === "SUPER_ADMIN") {
+      return customers;
+    }
+    return customers.filter((c) => c.currentStage !== "LEAD_REGISTRATION");
+  }, [customers, currentUser]);
+
+  useEffect(() => {
+    if (currentUser && currentUser.role !== "SUPER_ADMIN" && mobileSelectedStage === "LEAD_REGISTRATION") {
+      setMobileSelectedStage("QUALIFIED");
+    }
+  }, [currentUser]);
+
   // Overlays / drawers
   const [isAddDealOpen, setIsAddDealOpen] = useState(false);
   const [activeDetailLead, setActiveDetailLead] = useState<any | null>(null);
@@ -494,6 +524,64 @@ export default function Pipeline() {
     recommendedSystemCapacity: "1 kW",
     customerInstructions: "",
   });
+
+  // Project completion report transition and view states
+  const [completionReportForm, setCompletionReportForm] = useState({
+    customerName: "",
+    address: "",
+    mobileNumber: "",
+    capacity: "",
+    installationDate: new Date().toISOString().split("T")[0],
+    serviceConnectionNo: "",
+    invoiceNumber: "",
+    serviceTariff: "Residential",
+
+    systemType: "ONGRID",
+    systemMake: "",
+    systemCapacity: "",
+    totalPanels: "",
+    seriesConfiguration: "",
+    parallelConfiguration: "",
+
+    inverterMakeModel: "",
+    inverterCapacity: "",
+    dcCableSpec: "4 sq mm Twin Core Solar Cable",
+    acCableSpec: "6 sq mm 4 Core Armoured Cable",
+    numberOfMppt: "2",
+    voc: "",
+    vmp: "",
+    maxCurrentAc: "",
+    maxCurrentDc: "",
+    phase: "1PH",
+    vac: "230V",
+
+    batteryMake: "",
+    batteryCapacity: "",
+    numberOfBatteries: "",
+
+    photoWithCustomer: true,
+    photoWithoutCustomer: true,
+    rmsDetails: "Installed & RMS Active",
+    structureDetails: "GI Structure Mounted & Anchored",
+    earthDetails: "Dual Earth Pit & Lightning Arrester Done",
+
+    portalUserId: "",
+    portalPassword: "",
+
+    siteInChargeName: "",
+    siteEngineerId: "",
+    teamMember1: "",
+    teamMember2: "",
+    teamMember3: "",
+  });
+
+  const [panelSerialNumbers, setPanelSerialNumbers] = useState<string[]>([""]);
+  const [inverterSerialNumbers, setInverterSerialNumbers] = useState<string[]>([""]);
+  const [batterySerialNumbers, setBatterySerialNumbers] = useState<string[]>([""]);
+  const [showPortalPassword, setShowPortalPassword] = useState(false);
+  const [viewingCompletionCustomer, setViewingCompletionCustomer] = useState<any | null>(
+    null,
+  );
 
   const isAuthorizedToSubmit = useMemo(() => {
     const customer = pendingTransition?.customer || viewingAssessmentCustomer;
@@ -581,6 +669,145 @@ export default function Pipeline() {
     pendingTransition?.toStage,
     viewingAssessmentCustomer?.id,
   ]);
+
+  useEffect(() => {
+    const customer =
+      pendingTransition?.toStage === "INSTALLATION_COMPLETED"
+        ? pendingTransition.customer
+        : viewingCompletionCustomer;
+
+    if (!customer) return;
+
+    const latestReport = customer.completionReports?.[0];
+    const project = customer.projects?.[0];
+    const invoice = customer.invoices?.[0] || project?.invoices?.[0];
+    const sysCapacityStr = project?.systemKw ? `${project.systemKw} kW` : "";
+
+    if (latestReport) {
+      setCompletionReportForm({
+        customerName: latestReport.customerName || customer.name || "",
+        address: latestReport.address || customer.address || "",
+        mobileNumber: latestReport.mobileNumber || customer.phone || "",
+        capacity: latestReport.capacity || sysCapacityStr,
+        installationDate: latestReport.installationDate
+          ? new Date(latestReport.installationDate).toISOString().split("T")[0]
+          : new Date().toISOString().split("T")[0],
+        serviceConnectionNo: latestReport.serviceConnectionNo || "",
+        invoiceNumber: latestReport.invoiceNumber || invoice?.invoiceNumber || "",
+        serviceTariff: latestReport.serviceTariff || "Residential",
+
+        systemType: latestReport.systemType || project?.systemVariant || "ONGRID",
+        systemMake: latestReport.systemMake || project?.panelBrand || "",
+        systemCapacity: latestReport.systemCapacity || sysCapacityStr,
+        totalPanels: latestReport.totalPanels ? String(latestReport.totalPanels) : "",
+        seriesConfiguration: latestReport.seriesConfiguration || "",
+        parallelConfiguration: latestReport.parallelConfiguration || "",
+
+        inverterMakeModel: latestReport.inverterMakeModel || project?.inverterBrand || "",
+        inverterCapacity: latestReport.inverterCapacity || sysCapacityStr,
+        dcCableSpec: latestReport.dcCableSpec || "4 sq mm Twin Core Solar Cable",
+        acCableSpec: latestReport.acCableSpec || "6 sq mm 4 Core Armoured Cable",
+        numberOfMppt: latestReport.numberOfMppt || "2",
+        voc: latestReport.voc || "",
+        vmp: latestReport.vmp || "",
+        maxCurrentAc: latestReport.maxCurrentAc || "",
+        maxCurrentDc: latestReport.maxCurrentDc || "",
+        phase: latestReport.phase || "1PH",
+        vac: latestReport.vac || "230V",
+
+        batteryMake: latestReport.batteryMake || "",
+        batteryCapacity: latestReport.batteryCapacity || "",
+        numberOfBatteries: latestReport.numberOfBatteries ? String(latestReport.numberOfBatteries) : "",
+
+        photoWithCustomer: latestReport.photoWithCustomer ?? true,
+        photoWithoutCustomer: latestReport.photoWithoutCustomer ?? true,
+        rmsDetails: latestReport.rmsDetails || "Installed & RMS Active",
+        structureDetails: latestReport.structureDetails || "GI Structure Mounted & Anchored",
+        earthDetails: latestReport.earthDetails || "Dual Earth Pit & Lightning Arrester Done",
+
+        portalUserId: latestReport.portalUserId || "",
+        portalPassword: latestReport.portalPassword || "",
+
+        siteInChargeName: latestReport.siteInChargeName || customer.siteAssessor?.name || "",
+        siteEngineerId: latestReport.siteEngineerId || project?.assignedEngineerId || "",
+        teamMember1: latestReport.teamMember1 || "",
+        teamMember2: latestReport.teamMember2 || "",
+        teamMember3: latestReport.teamMember3 || "",
+      });
+
+      setPanelSerialNumbers(
+        latestReport.panelSerialNumbers?.length > 0
+          ? latestReport.panelSerialNumbers
+          : [""]
+      );
+      setInverterSerialNumbers(
+        latestReport.inverterSerialNumbers?.length > 0
+          ? latestReport.inverterSerialNumbers
+          : [""]
+      );
+      setBatterySerialNumbers(
+        latestReport.batterySerialNumbers?.length > 0
+          ? latestReport.batterySerialNumbers
+          : [""]
+      );
+      if (latestReport.transitionNote) {
+        setTransitionNote(latestReport.transitionNote);
+      }
+    } else {
+      setCompletionReportForm({
+        customerName: customer.name || "",
+        address: customer.address || customer.city?.name || "",
+        mobileNumber: customer.phone || "",
+        capacity: sysCapacityStr,
+        installationDate: new Date().toISOString().split("T")[0],
+        serviceConnectionNo: "",
+        invoiceNumber: invoice?.invoiceNumber || "",
+        serviceTariff: "Residential",
+
+        systemType: project?.systemVariant || "ONGRID",
+        systemMake: project?.panelBrand || "",
+        systemCapacity: sysCapacityStr,
+        totalPanels: "",
+        seriesConfiguration: "",
+        parallelConfiguration: "",
+
+        inverterMakeModel: project?.inverterBrand || "",
+        inverterCapacity: sysCapacityStr,
+        dcCableSpec: "4 sq mm Twin Core Solar Cable",
+        acCableSpec: "6 sq mm 4 Core Armoured Cable",
+        numberOfMppt: "2",
+        voc: "",
+        vmp: "",
+        maxCurrentAc: "",
+        maxCurrentDc: "",
+        phase: "1PH",
+        vac: "230V",
+
+        batteryMake: "",
+        batteryCapacity: "",
+        numberOfBatteries: "",
+
+        photoWithCustomer: true,
+        photoWithoutCustomer: true,
+        rmsDetails: "Installed & RMS Active",
+        structureDetails: "GI Structure Mounted & Anchored",
+        earthDetails: "Dual Earth Pit & Lightning Arrester Done",
+
+        portalUserId: "",
+        portalPassword: "",
+
+        siteInChargeName: customer.siteAssessor?.name || "",
+        siteEngineerId: project?.assignedEngineerId || "",
+        teamMember1: "",
+        teamMember2: "",
+        teamMember3: "",
+      });
+
+      setPanelSerialNumbers([""]);
+      setInverterSerialNumbers([""]);
+      setBatterySerialNumbers([""]);
+    }
+  }, [pendingTransition?.toStage, pendingTransition?.customer?.id, viewingCompletionCustomer?.id]);
 
   // Add Deal form states
   const [addName, setAddName] = useState("");
@@ -739,10 +966,10 @@ export default function Pipeline() {
 
   // Pipeline summary stats
   const stats = useMemo(() => {
-    const totalCount = customers.length;
-    const totalVal = customers.reduce((sum, c) => sum + getProjectValue(c), 0) / 100000;
+    const totalCount = visibleCustomers.length;
+    const totalVal = visibleCustomers.reduce((sum, c) => sum + getProjectValue(c), 0) / 100000;
 
-    const wonDeals = customers.filter(
+    const wonDeals = visibleCustomers.filter(
       (c) =>
         c.currentStage === "INSTALLATION_COMPLETED" ||
         c.currentStage === "SERVICE_MAINTENANCE",
@@ -750,7 +977,7 @@ export default function Pipeline() {
     const wonCount = wonDeals.length;
     const wonVal = wonDeals.reduce((sum, c) => sum + getProjectValue(c), 0) / 100000;
 
-    const totalValueRaw = customers.reduce((sum, c) => sum + getProjectValue(c), 0);
+    const totalValueRaw = visibleCustomers.reduce((sum, c) => sum + getProjectValue(c), 0);
     const avgDealSize = totalCount > 0 ? Math.round(totalValueRaw / totalCount) : 0;
     const convRate = totalCount > 0 ? Math.round((wonCount / totalCount) * 100) : 0;
 
@@ -762,11 +989,11 @@ export default function Pipeline() {
       avgDealSize: avgDealSize.toLocaleString("en-IN"),
       convRate,
     };
-  }, [customers]);
+  }, [visibleCustomers]);
 
   // Filters & Sorting logic
   const filteredCustomers = useMemo(() => {
-    return customers
+    return visibleCustomers
       .filter((c) => {
         const matchesSearch =
           c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -840,7 +1067,7 @@ export default function Pipeline() {
         return 0;
       });
   }, [
-    customers,
+    visibleCustomers,
     searchQuery,
     selectedAgentFilter,
     selectedStageFilter,
@@ -1126,6 +1353,67 @@ export default function Pipeline() {
         };
       }
 
+      if (pendingTransition.toStage === "INSTALLATION_COMPLETED") {
+        const f = completionReportForm;
+        if (!f.customerName.trim()) throw new Error("Customer Name is required.");
+        if (!f.mobileNumber.trim()) throw new Error("Mobile Number is required.");
+        if (!f.installationDate.trim()) throw new Error("Installation Date is required.");
+        if (!f.capacity.trim()) throw new Error("System Capacity is required.");
+        if (!f.systemType.trim()) throw new Error("System Type is required.");
+
+        payload.completionReportData = {
+          customerName: f.customerName.trim(),
+          address: f.address.trim(),
+          mobileNumber: f.mobileNumber.trim(),
+          capacity: f.capacity.trim(),
+          installationDate: f.installationDate,
+          serviceConnectionNo: f.serviceConnectionNo.trim(),
+          invoiceNumber: f.invoiceNumber.trim(),
+          serviceTariff: f.serviceTariff.trim(),
+
+          systemType: f.systemType.trim(),
+          systemMake: f.systemMake.trim(),
+          systemCapacity: f.systemCapacity.trim() || f.capacity.trim(),
+          totalPanels: f.totalPanels.trim(),
+          panelSerialNumbers: panelSerialNumbers.filter((s) => s.trim() !== ""),
+          seriesConfiguration: f.seriesConfiguration.trim(),
+          parallelConfiguration: f.parallelConfiguration.trim(),
+
+          inverterMakeModel: f.inverterMakeModel.trim(),
+          inverterCapacity: f.inverterCapacity.trim(),
+          dcCableSpec: f.dcCableSpec.trim(),
+          acCableSpec: f.acCableSpec.trim(),
+          numberOfMppt: f.numberOfMppt.trim(),
+          voc: f.voc.trim(),
+          vmp: f.vmp.trim(),
+          maxCurrentAc: f.maxCurrentAc.trim(),
+          maxCurrentDc: f.maxCurrentDc.trim(),
+          phase: f.phase.trim(),
+          vac: f.vac.trim(),
+          inverterSerialNumbers: inverterSerialNumbers.filter((s) => s.trim() !== ""),
+
+          batteryMake: f.batteryMake.trim(),
+          batteryCapacity: f.batteryCapacity.trim(),
+          numberOfBatteries: f.numberOfBatteries.trim(),
+          batterySerialNumbers: batterySerialNumbers.filter((s) => s.trim() !== ""),
+
+          photoWithCustomer: f.photoWithCustomer,
+          photoWithoutCustomer: f.photoWithoutCustomer,
+          rmsDetails: f.rmsDetails.trim(),
+          structureDetails: f.structureDetails.trim(),
+          earthDetails: f.earthDetails.trim(),
+
+          portalUserId: f.portalUserId.trim(),
+          portalPassword: f.portalPassword.trim(),
+
+          siteInChargeName: f.siteInChargeName.trim(),
+          siteEngineerId: f.siteEngineerId || null,
+          teamMember1: f.teamMember1.trim(),
+          teamMember2: f.teamMember2.trim(),
+          teamMember3: f.teamMember3.trim(),
+        };
+      }
+
       const res = await fetch("/api/pipeline", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -1300,7 +1588,7 @@ export default function Pipeline() {
                 className="h-9 px-3 border border-gray-200 rounded-lg text-xs bg-white text-gray-700 outline-none focus:border-[#1d6fa4] font-medium cursor-pointer"
               >
                 <option value="all">All Stages</option>
-                {STAGE_CONFIGS.map((s) => (
+                {visibleStages.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
                   </option>
@@ -1480,7 +1768,7 @@ export default function Pipeline() {
               ref={kanbanContainerRef}
               className="flex gap-5 px-6 py-4 overflow-x-auto  bg-[#F5F7FA] items-start min-w-full custom-sticky-scrollbar"
             >
-              {STAGE_CONFIGS.filter(
+              {visibleStages.filter(
                 (stage) =>
                   selectedStageFilter === "all" || stage.id === selectedStageFilter,
               ).map((stage) => {
@@ -3036,6 +3324,907 @@ export default function Pipeline() {
                 )}
               </div>
             </div>
+          ) : pendingTransition.toStage === "INSTALLATION_COMPLETED" ? (
+            /* PROJECT COMPLETION REPORT FORM MODAL */
+            <div className="w-full max-w-4xl max-h-[calc(100dvh-1.5rem)] md:max-h-[calc(100vh-2rem)] bg-white rounded-xl shadow-2xl overflow-hidden border border-gray-200 flex flex-col z-50 animate-[zoomIn_0.18s_ease-out]">
+              <div className="px-5 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800 m-0">
+                    Project Completion Report
+                  </h3>
+                  <p className="text-[11px] text-gray-500 m-0 font-medium">
+                    Complete project completion details for:{" "}
+                    <span className="font-bold text-slate-800">
+                      {pendingTransition.customer.name}
+                    </span>
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setPendingTransition(null);
+                    setTransitionNote("");
+                  }}
+                  className="text-gray-400 hover:text-gray-655 bg-transparent border-none cursor-pointer p-1 rounded-md hover:bg-gray-100 transition-all"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6">
+                {/* SECTION 1: CUSTOMER DETAILS */}
+                <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
+                  <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                    1. Customer Details
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Customer Name <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.customerName}
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            customerName: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Mobile Number <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.mobileNumber}
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            mobileNumber: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Installation Date <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="date"
+                        value={completionReportForm.installationDate}
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            installationDate: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium cursor-pointer"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5 md:col-span-2">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Address
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.address}
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            address: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Capacity <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.capacity}
+                        placeholder="e.g. 5 kW"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            capacity: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Service Connection Number
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.serviceConnectionNo}
+                        placeholder="e.g. SC-984721"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            serviceConnectionNo: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Invoice Number
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.invoiceNumber}
+                        placeholder="e.g. INV-2026-004"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            invoiceNumber: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Service Tariff
+                      </label>
+                      <select
+                        value={completionReportForm.serviceTariff}
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            serviceTariff: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium cursor-pointer"
+                      >
+                        <option value="Residential">Residential</option>
+                        <option value="Commercial">Commercial</option>
+                        <option value="LT Tariff">LT Tariff</option>
+                        <option value="HT Tariff">HT Tariff</option>
+                        <option value="Agricultural">Agricultural</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* SECTION 2: SOLAR SYSTEM DETAILS */}
+                <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
+                  <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                    2. On Grid / Off Grid / SWP Details
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        System Type <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        value={completionReportForm.systemType}
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            systemType: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium cursor-pointer"
+                      >
+                        <option value="ONGRID">ON GRID</option>
+                        <option value="OFFGRID">OFF GRID</option>
+                        <option value="HYBRID">HYBRID</option>
+                        <option value="SOLAR_WATER_PUMP">SOLAR WATER PUMP</option>
+                      </select>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        System / Panel Make
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.systemMake}
+                        placeholder="e.g. Waaree / Adani 540W Mono PERC"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            systemMake: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        System Capacity
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.systemCapacity}
+                        placeholder="e.g. 5 kW"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            systemCapacity: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Total Number of Panels
+                      </label>
+                      <input
+                        type="number"
+                        value={completionReportForm.totalPanels}
+                        placeholder="e.g. 10"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            totalPanels: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Series Configuration
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.seriesConfiguration}
+                        placeholder="e.g. 1 x 10"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            seriesConfiguration: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Parallel Configuration
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.parallelConfiguration}
+                        placeholder="e.g. 2 x 5"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            parallelConfiguration: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Panel Serial Numbers List */}
+                  <div className="flex flex-col gap-2 mt-2">
+                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex items-center justify-between">
+                      <span>Panel Serial Numbers</span>
+                      <button
+                        type="button"
+                        onClick={() => setPanelSerialNumbers([...panelSerialNumbers, ""])}
+                        className="text-[10px] font-bold text-[#1d6fa4] hover:underline bg-transparent border-none cursor-pointer"
+                      >
+                        + Add Serial Number
+                      </button>
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                      {panelSerialNumbers.map((sNo, index) => (
+                        <div key={index} className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={sNo}
+                            placeholder={`S.No. #${index + 1}`}
+                            onChange={(e) => {
+                              const updated = [...panelSerialNumbers];
+                              updated[index] = e.target.value;
+                              setPanelSerialNumbers(updated);
+                            }}
+                            className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] bg-white font-medium"
+                          />
+                          {panelSerialNumbers.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPanelSerialNumbers(
+                                  panelSerialNumbers.filter((_, i) => i !== index),
+                                );
+                              }}
+                              className="text-gray-400 hover:text-red-500 bg-transparent border-none cursor-pointer p-1"
+                            >
+                              <X size={14} />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* SECTION 3: TECHNICAL DETAILS */}
+                <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
+                  <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                    3. Technical & Inverter Details
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Inverter Make & Model
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.inverterMakeModel}
+                        placeholder="e.g. Growatt / Solis 5kW Dual MPPT"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            inverterMakeModel: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Inverter Capacity
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.inverterCapacity}
+                        placeholder="e.g. 5 kW"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            inverterCapacity: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Number of MPPT
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.numberOfMppt}
+                        placeholder="e.g. 2"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            numberOfMppt: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        DC Cable Spec
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.dcCableSpec}
+                        placeholder="e.g. 4 sq mm Solar Cable"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            dcCableSpec: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        AC Cable Spec
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.acCableSpec}
+                        placeholder="e.g. 6 sq mm 4 Core Armoured"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            acCableSpec: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Phase
+                      </label>
+                      <select
+                        value={completionReportForm.phase}
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            phase: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium cursor-pointer"
+                      >
+                        <option value="1PH">1 Phase (1PH)</option>
+                        <option value="3PH">3 Phase (3PH)</option>
+                      </select>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Voc (Open Circuit Voltage)
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.voc}
+                        placeholder="e.g. 450V"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            voc: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Vmp (Max Power Voltage)
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.vmp}
+                        placeholder="e.g. 380V"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            vmp: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        VAC (Voltage AC)
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.vac}
+                        placeholder="e.g. 230V / 415V"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            vac: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Inverter Serial Numbers */}
+                  <div className="flex flex-col gap-2 mt-2">
+                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex items-center justify-between">
+                      <span>Inverter Serial Numbers</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setInverterSerialNumbers([...inverterSerialNumbers, ""])
+                        }
+                        className="text-[10px] font-bold text-[#1d6fa4] hover:underline bg-transparent border-none cursor-pointer"
+                      >
+                        + Add Inverter Serial Number
+                      </button>
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                      {inverterSerialNumbers.map((sNo, index) => (
+                        <div key={index} className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={sNo}
+                            placeholder={`Inverter S.No. #${index + 1}`}
+                            onChange={(e) => {
+                              const updated = [...inverterSerialNumbers];
+                              updated[index] = e.target.value;
+                              setInverterSerialNumbers(updated);
+                            }}
+                            className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] bg-white font-medium"
+                          />
+                          {inverterSerialNumbers.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setInverterSerialNumbers(
+                                  inverterSerialNumbers.filter((_, i) => i !== index),
+                                );
+                              }}
+                              className="text-gray-400 hover:text-red-500 bg-transparent border-none cursor-pointer p-1"
+                            >
+                              <X size={14} />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* SECTION 4: BATTERY DETAILS (Optional for OFFGRID/HYBRID) */}
+                {(completionReportForm.systemType === "OFFGRID" ||
+                  completionReportForm.systemType === "HYBRID") && (
+                  <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
+                    <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                      4. Battery Details (Off Grid / Hybrid)
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                          Battery Make
+                        </label>
+                        <input
+                          type="text"
+                          value={completionReportForm.batteryMake}
+                          placeholder="e.g. Exide / Luminous Tubular"
+                          onChange={(e) =>
+                            setCompletionReportForm({
+                              ...completionReportForm,
+                              batteryMake: e.target.value,
+                            })
+                          }
+                          className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                          Battery Capacity
+                        </label>
+                        <input
+                          type="text"
+                          value={completionReportForm.batteryCapacity}
+                          placeholder="e.g. 150 Ah 12V"
+                          onChange={(e) =>
+                            setCompletionReportForm({
+                              ...completionReportForm,
+                              batteryCapacity: e.target.value,
+                            })
+                          }
+                          className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                          Number of Batteries
+                        </label>
+                        <input
+                          type="number"
+                          value={completionReportForm.numberOfBatteries}
+                          placeholder="e.g. 4"
+                          onChange={(e) =>
+                            setCompletionReportForm({
+                              ...completionReportForm,
+                              numberOfBatteries: e.target.value,
+                            })
+                          }
+                          className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* SECTION 5: INSTALLATION CHECKLIST */}
+                <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
+                  <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                    5. Installation Checklist & Verification
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <label className="flex items-center gap-2.5 p-3 bg-gray-50 border border-gray-200 rounded-lg cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={completionReportForm.photoWithCustomer}
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            photoWithCustomer: e.target.checked,
+                          })
+                        }
+                        className="w-4 h-4 rounded text-[#A32D2D] focus:ring-[#A32D2D] cursor-pointer"
+                      />
+                      <span className="text-xs font-semibold text-gray-700">
+                        System Photo with Customer Verified
+                      </span>
+                    </label>
+
+                    <label className="flex items-center gap-2.5 p-3 bg-gray-50 border border-gray-200 rounded-lg cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={completionReportForm.photoWithoutCustomer}
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            photoWithoutCustomer: e.target.checked,
+                          })
+                        }
+                        className="w-4 h-4 rounded text-[#A32D2D] focus:ring-[#A32D2D] cursor-pointer"
+                      />
+                      <span className="text-xs font-semibold text-gray-700">
+                        System Structure Photo Verified
+                      </span>
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-1">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        RMS Details
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.rmsDetails}
+                        placeholder="e.g. Dongle configured & online"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            rmsDetails: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Structure Details
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.structureDetails}
+                        placeholder="e.g. GI High Rise Anchored"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            structureDetails: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Earth Details
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.earthDetails}
+                        placeholder="e.g. 3 Chemical Pits + LA Done"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            earthDetails: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* SECTION 6: PORTAL DETAILS (CREDENTIALS) */}
+                <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
+                  <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                    6. Monitoring Portal Credentials
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Portal User ID / Username
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.portalUserId}
+                        placeholder="e.g. fuji_client_984"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            portalUserId: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5 relative">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Portal Password
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showPortalPassword ? "text" : "password"}
+                          value={completionReportForm.portalPassword}
+                          placeholder="••••••••"
+                          onChange={(e) =>
+                            setCompletionReportForm({
+                              ...completionReportForm,
+                              portalPassword: e.target.value,
+                            })
+                          }
+                          className="w-full px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium pr-8"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPortalPassword(!showPortalPassword)}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer text-xs font-semibold"
+                        >
+                          {showPortalPassword ? "Hide" : "Show"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* SECTION 7: SITE TEAM DETAILS */}
+                <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
+                  <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                    7. Site Team Details
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Site In-Charge Name
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.siteInChargeName}
+                        placeholder="e.g. Suresh Kumar"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            siteInChargeName: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Site Engineer
+                      </label>
+                      <select
+                        value={completionReportForm.siteEngineerId}
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            siteEngineerId: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium cursor-pointer"
+                      >
+                        <option value="">Select Engineer...</option>
+                        {allUsers
+                          .filter((u) => u.role === "SITE_ENGINEER" || u.role === "SUPER_ADMIN" || u.role === "CITY_ADMIN")
+                          .map((u) => (
+                            <option key={u.id} value={u.id}>
+                              {u.name} ({u.role.replace("_", " ")})
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Team Member 1
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.teamMember1}
+                        placeholder="e.g. Ramesh"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            teamMember1: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Team Member 2
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.teamMember2}
+                        placeholder="e.g. Karthik"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            teamMember2: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Team Member 3
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.teamMember3}
+                        placeholder="e.g. Murugan"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            teamMember3: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* TRANSITION NOTE */}
+                <div className="flex flex-col gap-1.5 mt-1 border-t border-gray-100 pt-4">
+                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                    Stage Transition Note <span className="text-red-500">*</span>
+                  </label>
+                  <textarea
+                    value={transitionNote}
+                    onChange={(e) => setTransitionNote(e.target.value)}
+                    rows={3}
+                    placeholder="Installation completed successfully and verified. Ready for handover. (minimum 10 characters)"
+                    className="w-full px-3 py-2 border border-gray-255 rounded-lg outline-none text-xs text-gray-800 focus:border-[#1d6fa4] transition-all placeholder-gray-400 font-medium"
+                  />
+                  <div className="flex items-center justify-between text-[10px] font-bold text-gray-400">
+                    <span>Note required</span>
+                    <span
+                      className={
+                        transitionNote.trim().length >= 10
+                          ? "text-emerald-600"
+                          : "text-amber-600"
+                      }
+                    >
+                      {transitionNote.trim().length} / 10 characters
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="shrink-0 px-5 py-3.5 border-t border-gray-100 bg-gray-50 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingTransition(null);
+                    setTransitionNote("");
+                  }}
+                  className="px-4 py-2 border border-gray-200 hover:bg-gray-100 text-gray-600 rounded-lg font-bold text-xs bg-white cursor-pointer transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={transitionNote.trim().length < 10 || isSubmittingTransition}
+                  onClick={handleConfirmTransition}
+                  className="px-4 py-2 bg-[#A32D2D] hover:bg-[#852525] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white rounded-lg font-bold text-xs border-none cursor-pointer shadow-xs transition-all flex items-center gap-1.5"
+                >
+                  {isSubmittingTransition
+                    ? "Submitting Report..."
+                    : "Submit Completion Report"}
+                </button>
+              </div>
+            </div>
           ) : (
             /* EXISTING STANDARD TRANSITION CONFIRMATION MODAL */
             <div className="w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] md:max-h-[calc(100vh-2rem)] bg-white rounded-xl shadow-2xl overflow-hidden border border-gray-200 flex flex-col z-50 animate-[zoomIn_0.18s_ease-out]">
@@ -4064,6 +5253,260 @@ export default function Pipeline() {
           }}
         >
           <div ref={dummySpacerRef} style={{ height: "1px" }}></div>
+        </div>
+      )}
+
+      {/* READ-ONLY PROJECT COMPLETION REPORT VIEWER MODAL */}
+      {viewingCompletionCustomer && (
+        <div className="fixed inset-0 z-9999 flex items-start md:items-center justify-center overflow-y-auto p-3 md:p-4 bg-black/40 backdrop-blur-sm animate-[fadeIn_0.15s_ease-out]">
+          <div className="w-full max-w-4xl max-h-[calc(100dvh-1.5rem)] md:max-h-[calc(100vh-2rem)] bg-white rounded-xl shadow-2xl overflow-hidden border border-gray-200 flex flex-col z-50 animate-[zoomIn_0.18s_ease-out]">
+            <div className="px-5 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-800 m-0">
+                  Project Completion Report
+                </h3>
+                <p className="text-[11px] text-gray-500 m-0 font-medium">
+                  Completed Report for:{" "}
+                  <span className="font-bold text-slate-800">
+                    {viewingCompletionCustomer.name}
+                  </span>
+                </p>
+              </div>
+              <button
+                onClick={() => setViewingCompletionCustomer(null)}
+                className="text-gray-400 hover:text-gray-655 bg-transparent border-none cursor-pointer p-1 rounded-md hover:bg-gray-100 transition-all"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6">
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-xs font-semibold flex items-center justify-between">
+                <span>
+                  Submitted By:{" "}
+                  <span className="font-bold text-slate-800">
+                    {viewingCompletionCustomer.completionReports?.[0]?.submittedBy?.name || "System"}
+                  </span>
+                </span>
+                {viewingCompletionCustomer.completionReports?.[0]?.completedAt && (
+                  <span>
+                    Completed At:{" "}
+                    <span className="font-bold text-slate-850">
+                      {new Date(
+                        viewingCompletionCustomer.completionReports[0].completedAt,
+                      ).toLocaleString("en-IN")}
+                    </span>
+                  </span>
+                )}
+              </div>
+
+              <fieldset disabled={true} className="border-none p-0 m-0 flex flex-col gap-6">
+                {/* SECTION 1: CUSTOMER DETAILS */}
+                <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
+                  <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                    1. Customer & Project Details
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Customer Name</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.customerName || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Mobile Number</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.mobileNumber || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Installation Date</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.installationDate || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1 md:col-span-2">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Address</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.address || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Capacity</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.capacity || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Service Connection No.</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.serviceConnectionNo || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Invoice Number</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.invoiceNumber || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Service Tariff</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.serviceTariff || "—"}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* SECTION 2: SYSTEM DETAILS */}
+                <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
+                  <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                    2. Solar System Details
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">System Type</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.systemType || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">System / Panel Make</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.systemMake || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Total Panels</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.totalPanels || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Series Configuration</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.seriesConfiguration || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Parallel Configuration</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.parallelConfiguration || "—"}</span>
+                    </div>
+                  </div>
+
+                  {panelSerialNumbers.length > 0 && panelSerialNumbers.some((s) => s.trim()) && (
+                    <div className="flex flex-col gap-1.5 mt-2">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Panel Serial Numbers</span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {panelSerialNumbers.filter((s) => s.trim()).map((sNo, idx) => (
+                          <span key={idx} className="px-2 py-1 bg-gray-100 border border-gray-200 rounded text-[11px] font-mono font-medium text-gray-700">
+                            {sNo}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* SECTION 3: TECHNICAL DETAILS */}
+                <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
+                  <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                    3. Technical & Inverter Details
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Inverter Make & Model</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.inverterMakeModel || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Inverter Capacity</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.inverterCapacity || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Number of MPPT</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.numberOfMppt || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">DC Cable Spec</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.dcCableSpec || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">AC Cable Spec</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.acCableSpec || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Phase</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.phase || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Voc / Vmp</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.voc || "—"} / {completionReportForm.vmp || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Voltage AC</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.vac || "—"}</span>
+                    </div>
+                  </div>
+
+                  {inverterSerialNumbers.length > 0 && inverterSerialNumbers.some((s) => s.trim()) && (
+                    <div className="flex flex-col gap-1.5 mt-2">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Inverter Serial Numbers</span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {inverterSerialNumbers.filter((s) => s.trim()).map((sNo, idx) => (
+                          <span key={idx} className="px-2 py-1 bg-gray-100 border border-gray-200 rounded text-[11px] font-mono font-medium text-gray-700">
+                            {sNo}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* SECTION 4: PORTAL CREDENTIALS & TEAM */}
+                <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
+                  <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                    4. Monitoring Credentials & Team
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Portal User ID</span>
+                      <span className="text-xs text-gray-800 font-semibold font-mono">{completionReportForm.portalUserId || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Portal Password</span>
+                      <span className="text-xs text-gray-800 font-semibold font-mono">
+                        {showPortalPassword ? completionReportForm.portalPassword || "—" : "••••••••"}
+                        {completionReportForm.portalPassword && (
+                          <button
+                            type="button"
+                            onClick={() => setShowPortalPassword(!showPortalPassword)}
+                            className="ml-2 text-[10px] text-[#1d6fa4] hover:underline bg-transparent border-none cursor-pointer"
+                          >
+                            {showPortalPassword ? "Hide" : "Show"}
+                          </button>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Site In-Charge</span>
+                      <span className="text-xs text-gray-800 font-semibold">{completionReportForm.siteInChargeName || "—"}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Site Engineer</span>
+                      <span className="text-xs text-gray-800 font-semibold">
+                        {allUsers.find((u) => u.id === completionReportForm.siteEngineerId)?.name || "Unassigned"}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Team Members</span>
+                      <span className="text-xs text-gray-800 font-semibold">
+                        {[completionReportForm.teamMember1, completionReportForm.teamMember2, completionReportForm.teamMember3]
+                          .filter(Boolean)
+                          .join(", ") || "—"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* TRANSITION NOTE */}
+                <div className="flex flex-col gap-1.5 border-t border-gray-100 pt-4">
+                  <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">Transition Note</span>
+                  <p className="text-xs text-gray-700 font-medium bg-gray-50 p-3 rounded-lg border border-gray-200 m-0">
+                    {transitionNote || "—"}
+                  </p>
+                </div>
+              </fieldset>
+            </div>
+
+            <div className="shrink-0 px-5 py-3.5 border-t border-gray-100 bg-gray-50 flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setViewingCompletionCustomer(null)}
+                className="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-lg font-bold text-xs border-none cursor-pointer transition-all"
+              >
+                Close Report
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

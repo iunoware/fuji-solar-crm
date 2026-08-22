@@ -16,6 +16,7 @@ import {
   SlidersHorizontal,
   Trash2,
   TriangleAlert,
+  Truck,
   Warehouse,
   X,
   type LucideIcon,
@@ -766,6 +767,20 @@ export default function InventoryPage() {
   const [receivedByName, setReceivedByName] = useState("");
   const [receivedByPhone, setReceivedByPhone] = useState("");
 
+  // Dedicated Multi-Item Stock Out Modal States
+  const [stockOutModalOpen, setStockOutModalOpen] = useState(false);
+  const [stockOutProjectId, setStockOutProjectId] = useState("");
+  const [stockOutDriverName, setStockOutDriverName] = useState("");
+  const [stockOutDriverPhone, setStockOutDriverPhone] = useState("");
+  const [stockOutVehicleNo, setStockOutVehicleNo] = useState("");
+  const [stockOutDeliveryAddress, setStockOutDeliveryAddress] = useState("");
+  const [stockOutReceiverName, setStockOutReceiverName] = useState("");
+  const [stockOutReceiverPhone, setStockOutReceiverPhone] = useState("");
+  const [stockOutRemarks, setStockOutRemarks] = useState("");
+  const [stockOutItems, setStockOutItems] = useState<Array<{ inventoryId: string; quantity: string }>>([
+    { inventoryId: "", quantity: "1" },
+  ]);
+
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
 
   const [historyItem, setHistoryItem] = useState<InventoryItem | null>(null);
@@ -1410,6 +1425,108 @@ export default function InventoryPage() {
     }
   }
 
+  function handleMultiStockOutProjectChange(projectId: string) {
+    setStockOutProjectId(projectId);
+    const selected = projects.find((p) => p.id === projectId);
+    if (selected) {
+      setStockOutDeliveryAddress(selected.customer.address || "");
+      setStockOutReceiverName(selected.customer.name || "");
+      setStockOutReceiverPhone(selected.customer.phone || "");
+    }
+  }
+
+  async function handleStockOutSubmit() {
+    if (!stockOutProjectId) {
+      toast.error("Please select a project for Stock Out");
+      return;
+    }
+    if (!stockOutDriverName.trim()) {
+      toast.error("Please enter the driver's name");
+      return;
+    }
+    if (!stockOutDriverPhone.trim() || stockOutDriverPhone.length < 10) {
+      toast.error("Please enter a valid 10-digit driver phone number");
+      return;
+    }
+    if (!stockOutVehicleNo.trim()) {
+      toast.error("Please enter the vehicle number");
+      return;
+    }
+    if (!stockOutDeliveryAddress.trim()) {
+      toast.error("Please enter the delivery address");
+      return;
+    }
+    if (!stockOutReceiverName.trim()) {
+      toast.error("Please enter the receiver's name");
+      return;
+    }
+    if (!stockOutReceiverPhone.trim() || stockOutReceiverPhone.length < 10) {
+      toast.error("Please enter a valid 10-digit receiver phone number");
+      return;
+    }
+
+    const validItems = stockOutItems.filter(
+      (item) => item.inventoryId && Number(item.quantity) > 0
+    );
+
+    if (validItems.length === 0) {
+      toast.error("Please select at least one material with quantity > 0");
+      return;
+    }
+
+    // Atomic stock check before sending request
+    for (const item of validItems) {
+      const inv = inventory.find((i) => i.id === item.inventoryId);
+      if (!inv) {
+        toast.error("Selected material not found in inventory");
+        return;
+      }
+      const reqQty = Number(item.quantity);
+      if (reqQty > inv.quantity) {
+        toast.error(`Insufficient stock for ${inv.material.name}. Available: ${inv.quantity} ${inv.material.unit}`);
+        return;
+      }
+    }
+
+    setIsSubmitting(true);
+    try {
+      await apiRequest(API.materialIssues, {
+        method: "POST",
+        body: JSON.stringify({
+          projectId: stockOutProjectId,
+          deliveryPersonName: stockOutDriverName.trim(),
+          deliveryPersonPhone: stockOutDriverPhone.replace(/\D/g, ""),
+          deliveryVehicleNo: stockOutVehicleNo.trim().toUpperCase(),
+          deliveryAddress: stockOutDeliveryAddress.trim(),
+          receivedByName: stockOutReceiverName.trim(),
+          receivedByPhone: stockOutReceiverPhone.replace(/\D/g, ""),
+          remarks: stockOutRemarks.trim() || undefined,
+          items: validItems.map((item) => ({
+            inventoryId: item.inventoryId,
+            quantity: Number(item.quantity),
+          })),
+        }),
+      });
+
+      await fetchInventory();
+      toast.success("Stock Out recorded and materials dispatched!");
+      setStockOutModalOpen(false);
+      setStockOutItems([{ inventoryId: "", quantity: "1" }]);
+      setStockOutProjectId("");
+      setStockOutDriverName("");
+      setStockOutDriverPhone("");
+      setStockOutVehicleNo("");
+      setStockOutDeliveryAddress("");
+      setStockOutReceiverName("");
+      setStockOutReceiverPhone("");
+      setStockOutRemarks("");
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
   function resetHistoryFilters() {
     setHistorySearch("");
     setHistoryTypeFilter("all");
@@ -1834,6 +1951,15 @@ export default function InventoryPage() {
                 >
                   <Trash2 size={14} />
                   Deleted Inventory
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setStockOutModalOpen(true)}
+                  className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 shadow-sm"
+                >
+                  <Truck size={14} />
+                  Stock Out
                 </button>
 
                 <button
@@ -3026,6 +3152,218 @@ export default function InventoryPage() {
             </span>
 
             <SecondaryButton onClick={closeDeletedInventoryModal}>Close</SecondaryButton>
+          </div>
+        </Modal>
+      )}
+
+      {/* MULTI-ITEM STOCK OUT MODAL */}
+      {stockOutModalOpen && (
+        <Modal
+          title="Stock Out — Material Dispatch"
+          maxWidthClass="max-w-3xl"
+          onClose={() => setStockOutModalOpen(false)}
+        >
+          <div className="flex flex-col gap-4">
+            {/* PROJECT SELECTION */}
+            <div>
+              <Label>Select Project *</Label>
+              <select
+                value={stockOutProjectId}
+                onChange={(e) => handleMultiStockOutProjectChange(e.target.value)}
+                className={INPUT_CLASS}
+              >
+                <option value="">-- Choose Project --</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.projectCode} — {p.projectName} ({p.customer.name})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* LOGISTICS / DRIVER DETAILS */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <Label>Vehicle Number *</Label>
+                <input
+                  type="text"
+                  value={stockOutVehicleNo}
+                  onChange={(e) => setStockOutVehicleNo(e.target.value.toUpperCase())}
+                  placeholder="e.g. TN 58 AB 1234"
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div>
+                <Label>Driver Name *</Label>
+                <input
+                  type="text"
+                  value={stockOutDriverName}
+                  onChange={(e) => setStockOutDriverName(e.target.value)}
+                  placeholder="Driver Full Name"
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div>
+                <Label>Driver Phone *</Label>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  value={stockOutDriverPhone}
+                  onChange={(e) => setStockOutDriverPhone(e.target.value.replace(/\D/g, ""))}
+                  placeholder="10-digit Phone"
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <Label>Receiver Name *</Label>
+                <input
+                  type="text"
+                  value={stockOutReceiverName}
+                  onChange={(e) => setStockOutReceiverName(e.target.value)}
+                  placeholder="Receiver Name on Site"
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div>
+                <Label>Receiver Phone *</Label>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  value={stockOutReceiverPhone}
+                  onChange={(e) => setStockOutReceiverPhone(e.target.value.replace(/\D/g, ""))}
+                  placeholder="10-digit Phone"
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label>Delivery Address *</Label>
+              <textarea
+                value={stockOutDeliveryAddress}
+                onChange={(e) => setStockOutDeliveryAddress(e.target.value)}
+                placeholder="Full delivery location address"
+                rows={2}
+                className={`${INPUT_CLASS} resize-none`}
+              />
+            </div>
+
+            {/* MATERIAL SELECTION LIST */}
+            <div className="mt-2 rounded-xl border border-gray-200 bg-gray-50/50 p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-xs font-bold text-gray-800">Dispatch Materials List</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setStockOutItems((prev) => [...prev, { inventoryId: "", quantity: "1" }])
+                  }
+                  className="flex cursor-pointer items-center gap-1 rounded-md bg-white border border-gray-200 px-2.5 py-1 text-xs font-semibold text-[#1d6fa4] shadow-sm hover:bg-gray-50"
+                >
+                  <Plus size={13} /> Add Item
+                </button>
+              </div>
+
+              <div className="flex flex-col gap-2.5">
+                {stockOutItems.map((itemRow, idx) => {
+                  const selectedInv = inventory.find((i) => i.id === itemRow.inventoryId);
+                  const availStock = selectedInv ? selectedInv.quantity : 0;
+                  const unitLabel = selectedInv ? selectedInv.material.unit : "";
+
+                  return (
+                    <div
+                      key={idx}
+                      className="grid grid-cols-12 items-center gap-2 rounded-lg border border-gray-200 bg-white p-2.5"
+                    >
+                      <div className="col-span-6">
+                        <select
+                          value={itemRow.inventoryId}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setStockOutItems((prev) =>
+                              prev.map((r, i) => (i === idx ? { ...r, inventoryId: val } : r))
+                            );
+                          }}
+                          className={INPUT_CLASS}
+                        >
+                          <option value="">-- Select Material --</option>
+                          {inventory
+                            .filter((i) => i.isActive && i.quantity > 0)
+                            .map((i) => (
+                              <option key={i.id} value={i.id}>
+                                {i.material.name} ({i.material.brand.name}) — Avail: {i.quantity} {i.material.unit}
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+
+                      <div className="col-span-4 flex items-center gap-2">
+                        <input
+                          type="number"
+                          min="1"
+                          max={availStock || undefined}
+                          value={itemRow.quantity}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setStockOutItems((prev) =>
+                              prev.map((r, i) => (i === idx ? { ...r, quantity: val } : r))
+                            );
+                          }}
+                          placeholder="Qty"
+                          className={INPUT_CLASS}
+                        />
+                        <span className="text-xs font-medium text-gray-500 whitespace-nowrap">
+                          / {availStock} {unitLabel}
+                        </span>
+                      </div>
+
+                      <div className="col-span-2 flex justify-end">
+                        {stockOutItems.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStockOutItems((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                            className="cursor-pointer text-red-500 hover:text-red-700 p-1"
+                            title="Remove Item"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <Label>Remarks / Dispatch Notes (Optional)</Label>
+              <input
+                type="text"
+                value={stockOutRemarks}
+                onChange={(e) => setStockOutRemarks(e.target.value)}
+                placeholder="e.g. Dispatched via lorry. Driver Kumar."
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            {/* ACTION BUTTONS */}
+            <div className="mt-4 flex items-center justify-end gap-3 border-t border-gray-100 pt-3">
+              <SecondaryButton onClick={() => setStockOutModalOpen(false)}>
+                Cancel
+              </SecondaryButton>
+              <PrimaryButton onClick={() => void handleStockOutSubmit()} disabled={isSubmitting}>
+                {isSubmitting ? "Confirming Stock Out..." : "Confirm Stock Out"}
+              </PrimaryButton>
+            </div>
           </div>
         </Modal>
       )}

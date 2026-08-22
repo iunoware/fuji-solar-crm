@@ -348,14 +348,6 @@ export default function ProjectsTable({
               Project Reports
             </button>
 
-            <button
-              type="button"
-              onClick={onNewProjectClick}
-              className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#1d6fa4] hover:bg-[#15537c] px-4 py-2 text-xs font-bold text-white transition-all shadow-sm hover:shadow active:scale-[0.98] border-none"
-            >
-              <Plus size={14} />
-              New Project
-            </button>
           </div>
         </div>
 

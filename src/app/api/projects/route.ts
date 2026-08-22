@@ -696,73 +696,8 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!Array.isArray(materials) || materials.length === 0) {
-      return NextResponse.json(
-        {
-          error: "Please select at least one inventory material",
-        },
-        { status: 400 },
-      );
-    }
-
-    const materialMap = new Map<
-      string,
-      {
-        inventoryId: string;
-        issuedQty: number;
-        requiredQty: number;
-      }
-    >();
-
-    for (const item of materials) {
-      const inventoryId = String(item?.inventoryId || "");
-
-      const issuedQty = Number(item?.issuedQty ?? item?.quantity ?? 0);
-
-      const requiredQty = Number(item?.requiredQty ?? issuedQty);
-
-      if (!inventoryId) {
-        return NextResponse.json(
-          {
-            error: "Invalid inventory material selected",
-          },
-          { status: 400 },
-        );
-      }
-
-      if (!Number.isFinite(issuedQty) || issuedQty <= 0) {
-        return NextResponse.json(
-          {
-            error: "Issued quantity must be greater than 0",
-          },
-          { status: 400 },
-        );
-      }
-
-      if (!Number.isFinite(requiredQty) || requiredQty <= 0) {
-        return NextResponse.json(
-          {
-            error: "Required quantity must be greater than 0",
-          },
-          { status: 400 },
-        );
-      }
-
-      const existing = materialMap.get(inventoryId);
-
-      if (existing) {
-        existing.issuedQty += issuedQty;
-        existing.requiredQty += requiredQty;
-      } else {
-        materialMap.set(inventoryId, {
-          inventoryId,
-          issuedQty,
-          requiredQty,
-        });
-      }
-    }
-
-    const materialItems = Array.from(materialMap.values());
+    // Materials are no longer required or processed during project creation.
+    // Stock dispatch is handled exclusively via Inventory -> Stock Out.
 
     const customer = await prisma.customer.findUnique({
       where: {
@@ -922,52 +857,6 @@ export async function POST(request: Request) {
         );
       }
 
-      const inventoryIds = materialItems.map((item) => item.inventoryId);
-
-      const inventoryRecords = await tx.inventory.findMany({
-        where: {
-          id: {
-            in: inventoryIds,
-          },
-          deletedAt: null,
-          isActive: true,
-        },
-        include: {
-          material: {
-            include: {
-              category: true,
-              brand: true,
-            },
-          },
-        },
-      });
-
-      if (inventoryRecords.length !== inventoryIds.length) {
-        throw new ProjectApiError(
-          400,
-          "Some selected inventory materials are not available.",
-        );
-      }
-
-      const inventoryById = new Map(inventoryRecords.map((item) => [item.id, item]));
-
-      for (const item of materialItems) {
-        const inventory = inventoryById.get(item.inventoryId);
-
-        if (!inventory) {
-          throw new ProjectApiError(400, "Selected inventory material was not found.");
-        }
-
-        const availableQuantity = Number(inventory.quantity);
-
-        if (availableQuantity < item.issuedQty) {
-          throw new ProjectApiError(
-            400,
-            `${inventory.material.name} has only ${availableQuantity} ${inventory.material.unit} available.`,
-          );
-        }
-      }
-
       const project = await tx.project.create({
         data: {
           projectCode,
@@ -979,7 +868,6 @@ export async function POST(request: Request) {
           expectedStartDate: startDate,
           expectedCompletionDate: completionDate,
           priority: priority || "NORMAL",
-          // installationType: installationType || null,
           structureType: structureType || null,
           notes: notes || null,
         },
@@ -1034,76 +922,11 @@ export async function POST(request: Request) {
         },
       });
 
-      const issueNumber = generateIssueNumber();
-
-      const materialIssue = await tx.materialIssue.create({
-        data: {
-          issueNumber,
-
-          projectId: project.id,
-          issuedById: user.id,
-
-          remarks: "Materials issued while creating project",
-        },
-      });
-
-      for (const item of materialItems) {
-        const inventory = inventoryById.get(item.inventoryId);
-
-        if (!inventory) {
-          throw new ProjectApiError(400, "Selected inventory material was not found.");
-        }
-
-        await tx.inventory.update({
-          where: {
-            id: item.inventoryId,
-          },
-          data: {
-            quantity: {
-              decrement: item.issuedQty,
-            },
-          },
-        });
-
-        await tx.inventoryTransaction.create({
-          data: {
-            inventoryId: item.inventoryId,
-            materialIssueId: materialIssue.id,
-            type: InventoryTransactionType.ISSUE,
-            quantity: item.issuedQty,
-            createdById: user.id,
-            remarks: `Issued through ${issueNumber} to ${projectCode} - ${projectName}`,
-          },
-        });
-
-        await tx.materialIssueItem.create({
-          data: {
-            issueId: materialIssue.id,
-            inventoryId: item.inventoryId,
-            issuedQty: item.issuedQty,
-            usedQty: 0,
-            returnedQty: 0,
-          },
-        });
-
-        await tx.materialReconciliation.create({
-          data: {
-            projectId: project.id,
-            materialId: inventory.materialId,
-            requiredQty: item.requiredQty,
-            issuedQty: item.issuedQty,
-            usedQty: 0,
-            remainingQty: item.issuedQty,
-          },
-        });
-      }
-
       await tx.customer.update({
         where: {
           id: customerId,
         },
         data: {
-          currentStage: PipelineStage.INSTALLATION_IN_PROGRESS,
           address: projectLocation.trim(),
           cityId,
           convertedToProjectAt: new Date(),
@@ -1114,9 +937,9 @@ export async function POST(request: Request) {
         data: {
           customerId,
           fromStage: customer.currentStage,
-          toStage: PipelineStage.INSTALLATION_IN_PROGRESS,
+          toStage: customer.currentStage,
           changedById: user.id,
-          note: `Project ${projectCode} created and materials issued.`,
+          note: `Project ${projectCode} created.`,
         },
       });
 
@@ -1144,7 +967,6 @@ export async function POST(request: Request) {
             assignedEngineerId,
             siteAssessmentId,
             structureType,
-            materialItems,
           },
         },
       });
