@@ -4,9 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Building2,
   CircleX,
+  Download,
   Loader2,
   MapPin,
+  Pencil,
   RotateCcw,
+  Save,
   Search,
   UserCheck,
   Users,
@@ -259,11 +262,40 @@ function DetailItem({
 }
 
 export default function CustomersPage() {
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [showDiscardModal, setShowDiscardModal] = useState(false);
+
+  const [editOptions, setEditOptions] = useState<{
+    cities: CustomerCity[];
+    cityAdmins: CustomerUser[];
+    siteAssessors: CustomerUser[];
+    siteEngineers: CustomerUser[];
+    channelPartners: CustomerOption[];
+    schemes: CustomerOption[];
+  } | null>(null);
+  const [isOptionsLoading, setIsOptionsLoading] = useState(false);
+
+  const [editForm, setEditForm] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    address: "",
+    cityId: "",
+    source: "",
+    assignedUserId: "",
+    siteAssessorId: "",
+    siteEngineerId: "",
+    channelPartnerId: "",
+    schemeId: "",
+  });
 
   const [searchQuery, setSearchQuery] = useState("");
   const [cityFilter, setCityFilter] = useState("all");
@@ -330,6 +362,7 @@ export default function CustomersPage() {
         }
 
         if (isMounted) {
+          setCurrentUser(profile);
           setCustomers(Array.isArray(payload) ? payload : []);
         }
       } catch (error) {
@@ -540,6 +573,206 @@ export default function CustomersPage() {
     }
   }
 
+  async function handleExportExcel() {
+    if (isExporting) return;
+    setIsExporting(true);
+
+    try {
+      const params = new URLSearchParams();
+      if (searchQuery.trim()) params.set("search", searchQuery.trim());
+      if (cityFilter !== "all") params.set("city", cityFilter);
+      if (stageFilter !== "all") params.set("stage", stageFilter);
+      if (sourceFilter !== "all") params.set("source", sourceFilter);
+      if (cityAdminFilter !== "all") params.set("cityAdmin", cityAdminFilter);
+      if (siteAssessorFilter !== "all") params.set("siteAssessor", siteAssessorFilter);
+      if (siteEngineerFilter !== "all") params.set("siteEngineer", siteEngineerFilter);
+      if (channelPartnerFilter !== "all") params.set("channelPartner", channelPartnerFilter);
+      if (schemeFilter !== "all") params.set("scheme", schemeFilter);
+      if (dateFrom) params.set("dateFrom", dateFrom);
+      if (dateTo) params.set("dateTo", dateTo);
+
+      const response = await fetch(`/api/customers/export?${params.toString()}`, {
+        method: "GET",
+      });
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          const data = (await response.json()) as { message?: string };
+          toast.error(data.message || "No customers found for the selected filters.");
+          return;
+        }
+        throw new Error("Unable to export customer data. Please try again.");
+      }
+
+      const blob = await response.blob();
+      const contentDisposition = response.headers.get("Content-Disposition");
+      let filename = "Fuji_Solar_Customers.xlsx";
+      if (contentDisposition) {
+        const match = contentDisposition.match(/filename="?([^"]+)"?/);
+        if (match && match[1]) {
+          filename = match[1];
+        }
+      }
+
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      toast.success("Customer data exported successfully.");
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
+  const fetchEditOptions = useCallback(async () => {
+    if (editOptions || isOptionsLoading) return;
+    setIsOptionsLoading(true);
+
+    try {
+      const response = await fetch("/api/customers/options", {
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to load options");
+      }
+
+      const data = await response.json();
+      setEditOptions(data);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setIsOptionsLoading(false);
+    }
+  }, [editOptions, isOptionsLoading]);
+
+  const populateEditForm = useCallback((customer: Customer) => {
+    setEditForm({
+      name: customer.name || "",
+      phone: customer.phone || "",
+      email: customer.email || "",
+      address: customer.address || "",
+      cityId: customer.city?.id || "",
+      source: customer.source || "",
+      assignedUserId: customer.cityAdmin?.id || customer.assignedUser?.id || "",
+      siteAssessorId: customer.siteAssessor?.id || "",
+      siteEngineerId: customer.siteEngineer?.id || "",
+      channelPartnerId: customer.channelPartner?.id || "",
+      schemeId: customer.scheme?.id || "",
+    });
+  }, []);
+
+  const handleStartEdit = useCallback(() => {
+    if (!selectedCustomer) return;
+    populateEditForm(selectedCustomer);
+    setIsEditing(true);
+    void fetchEditOptions();
+  }, [selectedCustomer, populateEditForm, fetchEditOptions]);
+
+  const isFormModified = useMemo(() => {
+    if (!selectedCustomer) return false;
+    return (
+      editForm.name !== (selectedCustomer.name || "") ||
+      editForm.phone !== (selectedCustomer.phone || "") ||
+      editForm.email !== (selectedCustomer.email || "") ||
+      editForm.address !== (selectedCustomer.address || "") ||
+      editForm.cityId !== (selectedCustomer.city?.id || "") ||
+      editForm.source !== (selectedCustomer.source || "") ||
+      editForm.assignedUserId !== (selectedCustomer.cityAdmin?.id || selectedCustomer.assignedUser?.id || "") ||
+      editForm.siteAssessorId !== (selectedCustomer.siteAssessor?.id || "") ||
+      editForm.siteEngineerId !== (selectedCustomer.siteEngineer?.id || "") ||
+      editForm.channelPartnerId !== (selectedCustomer.channelPartner?.id || "") ||
+      editForm.schemeId !== (selectedCustomer.scheme?.id || "")
+    );
+  }, [selectedCustomer, editForm]);
+
+  const handleCancelEdit = useCallback(() => {
+    if (isFormModified) {
+      setShowDiscardModal(true);
+    } else {
+      setIsEditing(false);
+    }
+  }, [isFormModified]);
+
+  const confirmDiscardEdit = useCallback(() => {
+    setShowDiscardModal(false);
+    setIsEditing(false);
+    if (selectedCustomer) {
+      populateEditForm(selectedCustomer);
+    }
+  }, [selectedCustomer, populateEditForm]);
+
+  const handleCloseModal = useCallback(() => {
+    if (isEditing && isFormModified) {
+      setShowDiscardModal(true);
+    } else {
+      setIsEditing(false);
+      setSelectedCustomer(null);
+    }
+  }, [isEditing, isFormModified]);
+
+  const handleSaveChanges = useCallback(async () => {
+    if (!selectedCustomer || isSaving) return;
+
+    if (!editForm.name.trim()) {
+      toast.error("Customer Name is required");
+      return;
+    }
+
+    if (!editForm.phone.trim()) {
+      toast.error("Phone number is required");
+      return;
+    }
+
+    setIsSaving(true);
+
+    try {
+      const response = await fetch(`/api/customers/${selectedCustomer.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: editForm.name.trim(),
+          phone: editForm.phone.trim(),
+          email: editForm.email.trim() || null,
+          address: editForm.address.trim() || null,
+          cityId: editForm.cityId || undefined,
+          source: editForm.source || undefined,
+          assignedUserId: editForm.assignedUserId || undefined,
+          siteAssessorId: editForm.siteAssessorId || null,
+          siteEngineerId: editForm.siteEngineerId || null,
+          channelPartnerId: editForm.channelPartnerId || null,
+          schemeId: editForm.schemeId || null,
+        }),
+      });
+
+      const payload = await response.json();
+
+      if (!response.ok) {
+        throw new Error(payload.error || "Failed to update customer");
+      }
+
+      const updatedCustomer = payload as Customer;
+
+      setCustomers((prev) =>
+        prev.map((cust) => (cust.id === updatedCustomer.id ? updatedCustomer : cust))
+      );
+      setSelectedCustomer(updatedCustomer);
+      setIsEditing(false);
+      toast.success("Customer updated successfully.");
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setIsSaving(false);
+    }
+  }, [selectedCustomer, isSaving, editForm]);
+
   return (
     <div className="flex min-h-full flex-col gap-6 bg-gray-50 p-1 pb-10 pt-15 md:pt-4">
       <section className="flex flex-col gap-4">
@@ -586,15 +819,31 @@ export default function CustomersPage() {
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => void handleRefresh()}
-                disabled={isRefreshing}
-                className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-              >
-                <RotateCcw size={14} className={isRefreshing ? "animate-spin" : ""} />
-                Refresh
-              </button>
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => void handleRefresh()}
+                  disabled={isRefreshing || isExporting}
+                  className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <RotateCcw size={14} className={isRefreshing ? "animate-spin" : ""} />
+                  Refresh
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => void handleExportExcel()}
+                  disabled={isExporting || isRefreshing}
+                  className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#1d6fa4] bg-[#1d6fa4] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#15537c] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isExporting ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Download size={14} />
+                  )}
+                  {isExporting ? "Exporting..." : "Export Excel"}
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-2 border-t border-gray-50 pt-3 md:grid-cols-2 xl:grid-cols-6">
@@ -934,7 +1183,7 @@ export default function CustomersPage() {
       {selectedCustomer && (
         <div
           className="fixed inset-0 z-9999 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
-          onClick={() => setSelectedCustomer(null)}
+          onClick={handleCloseModal}
         >
           <div
             className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl"
@@ -943,17 +1192,19 @@ export default function CustomersPage() {
             <div className="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-5 py-4">
               <div>
                 <h3 className="m-0 text-base font-bold text-gray-900">
-                  Customer Details
+                  {isEditing ? "Edit Customer Details" : "Customer Details"}
                 </h3>
 
                 <p className="mt-1 text-xs text-gray-400">
-                  Complete customer and assignment information
+                  {isEditing
+                    ? "Update customer fields and assignments"
+                    : "Complete customer and assignment information"}
                 </p>
               </div>
 
               <button
                 type="button"
-                onClick={() => setSelectedCustomer(null)}
+                onClick={handleCloseModal}
                 className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-200 hover:text-gray-700"
               >
                 <X size={18} />
@@ -961,81 +1212,298 @@ export default function CustomersPage() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-5">
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <DetailItem label="Customer Name" value={selectedCustomer.name} />
+              {!isEditing ? (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <DetailItem label="Customer Name" value={selectedCustomer.name} />
+                  <DetailItem label="Phone" value={selectedCustomer.phone} />
+                  <DetailItem label="Email" value={selectedCustomer.email} />
+                  <DetailItem label="City" value={selectedCustomer.city?.name} />
+                  <DetailItem
+                    label="Lead Source"
+                    value={
+                      SOURCE_LABELS[selectedCustomer.source] || selectedCustomer.source
+                    }
+                  />
+                  <DetailItem
+                    label="Pipeline Stage"
+                    value={
+                      STAGE_LABELS[selectedCustomer.currentStage] ||
+                      selectedCustomer.currentStage
+                    }
+                  />
+                  <DetailItem label="Address" value={selectedCustomer.address} />
+                  <DetailItem label="City Admin" value={selectedCustomer.cityAdmin?.name} />
+                  <DetailItem
+                    label="Site Assessor"
+                    value={selectedCustomer.siteAssessor?.name}
+                  />
+                  <DetailItem
+                    label="Site Engineer"
+                    value={selectedCustomer.siteEngineer?.name}
+                  />
+                  <DetailItem
+                    label="Channel Partner"
+                    value={selectedCustomer.channelPartner?.name}
+                  />
+                  <DetailItem
+                    label="Created Date"
+                    value={formatDate(selectedCustomer.createdAt)}
+                  />
+                  <DetailItem
+                    label="Updated Date"
+                    value={formatDate(selectedCustomer.updatedAt)}
+                  />
+                  <DetailItem
+                    label="Lost Date"
+                    value={
+                      selectedCustomer.lostAt ? formatDate(selectedCustomer.lostAt) : null
+                    }
+                  />
+                </div>
+              ) : isOptionsLoading ? (
+                <div className="flex items-center justify-center py-16 text-xs font-semibold text-gray-400">
+                  <Loader2 className="mr-2 animate-spin" size={18} />
+                  Loading edit options...
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      Customer Name <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.name}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, name: e.target.value }))
+                      }
+                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                    />
+                  </div>
 
-                <DetailItem label="Phone" value={selectedCustomer.phone} />
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      Phone <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.phone}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, phone: e.target.value }))
+                      }
+                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                    />
+                  </div>
 
-                <DetailItem label="Email" value={selectedCustomer.email} />
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      Email
+                    </label>
+                    <input
+                      type="email"
+                      value={editForm.email}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, email: e.target.value }))
+                      }
+                      placeholder="example@gmail.com"
+                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                    />
+                  </div>
 
-                <DetailItem label="City" value={selectedCustomer.city?.name} />
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      City
+                    </label>
+                    <select
+                      value={editForm.cityId}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, cityId: e.target.value }))
+                      }
+                      disabled={currentUser?.role === "CITY_ADMIN"}
+                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4] disabled:bg-gray-100"
+                    >
+                      {(editOptions?.cities || cities).map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-                <DetailItem
-                  label="Lead Source"
-                  value={
-                    SOURCE_LABELS[selectedCustomer.source] || selectedCustomer.source
-                  }
-                />
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      Lead Source
+                    </label>
+                    <select
+                      value={editForm.source}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, source: e.target.value }))
+                      }
+                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                    >
+                      {Object.entries(SOURCE_LABELS).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-                <DetailItem
-                  label="Pipeline Stage"
-                  value={
-                    STAGE_LABELS[selectedCustomer.currentStage] ||
-                    selectedCustomer.currentStage
-                  }
-                />
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      Pipeline Stage
+                    </label>
+                    <div className="mt-1.5 flex flex-col gap-1">
+                      <span
+                        className={`inline-block w-fit rounded-full border px-3 py-1 text-[10px] font-bold ${getStageBadgeClasses(
+                          selectedCustomer.currentStage,
+                        )}`}
+                      >
+                        {STAGE_LABELS[selectedCustomer.currentStage] ||
+                          selectedCustomer.currentStage}
+                      </span>
+                      <span className="text-[10px] italic text-gray-400">
+                        (Managed via Pipeline workflow)
+                      </span>
+                    </div>
+                  </div>
 
-                <DetailItem label="Address" value={selectedCustomer.address} />
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 md:col-span-2">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      Address
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.address}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, address: e.target.value }))
+                      }
+                      placeholder="Enter customer full address"
+                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                    />
+                  </div>
 
-                {/* <DetailItem label="State" value={selectedCustomer.state} /> */}
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      City Admin
+                    </label>
+                    <select
+                      value={editForm.assignedUserId}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          assignedUserId: e.target.value,
+                        }))
+                      }
+                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                    >
+                      <option value="">Select City Admin</option>
+                      {(editOptions?.cityAdmins || cityAdmins).map((user) => (
+                        <option key={user.id} value={user.id}>
+                          {user.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-                {/* <DetailItem label="Pincode" value={selectedCustomer.pincode} /> */}
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      Site Assessor
+                    </label>
+                    <select
+                      value={editForm.siteAssessorId}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          siteAssessorId: e.target.value,
+                        }))
+                      }
+                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                    >
+                      <option value="">- Unassigned -</option>
+                      {(editOptions?.siteAssessors || siteAssessors).map((user) => (
+                        <option key={user.id} value={user.id}>
+                          {user.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-                <DetailItem label="City Admin" value={selectedCustomer.cityAdmin?.name} />
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      Site Engineer
+                    </label>
+                    <select
+                      value={editForm.siteEngineerId}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          siteEngineerId: e.target.value,
+                        }))
+                      }
+                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                    >
+                      <option value="">- Unassigned -</option>
+                      {(editOptions?.siteEngineers || siteEngineers).map((user) => (
+                        <option key={user.id} value={user.id}>
+                          {user.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-                <DetailItem
-                  label="Site Assessor"
-                  value={selectedCustomer.siteAssessor?.name}
-                />
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      Channel Partner
+                    </label>
+                    <select
+                      value={editForm.channelPartnerId}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          channelPartnerId: e.target.value,
+                        }))
+                      }
+                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                    >
+                      <option value="">- Direct Customer -</option>
+                      {(editOptions?.channelPartners || channelPartners).map((partner) => (
+                        <option key={partner.id} value={partner.id}>
+                          {partner.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-                <DetailItem
-                  label="Site Engineer"
-                  value={selectedCustomer.siteEngineer?.name}
-                />
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      Scheme
+                    </label>
+                    <select
+                      value={editForm.schemeId}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          schemeId: e.target.value,
+                        }))
+                      }
+                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                    >
+                      <option value="">- No Scheme -</option>
+                      {(editOptions?.schemes || schemes).map((scheme) => (
+                        <option key={scheme.id} value={scheme.id}>
+                          {scheme.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-                <DetailItem
-                  label="Channel Partner"
-                  value={selectedCustomer.channelPartner?.name}
-                />
-
-                {/* <DetailItem label="Scheme" value={selectedCustomer.scheme?.name} /> */}
-
-                <DetailItem
-                  label="Created Date"
-                  value={formatDate(selectedCustomer.createdAt)}
-                />
-
-                <DetailItem
-                  label="Updated Date"
-                  value={formatDate(selectedCustomer.updatedAt)}
-                />
-
-                {/* <DetailItem
-                  label="Converted Date"
-                  value={
-                    selectedCustomer.convertedToProjectAt
-                      ? formatDate(selectedCustomer.convertedToProjectAt)
-                      : null
-                  }
-                /> */}
-
-                <DetailItem
-                  label="Lost Date"
-                  value={
-                    selectedCustomer.lostAt ? formatDate(selectedCustomer.lostAt) : null
-                  }
-                />
-              </div>
+                  <DetailItem
+                    label="Created Date"
+                    value={formatDate(selectedCustomer.createdAt)}
+                  />
+                </div>
+              )}
 
               <div className="mt-6 border-t border-gray-200 pt-5">
                 <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-700">
@@ -1104,13 +1572,82 @@ export default function CustomersPage() {
               </div>
             </div>
 
-            <div className="flex justify-end border-t border-gray-200 bg-gray-50 px-5 py-4">
+            <div className="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-4">
+              {!isEditing ? (
+                <>
+                  {["SUPER_ADMIN", "CITY_ADMIN"].includes(currentUser?.role || "") && (
+                    <button
+                      type="button"
+                      onClick={handleStartEdit}
+                      className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50"
+                    >
+                      <Pencil size={14} />
+                      Edit Customer
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleCloseModal}
+                    className="cursor-pointer rounded-lg bg-[#1d6fa4] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#15537c]"
+                  >
+                    Close
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleCancelEdit}
+                    disabled={isSaving}
+                    className="cursor-pointer rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-60"
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveChanges()}
+                    disabled={isSaving}
+                    className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#1d6fa4] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#15537c] disabled:opacity-60"
+                  >
+                    {isSaving ? (
+                      <Loader2 size={14} className="animate-spin" />
+                    ) : (
+                      <Save size={14} />
+                    )}
+                    {isSaving ? "Saving..." : "Save Changes"}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showDiscardModal && (
+        <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-xl border border-gray-200 bg-white p-5 shadow-2xl">
+            <h4 className="m-0 text-sm font-bold text-gray-900">Discard Unsaved Changes?</h4>
+            <p className="mt-2 text-xs text-gray-500">
+              You have modified customer fields. Are you sure you want to discard your changes?
+            </p>
+
+            <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setSelectedCustomer(null)}
-                className="cursor-pointer rounded-lg bg-[#1d6fa4] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#15537c]"
+                onClick={() => setShowDiscardModal(false)}
+                className="cursor-pointer rounded-lg border border-gray-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
               >
-                Close
+                Keep Editing
+              </button>
+
+              <button
+                type="button"
+                onClick={confirmDiscardEdit}
+                className="cursor-pointer rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
+              >
+                Discard
               </button>
             </div>
           </div>

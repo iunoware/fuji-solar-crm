@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
-import { PipelineStage } from "@prisma/client";
-import { dbStatusToFeStatus, feStatusToDbStatus, dbRoleToFeRole } from "@/lib/quotation-utils";
+import { PipelineStage, QuotationCategory, SolarSystemVariant } from "@prisma/client";
+import { feStatusToDbStatus, dbStatusToFeStatus, dbRoleToFeRole } from "@/lib/quotation-utils";
 import { CommercialCalculationService } from "@/lib/commercial-engine";
+import { ensureProjectForApprovedQuotation } from "@/lib/project-service";
 
 function mapDbQuotationToFe(q: any) {
   const customerName = q.customerName || q.customer?.name || "N/A";
@@ -799,7 +800,7 @@ export async function POST(request: Request) {
             },
           });
 
-          const targetCustomerStage = PipelineStage.QUOTATION_DRAFTED;
+          const targetCustomerStage = statusValue === "APPROVED" ? PipelineStage.QUOTATION_APPROVED : PipelineStage.QUOTATION_DRAFTED;
           await tx.customer.update({
             where: { id: customer.id },
             data: { currentStage: targetCustomerStage },
@@ -814,6 +815,10 @@ export async function POST(request: Request) {
               note: `Quotation ${quotationNumber} created.`,
             },
           });
+
+          if (statusValue === "APPROVED") {
+            await ensureProjectForApprovedQuotation(newQuo.id, user.id, tx);
+          }
 
           return newQuo;
         });

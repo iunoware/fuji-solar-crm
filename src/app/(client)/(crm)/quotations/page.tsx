@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { downloadQuotationPdf } from "@/lib/quotation-download";
+import ClearGeneratedFilesModal from "@/components/quotations/ClearGeneratedFilesModal";
 import {
   FileText,
   Search,
@@ -79,6 +80,9 @@ export default function QuotationsPage() {
   // User Role State
   const [currentUser, setCurrentUser] = useState<any>(null);
   const isSuperAdmin = currentUser?.role === "SUPER_ADMIN";
+
+  // Clear Generated Files Modal State
+  const [isClearModalOpen, setIsClearModalOpen] = useState(false);
 
   // Basic Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -494,18 +498,30 @@ export default function QuotationsPage() {
             </Link>
 
             {isSuperAdmin && (
-              <Link
-                href="/quotations/approval"
-                className="relative inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-650 shadow-sm hover:bg-slate-50 hover:text-slate-900 active:scale-95 transition-all duration-150 cursor-pointer decoration-transparent text-center"
-              >
-                <UserCheck size={13} />
-                Approval Queue
-                {pendingCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 bg-amber-500 text-white font-extrabold text-[9px] h-4 w-4 rounded-full flex items-center justify-center border-2 border-white animate-pulse">
-                    {pendingCount}
-                  </span>
-                )}
-              </Link>
+              <>
+                <Link
+                  href="/quotations/approval"
+                  className="relative inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-650 shadow-sm hover:bg-slate-50 hover:text-slate-900 active:scale-95 transition-all duration-150 cursor-pointer decoration-transparent text-center"
+                >
+                  <UserCheck size={13} />
+                  Approval Queue
+                  {pendingCount > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 bg-amber-500 text-white font-extrabold text-[9px] h-4 w-4 rounded-full flex items-center justify-center border-2 border-white animate-pulse">
+                      {pendingCount}
+                    </span>
+                  )}
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => setIsClearModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50/50 hover:bg-red-100/80 px-3.5 py-2 text-xs font-semibold text-red-700 shadow-xs active:scale-95 transition-all duration-150 cursor-pointer"
+                  title="Clear generated quotation PDF and DOCX files from server storage"
+                >
+                  <Trash2 size={13} className="text-red-600" />
+                  Clear Generated Files
+                </button>
+              </>
             )}
 
             <Link
@@ -1446,6 +1462,11 @@ export default function QuotationsPage() {
           </div>
         </div>
       )}
+      {/* Clear Generated Files Confirmation Modal */}
+      <ClearGeneratedFilesModal
+        isOpen={isClearModalOpen}
+        onClose={() => setIsClearModalOpen(false)}
+      />
     </div>
   );
 }

@@ -164,6 +164,9 @@ export async function GET() {
         user.cityId
           ? { cityId: user.cityId }
           : {}),
+        ...(user.role !== UserRole.SUPER_ADMIN && {
+          currentStage: { not: PipelineStage.LEAD_REGISTRATION },
+        }),
       },
       include: {
         city: true,
@@ -172,6 +175,27 @@ export async function GET() {
         siteAssessments: {
           include: {
             assessedBy: {
+              select: {
+                id: true,
+                name: true,
+                role: true,
+              },
+            },
+          },
+          orderBy: {
+            completedAt: "desc",
+          },
+        },
+        completionReports: {
+          include: {
+            submittedBy: {
+              select: {
+                id: true,
+                name: true,
+                role: true,
+              },
+            },
+            siteEngineer: {
               select: {
                 id: true,
                 name: true,
@@ -272,6 +296,7 @@ export async function PATCH(request: Request) {
       notifyUser,
       siteAssessorId,
       siteAssessmentData,
+      completionReportData,
     } = body;
 
     if (!customerId || !currentStage) {
@@ -304,6 +329,17 @@ export async function PATCH(request: Request) {
 
     const fromStage = customer.currentStage;
     const toStage = currentStage as PipelineStage;
+
+    if (
+      user.role !== UserRole.SUPER_ADMIN &&
+      (fromStage === PipelineStage.LEAD_REGISTRATION ||
+        toStage === PipelineStage.LEAD_REGISTRATION)
+    ) {
+      return NextResponse.json(
+        { error: "Access denied to Lead Registration stage." },
+        { status: 403 },
+      );
+    }
 
     const perm = checkTransitionPermission(user, customer, toStage);
     if (!perm.allowed) {
@@ -350,6 +386,100 @@ export async function PATCH(request: Request) {
         });
       }
 
+      const isInstallationCompleted = toStage === PipelineStage.INSTALLATION_COMPLETED;
+      if (isInstallationCompleted) {
+        if (!completionReportData) {
+          throw new Error(
+            "Project completion report data is required to move to this stage.",
+          );
+        }
+
+        const parsedInstDate = new Date(completionReportData.installationDate);
+        if (isNaN(parsedInstDate.getTime())) {
+          throw new Error("Invalid installation date.");
+        }
+
+        await tx.projectCompletionReport.create({
+          data: {
+            customerId: customerId,
+            projectId: customer.projects?.[0]?.id || null,
+            submittedById: user.id,
+
+            customerName: completionReportData.customerName,
+            address: completionReportData.address || null,
+            mobileNumber: completionReportData.mobileNumber,
+            capacity: completionReportData.capacity,
+            installationDate: parsedInstDate,
+            serviceConnectionNo: completionReportData.serviceConnectionNo || null,
+            invoiceNumber: completionReportData.invoiceNumber || null,
+            serviceTariff: completionReportData.serviceTariff || null,
+
+            systemType: completionReportData.systemType || "ONGRID",
+            systemMake: completionReportData.systemMake || null,
+            systemCapacity: completionReportData.systemCapacity || completionReportData.capacity,
+            totalPanels: completionReportData.totalPanels
+              ? parseInt(String(completionReportData.totalPanels), 10)
+              : null,
+            panelSerialNumbers: Array.isArray(completionReportData.panelSerialNumbers)
+              ? completionReportData.panelSerialNumbers
+              : [],
+            seriesConfiguration: completionReportData.seriesConfiguration || null,
+            parallelConfiguration: completionReportData.parallelConfiguration || null,
+
+            inverterMakeModel: completionReportData.inverterMakeModel || null,
+            inverterCapacity: completionReportData.inverterCapacity || null,
+            dcCableSpec: completionReportData.dcCableSpec || null,
+            acCableSpec: completionReportData.acCableSpec || null,
+            numberOfMppt: completionReportData.numberOfMppt || null,
+            voc: completionReportData.voc || null,
+            vmp: completionReportData.vmp || null,
+            maxCurrentAc: completionReportData.maxCurrentAc || null,
+            maxCurrentDc: completionReportData.maxCurrentDc || null,
+            phase: completionReportData.phase || null,
+            vac: completionReportData.vac || null,
+            inverterSerialNumbers: Array.isArray(completionReportData.inverterSerialNumbers)
+              ? completionReportData.inverterSerialNumbers
+              : [],
+
+            batteryMake: completionReportData.batteryMake || null,
+            batteryCapacity: completionReportData.batteryCapacity || null,
+            numberOfBatteries: completionReportData.numberOfBatteries
+              ? parseInt(String(completionReportData.numberOfBatteries), 10)
+              : null,
+            batterySerialNumbers: Array.isArray(completionReportData.batterySerialNumbers)
+              ? completionReportData.batterySerialNumbers
+              : [],
+
+            photoWithCustomer: Boolean(completionReportData.photoWithCustomer),
+            photoWithoutCustomer: Boolean(completionReportData.photoWithoutCustomer),
+            rmsDetails: completionReportData.rmsDetails || null,
+            structureDetails: completionReportData.structureDetails || null,
+            earthDetails: completionReportData.earthDetails || null,
+
+            portalUserId: completionReportData.portalUserId || null,
+            portalPassword: completionReportData.portalPassword || null,
+
+            siteInChargeName: completionReportData.siteInChargeName || null,
+            siteEngineerId: completionReportData.siteEngineerId || null,
+            teamMember1: completionReportData.teamMember1 || null,
+            teamMember2: completionReportData.teamMember2 || null,
+            teamMember3: completionReportData.teamMember3 || null,
+
+            transitionNote: note.trim(),
+          },
+        });
+
+        if (customer.projects?.[0]?.id) {
+          await tx.project.update({
+            where: { id: customer.projects[0].id },
+            data: {
+              status: "COMPLETED",
+              actualCompletionDate: parsedInstDate,
+            },
+          });
+        }
+      }
+
       // 1. Update Customer stage
       const cust = await tx.customer.update({
         where: { id: customerId },
@@ -374,6 +504,27 @@ export async function PATCH(request: Request) {
           siteAssessments: {
             include: {
               assessedBy: {
+                select: {
+                  id: true,
+                  name: true,
+                  role: true,
+                },
+              },
+            },
+            orderBy: {
+              completedAt: "desc",
+            },
+          },
+          completionReports: {
+            include: {
+              submittedBy: {
+                select: {
+                  id: true,
+                  name: true,
+                  role: true,
+                },
+              },
+              siteEngineer: {
                 select: {
                   id: true,
                   name: true,
@@ -475,6 +626,17 @@ export async function PATCH(request: Request) {
             userId: user.id,
             action: "ASSESSMENT_SUBMITTED",
             notes: `Site Assessment submitted. Transition note: ${note.trim()}`,
+          },
+        });
+      }
+
+      if (isInstallationCompleted) {
+        await tx.leadActivity.create({
+          data: {
+            leadId: customerId,
+            userId: user.id,
+            action: "UPDATE",
+            notes: `Project Completion Report submitted and installation completed. Transition note: ${note.trim()}`,
           },
         });
       }

@@ -616,14 +616,6 @@ export default function ProjectsPage() {
         onProjectUpdated={handleProjectUpdated}
       />
 
-      {/* NEW PROJECT MODAL */}
-      <NewProjectModal
-        isOpen={isNewProjectModalOpen}
-        onClose={() => setIsNewProjectModalOpen(false)}
-        onSuccess={() => fetchData(true)}
-        engineers={engineers}
-        cities={cities}
-      />
     </div>
   );
 }

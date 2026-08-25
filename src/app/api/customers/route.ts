@@ -9,11 +9,12 @@ const serialize = (data: unknown) => JSON.parse(JSON.stringify(data));
 
 export async function GET() {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const currentUser = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
 
     const customers = await prisma.customer.findMany({
       where: {
         deletedAt: null,
+        ...(currentUser.role === "CITY_ADMIN" && { cityId: currentUser.cityId ?? undefined }),
       },
 
       select: {
