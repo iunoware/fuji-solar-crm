@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { PipelineStage, UserRole } from "@prisma/client";
@@ -250,7 +252,10 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       lostAt,
       followUpDate,
       address,
+      billingAddress,
       channelPartnerId,
+      ebNumber,
+      broughtByAgentName,
     } = body;
 
     const updateData: any = {};
@@ -291,8 +296,29 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     }
     if (assignedUserId !== undefined) updateData.assignedUserId = assignedUserId;
     if (address !== undefined) updateData.address = address ? address.trim() : null;
+    if (billingAddress !== undefined)
+      updateData.billingAddress = billingAddress ? billingAddress.trim() : null;
     if (channelPartnerId !== undefined)
       updateData.channelPartnerId = channelPartnerId || null;
+
+    if (ebNumber !== undefined) {
+      if (!ebNumber?.trim()) {
+        return NextResponse.json({ error: "EB Number cannot be empty" }, { status: 400 });
+      }
+      updateData.ebNumber = ebNumber.trim();
+    }
+
+    if (broughtByAgentName !== undefined) {
+      if (existing.source !== "IN_OFFICE" && broughtByAgentName) {
+        return NextResponse.json(
+          { error: "Agent name can only be set when lead source is In-Office" },
+          { status: 400 },
+        );
+      }
+      updateData.broughtByAgentName = broughtByAgentName
+        ? broughtByAgentName.trim()
+        : null;
+    }
 
     const finalCustomer = await prisma.$transaction(async (tx) => {
       const updated = await tx.customer.update({

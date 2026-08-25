@@ -36,6 +36,7 @@ enum LeadSource {
   INDIAMART
   JUSTDIAL
   WALK_IN
+  IN_OFFICE
   OTHER
 }
 
@@ -359,6 +360,9 @@ model Customer {
   phone                String          @unique @db.VarChar(20)
   email                String?         @db.VarChar(255)
   address              String?
+  billingAddress       String?         @db.Text
+  ebNumber             String?         @db.VarChar(100)
+  broughtByAgentName   String?         @db.VarChar(150)
   state                String?         @db.VarChar(100)
   pincode              String?         @db.VarChar(20)
   latitude             Decimal?        @db.Decimal(10, 7)

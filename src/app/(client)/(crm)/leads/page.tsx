@@ -23,6 +23,7 @@ import {
   Ruler,
   // Edit3,
   Send,
+  Newspaper,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -104,6 +105,9 @@ interface DBCustomer {
   channelPartner: any;
   channelPartnerId?: string | null;
   address?: string | null;
+  billingAddress?: string | null;
+  ebNumber?: string | null;
+  broughtByAgentName?: string | null;
   id: string;
   assignedUserId: string;
   assignedUser: DBUser;
@@ -156,6 +160,7 @@ const SOURCE_MAP: Record<string, string> = {
   INSTAGRAM: "Instagram",
   WHATSAPP: "WhatsApp",
   WALK_IN: "Walk-In",
+  IN_OFFICE: "In-Office",
   REFERRAL: "Referral",
   CHANNEL_PARTNER: "Channel Partner",
   INDIAMART: "IndiaMART",
@@ -168,6 +173,7 @@ const SOURCE_BADGE_CLASSES: Record<string, string> = {
   INSTAGRAM: "bg-pink-50 text-pink-700 border border-pink-100/80",
   WHATSAPP: "bg-emerald-50 text-emerald-700 border border-emerald-100/80",
   WALK_IN: "bg-stone-50 text-stone-700 border border-stone-100/80",
+  IN_OFFICE: "bg-violet-50 text-violet-700 border border-violet-100/80",
   REFERRAL: "bg-teal-50 text-teal-700 border border-teal-100/80",
   CHANNEL_PARTNER: "bg-sky-50 text-sky-700 border border-sky-100/80",
   INDIAMART: "bg-orange-50 text-orange-700 border border-orange-100/80",
@@ -389,6 +395,8 @@ export default function Leads() {
   const [agents, setAgents] = useState<DBUser[]>([]);
   const [cities, setCities] = useState<DBCity[]>([]);
 
+  const [newEbNumber, setNewEbNumber] = useState("");
+
   // Stage change modal state
   const [pendingTransition, setPendingTransition] = useState<{
     customer: DBCustomer;
@@ -436,9 +444,14 @@ export default function Leads() {
   const [newPhone, setNewPhone] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newCityId, setNewCityId] = useState("");
+  const [citySearch, setCitySearch] = useState("");
+  const [isCityDropdownOpen, setIsCityDropdownOpen] = useState(false);
+  const [isCreatingCity, setIsCreatingCity] = useState(false);
   const [newSource, setNewSource] = useState("WALK_IN");
   const [newStatusStage, setNewStatusStage] = useState("LEAD_REGISTRATION");
   const [newAddress, setNewAddress] = useState("");
+  const [newBillingAddress, setNewBillingAddress] = useState("");
+  const [newBroughtByAgentName, setNewBroughtByAgentName] = useState("");
 
   // Channel Partner states
   const [channelPartners, setChannelPartners] = useState<any[]>([]);
@@ -603,12 +616,45 @@ export default function Leads() {
     }
   };
 
+  const handleCreateCity = async () => {
+    if (!citySearch.trim()) return;
+
+    setIsCreatingCity(true);
+    try {
+      const res = await fetch("/api/cities", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: citySearch.trim().toUpperCase() }),
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        setCities((prev) => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)));
+        setNewCityId(data.id);
+        setCitySearch(data.name);
+        setIsCityDropdownOpen(false);
+        toast.success(`City "${data.name}" created`);
+      } else {
+        toast.error(data.error || "Failed to create city");
+      }
+    } catch (err) {
+      console.error("Error creating city:", err);
+      toast.error("Error creating city");
+    } finally {
+      setIsCreatingCity(false);
+    }
+  };
+
   // Add Lead Modal submit handler
   const handleAddLeadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newName.trim() || !newPhone.trim() || !newCityId) {
-      // alert("Please fill in all required fields.");
+    if (!newName.trim() || !newPhone.trim() || !newCityId || !newEbNumber.trim()) {
       toast.error("Please fill in all required fields.");
+      return;
+    }
+    if (newSource === "IN_OFFICE" && !newBroughtByAgentName.trim()) {
+      toast.error("Please enter the name of the agent who brought this lead.");
       return;
     }
 
@@ -624,7 +670,11 @@ export default function Leads() {
           source: newSource,
           currentStage: newStatusStage,
           address: newAddress || null,
+          billingAddress: newBillingAddress || null,
           channelPartnerId: selectedPartnerId,
+          ebNumber: newEbNumber.trim(),
+          broughtByAgentName:
+            newSource === "IN_OFFICE" ? newBroughtByAgentName.trim() : null,
         }),
       });
 
@@ -634,9 +684,13 @@ export default function Leads() {
         setNewPhone("");
         setNewEmail("");
         setNewCityId("");
+        setCitySearch("");
         setNewSource("WALK_IN");
         setNewStatusStage("LEAD_REGISTRATION");
         setNewAddress("");
+        setNewBillingAddress("");
+        setNewEbNumber("");
+        setNewBroughtByAgentName("");
         setSelectedPartnerId(null);
         setIsAddModalOpen(false);
         refreshLeadsList();
@@ -1420,6 +1474,7 @@ export default function Leads() {
                     className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] transition-all"
                   />
                 </div>
+
                 <div className="flex flex-col gap-1">
                   <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
                     Phone Number *
@@ -1433,6 +1488,21 @@ export default function Leads() {
                     className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] transition-all"
                   />
                 </div>
+
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
+                    EB Number *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newEbNumber}
+                    onChange={(e) => setNewEbNumber(e.target.value)}
+                    placeholder="e.g. 123456789012"
+                    className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] transition-all"
+                  />
+                </div>
+
                 <div className="flex flex-col gap-1">
                   <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
                     Email Address
@@ -1445,8 +1515,9 @@ export default function Leads() {
                     className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] transition-all"
                   />
                 </div>
+
                 <div className="grid grid-cols-2 gap-3.5">
-                  <div className="flex flex-col gap-1">
+                  {/* <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
                       City *
                     </label>
@@ -1463,7 +1534,77 @@ export default function Leads() {
                         </option>
                       ))}
                     </select>
+                  </div> */}
+                  <div className="flex flex-col gap-1 relative">
+                    <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
+                      City *
+                    </label>
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setIsCityDropdownOpen(!isCityDropdownOpen)}
+                        className="w-full text-left px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 flex items-center justify-between cursor-pointer focus:border-[#1d6fa4]"
+                      >
+                        <span className={newCityId ? "" : "text-gray-400"}>
+                          {newCityId
+                            ? cities.find((c) => c.id === newCityId)?.name
+                            : "Select or create city"}
+                        </span>
+                        <span className="text-gray-400">▼</span>
+                      </button>
+
+                      {isCityDropdownOpen && (
+                        <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 p-2 flex flex-col gap-2 max-h-52 overflow-y-auto">
+                          <input
+                            type="text"
+                            placeholder="Search or type a new city..."
+                            value={citySearch}
+                            onChange={(e) => setCitySearch(e.target.value)}
+                            className="w-full px-2 uppercase py-1.5 border border-gray-200 bg-white rounded-md text-xs outline-none focus:border-[#1d6fa4] text-gray-800 placeholder-gray-400"
+                          />
+                          <div className="flex flex-col max-h-40 overflow-y-auto divide-y divide-gray-50">
+                            {cities
+                              .filter((c) =>
+                                c.name.toLowerCase().includes(citySearch.toLowerCase()),
+                              )
+                              .map((c) => (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setNewCityId(c.id);
+                                    setCitySearch(c.name);
+                                    setIsCityDropdownOpen(false);
+                                  }}
+                                  className="text-left px-2.5 py-2 text-xs text-gray-600 hover:bg-gray-50 cursor-pointer border-none bg-transparent"
+                                >
+                                  {c.name}
+                                </button>
+                              ))}
+
+                            {citySearch.trim() &&
+                              !cities.some(
+                                (c) =>
+                                  c.name.toLowerCase() ===
+                                  citySearch.trim().toLowerCase(),
+                              ) && (
+                                <button
+                                  type="button"
+                                  onClick={handleCreateCity}
+                                  disabled={isCreatingCity}
+                                  className="text-left px-2.5 py-2 text-xs text-[#1d6fa4] font-semibold hover:bg-blue-50 cursor-pointer border-none bg-transparent disabled:opacity-50"
+                                >
+                                  {isCreatingCity
+                                    ? "Creating..."
+                                    : `+ Add City "${citySearch.trim().toUpperCase()}"`}
+                                </button>
+                              )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
+
                   <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
                       Source *
@@ -1500,8 +1641,9 @@ export default function Leads() {
                       <option value="QUOTATION_APPROVED">Won</option>
                     </select>
                   </div>
+
                   {/* Address */}
-                  <div className="flex flex-col gap-1 col-span-2">
+                  {/* <div className="flex flex-col gap-1 col-span-2">
                     <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
                       Address
                     </label>
@@ -1512,7 +1654,51 @@ export default function Leads() {
                       rows={2}
                       className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] resize-none"
                     />
+                  </div> */}
+                  {/* Installation Address */}
+                  <div className="flex flex-col gap-1 col-span-2">
+                    <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
+                      Installation Address
+                    </label>
+                    <textarea
+                      value={newAddress}
+                      onChange={(e) => setNewAddress(e.target.value)}
+                      placeholder="e.g. 123 Street Address"
+                      rows={2}
+                      className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] resize-none"
+                    />
                   </div>
+
+                  {/* Billing Address */}
+                  <div className="flex flex-col gap-1 col-span-2">
+                    <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
+                      Billing Address (Optional)
+                    </label>
+                    <textarea
+                      value={newBillingAddress}
+                      onChange={(e) => setNewBillingAddress(e.target.value)}
+                      placeholder="e.g. Same or different billing address"
+                      rows={2}
+                      className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] resize-none"
+                    />
+                  </div>
+
+                  {/* Agent Name — only when source is In-Office */}
+                  {newSource === "IN_OFFICE" && (
+                    <div className="flex flex-col gap-1 col-span-2">
+                      <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
+                        Agent Name (Who brought this lead) *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={newBroughtByAgentName}
+                        onChange={(e) => setNewBroughtByAgentName(e.target.value)}
+                        placeholder="e.g. Ramesh Kumar"
+                        className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] transition-all"
+                      />
+                    </div>
+                  )}
 
                   {/* Channel Partner Dropdown */}
                   <div className="flex flex-col gap-1 relative col-span-2">
@@ -1586,7 +1772,12 @@ export default function Leads() {
               <div className="px-5 py-4 border-t border-gray-100 flex items-center justify-end gap-3 bg-gray-50 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setIsAddModalOpen(false)}
+                  onClick={() => {
+                    setIsAddModalOpen(false);
+                    setCitySearch("");
+                    setNewCityId("");
+                    setIsCityDropdownOpen(false);
+                  }}
                   className="px-4 py-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 font-semibold text-xs cursor-pointer bg-white"
                 >
                   Cancel
@@ -1995,7 +2186,7 @@ export default function Leads() {
                             </div>
 
                             {/* Address */}
-                            <div className="flex items-start gap-3 text-xs">
+                            {/* <div className="flex items-start gap-3 text-xs">
                               <MapPin
                                 size={15}
                                 className="text-gray-500 shrink-0 mt-0.5"
@@ -2006,6 +2197,72 @@ export default function Leads() {
                                 </span>
                                 <span className="text-gray-700 font-medium">
                                   {detailedLead.address || "N/A"}
+                                </span>
+                              </div>
+                            </div> */}
+
+                            {/* Installation Address */}
+                            <div className="flex items-start gap-3 text-xs">
+                              <MapPin
+                                size={15}
+                                className="text-gray-500 shrink-0 mt-0.5"
+                              />
+                              <div className="flex flex-col">
+                                <span className="text-gray-500 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                                  Installation Address
+                                </span>
+                                <span className="text-gray-700 font-medium">
+                                  {detailedLead.address || "N/A"}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Billing Address */}
+                            <div className="flex items-start gap-3 text-xs">
+                              <MapPin
+                                size={15}
+                                className="text-gray-500 shrink-0 mt-0.5"
+                              />
+                              <div className="flex flex-col">
+                                <span className="text-gray-500 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                                  Billing Address
+                                </span>
+                                <span className="text-gray-700 font-medium">
+                                  {detailedLead.billingAddress || "N/A"}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Agent Name — only shown when source is In-Office */}
+                            {detailedLead.source === "IN_OFFICE" && (
+                              <div className="flex items-start gap-3 text-xs">
+                                <User
+                                  size={15}
+                                  className="text-gray-500 shrink-0 mt-0.5"
+                                />
+                                <div className="flex flex-col">
+                                  <span className="text-gray-500 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                                    Brought By (Agent)
+                                  </span>
+                                  <span className="text-gray-700 font-medium">
+                                    {detailedLead.broughtByAgentName || "N/A"}
+                                  </span>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* EB number */}
+                            <div className="flex items-start gap-3 text-xs">
+                              <Newspaper
+                                size={15}
+                                className="text-gray-500 shrink-0 mt-0.5"
+                              />
+                              <div className="flex flex-col">
+                                <span className="text-gray-500 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                                  EB Number
+                                </span>
+                                <span className="text-gray-700 font-medium">
+                                  {detailedLead.ebNumber || "N/A"}
                                 </span>
                               </div>
                             </div>
