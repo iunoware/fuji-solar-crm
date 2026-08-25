@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { LeadSource, PipelineStage } from "@prisma/client";
@@ -144,7 +145,10 @@ export async function POST(request: Request) {
       source,
       currentStage,
       address,
+      billingAddress,
       channelPartnerId,
+      ebNumber,
+      broughtByAgentName,
     } = body;
 
     // CITY_ADMIN cannot create leads outside their city
@@ -162,6 +166,13 @@ export async function POST(request: Request) {
     if (!cityId) return NextResponse.json({ error: "City is required" }, { status: 400 });
     if (!source)
       return NextResponse.json({ error: "Source is required" }, { status: 400 });
+    if (!ebNumber?.trim())
+      return NextResponse.json({ error: "EB Number is required" }, { status: 400 });
+    if (source === "IN_OFFICE" && !broughtByAgentName?.trim())
+      return NextResponse.json(
+        { error: "Agent name is required when source is In-Office" },
+        { status: 400 },
+      );
 
     const finalAssignedUserId = assignedUserId || user.id;
 
@@ -205,7 +216,10 @@ export async function POST(request: Request) {
         source: source as LeadSource,
         currentStage: stage,
         address: address ? address.trim() : null,
+        billingAddress: billingAddress ? billingAddress.trim() : null,
         channelPartnerId: channelPartnerId || null,
+        ebNumber: ebNumber.trim(),
+        broughtByAgentName: source === "IN_OFFICE" ? broughtByAgentName.trim() : null,
       },
       include: {
         city: true,
