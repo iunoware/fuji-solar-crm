@@ -13,7 +13,6 @@ import {
   Loader2,
   MapPin,
   PencilLine,
-  Phone,
   PlusCircle,
   ShieldAlert,
   User,

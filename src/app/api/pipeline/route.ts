@@ -161,7 +161,7 @@ export async function GET() {
         ...((user.role === UserRole.CITY_ADMIN ||
           user.role === UserRole.SITE_ENGINEER ||
           user.role === UserRole.SITE_ASSESSOR) &&
-        user.cityId
+          user.cityId
           ? { cityId: user.cityId }
           : {}),
         ...(user.role !== UserRole.SUPER_ADMIN && {
@@ -297,6 +297,7 @@ export async function PATCH(request: Request) {
       siteAssessorId,
       siteAssessmentData,
       completionReportData,
+      projectData,
     } = body;
 
     if (!customerId || !currentStage) {
@@ -317,7 +318,11 @@ export async function PATCH(request: Request) {
 
     const customer = await prisma.customer.findUnique({
       where: { id: customerId },
-      include: { projects: true },
+      include: {
+        projects: {
+          where: { deletedAt: null, status: "ACTIVE" as ProjectStatus },
+        },
+      },
     });
 
     if (!customer) {
@@ -329,6 +334,77 @@ export async function PATCH(request: Request) {
 
     const fromStage = customer.currentStage;
     const toStage = currentStage as PipelineStage;
+
+    const PROJECT_REQUIRED_STAGES: PipelineStage[] = [
+      PipelineStage.INVOICE_GENERATED,
+      PipelineStage.PAYMENT_RECEIVED,
+      PipelineStage.INSTALLATION_IN_PROGRESS,
+      PipelineStage.INSTALLATION_COMPLETED,
+      PipelineStage.RECONCILIATION_PENDING,
+      PipelineStage.SERVICE_MAINTENANCE,
+    ];
+
+    const requiresProject = PROJECT_REQUIRED_STAGES.includes(toStage);
+    const hasExistingProject = customer.projects.length > 0;
+
+    if (requiresProject && !hasExistingProject) {
+      if (!projectData) {
+        return NextResponse.json(
+          {
+            error: "Project Details are required to move to this stage.",
+            requiresProjectForm: true,
+          },
+          { status: 400 },
+        );
+      }
+
+      if (
+        projectData.systemKw === undefined ||
+        projectData.systemKw === null ||
+        Number.isNaN(Number(projectData.systemKw)) ||
+        Number(projectData.systemKw) <= 0
+      ) {
+        return NextResponse.json(
+          { error: "Valid Installation Capacity (kW) is required" },
+          { status: 400 },
+        );
+      }
+
+      if (!projectData.projectLocation || !String(projectData.projectLocation).trim()) {
+        return NextResponse.json(
+          { error: "Project Location / Site Address is required" },
+          { status: 400 },
+        );
+      }
+
+      if (!projectData.cityId) {
+        return NextResponse.json({ error: "City is required" }, { status: 400 });
+      }
+
+      if (!projectData.expectedStartDate || !projectData.expectedCompletionDate) {
+        return NextResponse.json(
+          { error: "Expected Start Date and Completion Date are required" },
+          { status: 400 },
+        );
+      }
+
+      const pStartDate = new Date(projectData.expectedStartDate);
+      const pCompDate = new Date(projectData.expectedCompletionDate);
+
+      if (Number.isNaN(pStartDate.getTime()) || Number.isNaN(pCompDate.getTime())) {
+        return NextResponse.json(
+          { error: "Invalid Expected Start or Completion Date" },
+          { status: 400 },
+        );
+      }
+
+      if (pCompDate < pStartDate) {
+        return NextResponse.json(
+          { error: "Expected Completion Date cannot be before Start Date" },
+          { status: 400 },
+        );
+      }
+    }
 
     if (
       user.role !== UserRole.SUPER_ADMIN &&
@@ -347,6 +423,95 @@ export async function PATCH(request: Request) {
     }
 
     const updatedCustomer = await prisma.$transaction(async (tx) => {
+      // Create Project if required and not present
+      if (requiresProject && !hasExistingProject && projectData) {
+        const existingProjectCheck = await tx.project.findFirst({
+          where: {
+            customerId: customerId,
+            status: "ACTIVE" as ProjectStatus,
+            deletedAt: null,
+          },
+        });
+
+        if (!existingProjectCheck) {
+          const allProjects = await tx.project.findMany({
+            select: { projectCode: true },
+          });
+
+          let nextNumber = allProjects.length + 1;
+          let projectCode = `PROJ-${String(nextNumber).padStart(4, "0")}`;
+          const existingCodes = new Set(allProjects.map((p) => p.projectCode));
+
+          while (existingCodes.has(projectCode)) {
+            nextNumber += 1;
+            projectCode = `PROJ-${String(nextNumber).padStart(4, "0")}`;
+          }
+
+          const approvedQuotation = await tx.quotation.findFirst({
+            where: {
+              customerId: customerId,
+              status: "APPROVED",
+            },
+            orderBy: { updatedAt: "desc" },
+          });
+
+          const projectName = `${customer.name} ${Number(projectData.systemKw)}kW Solar Project`.trim();
+
+          const createdProject = await tx.project.create({
+            data: {
+              projectCode,
+              projectName,
+              systemKw: Number(projectData.systemKw),
+              status: "ACTIVE" as ProjectStatus,
+              customerId: customerId,
+              quotationId: approvedQuotation?.id || null,
+              assignedEngineerId: projectData.assignedEngineerId || null,
+              expectedStartDate: new Date(projectData.expectedStartDate),
+              expectedCompletionDate: new Date(projectData.expectedCompletionDate),
+              priority: projectData.priority || "NORMAL",
+              structureType: projectData.structureType || null,
+              notes: projectData.notes || null,
+            },
+          });
+
+          // Link unlinked site assessment to this project if exists
+          await tx.siteAssessment.updateMany({
+            where: {
+              customerId: customerId,
+              projectId: null,
+            },
+            data: {
+              projectId: createdProject.id,
+            },
+          });
+
+          await tx.projectStatusHistory.create({
+            data: {
+              projectId: createdProject.id,
+              oldStatus: null,
+              newStatus: "ACTIVE" as ProjectStatus,
+              changedById: user.id,
+            },
+          });
+
+          await tx.activityLog.create({
+            data: {
+              userId: user.id,
+              entityType: "Project",
+              entityId: createdProject.id,
+              action: "CREATE",
+              newData: {
+                projectCode,
+                projectName,
+                systemKw: Number(projectData.systemKw),
+                customerId,
+                assignedEngineerId: projectData.assignedEngineerId || null,
+              },
+            },
+          });
+        }
+      }
+
       const isVisitScheduled = toStage === PipelineStage.SITE_VISIT_SCHEDULED;
       const isVisitCompleted = toStage === PipelineStage.SITE_VISIT_COMPLETED;
 
@@ -487,11 +652,11 @@ export async function PATCH(request: Request) {
           currentStage: toStage,
           ...(isVisitScheduled
             ? {
-                siteAssessor: siteAssessorId
-                  ? { connect: { id: siteAssessorId } }
-                  : { disconnect: true },
-                siteAssessorAssignedAt: siteAssessorId ? new Date() : null,
-              }
+              siteAssessor: siteAssessorId
+                ? { connect: { id: siteAssessorId } }
+                : { disconnect: true },
+              siteAssessorAssignedAt: siteAssessorId ? new Date() : null,
+            }
             : {}),
           ...(toStage === PipelineStage.LOST
             ? { lostAt: new Date() }

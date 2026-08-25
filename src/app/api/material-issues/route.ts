@@ -596,17 +596,27 @@ const materialIssueInclude = {
 };
 
 function formatMaterialIssue(issue: any) {
+  const projectCode = issue.project?.projectCode || "";
+  const projectName = issue.project?.projectName || "";
+  const customerName = issue.project?.customer?.name || "";
+  const customerPhone = issue.project?.customer?.phone || "";
+  const deliveryAddress = issue.deliveryAddress || issue.project?.customer?.address || "";
+
   return {
     id: issue.id,
     issueNumber: issue.issueNumber,
     projectId: issue.projectId,
+    projectCode,
+    projectName,
+    customerName,
+    customerPhone,
     issuedAt: issue.issuedAt,
     remarks: issue.remarks,
 
     deliveryPersonName: issue.deliveryPersonName,
     deliveryPersonPhone: issue.deliveryPersonPhone,
     deliveryVehicleNo: issue.deliveryVehicleNo,
-    deliveryAddress: issue.deliveryAddress,
+    deliveryAddress,
 
     receivedByName: issue.receivedByName,
     receivedByPhone: issue.receivedByPhone,

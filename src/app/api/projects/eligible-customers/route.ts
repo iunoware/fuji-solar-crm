@@ -25,7 +25,7 @@ export async function GET(request: Request) {
       {
         projects: {
           none: {
-            status: ProjectStatus.ACTIVE,
+            status: "ACTIVE" as ProjectStatus,
             deletedAt: null,
           },
         },
