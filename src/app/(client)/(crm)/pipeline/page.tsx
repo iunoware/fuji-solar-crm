@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/purity */
 /* eslint-disable react-hooks/immutability */
 /* eslint-disable prefer-const */
 /* eslint-disable react-hooks/exhaustive-deps */
@@ -241,9 +242,7 @@ function getProjectValue(customer: any) {
   const project = customer.projects?.[0];
   if (!project) return 0;
 
-  const approvedQuotation = project.quotations?.find(
-    (q: any) => q.status === "APPROVED",
-  );
+  const approvedQuotation = project.quotations?.find((q: any) => q.status === "APPROVED");
   if (approvedQuotation) {
     return Number(approvedQuotation.finalAmount);
   }
@@ -251,16 +250,11 @@ function getProjectValue(customer: any) {
   const validInvoices =
     project.invoices?.filter((inv: any) => inv.status !== "CANCELLED") || [];
   if (validInvoices.length > 0) {
-    return validInvoices.reduce(
-      (sum: number, inv: any) => sum + Number(inv.amount),
-      0,
-    );
+    return validInvoices.reduce((sum: number, inv: any) => sum + Number(inv.amount), 0);
   }
 
   if (project.quotations && project.quotations.length > 0) {
-    return Number(
-      project.quotations[project.quotations.length - 1].finalAmount || 0,
-    );
+    return Number(project.quotations[project.quotations.length - 1].finalAmount || 0);
   }
 
   return 0;
@@ -284,10 +278,7 @@ function getProjectPaymentStatus(customer: any) {
   for (const inv of invoices) {
     totalInvoiced += Number(inv.amount);
     const pmts = inv.payments || [];
-    const pmtSum = pmts.reduce(
-      (sum: number, p: any) => sum + Number(p.amount),
-      0,
-    );
+    const pmtSum = pmts.reduce((sum: number, p: any) => sum + Number(p.amount), 0);
     totalPaid += pmtSum;
 
     if (inv.status === "PENDING") {
@@ -418,11 +409,7 @@ function getProjectPaymentStatus(customer: any) {
 
 //   return { allowed: false, reason: "Insufficient permissions to move stages." };
 // }
-function checkClientPermission(
-  currentUser: any,
-  customer: any,
-  toStage?: string,
-) {
+function checkClientPermission(currentUser: any, customer: any, toStage?: string) {
   if (!currentUser) {
     return {
       allowed: false,
@@ -432,8 +419,7 @@ function checkClientPermission(
 
   if (
     currentUser.role !== "SUPER_ADMIN" &&
-    (customer?.currentStage === "LEAD_REGISTRATION" ||
-      toStage === "LEAD_REGISTRATION")
+    (customer?.currentStage === "LEAD_REGISTRATION" || toStage === "LEAD_REGISTRATION")
   ) {
     return {
       allowed: false,
@@ -451,10 +437,7 @@ function checkClientPermission(
     return { allowed: true };
   }
 
-  if (
-    currentUser.role === "SITE_ENGINEER" ||
-    currentUser.role === "SITE_ASSESSOR"
-  ) {
+  if (currentUser.role === "SITE_ENGINEER" || currentUser.role === "SITE_ASSESSOR") {
     return {
       allowed: false,
       reason: `As a ${currentUser.role === "SITE_ASSESSOR" ? "Site Assessor" : "Site Engineer"}, you do not have permission to transition to this stage.`,
@@ -471,8 +454,7 @@ export default function Pipeline() {
   const router = useRouter();
 
   const [customers, setCustomers] = useState<any[]>([]);
-  const [mobileSelectedStage, setMobileSelectedStage] =
-    useState("LEAD_REGISTRATION");
+  const [mobileSelectedStage, setMobileSelectedStage] = useState("LEAD_REGISTRATION");
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [engineers, setEngineers] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -485,12 +467,8 @@ export default function Pipeline() {
   const [selectedAgentFilter, setSelectedAgentFilter] = useState("all");
   const [selectedStageFilter, setSelectedStageFilter] = useState("all");
   const [selectedDateFilter, setSelectedDateFilter] = useState("all");
-  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "value" | "days">(
-    "newest",
-  );
-  const [selectedDealIds, setSelectedDealIds] = useState<Set<string>>(
-    new Set(),
-  );
+  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "value" | "days">("newest");
+  const [selectedDealIds, setSelectedDealIds] = useState<Set<string>>(new Set());
 
   const visibleStages = useMemo(() => {
     if (currentUser?.role === "SUPER_ADMIN") {
@@ -519,18 +497,14 @@ export default function Pipeline() {
   // Overlays / drawers
   const [isAddDealOpen, setIsAddDealOpen] = useState(false);
   const [activeDetailLead, setActiveDetailLead] = useState<any | null>(null);
-  const [activeTimelineCustomer, setActiveTimelineCustomer] = useState<
-    any | null
-  >(null);
+  const [activeTimelineCustomer, setActiveTimelineCustomer] = useState<any | null>(null);
 
   // Transition confirmation modal
   const [pendingTransition, setPendingTransition] = useState<any | null>(null);
   const [transitionNote, setTransitionNote] = useState("");
   const [notifyAssignedUser, setNotifyAssignedUser] = useState(false);
   const [isSubmittingTransition, setIsSubmittingTransition] = useState(false);
-  const [reconciliationRows, setReconciliationRows] = useState<
-    ReconciliationRow[]
-  >([]);
+  const [reconciliationRows, setReconciliationRows] = useState<ReconciliationRow[]>([]);
   const [isLoadingReconciliation, setIsLoadingReconciliation] = useState(false);
 
   // Project Details Gate state
@@ -551,9 +525,9 @@ export default function Pipeline() {
   // Site assessment transition and view states
   const [selectedAssessorId, setSelectedAssessorId] = useState("");
   const [customCapacityInput, setCustomCapacityInput] = useState("");
-  const [viewingAssessmentCustomer, setViewingAssessmentCustomer] = useState<
-    any | null
-  >(null);
+  const [viewingAssessmentCustomer, setViewingAssessmentCustomer] = useState<any | null>(
+    null,
+  );
   const [siteAssessmentForm, setSiteAssessmentForm] = useState({
     buildingOwnerName: "",
     area: "",
@@ -622,16 +596,12 @@ export default function Pipeline() {
   });
 
   const [panelSerialNumbers, setPanelSerialNumbers] = useState<string[]>([""]);
-  const [inverterSerialNumbers, setInverterSerialNumbers] = useState<string[]>([
-    "",
-  ]);
-  const [batterySerialNumbers, setBatterySerialNumbers] = useState<string[]>([
-    "",
-  ]);
+  const [inverterSerialNumbers, setInverterSerialNumbers] = useState<string[]>([""]);
+  const [batterySerialNumbers, setBatterySerialNumbers] = useState<string[]>([""]);
   const [showPortalPassword, setShowPortalPassword] = useState(false);
-  const [viewingCompletionCustomer, setViewingCompletionCustomer] = useState<
-    any | null
-  >(null);
+  const [viewingCompletionCustomer, setViewingCompletionCustomer] = useState<any | null>(
+    null,
+  );
 
   const isAuthorizedToSubmit = useMemo(() => {
     const customer = pendingTransition?.customer || viewingAssessmentCustomer;
@@ -645,14 +615,8 @@ export default function Pipeline() {
       (!currentUser.cityId || customer.cityId === currentUser.cityId);
     const isSuperAdmin = currentUser.role === "SUPER_ADMIN";
 
-    return (
-      isAssignedAssessor || isAssignedEngineer || isCityAdmin || isSuperAdmin
-    );
-  }, [
-    currentUser,
-    pendingTransition?.customer?.id,
-    viewingAssessmentCustomer?.id,
-  ]);
+    return isAssignedAssessor || isAssignedEngineer || isCityAdmin || isSuperAdmin;
+  }, [currentUser, pendingTransition?.customer?.id, viewingAssessmentCustomer?.id]);
 
   useEffect(() => {
     const customer = pendingTransition?.customer || viewingAssessmentCustomer;
@@ -686,12 +650,10 @@ export default function Pipeline() {
         inverterPlacement: latestAssessment.inverterPlacement || "",
         roofAreaSqFt: String(latestAssessment.roofAreaSqFt || ""),
         shadowIssue: latestAssessment.shadowIssue || "No",
-        structureRequirement:
-          latestAssessment.structureRequirement || "Normal (3'-5')",
+        structureRequirement: latestAssessment.structureRequirement || "Normal (3'-5')",
         structureDirection: latestAssessment.structureDirection || "",
         earthPitSpace: latestAssessment.earthPitSpace || "Suitable",
-        panelUploadingFeasibility:
-          latestAssessment.panelUploadingFeasibility || "OK",
+        panelUploadingFeasibility: latestAssessment.panelUploadingFeasibility || "OK",
         recommendedSystemCapacity: capacityType,
         customerInstructions: latestAssessment.customerInstructions || "",
       });
@@ -739,9 +701,7 @@ export default function Pipeline() {
       "RECONCILIATION_PENDING",
       "SERVICE_MAINTENANCE",
     ];
-    const requiresProj = projectRequiredStages.includes(
-      pendingTransition.toStage,
-    );
+    const requiresProj = projectRequiredStages.includes(pendingTransition.toStage);
     const hasProj = customer.projects && customer.projects.length > 0;
 
     if (requiresProj && !hasProj) {
@@ -750,13 +710,15 @@ export default function Pipeline() {
         (q: any) => q.status === "APPROVED",
       );
       if (approvedQuotation?.solarSystemQuotation?.systemCapacity) {
-        kw = String(
-          approvedQuotation.solarSystemQuotation.systemCapacity,
-        ).replace(/[^\d.]/g, "");
+        kw = String(approvedQuotation.solarSystemQuotation.systemCapacity).replace(
+          /[^\d.]/g,
+          "",
+        );
       } else if (customer.siteAssessments?.[0]?.recommendedSystemCapacity) {
-        kw = String(
-          customer.siteAssessments[0].recommendedSystemCapacity,
-        ).replace(/[^\d.]/g, "");
+        kw = String(customer.siteAssessments[0].recommendedSystemCapacity).replace(
+          /[^\d.]/g,
+          "",
+        );
       }
 
       const addr =
@@ -805,27 +767,20 @@ export default function Pipeline() {
           ? new Date(latestReport.installationDate).toISOString().split("T")[0]
           : new Date().toISOString().split("T")[0],
         serviceConnectionNo: latestReport.serviceConnectionNo || "",
-        invoiceNumber:
-          latestReport.invoiceNumber || invoice?.invoiceNumber || "",
+        invoiceNumber: latestReport.invoiceNumber || invoice?.invoiceNumber || "",
         serviceTariff: latestReport.serviceTariff || "Residential",
 
-        systemType:
-          latestReport.systemType || project?.systemVariant || "ONGRID",
+        systemType: latestReport.systemType || project?.systemVariant || "ONGRID",
         systemMake: latestReport.systemMake || project?.panelBrand || "",
         systemCapacity: latestReport.systemCapacity || sysCapacityStr,
-        totalPanels: latestReport.totalPanels
-          ? String(latestReport.totalPanels)
-          : "",
+        totalPanels: latestReport.totalPanels ? String(latestReport.totalPanels) : "",
         seriesConfiguration: latestReport.seriesConfiguration || "",
         parallelConfiguration: latestReport.parallelConfiguration || "",
 
-        inverterMakeModel:
-          latestReport.inverterMakeModel || project?.inverterBrand || "",
+        inverterMakeModel: latestReport.inverterMakeModel || project?.inverterBrand || "",
         inverterCapacity: latestReport.inverterCapacity || sysCapacityStr,
-        dcCableSpec:
-          latestReport.dcCableSpec || "4 sq mm Twin Core Solar Cable",
-        acCableSpec:
-          latestReport.acCableSpec || "6 sq mm 4 Core Armoured Cable",
+        dcCableSpec: latestReport.dcCableSpec || "4 sq mm Twin Core Solar Cable",
+        acCableSpec: latestReport.acCableSpec || "6 sq mm 4 Core Armoured Cable",
         numberOfMppt: latestReport.numberOfMppt || "2",
         voc: latestReport.voc || "",
         vmp: latestReport.vmp || "",
@@ -846,16 +801,14 @@ export default function Pipeline() {
         structureDetails:
           latestReport.structureDetails || "GI Structure Mounted & Anchored",
         earthDetails:
-          latestReport.earthDetails ||
-          "Dual Earth Pit & Lightning Arrester Done",
+          latestReport.earthDetails || "Dual Earth Pit & Lightning Arrester Done",
 
         portalUserId: latestReport.portalUserId || "",
         portalPassword: latestReport.portalPassword || "",
 
         siteInChargeName:
           latestReport.siteInChargeName || customer.siteAssessor?.name || "",
-        siteEngineerId:
-          latestReport.siteEngineerId || project?.assignedEngineerId || "",
+        siteEngineerId: latestReport.siteEngineerId || project?.assignedEngineerId || "",
         teamMember1: latestReport.teamMember1 || "",
         teamMember2: latestReport.teamMember2 || "",
         teamMember3: latestReport.teamMember3 || "",
@@ -950,17 +903,13 @@ export default function Pipeline() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [draggedDealId, setDraggedDealId] = useState<string | null>(null);
-  const [draggedOverStageId, setDraggedOverStageId] = useState<string | null>(
-    null,
-  );
+  const [draggedOverStageId, setDraggedOverStageId] = useState<string | null>(null);
 
   const toastIdRef = useRef(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   // Active Dropdowns state
-  const [activeCardActionsDrop, setActiveCardActionsDrop] = useState<
-    string | null
-  >(null);
+  const [activeCardActionsDrop, setActiveCardActionsDrop] = useState<string | null>(null);
   const [activeSortDropOpen, setActiveSortDropOpen] = useState(false);
 
   // Sticky Horizontal Scrollbar Refs
@@ -1084,9 +1033,7 @@ export default function Pipeline() {
 
   const getSalespeopleList = () => {
     if (allUsers.length > 0) {
-      return allUsers.filter(
-        (u) => u.role === "SUPER_ADMIN" || u.role === "CITY_ADMIN",
-      );
+      return allUsers.filter((u) => u.role === "SUPER_ADMIN" || u.role === "CITY_ADMIN");
     }
     const agentsMap = new Map();
     customers.forEach((c) => {
@@ -1112,17 +1059,14 @@ export default function Pipeline() {
         c.currentStage === "SERVICE_MAINTENANCE",
     );
     const wonCount = wonDeals.length;
-    const wonVal =
-      wonDeals.reduce((sum, c) => sum + getProjectValue(c), 0) / 100000;
+    const wonVal = wonDeals.reduce((sum, c) => sum + getProjectValue(c), 0) / 100000;
 
     const totalValueRaw = visibleCustomers.reduce(
       (sum, c) => sum + getProjectValue(c),
       0,
     );
-    const avgDealSize =
-      totalCount > 0 ? Math.round(totalValueRaw / totalCount) : 0;
-    const convRate =
-      totalCount > 0 ? Math.round((wonCount / totalCount) * 100) : 0;
+    const avgDealSize = totalCount > 0 ? Math.round(totalValueRaw / totalCount) : 0;
+    const convRate = totalCount > 0 ? Math.round((wonCount / totalCount) * 100) : 0;
 
     return {
       totalCount,
@@ -1140,35 +1084,29 @@ export default function Pipeline() {
       .filter((c) => {
         const matchesSearch =
           c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          (c.phone &&
-            c.phone.toLowerCase().includes(searchQuery.toLowerCase())) ||
+          (c.phone && c.phone.toLowerCase().includes(searchQuery.toLowerCase())) ||
           (c.city?.name &&
             c.city.name.toLowerCase().includes(searchQuery.toLowerCase())) ||
           (c.assignedUser?.name &&
-            c.assignedUser.name
-              .toLowerCase()
-              .includes(searchQuery.toLowerCase())) ||
+            c.assignedUser.name.toLowerCase().includes(searchQuery.toLowerCase())) ||
           (c.projects?.[0]?.assignedEngineer?.name &&
             c.projects[0].assignedEngineer.name
               .toLowerCase()
               .includes(searchQuery.toLowerCase()));
 
         const matchesAgent =
-          selectedAgentFilter === "all" ||
-          c.assignedUserId === selectedAgentFilter;
+          selectedAgentFilter === "all" || c.assignedUserId === selectedAgentFilter;
 
         const matchesStage =
-          selectedStageFilter === "all" ||
-          c.currentStage === selectedStageFilter;
+          selectedStageFilter === "all" || c.currentStage === selectedStageFilter;
 
         const matchesDate = (() => {
           if (selectedDateFilter === "all") return true;
           const todayStr = new Date().toISOString().split("T")[0];
           // We check reminders / follow-up dates
           const reminderDates =
-            c.reminders?.map(
-              (r: any) => new Date(r.dueAt).toISOString().split("T")[0],
-            ) || [];
+            c.reminders?.map((r: any) => new Date(r.dueAt).toISOString().split("T")[0]) ||
+            [];
 
           if (selectedDateFilter === "today") {
             return reminderDates.includes(todayStr);
@@ -1199,13 +1137,9 @@ export default function Pipeline() {
       })
       .sort((a, b) => {
         if (sortBy === "newest")
-          return (
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-          );
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
         if (sortBy === "oldest")
-          return (
-            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-          );
+          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
         if (sortBy === "value") return getProjectValue(b) - getProjectValue(a);
         if (sortBy === "days") {
           // Days in stage calculation based on latest pipelineHistory
@@ -1241,9 +1175,7 @@ export default function Pipeline() {
       const rect = board.getBoundingClientRect();
       const isScrollable = board.scrollWidth > board.clientWidth;
       const show =
-        isScrollable &&
-        rect.top < window.innerHeight &&
-        rect.bottom > window.innerHeight;
+        isScrollable && rect.top < window.innerHeight && rect.bottom > window.innerHeight;
 
       if (show) {
         dummy.style.display = "block";
@@ -1305,12 +1237,7 @@ export default function Pipeline() {
   // Add Deal Submit handler (writes to database via /api/leads)
   const handleAddDealSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (
-      !addName.trim() ||
-      !addPhone.trim() ||
-      !addCityId ||
-      !addAssignedUserId
-    ) {
+    if (!addName.trim() || !addPhone.trim() || !addCityId || !addAssignedUserId) {
       triggerToast("Please fill in all required fields", "error");
       return;
     }
@@ -1359,17 +1286,12 @@ export default function Pipeline() {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(
-          data.error || "Failed to load reconciliation materials",
-        );
+        throw new Error(data.error || "Failed to load reconciliation materials");
       }
 
       setReconciliationRows(data.rows || []);
     } catch (err: any) {
-      triggerToast(
-        err.message || "Failed to load reconciliation materials",
-        "error",
-      );
+      triggerToast(err.message || "Failed to load reconciliation materials", "error");
       setReconciliationRows([]);
     } finally {
       setIsLoadingReconciliation(false);
@@ -1460,8 +1382,7 @@ export default function Pipeline() {
 
         if (!reconciliationRes.ok) {
           throw new Error(
-            reconciliationData.error ||
-              "Failed to save material reconciliation",
+            reconciliationData.error || "Failed to save material reconciliation",
           );
         }
       }
@@ -1481,20 +1402,14 @@ export default function Pipeline() {
         "RECONCILIATION_PENDING",
         "SERVICE_MAINTENANCE",
       ];
-      const requiresProject = projectRequiredStages.includes(
-        pendingTransition.toStage,
-      );
+      const requiresProject = projectRequiredStages.includes(pendingTransition.toStage);
       const hasExistingProject =
         pendingTransition.customer.projects &&
         pendingTransition.customer.projects.length > 0;
 
       if (requiresProject && !hasExistingProject) {
         const p = projectGateForm;
-        if (
-          !p.systemKw ||
-          isNaN(Number(p.systemKw)) ||
-          Number(p.systemKw) <= 0
-        ) {
+        if (!p.systemKw || isNaN(Number(p.systemKw)) || Number(p.systemKw) <= 0) {
           throw new Error("Valid Installation Capacity (kW) is required.");
         }
         if (!p.projectLocation.trim()) {
@@ -1504,16 +1419,10 @@ export default function Pipeline() {
           throw new Error("City is required.");
         }
         if (!p.expectedStartDate || !p.expectedCompletionDate) {
-          throw new Error(
-            "Expected Start Date and Completion Date are required.",
-          );
+          throw new Error("Expected Start Date and Completion Date are required.");
         }
-        if (
-          new Date(p.expectedCompletionDate) < new Date(p.expectedStartDate)
-        ) {
-          throw new Error(
-            "Expected Completion Date cannot be before Start Date.",
-          );
+        if (new Date(p.expectedCompletionDate) < new Date(p.expectedStartDate)) {
+          throw new Error("Expected Completion Date cannot be before Start Date.");
         }
 
         payload.projectData = {
@@ -1541,12 +1450,10 @@ export default function Pipeline() {
         if (!f.buildingOwnerName.trim())
           throw new Error("Building Owner Name is required.");
         if (!f.area.trim()) throw new Error("Situated At (Area) is required.");
-        if (!f.entranceFacing.trim())
-          throw new Error("Entrance Facing is required.");
+        if (!f.entranceFacing.trim()) throw new Error("Entrance Facing is required.");
         if (!f.numberOfFloors.trim() || isNaN(Number(f.numberOfFloors)))
           throw new Error("Number of Floors must be a valid number.");
-        if (!f.mainBoxLocation.trim())
-          throw new Error("Main Box Location is required.");
+        if (!f.mainBoxLocation.trim()) throw new Error("Main Box Location is required.");
         if (!f.inverterPlacement.trim())
           throw new Error("Inverter Box Placement is required.");
         if (!f.roofAreaSqFt.trim() || isNaN(Number(f.roofAreaSqFt)))
@@ -1554,10 +1461,7 @@ export default function Pipeline() {
         if (!f.structureDirection.trim())
           throw new Error("Structure Direction is required.");
 
-        if (
-          f.recommendedSystemCapacity === "Custom" &&
-          !customCapacityInput.trim()
-        ) {
+        if (f.recommendedSystemCapacity === "Custom" && !customCapacityInput.trim()) {
           throw new Error("Please enter the custom system capacity.");
         }
 
@@ -1582,12 +1486,9 @@ export default function Pipeline() {
 
       if (pendingTransition.toStage === "INSTALLATION_COMPLETED") {
         const f = completionReportForm;
-        if (!f.customerName.trim())
-          throw new Error("Customer Name is required.");
-        if (!f.mobileNumber.trim())
-          throw new Error("Mobile Number is required.");
-        if (!f.installationDate.trim())
-          throw new Error("Installation Date is required.");
+        if (!f.customerName.trim()) throw new Error("Customer Name is required.");
+        if (!f.mobileNumber.trim()) throw new Error("Mobile Number is required.");
+        if (!f.installationDate.trim()) throw new Error("Installation Date is required.");
         if (!f.capacity.trim()) throw new Error("System Capacity is required.");
         if (!f.systemType.trim()) throw new Error("System Type is required.");
 
@@ -1620,16 +1521,12 @@ export default function Pipeline() {
           maxCurrentDc: f.maxCurrentDc.trim(),
           phase: f.phase.trim(),
           vac: f.vac.trim(),
-          inverterSerialNumbers: inverterSerialNumbers.filter(
-            (s) => s.trim() !== "",
-          ),
+          inverterSerialNumbers: inverterSerialNumbers.filter((s) => s.trim() !== ""),
 
           batteryMake: f.batteryMake.trim(),
           batteryCapacity: f.batteryCapacity.trim(),
           numberOfBatteries: f.numberOfBatteries.trim(),
-          batterySerialNumbers: batterySerialNumbers.filter(
-            (s) => s.trim() !== "",
-          ),
+          batterySerialNumbers: batterySerialNumbers.filter((s) => s.trim() !== ""),
 
           photoWithCustomer: f.photoWithCustomer,
           photoWithoutCustomer: f.photoWithoutCustomer,
@@ -1659,9 +1556,7 @@ export default function Pipeline() {
         throw new Error(updatedCustomer.error || "Failed to transition stage");
       }
 
-      triggerToast(
-        `Stage updated successfully for ${pendingTransition.customer.name}`,
-      );
+      triggerToast(`Stage updated successfully for ${pendingTransition.customer.name}`);
       fetchPipelineData();
       setPendingTransition(null);
       setTransitionNote("");
@@ -1677,10 +1572,7 @@ export default function Pipeline() {
   };
 
   // Quick field updates from Lead details drawer
-  const handleUpdateSalesperson = async (
-    customerId: string,
-    assignedUserId: string,
-  ) => {
+  const handleUpdateSalesperson = async (customerId: string, assignedUserId: string) => {
     try {
       const res = await fetch(`/api/leads/${customerId}`, {
         method: "PATCH",
@@ -1698,10 +1590,7 @@ export default function Pipeline() {
     }
   };
 
-  const handleUpdateEngineer = async (
-    projectId: string,
-    assignedEngineerId: string,
-  ) => {
+  const handleUpdateEngineer = async (projectId: string, assignedEngineerId: string) => {
     try {
       const res = await fetch("/api/projects", {
         method: "PATCH",
@@ -1720,11 +1609,7 @@ export default function Pipeline() {
   };
 
   const handleDeleteLead = async (customerId: string, name: string) => {
-    if (
-      !confirm(
-        `Are you sure you want to delete ${name}? This action is irreversible.`,
-      )
-    )
+    if (!confirm(`Are you sure you want to delete ${name}? This action is irreversible.`))
       return;
     try {
       const res = await fetch(`/api/leads/${customerId}`, {
@@ -1756,9 +1641,7 @@ export default function Pipeline() {
   };
 
   const toggleAllRows = () => {
-    const allSelected = filteredCustomers.every((c) =>
-      selectedDealIds.has(c.id),
-    );
+    const allSelected = filteredCustomers.every((c) => selectedDealIds.has(c.id));
     setSelectedDealIds((prev) => {
       const next = new Set(prev);
       if (allSelected) {
@@ -1783,9 +1666,7 @@ export default function Pipeline() {
 
   // Filter stage for mobile view
   const mobileDeals = useMemo(() => {
-    return filteredCustomers.filter(
-      (c) => c.currentStage === mobileSelectedStage,
-    );
+    return filteredCustomers.filter((c) => c.currentStage === mobileSelectedStage);
   }, [filteredCustomers, mobileSelectedStage]);
 
   const canManagePipeline =
@@ -1800,12 +1681,9 @@ export default function Pipeline() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3 border-l-4 border-[#A32D2D] pl-3">
               <div>
-                <h2 className="text-[17px] font-bold text-gray-900 m-0">
-                  Pipeline
-                </h2>
+                <h2 className="text-[17px] font-bold text-gray-900 m-0">Pipeline</h2>
                 <p className="text-[11px] text-gray-500 m-0 font-medium">
-                  Track customer lifecycle from Lead Registration to Service &
-                  Maintenance
+                  Track customer lifecycle from Lead Registration to Service & Maintenance
                 </p>
               </div>
             </div>
@@ -2024,16 +1902,14 @@ export default function Pipeline() {
               {visibleStages
                 .filter(
                   (stage) =>
-                    selectedStageFilter === "all" ||
-                    stage.id === selectedStageFilter,
+                    selectedStageFilter === "all" || stage.id === selectedStageFilter,
                 )
                 .map((stage) => {
                   const stageDeals = filteredCustomers.filter(
                     (c) => c.currentStage === stage.id,
                   );
                   const columnTotalValLakhs =
-                    stageDeals.reduce((sum, c) => sum + getProjectValue(c), 0) /
-                    100000;
+                    stageDeals.reduce((sum, c) => sum + getProjectValue(c), 0) / 100000;
 
                   return (
                     <div
@@ -2050,8 +1926,7 @@ export default function Pipeline() {
                       onDrop={(e) => {
                         e.preventDefault();
                         const custId =
-                          e.dataTransfer.getData("text/plain") ||
-                          String(draggedDealId);
+                          e.dataTransfer.getData("text/plain") || String(draggedDealId);
                         const customer = customers.find((c) => c.id === custId);
                         if (customer) {
                           if (customer.currentStage === stage.id) {
@@ -2137,19 +2012,15 @@ export default function Pipeline() {
                         ) : (
                           stageDeals.map((c) => {
                             const project = c.projects?.[0];
-                            const sysSize = project
-                              ? `${project.systemKw} kW`
-                              : "—";
+                            const sysSize = project ? `${project.systemKw} kW` : "—";
                             const paymentStatus = getProjectPaymentStatus(c);
-                            const salespersonName =
-                              c.assignedUser?.name || "Unassigned";
+                            const salespersonName = c.assignedUser?.name || "Unassigned";
                             const engineerName =
                               project?.assignedEngineer?.name || "Unassigned";
                             const daysAge = getDaysSinceUpdate(c.updatedAt);
 
                             let ageColorClass = "text-gray-400";
-                            if (daysAge > 14)
-                              ageColorClass = "text-red-500 font-bold";
+                            if (daysAge > 14) ageColorClass = "text-red-500 font-bold";
                             else if (daysAge > 7)
                               ageColorClass = "text-amber-600 font-bold";
 
@@ -2197,9 +2068,7 @@ export default function Pipeline() {
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         setActiveCardActionsDrop(
-                                          activeCardActionsDrop === c.id
-                                            ? null
-                                            : c.id,
+                                          activeCardActionsDrop === c.id ? null : c.id,
                                         );
                                       }}
                                       className="w-6 h-6 hover:bg-gray-100 text-gray-400 hover:text-gray-650 rounded flex items-center justify-center cursor-pointer bg-white border-none"
@@ -2252,10 +2121,7 @@ export default function Pipeline() {
                                           }}
                                           className="w-full text-left px-3 py-1.5 hover:bg-gray-50 text-[11px] font-bold text-gray-700 bg-white border-none cursor-pointer flex items-center gap-1.5"
                                         >
-                                          <BookOpen
-                                            size={11}
-                                            className="text-gray-400"
-                                          />
+                                          <BookOpen size={11} className="text-gray-400" />
                                           View Diary
                                         </button>
                                         <button
@@ -2286,26 +2152,18 @@ export default function Pipeline() {
                                   </div>
                                   <div className="text-[11px] text-gray-500 flex flex-col gap-1 font-medium">
                                     <div className="flex items-center gap-1 text-slate-600">
-                                      <MapPin
-                                        size={11}
-                                        className="text-gray-400"
-                                      />
+                                      <MapPin size={11} className="text-gray-400" />
                                       <span>{c.city?.name || "No City"}</span>
                                     </div>
                                     <div className="flex items-center gap-1">
-                                      <span className="text-gray-400">
-                                        Sales:
-                                      </span>
+                                      <span className="text-gray-400">Sales:</span>
                                       <span>{salespersonName}</span>
                                     </div>
                                     <div className="flex items-center gap-1">
-                                      <span className="text-gray-400">
-                                        Engineer:
-                                      </span>
+                                      <span className="text-gray-400">Engineer:</span>
                                       <span>{engineerName}</span>
                                     </div>
-                                    {c.leadActivities &&
-                                    c.leadActivities.length > 0 ? (
+                                    {c.leadActivities && c.leadActivities.length > 0 ? (
                                       (() => {
                                         const latestAct = c.leadActivities[0];
                                         const relativeTime = getDaysSinceUpdate(
@@ -2324,11 +2182,9 @@ export default function Pipeline() {
                                             </span>
                                             <div className="flex items-center justify-between text-gray-500 font-medium">
                                               <span className="truncate max-w-31.25">
-                                                {latestAct.action ===
-                                                "STAGE_CHANGED"
+                                                {latestAct.action === "STAGE_CHANGED"
                                                   ? "Stage Changed"
-                                                  : latestAct.action ===
-                                                      "LEAD_CREATED"
+                                                  : latestAct.action === "LEAD_CREATED"
                                                     ? "Lead Created"
                                                     : latestAct.action.replace(
                                                         /_/g,
@@ -2336,8 +2192,7 @@ export default function Pipeline() {
                                                       )}{" "}
                                                 by{" "}
                                                 <span className="font-semibold text-gray-700">
-                                                  {latestAct.user?.name ||
-                                                    "System"}
+                                                  {latestAct.user?.name || "System"}
                                                 </span>
                                               </span>
                                               <span className="shrink-0 font-semibold text-gray-450">
@@ -2351,8 +2206,8 @@ export default function Pipeline() {
                                       <div
                                         className={`text-[10px] font-semibold ${ageColorClass} mt-0.5`}
                                       >
-                                        Updated {daysAge}{" "}
-                                        {daysAge === 1 ? "day" : "days"} ago
+                                        Updated {daysAge} {daysAge === 1 ? "day" : "days"}{" "}
+                                        ago
                                       </div>
                                     )}
                                   </div>
@@ -2361,8 +2216,7 @@ export default function Pipeline() {
                                 {/* Value + Status badge row */}
                                 <div className="flex items-center justify-between border-t border-gray-100 pt-3 mt-0.5">
                                   <div className="text-sm font-bold text-slate-800 tracking-tight">
-                                    ₹
-                                    {getProjectValue(c).toLocaleString("en-IN")}
+                                    ₹{getProjectValue(c).toLocaleString("en-IN")}
                                   </div>
                                   <span
                                     className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border capitalize ${getSubStatusColorClass(
@@ -2394,9 +2248,7 @@ export default function Pipeline() {
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => {
-                          if (
-                            confirm(`Delete ${selectedDealIds.size} customers?`)
-                          ) {
+                          if (confirm(`Delete ${selectedDealIds.size} customers?`)) {
                             selectedDealIds.forEach((id) => {
                               fetch(`/api/leads/${id}`, {
                                 method: "DELETE",
@@ -2428,9 +2280,7 @@ export default function Pipeline() {
                           type="checkbox"
                           checked={
                             filteredCustomers.length > 0 &&
-                            filteredCustomers.every((c) =>
-                              selectedDealIds.has(c.id),
-                            )
+                            filteredCustomers.every((c) => selectedDealIds.has(c.id))
                           }
                           onChange={toggleAllRows}
                           className="rounded border-gray-300 text-[#1d6fa4] focus:ring-[#1d6fa4] w-3.5 h-3.5 cursor-pointer"
@@ -2479,9 +2329,7 @@ export default function Pipeline() {
                       filteredCustomers.map((c) => {
                         const isSelected = selectedDealIds.has(c.id);
                         const project = c.projects?.[0];
-                        const sysSize = project
-                          ? `${project.systemKw} kW`
-                          : "—";
+                        const sysSize = project ? `${project.systemKw} kW` : "—";
                         const stageConf = STAGE_CONFIGS.find(
                           (s) => s.id === c.currentStage,
                         ) || { name: c.currentStage, color: "#6B7280" };
@@ -2490,17 +2338,14 @@ export default function Pipeline() {
 
                         let ageClass = "text-gray-655";
                         if (daysAge > 14) ageClass = "text-red-600 font-bold";
-                        else if (daysAge > 7)
-                          ageClass = "text-amber-600 font-bold";
+                        else if (daysAge > 7) ageClass = "text-amber-600 font-bold";
 
                         return (
                           <tr
                             key={c.id}
                             onClick={() => setActiveDetailLead(c)}
                             className={`hover:bg-gray-55/80 transition-colors duration-150 cursor-pointer ${
-                              isSelected
-                                ? "bg-red-50/10 hover:bg-red-50/20"
-                                : ""
+                              isSelected ? "bg-red-50/10 hover:bg-red-50/20" : ""
                             }`}
                           >
                             <td
@@ -2599,9 +2444,7 @@ export default function Pipeline() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 border-l-3 border-[#A32D2D] pl-2">
               <div>
-                <h2 className="text-base font-bold text-gray-900 m-0">
-                  Pipeline
-                </h2>
+                <h2 className="text-base font-bold text-gray-900 m-0">Pipeline</h2>
                 <p className="text-[10px] text-gray-400 m-0 font-medium">
                   Track lifecycle stages
                 </p>
@@ -2721,9 +2564,7 @@ export default function Pipeline() {
         <div className="flex overflow-x-auto gap-2 px-4 py-2 bg-white border-b border-gray-250/60 scrollbar-none sticky top-0 z-30 shrink-0">
           {STAGE_CONFIGS.map((s) => {
             const isActive = mobileSelectedStage === s.id;
-            const count = customers.filter(
-              (c) => c.currentStage === s.id,
-            ).length;
+            const count = customers.filter((c) => c.currentStage === s.id).length;
             return (
               <button
                 key={s.id}
@@ -2737,9 +2578,7 @@ export default function Pipeline() {
                 <span>{s.name}</span>
                 <span
                   className={`text-[9px] px-1.5 py-0.2 rounded font-bold ${
-                    isActive
-                      ? "bg-white/20 text-white"
-                      : "bg-gray-200 text-gray-500"
+                    isActive ? "bg-white/20 text-white" : "bg-gray-200 text-gray-500"
                   }`}
                 >
                   {count}
@@ -3009,10 +2848,7 @@ export default function Pipeline() {
                   <select
                     value={activeDetailLead.assignedUserId || ""}
                     onChange={(e) =>
-                      handleUpdateSalesperson(
-                        activeDetailLead.id,
-                        e.target.value,
-                      )
+                      handleUpdateSalesperson(activeDetailLead.id, e.target.value)
                     }
                     className="px-3.5 py-2.5 border border-gray-250 rounded-lg bg-gray-50 outline-none text-xs text-gray-800 font-medium"
                   >
@@ -3041,10 +2877,7 @@ export default function Pipeline() {
                         toStage,
                       );
                       if (!perm.allowed) {
-                        triggerToast(
-                          perm.reason || "Transition not allowed.",
-                          "error",
-                        );
+                        triggerToast(perm.reason || "Transition not allowed.", "error");
                       } else {
                         setPendingTransition({
                           customer: activeDetailLead,
@@ -3064,11 +2897,7 @@ export default function Pipeline() {
                         stg.id,
                       );
                       return (
-                        <option
-                          key={stg.id}
-                          value={stg.id}
-                          disabled={!perm.allowed}
-                        >
+                        <option key={stg.id} value={stg.id} disabled={!perm.allowed}>
                           {stg.name} {!perm.allowed ? `(${perm.reason})` : ""}
                         </option>
                       );
@@ -3213,9 +3042,7 @@ export default function Pipeline() {
                   onClick={handleConfirmTransition}
                   className="px-4 py-2 bg-[#A32D2D] hover:bg-[#852525] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white rounded-lg font-bold text-xs border-none cursor-pointer shadow-xs transition-all flex items-center gap-1.5"
                 >
-                  {isSubmittingTransition
-                    ? "Assigning..."
-                    : "Assign & Move Stage"}
+                  {isSubmittingTransition ? "Assigning..." : "Assign & Move Stage"}
                 </button>
               </div>
             </div>
@@ -3241,13 +3068,10 @@ export default function Pipeline() {
               <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6">
                 {!isAuthorizedToSubmit && (
                   <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-xs font-bold flex items-center gap-2">
-                    <ShieldAlert
-                      size={16}
-                      className="text-amber-600 shrink-0"
-                    />
+                    <ShieldAlert size={16} className="text-amber-600 shrink-0" />
                     <span>
-                      Read-Only Mode: Only the assigned assessor, site engineer,
-                      city admin, or super admin can submit this assessment.
+                      Read-Only Mode: Only the assigned assessor, site engineer, city
+                      admin, or super admin can submit this assessment.
                     </span>
                   </div>
                 )}
@@ -3271,8 +3095,7 @@ export default function Pipeline() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="flex flex-col gap-1.5">
                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                          Building Owner Name{" "}
-                          <span className="text-red-500">*</span>
+                          Building Owner Name <span className="text-red-500">*</span>
                         </label>
                         <input
                           type="text"
@@ -3288,8 +3111,7 @@ export default function Pipeline() {
                       </div>
                       <div className="flex flex-col gap-1.5">
                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                          Situated At (Area){" "}
-                          <span className="text-red-500">*</span>
+                          Situated At (Area) <span className="text-red-500">*</span>
                         </label>
                         <input
                           type="text"
@@ -3314,8 +3136,7 @@ export default function Pipeline() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="flex flex-col gap-1.5">
                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                          Entrance Facing{" "}
-                          <span className="text-red-500">*</span>
+                          Entrance Facing <span className="text-red-500">*</span>
                         </label>
                         <input
                           type="text"
@@ -3332,8 +3153,7 @@ export default function Pipeline() {
                       </div>
                       <div className="flex flex-col gap-1.5">
                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                          Number of Floors{" "}
-                          <span className="text-red-500">*</span>
+                          Number of Floors <span className="text-red-500">*</span>
                         </label>
                         <input
                           type="text"
@@ -3395,8 +3215,7 @@ export default function Pipeline() {
                       </div>
                       <div className="flex flex-col gap-1.5">
                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                          Structure Requirement{" "}
-                          <span className="text-red-500">*</span>
+                          Structure Requirement <span className="text-red-500">*</span>
                         </label>
                         <select
                           value={siteAssessmentForm.structureRequirement}
@@ -3408,18 +3227,13 @@ export default function Pipeline() {
                           }
                           className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
                         >
-                          <option value="Normal (3'-5')">
-                            Normal (3&apos;-5&apos;)
-                          </option>
-                          <option value="Tall (6'-8')">
-                            Tall (6&apos;-8&apos;)
-                          </option>
+                          <option value="Normal (3'-5')">Normal (3&apos;-5&apos;)</option>
+                          <option value="Tall (6'-8')">Tall (6&apos;-8&apos;)</option>
                         </select>
                       </div>
                       <div className="flex flex-col gap-1.5">
                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                          Structure Direction{" "}
-                          <span className="text-red-500">*</span>
+                          Structure Direction <span className="text-red-500">*</span>
                         </label>
                         <input
                           type="text"
@@ -3445,8 +3259,7 @@ export default function Pipeline() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="flex flex-col gap-1.5">
                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                          Main Box Location{" "}
-                          <span className="text-red-500">*</span>
+                          Main Box Location <span className="text-red-500">*</span>
                         </label>
                         <input
                           type="text"
@@ -3481,8 +3294,7 @@ export default function Pipeline() {
                       </div>
                       <div className="flex flex-col gap-1.5">
                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                          Earth Pit Space{" "}
-                          <span className="text-red-500">*</span>
+                          Earth Pit Space <span className="text-red-500">*</span>
                         </label>
                         <select
                           value={siteAssessmentForm.earthPitSpace}
@@ -3553,20 +3365,16 @@ export default function Pipeline() {
                           <option value="Custom">Custom</option>
                         </select>
                       </div>
-                      {siteAssessmentForm.recommendedSystemCapacity ===
-                        "Custom" && (
+                      {siteAssessmentForm.recommendedSystemCapacity === "Custom" && (
                         <div className="flex flex-col gap-1.5">
                           <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                            Enter Custom Capacity{" "}
-                            <span className="text-red-500">*</span>
+                            Enter Custom Capacity <span className="text-red-500">*</span>
                           </label>
                           <input
                             type="text"
                             placeholder="e.g. 25 kW"
                             value={customCapacityInput}
-                            onChange={(e) =>
-                              setCustomCapacityInput(e.target.value)
-                            }
+                            onChange={(e) => setCustomCapacityInput(e.target.value)}
                             className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                           />
                         </div>
@@ -3601,8 +3409,7 @@ export default function Pipeline() {
 
                 <div className="flex flex-col gap-1.5 mt-1 border-t border-gray-100 pt-4">
                   <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                    Transition Comment (Note){" "}
-                    <span className="text-red-500">*</span>
+                    Transition Comment (Note) <span className="text-red-500">*</span>
                   </label>
                   <textarea
                     value={transitionNote}
@@ -3642,10 +3449,7 @@ export default function Pipeline() {
                 {isAuthorizedToSubmit && (
                   <button
                     type="button"
-                    disabled={
-                      transitionNote.trim().length < 10 ||
-                      isSubmittingTransition
-                    }
+                    disabled={transitionNote.trim().length < 10 || isSubmittingTransition}
                     onClick={handleConfirmTransition}
                     className="px-4 py-2 bg-[#A32D2D] hover:bg-[#852525] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white rounded-lg font-bold text-xs border-none cursor-pointer shadow-xs transition-all flex items-center gap-1.5"
                   >
@@ -3723,8 +3527,7 @@ export default function Pipeline() {
                     </div>
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                        Installation Date{" "}
-                        <span className="text-red-500">*</span>
+                        Installation Date <span className="text-red-500">*</span>
                       </label>
                       <input
                         type="date"
@@ -3852,9 +3655,7 @@ export default function Pipeline() {
                         <option value="ONGRID">ON GRID</option>
                         <option value="OFFGRID">OFF GRID</option>
                         <option value="HYBRID">HYBRID</option>
-                        <option value="SOLAR_WATER_PUMP">
-                          SOLAR WATER PUMP
-                        </option>
+                        <option value="SOLAR_WATER_PUMP">SOLAR WATER PUMP</option>
                       </select>
                     </div>
                     <div className="flex flex-col gap-1.5">
@@ -3950,9 +3751,7 @@ export default function Pipeline() {
                       <span>Panel Serial Numbers</span>
                       <button
                         type="button"
-                        onClick={() =>
-                          setPanelSerialNumbers([...panelSerialNumbers, ""])
-                        }
+                        onClick={() => setPanelSerialNumbers([...panelSerialNumbers, ""])}
                         className="text-[10px] font-bold text-[#1d6fa4] hover:underline bg-transparent border-none cursor-pointer"
                       >
                         + Add Serial Number
@@ -3977,9 +3776,7 @@ export default function Pipeline() {
                               type="button"
                               onClick={() => {
                                 setPanelSerialNumbers(
-                                  panelSerialNumbers.filter(
-                                    (_, i) => i !== index,
-                                  ),
+                                  panelSerialNumbers.filter((_, i) => i !== index),
                                 );
                               }}
                               className="text-gray-400 hover:text-red-500 bg-transparent border-none cursor-pointer p-1"
@@ -4162,10 +3959,7 @@ export default function Pipeline() {
                       <button
                         type="button"
                         onClick={() =>
-                          setInverterSerialNumbers([
-                            ...inverterSerialNumbers,
-                            "",
-                          ])
+                          setInverterSerialNumbers([...inverterSerialNumbers, ""])
                         }
                         className="text-[10px] font-bold text-[#1d6fa4] hover:underline bg-transparent border-none cursor-pointer"
                       >
@@ -4191,9 +3985,7 @@ export default function Pipeline() {
                               type="button"
                               onClick={() => {
                                 setInverterSerialNumbers(
-                                  inverterSerialNumbers.filter(
-                                    (_, i) => i !== index,
-                                  ),
+                                  inverterSerialNumbers.filter((_, i) => i !== index),
                                 );
                               }}
                               className="text-gray-400 hover:text-red-500 bg-transparent border-none cursor-pointer p-1"
@@ -4397,7 +4189,6 @@ export default function Pipeline() {
                         <input
                           type={showPortalPassword ? "text" : "password"}
                           value={completionReportForm.portalPassword}
-                          placeholder="••••••••"
                           onChange={(e) =>
                             setCompletionReportForm({
                               ...completionReportForm,
@@ -4408,9 +4199,7 @@ export default function Pipeline() {
                         />
                         <button
                           type="button"
-                          onClick={() =>
-                            setShowPortalPassword(!showPortalPassword)
-                          }
+                          onClick={() => setShowPortalPassword(!showPortalPassword)}
                           className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 bg-transparent border-none cursor-pointer text-xs font-semibold"
                         >
                           {showPortalPassword ? "Hide" : "Show"}
@@ -4529,8 +4318,7 @@ export default function Pipeline() {
                 {/* TRANSITION NOTE */}
                 <div className="flex flex-col gap-1.5 mt-1 border-t border-gray-100 pt-4">
                   <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                    Stage Transition Note{" "}
-                    <span className="text-red-500">*</span>
+                    Stage Transition Note <span className="text-red-500">*</span>
                   </label>
                   <textarea
                     value={transitionNote}
@@ -4567,9 +4355,7 @@ export default function Pipeline() {
                 </button>
                 <button
                   type="button"
-                  disabled={
-                    transitionNote.trim().length < 10 || isSubmittingTransition
-                  }
+                  disabled={transitionNote.trim().length < 10 || isSubmittingTransition}
                   onClick={handleConfirmTransition}
                   className="px-4 py-2 bg-[#A32D2D] hover:bg-[#852525] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white rounded-lg font-bold text-xs border-none cursor-pointer shadow-xs transition-all flex items-center gap-1.5"
                 >
@@ -4609,15 +4395,13 @@ export default function Pipeline() {
 
                 <div className="flex items-center justify-center gap-3 py-3 px-4 bg-slate-50 border border-gray-200 rounded-lg">
                   <span className="text-xs font-bold text-gray-600">
-                    {STAGE_CONFIGS.find(
-                      (s) => s.id === pendingTransition.fromStage,
-                    )?.name || pendingTransition.fromStage}
+                    {STAGE_CONFIGS.find((s) => s.id === pendingTransition.fromStage)
+                      ?.name || pendingTransition.fromStage}
                   </span>
                   <span className="text-gray-450 font-bold">→</span>
                   <span className="text-xs font-bold text-emerald-700">
-                    {STAGE_CONFIGS.find(
-                      (s) => s.id === pendingTransition.toStage,
-                    )?.name || pendingTransition.toStage}
+                    {STAGE_CONFIGS.find((s) => s.id === pendingTransition.toStage)
+                      ?.name || pendingTransition.toStage}
                   </span>
                 </div>
 
@@ -4637,15 +4421,13 @@ export default function Pipeline() {
                         <span>Project Details Gate (Required)</span>
                       </div>
                       <p className="text-[11px] text-indigo-700 font-medium m-0">
-                        Complete the project details before moving this customer
-                        to{" "}
+                        Complete the project details before moving this customer to{" "}
                         <span className="font-bold">
-                          {STAGE_CONFIGS.find(
-                            (s) => s.id === pendingTransition.toStage,
-                          )?.name || pendingTransition.toStage}
+                          {STAGE_CONFIGS.find((s) => s.id === pendingTransition.toStage)
+                            ?.name || pendingTransition.toStage}
                         </span>
-                        . This will create the official Project for CRM
-                        management and Inventory Stock Out.
+                        . This will create the official Project for CRM management and
+                        Inventory Stock Out.
                       </p>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-1 bg-white p-3.5 rounded-lg border border-indigo-100">
@@ -4754,8 +4536,7 @@ export default function Pipeline() {
 
                         <div>
                           <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
-                            Expected Start Date{" "}
-                            <span className="text-red-500">*</span>
+                            Expected Start Date <span className="text-red-500">*</span>
                           </label>
                           <input
                             type="date"
@@ -4839,8 +4620,8 @@ export default function Pipeline() {
                         Material Reconciliation
                       </h4>
                       <p className="text-[11px] text-red-700/80 mt-1 leading-5">
-                        Check whether issued materials were left out or whether
-                        extra materials were used during installation.
+                        Check whether issued materials were left out or whether extra
+                        materials were used during installation.
                       </p>
                     </div>
 
@@ -4850,8 +4631,8 @@ export default function Pipeline() {
                       </div>
                     ) : reconciliationRows.length === 0 ? (
                       <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800">
-                        No issued materials found for this project. Issue
-                        materials before moving to reconciliation.
+                        No issued materials found for this project. Issue materials before
+                        moving to reconciliation.
                       </div>
                     ) : (
                       <div className="max-h-56 md:max-h-72 overflow-auto rounded-lg border border-gray-200 bg-white">
@@ -4877,14 +4658,8 @@ export default function Pipeline() {
                             {reconciliationRows.map((row) => {
                               const issuedQty = Number(row.issuedQty);
                               const usedQty = Number(row.usedQty || 0);
-                              const leftOutQty = Math.max(
-                                issuedQty - usedQty,
-                                0,
-                              );
-                              const extraUsedQty = Math.max(
-                                usedQty - issuedQty,
-                                0,
-                              );
+                              const leftOutQty = Math.max(issuedQty - usedQty, 0);
+                              const extraUsedQty = Math.max(usedQty - issuedQty, 0);
 
                               return (
                                 <tr key={row.issueItemId}>
@@ -4944,8 +4719,7 @@ export default function Pipeline() {
 
                 <div className="flex flex-col gap-1.5 mt-1">
                   <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                    Transition Comment (Note){" "}
-                    <span className="text-red-500">*</span>
+                    Transition Comment (Note) <span className="text-red-500">*</span>
                   </label>
                   <textarea
                     value={transitionNote}
@@ -4999,8 +4773,7 @@ export default function Pipeline() {
                     transitionNote.trim().length < 10 ||
                     isSubmittingTransition ||
                     isLoadingReconciliation ||
-                    (isReconciliationTransition &&
-                      reconciliationRows.length === 0)
+                    (isReconciliationTransition && reconciliationRows.length === 0)
                   }
                   onClick={handleConfirmTransition}
                   className="px-4 py-2 bg-[#A32D2D] hover:bg-[#852525] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white rounded-lg font-bold text-xs border-none cursor-pointer shadow-xs transition-all flex items-center gap-1.5"
@@ -5037,18 +4810,15 @@ export default function Pipeline() {
                 <span>
                   Site Assessor:{" "}
                   <span className="font-bold text-slate-800">
-                    {viewingAssessmentCustomer.siteAssessor?.name ||
-                      "Unassigned"}
+                    {viewingAssessmentCustomer.siteAssessor?.name || "Unassigned"}
                   </span>
                 </span>
-                {viewingAssessmentCustomer.siteAssessments?.[0]
-                  ?.completedAt && (
+                {viewingAssessmentCustomer.siteAssessments?.[0]?.completedAt && (
                   <span>
                     Completed At:{" "}
                     <span className="font-bold text-slate-850">
                       {new Date(
-                        viewingAssessmentCustomer.siteAssessments[0]
-                          .completedAt,
+                        viewingAssessmentCustomer.siteAssessments[0].completedAt,
                       ).toLocaleString("en-IN")}
                     </span>
                   </span>
@@ -5240,8 +5010,7 @@ export default function Pipeline() {
                       <input
                         type="text"
                         value={
-                          siteAssessmentForm.recommendedSystemCapacity ===
-                          "Custom"
+                          siteAssessmentForm.recommendedSystemCapacity === "Custom"
                             ? customCapacityInput
                             : siteAssessmentForm.recommendedSystemCapacity
                         }
@@ -5339,9 +5108,7 @@ export default function Pipeline() {
                     const fromStageConf = STAGE_CONFIGS.find(
                       (s) => s.id === item.fromStage,
                     );
-                    const toStageConf = STAGE_CONFIGS.find(
-                      (s) => s.id === item.toStage,
-                    );
+                    const toStageConf = STAGE_CONFIGS.find((s) => s.id === item.toStage);
 
                     return (
                       <div key={item.id} className="relative">
@@ -5360,9 +5127,7 @@ export default function Pipeline() {
                                 <span className="text-xs font-bold text-gray-600 bg-gray-50 border border-gray-200 px-1.5 py-0.5 rounded">
                                   {fromStageConf?.name || item.fromStage}
                                 </span>
-                                <span className="text-gray-400 font-semibold">
-                                  →
-                                </span>
+                                <span className="text-gray-400 font-semibold">→</span>
                               </>
                             ) : null}
                             <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-150 px-1.5 py-0.5 rounded">
@@ -5371,9 +5136,7 @@ export default function Pipeline() {
                           </div>
 
                           <div className="text-[10px] text-gray-400 font-bold flex items-center gap-1.5">
-                            <span>
-                              Changed by {item.changedBy?.name || "System"}
-                            </span>
+                            <span>Changed by {item.changedBy?.name || "System"}</span>
                             <span className="bg-gray-100 text-gray-500 px-1 py-0.2 rounded uppercase font-bold text-[8.5px]">
                               {item.changedBy?.role || "USER"}
                             </span>
@@ -5467,10 +5230,7 @@ export default function Pipeline() {
                       toStage,
                     );
                     if (!perm.allowed) {
-                      triggerToast(
-                        perm.reason || "Transition not allowed.",
-                        "error",
-                      );
+                      triggerToast(perm.reason || "Transition not allowed.", "error");
                     } else {
                       setPendingTransition({
                         customer: activeDetailLead,
@@ -5490,11 +5250,7 @@ export default function Pipeline() {
                       stg.id,
                     );
                     return (
-                      <option
-                        key={stg.id}
-                        value={stg.id}
-                        disabled={!perm.allowed}
-                      >
+                      <option key={stg.id} value={stg.id} disabled={!perm.allowed}>
                         {stg.name} {!perm.allowed ? `(${perm.reason})` : ""}
                       </option>
                     );
@@ -5548,10 +5304,7 @@ export default function Pipeline() {
                       Project Value
                     </span>
                     <div className="px-3 py-2 border border-gray-100 rounded-lg bg-gray-50 text-xs text-gray-600 font-medium ">
-                      ₹
-                      {getProjectValue(activeDetailLead).toLocaleString(
-                        "en-IN",
-                      )}
+                      ₹{getProjectValue(activeDetailLead).toLocaleString("en-IN")}
                     </div>
                   </div>
                 </div>
@@ -5566,10 +5319,7 @@ export default function Pipeline() {
                     <select
                       value={activeDetailLead.assignedUserId || ""}
                       onChange={(e) =>
-                        handleUpdateSalesperson(
-                          activeDetailLead.id,
-                          e.target.value,
-                        )
+                        handleUpdateSalesperson(activeDetailLead.id, e.target.value)
                       }
                       className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50/40 outline-none text-xs text-gray-800 focus:bg-white focus:border-[#1d6fa4] transition-all font-medium cursor-pointer"
                     >
@@ -5592,9 +5342,7 @@ export default function Pipeline() {
                         Site Engineer
                       </span>
                       <select
-                        value={
-                          activeDetailLead.projects[0].assignedEngineerId || ""
-                        }
+                        value={activeDetailLead.projects[0].assignedEngineerId || ""}
                         onChange={(e) =>
                           handleUpdateEngineer(
                             activeDetailLead.projects[0].id,
@@ -5666,10 +5414,7 @@ export default function Pipeline() {
                   <button
                     type="button"
                     onClick={() =>
-                      handleDeleteLead(
-                        activeDetailLead.id,
-                        activeDetailLead.name,
-                      )
+                      handleDeleteLead(activeDetailLead.id, activeDetailLead.name)
                     }
                     className="px-3.5 py-2 border border-red-200 hover:bg-red-50 text-red-500 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer bg-white shadow-xs"
                   >
@@ -5698,9 +5443,7 @@ export default function Pipeline() {
             className="w-full max-w-lg bg-white rounded-xl shadow-2xl overflow-hidden border border-gray-200 flex flex-col z-50 animate-[zoomIn_0.18s_ease-out]"
           >
             <div className="px-5 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-800 m-0">
-                Add Customer Deal
-              </h3>
+              <h3 className="text-sm font-bold text-slate-800 m-0">Add Customer Deal</h3>
               <button
                 type="button"
                 onClick={() => setIsAddDealOpen(false)}
@@ -5890,18 +5633,16 @@ export default function Pipeline() {
                 <span>
                   Submitted By:{" "}
                   <span className="font-bold text-slate-800">
-                    {viewingCompletionCustomer.completionReports?.[0]
-                      ?.submittedBy?.name || "System"}
+                    {viewingCompletionCustomer.completionReports?.[0]?.submittedBy
+                      ?.name || "System"}
                   </span>
                 </span>
-                {viewingCompletionCustomer.completionReports?.[0]
-                  ?.completedAt && (
+                {viewingCompletionCustomer.completionReports?.[0]?.completedAt && (
                   <span>
                     Completed At:{" "}
                     <span className="font-bold text-slate-850">
                       {new Date(
-                        viewingCompletionCustomer.completionReports[0]
-                          .completedAt,
+                        viewingCompletionCustomer.completionReports[0].completedAt,
                       ).toLocaleString("en-IN")}
                     </span>
                   </span>
@@ -6175,9 +5916,7 @@ export default function Pipeline() {
                         {completionReportForm.portalPassword && (
                           <button
                             type="button"
-                            onClick={() =>
-                              setShowPortalPassword(!showPortalPassword)
-                            }
+                            onClick={() => setShowPortalPassword(!showPortalPassword)}
                             className="ml-2 text-[10px] text-[#1d6fa4] hover:underline bg-transparent border-none cursor-pointer"
                           >
                             {showPortalPassword ? "Hide" : "Show"}
