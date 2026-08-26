@@ -929,10 +929,10 @@ model Inventory {
   purchaseCost Decimal? @db.Decimal(12, 2)
   minimumStock Decimal? @db.Decimal(12, 2)
 
-  isActive Boolean @default(true)
+  isActive    Boolean  @default(true)
   stockInDate DateTime @default(now())
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   deletedAt    DateTime?
   deletedById  String?   @db.Uuid

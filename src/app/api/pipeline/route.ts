@@ -1,121 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
-import { PipelineStage, UserRole } from "@prisma/client";
+import { PipelineStage, ProjectStatus, ProjectStatus, UserRole } from "@prisma/client";
 import { requireRole } from "@/lib/auth-guard";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
-// const STAGES_ORDER: PipelineStage[] = [
-//   PipelineStage.LEAD_REGISTRATION,
-//   PipelineStage.QUALIFIED,
-//   PipelineStage.SITE_VISIT_SCHEDULED,
-//   PipelineStage.SITE_VISIT_COMPLETED,
-//   PipelineStage.QUOTATION_DRAFTED,
-//   PipelineStage.QUOTATION_APPROVED,
-//   PipelineStage.INVOICE_GENERATED,
-//   PipelineStage.INSTALLATION_IN_PROGRESS,
-//   PipelineStage.INSTALLATION_COMPLETED,
-//   PipelineStage.RECONCILIATION_PENDING,
-//   PipelineStage.SERVICE_MAINTENANCE,
-//   PipelineStage.LOST,
-// ];
-
-// function checkTransitionPermission(
-//   user: any,
-//   customer: any,
-//   fromStage: PipelineStage,
-//   toStage: PipelineStage,
-// ) {
-//   if (user.role === UserRole.SUPER_ADMIN) {
-//     return { allowed: true };
-//   }
-
-//   if (user.role === UserRole.CITY_ADMIN) {
-//     if (user.cityId && customer.cityId !== user.cityId) {
-//       return {
-//         allowed: false,
-//         reason: "You can only manage customers in your assigned city.",
-//       };
-//     }
-
-//     const isSalesperson = customer.assignedUserId === user.id;
-//     if (isSalesperson) {
-//       const allowedSalesStages: PipelineStage[] = [
-//         PipelineStage.LEAD_REGISTRATION,
-//         PipelineStage.QUALIFIED,
-//         PipelineStage.SITE_VISIT_SCHEDULED,
-//         PipelineStage.SITE_VISIT_COMPLETED,
-//         PipelineStage.QUOTATION_DRAFTED,
-//         PipelineStage.LOST,
-//       ];
-
-//       if (!allowedSalesStages.includes(fromStage)) {
-//         return {
-//           allowed: false,
-//           reason: "Sales Team can only manage leads up to Quotation Drafted.",
-//         };
-//       }
-
-//       const allowedToStages: PipelineStage[] = [
-//         PipelineStage.LEAD_REGISTRATION,
-//         PipelineStage.QUALIFIED,
-//         PipelineStage.SITE_VISIT_SCHEDULED,
-//         PipelineStage.SITE_VISIT_COMPLETED,
-//         PipelineStage.QUOTATION_DRAFTED,
-//         PipelineStage.QUOTATION_APPROVED,
-//         PipelineStage.LOST,
-//       ];
-
-//       if (!allowedToStages.includes(toStage)) {
-//         return {
-//           allowed: false,
-//           reason: "Sales Team can only transition up to Quotation Approved or Lost.",
-//         };
-//       }
-
-//       return { allowed: true };
-//     }
-
-//     return { allowed: true };
-//   }
-
-//   if (user.role === UserRole.SITE_ENGINEER) {
-//     if (user.cityId && customer.cityId !== user.cityId) {
-//       return {
-//         allowed: false,
-//         reason: "You can only manage customers in your assigned city.",
-//       };
-//     }
-
-//     const allowedOpsStages: PipelineStage[] = [
-//       PipelineStage.QUOTATION_APPROVED,
-//       PipelineStage.INVOICE_GENERATED,
-//       PipelineStage.INSTALLATION_IN_PROGRESS,
-//       PipelineStage.INSTALLATION_COMPLETED,
-//       PipelineStage.RECONCILIATION_PENDING,
-//       PipelineStage.SERVICE_MAINTENANCE,
-//       PipelineStage.LOST,
-//     ];
-
-//     if (!allowedOpsStages.includes(fromStage) || !allowedOpsStages.includes(toStage)) {
-//       return {
-//         allowed: false,
-//         reason:
-//           "Operations Team can only manage projects from Quotation Approved onward.",
-//       };
-//     }
-
-//     return { allowed: true };
-//   }
-
-//   return { allowed: false, reason: "Insufficient permissions to move stages." };
-// }
-function checkTransitionPermission(
-  user: any,
-  customer: any,
-  toStage?: PipelineStage,
-) {
+function checkTransitionPermission(user: any, customer: any, toStage?: PipelineStage) {
   // If moving to SITE_VISIT_COMPLETED and logged-in user is the assigned Site Assessor, allow immediately
   if (
     toStage === PipelineStage.SITE_VISIT_COMPLETED &&
@@ -161,7 +52,7 @@ export async function GET() {
         ...((user.role === UserRole.CITY_ADMIN ||
           user.role === UserRole.SITE_ENGINEER ||
           user.role === UserRole.SITE_ASSESSOR) &&
-          user.cityId
+        user.cityId
           ? { cityId: user.cityId }
           : {}),
         ...(user.role !== UserRole.SUPER_ADMIN && {
@@ -326,10 +217,7 @@ export async function PATCH(request: Request) {
     });
 
     if (!customer) {
-      return NextResponse.json(
-        { error: "Customer not found" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: "Customer not found" }, { status: 404 });
     }
 
     const fromStage = customer.currentStage;
@@ -455,7 +343,8 @@ export async function PATCH(request: Request) {
             orderBy: { updatedAt: "desc" },
           });
 
-          const projectName = `${customer.name} ${Number(projectData.systemKw)}kW Solar Project`.trim();
+          const projectName =
+            `${customer.name} ${Number(projectData.systemKw)}kW Solar Project`.trim();
 
           const createdProject = await tx.project.create({
             data: {
@@ -517,9 +406,7 @@ export async function PATCH(request: Request) {
 
       if (isVisitCompleted) {
         if (!siteAssessmentData) {
-          throw new Error(
-            "Site assessment data is required to move to this stage.",
-          );
+          throw new Error("Site assessment data is required to move to this stage.");
         }
 
         // Create SiteAssessment linked to customer
@@ -538,14 +425,12 @@ export async function PATCH(request: Request) {
             structureRequirement: siteAssessmentData.structureRequirement,
             structureDirection: siteAssessmentData.structureDirection,
             earthPitSpace: siteAssessmentData.earthPitSpace,
-            panelUploadingFeasibility:
-              siteAssessmentData.panelUploadingFeasibility,
+            panelUploadingFeasibility: siteAssessmentData.panelUploadingFeasibility,
             recommendedSystemCapacity:
               siteAssessmentData.recommendedSystemCapacity === "Custom"
                 ? siteAssessmentData.customSystemCapacity
                 : siteAssessmentData.recommendedSystemCapacity,
-            customerInstructions:
-              siteAssessmentData.customerInstructions || null,
+            customerInstructions: siteAssessmentData.customerInstructions || null,
             transitionNote: note.trim(),
           },
         });
@@ -581,7 +466,8 @@ export async function PATCH(request: Request) {
 
             systemType: completionReportData.systemType || "ONGRID",
             systemMake: completionReportData.systemMake || null,
-            systemCapacity: completionReportData.systemCapacity || completionReportData.capacity,
+            systemCapacity:
+              completionReportData.systemCapacity || completionReportData.capacity,
             totalPanels: completionReportData.totalPanels
               ? parseInt(String(completionReportData.totalPanels), 10)
               : null,
@@ -602,7 +488,9 @@ export async function PATCH(request: Request) {
             maxCurrentDc: completionReportData.maxCurrentDc || null,
             phase: completionReportData.phase || null,
             vac: completionReportData.vac || null,
-            inverterSerialNumbers: Array.isArray(completionReportData.inverterSerialNumbers)
+            inverterSerialNumbers: Array.isArray(
+              completionReportData.inverterSerialNumbers,
+            )
               ? completionReportData.inverterSerialNumbers
               : [],
 
@@ -652,15 +540,13 @@ export async function PATCH(request: Request) {
           currentStage: toStage,
           ...(isVisitScheduled
             ? {
-              siteAssessor: siteAssessorId
-                ? { connect: { id: siteAssessorId } }
-                : { disconnect: true },
-              siteAssessorAssignedAt: siteAssessorId ? new Date() : null,
-            }
+                siteAssessor: siteAssessorId
+                  ? { connect: { id: siteAssessorId } }
+                  : { disconnect: true },
+                siteAssessorAssignedAt: siteAssessorId ? new Date() : null,
+              }
             : {}),
-          ...(toStage === PipelineStage.LOST
-            ? { lostAt: new Date() }
-            : { lostAt: null }),
+          ...(toStage === PipelineStage.LOST ? { lostAt: new Date() } : { lostAt: null }),
         },
         include: {
           city: true,
