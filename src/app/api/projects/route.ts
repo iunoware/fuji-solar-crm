@@ -139,7 +139,7 @@ const projectInclude = {
 
 export async function GET(request: Request) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
 
     const { searchParams } = new URL(request.url);
 

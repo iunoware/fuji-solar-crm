@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
-import { PipelineStage, ProjectStatus, ProjectStatus, UserRole } from "@prisma/client";
+import { PipelineStage, ProjectStatus, UserRole } from "@prisma/client";
 import { requireRole } from "@/lib/auth-guard";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));

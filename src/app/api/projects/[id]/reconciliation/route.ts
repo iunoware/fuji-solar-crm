@@ -91,7 +91,7 @@ async function getProjectOrThrow(projectId: string) {
 
 export async function GET(_request: Request, context: RouteContext) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
 
     const { id: projectId } = await context.params;
 
