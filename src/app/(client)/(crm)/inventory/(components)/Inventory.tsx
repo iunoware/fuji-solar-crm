@@ -61,6 +61,7 @@ interface InventoryItem {
   minimumStock: number;
   purchaseCost: number | null;
   isActive: boolean;
+  stockInDate?: string;
   createdAt?: string;
   updatedAt?: string;
 
@@ -263,6 +264,8 @@ function normalizeInventoryItem(raw: unknown): InventoryItem {
         : toNumber(item.purchaseCost),
 
     isActive: item.isActive !== false,
+
+    stockInDate: getText(item.stockInDate) || undefined,
 
     createdAt: getText(item.createdAt) || undefined,
 
@@ -741,6 +744,16 @@ export default function InventoryPage() {
 
   const [createPurchaseCost, setCreatePurchaseCost] = useState("");
 
+  const [createStockInDate, setCreateStockInDate] = useState<string>(() => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const hours = String(now.getHours()).padStart(2, "0");
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+  });
+
   const [createRemarks, setCreateRemarks] = useState("");
 
   const [manageModalOpen, setManageModalOpen] = useState(false);
@@ -1065,6 +1078,13 @@ export default function InventoryPage() {
     setOpeningQuantity("");
     setCreateMinimumStock("");
     setCreatePurchaseCost("");
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const hours = String(now.getHours()).padStart(2, "0");
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    setCreateStockInDate(`${year}-${month}-${day}T${hours}:${minutes}`);
     setCreateRemarks("");
   }
 
@@ -1101,6 +1121,17 @@ export default function InventoryPage() {
       return;
     }
 
+    if (!createStockInDate) {
+      toast.error("Please select a Stock In Date & Time");
+      return;
+    }
+
+    const stockInDateObj = new Date(createStockInDate);
+    if (Number.isNaN(stockInDateObj.getTime())) {
+      toast.error("Please select a valid Stock In Date & Time");
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -1112,6 +1143,7 @@ export default function InventoryPage() {
           openingQuantity: openingQty,
           minimumStock,
           purchaseCost,
+          stockInDate: stockInDateObj.toISOString(),
           isActive: true,
 
           remarks: createRemarks.trim() || undefined,
@@ -1411,108 +1443,6 @@ export default function InventoryPage() {
       );
 
       closeManageModal();
-    } catch (error) {
-      toast.error(getErrorMessage(error));
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
-  function handleMultiStockOutProjectChange(projectId: string) {
-    setStockOutProjectId(projectId);
-    const selected = projects.find((p) => p.id === projectId);
-    if (selected) {
-      setStockOutDeliveryAddress(selected.customer.address || "");
-      setStockOutReceiverName(selected.customer.name || "");
-      setStockOutReceiverPhone(selected.customer.phone || "");
-    }
-  }
-
-  async function handleStockOutSubmit() {
-    if (!stockOutProjectId) {
-      toast.error("Please select a project for Stock Out");
-      return;
-    }
-    if (!stockOutDriverName.trim()) {
-      toast.error("Please enter the driver's name");
-      return;
-    }
-    if (!stockOutDriverPhone.trim() || stockOutDriverPhone.length < 10) {
-      toast.error("Please enter a valid 10-digit driver phone number");
-      return;
-    }
-    if (!stockOutVehicleNo.trim()) {
-      toast.error("Please enter the vehicle number");
-      return;
-    }
-    if (!stockOutDeliveryAddress.trim()) {
-      toast.error("Please enter the delivery address");
-      return;
-    }
-    if (!stockOutReceiverName.trim()) {
-      toast.error("Please enter the receiver's name");
-      return;
-    }
-    if (!stockOutReceiverPhone.trim() || stockOutReceiverPhone.length < 10) {
-      toast.error("Please enter a valid 10-digit receiver phone number");
-      return;
-    }
-
-    const validItems = stockOutItems.filter(
-      (item) => item.inventoryId && Number(item.quantity) > 0
-    );
-
-    if (validItems.length === 0) {
-      toast.error("Please select at least one material with quantity > 0");
-      return;
-    }
-
-    // Atomic stock check before sending request
-    for (const item of validItems) {
-      const inv = inventory.find((i) => i.id === item.inventoryId);
-      if (!inv) {
-        toast.error("Selected material not found in inventory");
-        return;
-      }
-      const reqQty = Number(item.quantity);
-      if (reqQty > inv.quantity) {
-        toast.error(`Insufficient stock for ${inv.material.name}. Available: ${inv.quantity} ${inv.material.unit}`);
-        return;
-      }
-    }
-
-    setIsSubmitting(true);
-    try {
-      await apiRequest(API.materialIssues, {
-        method: "POST",
-        body: JSON.stringify({
-          projectId: stockOutProjectId,
-          deliveryPersonName: stockOutDriverName.trim(),
-          deliveryPersonPhone: stockOutDriverPhone.replace(/\D/g, ""),
-          deliveryVehicleNo: stockOutVehicleNo.trim().toUpperCase(),
-          deliveryAddress: stockOutDeliveryAddress.trim(),
-          receivedByName: stockOutReceiverName.trim(),
-          receivedByPhone: stockOutReceiverPhone.replace(/\D/g, ""),
-          remarks: stockOutRemarks.trim() || undefined,
-          items: validItems.map((item) => ({
-            inventoryId: item.inventoryId,
-            quantity: Number(item.quantity),
-          })),
-        }),
-      });
-
-      await fetchInventory();
-      toast.success("Stock Out recorded and materials dispatched!");
-      setStockOutModalOpen(false);
-      setStockOutItems([{ inventoryId: "", quantity: "1" }]);
-      setStockOutProjectId("");
-      setStockOutDriverName("");
-      setStockOutDriverPhone("");
-      setStockOutVehicleNo("");
-      setStockOutDeliveryAddress("");
-      setStockOutReceiverName("");
-      setStockOutReceiverPhone("");
-      setStockOutRemarks("");
     } catch (error) {
       toast.error(getErrorMessage(error));
     } finally {
@@ -2325,6 +2255,18 @@ export default function InventoryPage() {
                 onChange={(event) => setCreatePurchaseCost(event.target.value)}
                 placeholder="Enter cost per piece"
                 className={INPUT_CLASS}
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <Label>Stock In Date & Time</Label>
+
+              <input
+                type="datetime-local"
+                value={createStockInDate}
+                onChange={(event) => setCreateStockInDate(event.target.value)}
+                className={INPUT_CLASS}
+                required
               />
             </div>
 

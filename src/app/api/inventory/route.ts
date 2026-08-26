@@ -404,6 +404,18 @@ export async function POST(request: Request) {
       );
     }
 
+    let stockInDate: Date = new Date();
+    if (body.stockInDate !== undefined && body.stockInDate !== null && body.stockInDate !== "") {
+      const parsedDate = new Date(body.stockInDate as string | number);
+      if (Number.isNaN(parsedDate.getTime())) {
+        return NextResponse.json(
+          { error: "Stock In Date & Time must be a valid date" },
+          { status: 400 },
+        );
+      }
+      stockInDate = parsedDate;
+    }
+
     const material = await prisma.material.findUnique({
       where: {
         id: materialId,
@@ -452,6 +464,7 @@ export async function POST(request: Request) {
               quantity: openingQuantity,
               minimumStock,
               purchaseCost,
+              stockInDate,
               isActive: typeof body.isActive === "boolean" ? body.isActive : true,
               deletedAt: null,
               deletedById: null,
@@ -465,6 +478,7 @@ export async function POST(request: Request) {
               quantity: openingQuantity,
               minimumStock,
               purchaseCost,
+              stockInDate,
               isActive: typeof body.isActive === "boolean" ? body.isActive : true,
             },
             include: inventoryInclude,
@@ -478,6 +492,7 @@ export async function POST(request: Request) {
             quantity: openingQuantity,
             remarks: remarks || "Opening stock",
             createdById: user.id,
+            createdAt: stockInDate,
           },
         });
       }
