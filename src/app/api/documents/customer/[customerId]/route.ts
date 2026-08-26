@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth-guard";
 import { getCustomerDocuments } from "@/lib/documents/getCustomerDocuments";
@@ -8,7 +9,7 @@ export async function GET(
 ) {
   try {
     // Require role (SUPER_ADMIN or CITY_ADMIN)
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
 
     const { customerId } = await params;
     if (!customerId) {

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth-guard";
 import { getDocumentMaster } from "@/lib/documents/getDocumentMaster";
@@ -5,7 +6,7 @@ import { getDocumentMaster } from "@/lib/documents/getDocumentMaster";
 export async function GET() {
   try {
     // Require role (SUPER_ADMIN or CITY_ADMIN)
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
 
     const masterDocs = await getDocumentMaster();
     return NextResponse.json(masterDocs);
@@ -19,7 +20,7 @@ export async function GET() {
     }
     return NextResponse.json(
       { error: error.message || "Internal Server Error" },
-      { status: 550 }
+      { status: 550 },
     );
   }
 }

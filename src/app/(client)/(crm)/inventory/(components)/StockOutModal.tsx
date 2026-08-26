@@ -1,3 +1,6 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable react-hooks/exhaustive-deps */
+/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
@@ -175,7 +178,9 @@ export default function StockOutModal({
     // Check duplicate material selections
     const invIds = validItems.map((i) => i.inventoryId);
     if (new Set(invIds).size !== invIds.length) {
-      toast.error("Duplicate materials selected. Please combine quantities into one row.");
+      toast.error(
+        "Duplicate materials selected. Please combine quantities into one row.",
+      );
       return;
     }
 
@@ -298,7 +303,8 @@ export default function StockOutModal({
                 Inventory Stock Out / Material Dispatch
               </h3>
               <p className="text-xs text-slate-300 m-0">
-                Dispatch materials to active site project & generate printable dispatch slip
+                Dispatch materials to active site project & generate printable dispatch
+                slip
               </p>
             </div>
           </div>
@@ -313,7 +319,10 @@ export default function StockOutModal({
         </div>
 
         {/* MODAL BODY */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 flex flex-col gap-5">
+        <form
+          onSubmit={handleSubmit}
+          className="flex-1 overflow-y-auto p-6 flex flex-col gap-5"
+        >
           {/* SECTION 1: PROJECT SELECTION */}
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between">
@@ -325,7 +334,7 @@ export default function StockOutModal({
                 placeholder="Search project or customer..."
                 value={projectSearch}
                 onChange={(e) => setProjectSearch(e.target.value)}
-                className="px-2.5 py-1 text-xs border border-slate-300 rounded-md outline-none focus:border-blue-600 bg-white"
+                className="px-2.5 py-1 text-xs text-black border border-slate-300 rounded-md outline-none focus:border-blue-600 bg-white"
               />
             </div>
 
@@ -338,7 +347,8 @@ export default function StockOutModal({
               <option value="">-- Choose Project --</option>
               {eligibleProjects.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.projectCode} — {p.projectName} ({p.customer.name} - {p.customer.city?.name || "Madurai"})
+                  {p.projectCode} — {p.projectName} ({p.customer.name} -{" "}
+                  {p.customer.city?.name || "Madurai"})
                 </option>
               ))}
             </select>
@@ -346,16 +356,28 @@ export default function StockOutModal({
             {selectedProject && (
               <div className="grid grid-cols-2 md:grid-cols-3 gap-2 pt-2 border-t border-slate-200 text-xs">
                 <div>
-                  <span className="text-[10px] text-slate-500 font-bold block uppercase">Customer:</span>
-                  <span className="font-bold text-slate-900">{selectedProject.customer.name}</span>
+                  <span className="text-[10px] text-slate-500 font-bold block uppercase">
+                    Customer:
+                  </span>
+                  <span className="font-bold text-slate-900">
+                    {selectedProject.customer.name}
+                  </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-500 font-bold block uppercase">Phone:</span>
-                  <span className="font-bold text-slate-900">{selectedProject.customer.phone}</span>
+                  <span className="text-[10px] text-slate-500 font-bold block uppercase">
+                    Phone:
+                  </span>
+                  <span className="font-bold text-slate-900">
+                    {selectedProject.customer.phone}
+                  </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-500 font-bold block uppercase">City:</span>
-                  <span className="font-bold text-slate-900">{selectedProject.customer.city?.name || "HQ Madurai"}</span>
+                  <span className="text-[10px] text-slate-500 font-bold block uppercase">
+                    City:
+                  </span>
+                  <span className="font-bold text-slate-900">
+                    {selectedProject.customer.city?.name || "HQ Madurai"}
+                  </span>
                 </div>
               </div>
             )}
@@ -373,7 +395,7 @@ export default function StockOutModal({
                 placeholder="Example: TN 58 AB 1234"
                 value={deliveryVehicleNo}
                 onChange={(e) => setDeliveryVehicleNo(e.target.value.toUpperCase())}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:border-blue-600"
+                className="w-full px-3 py-2 text-black border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:border-blue-600"
               />
             </div>
 
@@ -387,7 +409,7 @@ export default function StockOutModal({
                 placeholder="Enter driver's name"
                 value={deliveryPersonName}
                 onChange={(e) => setDeliveryPersonName(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:border-blue-600"
+                className="w-full px-3 py-2 text-black border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:border-blue-600"
               />
             </div>
 
@@ -401,8 +423,10 @@ export default function StockOutModal({
                 maxLength={10}
                 placeholder="10-digit Indian mobile number"
                 value={deliveryPersonPhone}
-                onChange={(e) => setDeliveryPersonPhone(e.target.value.replace(/\D/g, ""))}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:border-blue-600"
+                onChange={(e) =>
+                  setDeliveryPersonPhone(e.target.value.replace(/\D/g, ""))
+                }
+                className="w-full px-3 py-2 text-black border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:border-blue-600"
               />
             </div>
 
@@ -416,7 +440,7 @@ export default function StockOutModal({
                 placeholder="Site supervisor or recipient name"
                 value={receivedByName}
                 onChange={(e) => setReceivedByName(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:border-blue-600"
+                className="w-full px-3 py-2 text-black border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:border-blue-600"
               />
             </div>
 
@@ -431,7 +455,7 @@ export default function StockOutModal({
                 placeholder="10-digit Indian mobile number"
                 value={receivedByPhone}
                 onChange={(e) => setReceivedByPhone(e.target.value.replace(/\D/g, ""))}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:border-blue-600"
+                className="w-full px-3 py-2 text-black border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:border-blue-600"
               />
             </div>
 
@@ -445,7 +469,7 @@ export default function StockOutModal({
                 placeholder="Enter site delivery address..."
                 value={deliveryAddress}
                 onChange={(e) => setDeliveryAddress(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:border-blue-600 resize-none"
+                className="w-full px-3 py-2 text-gray-800 border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:border-blue-600 resize-none"
               />
             </div>
           </div>
@@ -487,13 +511,17 @@ export default function StockOutModal({
                       </label>
                       <select
                         value={row.inventoryId}
-                        onChange={(e) => updateItemRow(idx, "inventoryId", e.target.value)}
+                        onChange={(e) =>
+                          updateItemRow(idx, "inventoryId", e.target.value)
+                        }
                         className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 bg-white outline-none focus:border-blue-600 cursor-pointer"
                       >
                         <option value="">-- Select Material --</option>
                         {inventoryItems.map((inv) => (
                           <option key={inv.id} value={inv.id}>
-                            {inv.material.name} ({inv.material.category?.name || "General"}) — Stock: {inv.quantity} {inv.material.unit}
+                            {inv.material.name} (
+                            {inv.material.category?.name || "General"}) — Stock:{" "}
+                            {inv.quantity} {inv.material.unit}
                           </option>
                         ))}
                       </select>
@@ -514,8 +542,8 @@ export default function StockOutModal({
                       </label>
                       <input
                         type="number"
-                        step="0.01"
-                        min="0.01"
+                        step="1"
+                        min={1}
                         placeholder="Qty"
                         value={row.quantity}
                         onChange={(e) => updateItemRow(idx, "quantity", e.target.value)}
@@ -543,7 +571,8 @@ export default function StockOutModal({
                       <div className="col-span-12 flex items-center gap-1.5 text-[11px] font-bold text-red-600 mt-1">
                         <AlertCircle size={13} />
                         <span>
-                          Insufficient stock! Available: {available}, Requested: {requested}.
+                          Insufficient stock! Available: {available}, Requested:{" "}
+                          {requested}.
                         </span>
                       </div>
                     )}
@@ -563,7 +592,7 @@ export default function StockOutModal({
               placeholder="Enter optional dispatch notes..."
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:border-blue-600 resize-none"
+              className="w-full px-3 py-2 text-gray-800 border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:border-blue-600 resize-none"
             />
           </div>
 

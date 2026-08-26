@@ -374,7 +374,7 @@ export default function CustomerDocumentsPage() {
   // Loading skeleton rendering
   if (isLoading) {
     return (
-      <div className="flex flex-col h-full bg-[#f8fafc] text-gray-800 min-h-screen select-none animate-pulse">
+      <div className="flex flex-col h-full bg-[#f8fafc] text-gray-800 min-h-screen animate-pulse">
         {/* Header Skeleton */}
         <header className="bg-white border-b border-gray-200/80 px-8 py-6 shrink-0 flex justify-between items-center">
           <div className="space-y-2">
@@ -411,7 +411,7 @@ export default function CustomerDocumentsPage() {
   }
 
   return (
-    <div className="flex flex-col h-full bg-[#f8fafc] text-gray-800 min-h-screen select-none animate-in fade-in duration-300">
+    <div className="flex flex-col h-full bg-[#f8fafc] text-gray-800 min-h-screen animate-in fade-in duration-300">
       {/* HEADER SECTION */}
       <header className="bg-white border-b border-gray-200/80 px-8 py-5.5 shrink-0 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="flex items-center gap-2.5">
@@ -715,7 +715,7 @@ export default function CustomerDocumentsPage() {
 
       {/* RIGHT SIDE DETAILS DRAWER */}
       {isDrawerOpen && (
-        <div className="fixed inset-0 z-40 flex justify-end select-none">
+        <div className="fixed inset-0 z-40 flex justify-end">
           {/* Backdrop overlay */}
           <div
             className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity duration-300 animate-in fade-in"
@@ -1035,7 +1035,7 @@ export default function CustomerDocumentsPage() {
 
       {/* ADD / EDIT REQUIRED DOCUMENTS MODAL */}
       {isModalOpen && selectedCustomer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center select-none">
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
           {/* Modal Backdrop */}
           <div
             className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity duration-300 animate-in fade-in"
@@ -1082,7 +1082,7 @@ export default function CustomerDocumentsPage() {
                       return (
                         <label
                           key={d.id}
-                          className={`flex items-center gap-3 px-3.5 py-3 rounded-xl border border-solid cursor-pointer select-none transition-all ${
+                          className={`flex items-center gap-3 px-3.5 py-3 rounded-xl border border-solid cursor-pointer transition-all ${
                             isChecked
                               ? "bg-[#1d6fa4]/5 border-[#1d6fa4]/30 text-gray-900"
                               : "bg-white border-gray-200 text-gray-500 hover:bg-slate-50/70"
@@ -1111,7 +1111,7 @@ export default function CustomerDocumentsPage() {
               {/* Predefined Others Toggle */}
               <div className="border-t border-gray-100 pt-4.5">
                 <label
-                  className={`flex items-center gap-3 px-4 py-3 rounded-xl border border-solid cursor-pointer select-none transition-all ${
+                  className={`flex items-center gap-3 px-4 py-3 rounded-xl border border-solid cursor-pointer transition-all ${
                     modalSelectedDocs["Others"]
                       ? "bg-purple-50/30 border-purple-200/50 text-gray-900"
                       : "bg-white border-gray-200 text-gray-500 hover:bg-slate-50/70"
