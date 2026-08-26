@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "inventory" ADD COLUMN     "stockInDate" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
