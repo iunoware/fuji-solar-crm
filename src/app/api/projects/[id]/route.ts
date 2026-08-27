@@ -108,19 +108,31 @@ export async function GET(
         },
         materialIssues: {
           include: {
-            issuedBy: true,
+            issuedBy: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                role: true,
+              },
+            },
             items: {
               include: {
                 inventory: {
                   include: {
-                    material: true,
+                    material: {
+                      include: {
+                        category: true,
+                        brand: true,
+                      },
+                    },
                   },
                 },
               },
             },
           },
           orderBy: {
-            issuedAt: "desc",
+            issuedAt: "desc" as const,
           },
         },
         reminders: {

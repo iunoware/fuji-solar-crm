@@ -61,6 +61,7 @@ interface InventoryItem {
   minimumStock: number;
   purchaseCost: number | null;
   isActive: boolean;
+  stockInDate?: string;
   createdAt?: string;
   updatedAt?: string;
 
@@ -263,6 +264,8 @@ function normalizeInventoryItem(raw: unknown): InventoryItem {
         : toNumber(item.purchaseCost),
 
     isActive: item.isActive !== false,
+
+    stockInDate: getText(item.stockInDate) || undefined,
 
     createdAt: getText(item.createdAt) || undefined,
 
@@ -741,6 +744,16 @@ export default function InventoryPage() {
 
   const [createPurchaseCost, setCreatePurchaseCost] = useState("");
 
+  const [createStockInDate, setCreateStockInDate] = useState<string>(() => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const hours = String(now.getHours()).padStart(2, "0");
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+  });
+
   const [createRemarks, setCreateRemarks] = useState("");
 
   const [manageModalOpen, setManageModalOpen] = useState(false);
@@ -760,6 +773,16 @@ export default function InventoryPage() {
   const [manageIsActive, setManageIsActive] = useState(true);
 
   const [manageRemarks, setManageRemarks] = useState("");
+
+  const [manageStockInDate, setManageStockInDate] = useState<string>(() => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const hours = String(now.getHours()).padStart(2, "0");
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+  });
 
   const [issueProjectId, setIssueProjectId] = useState("");
   const [deliveryPersonName, setDeliveryPersonName] = useState("");
@@ -1065,6 +1088,13 @@ export default function InventoryPage() {
     setOpeningQuantity("");
     setCreateMinimumStock("");
     setCreatePurchaseCost("");
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const hours = String(now.getHours()).padStart(2, "0");
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    setCreateStockInDate(`${year}-${month}-${day}T${hours}:${minutes}`);
     setCreateRemarks("");
   }
 
@@ -1101,6 +1131,17 @@ export default function InventoryPage() {
       return;
     }
 
+    if (!createStockInDate) {
+      toast.error("Please select a Stock In Date & Time");
+      return;
+    }
+
+    const stockInDateObj = new Date(createStockInDate);
+    if (Number.isNaN(stockInDateObj.getTime())) {
+      toast.error("Please select a valid Stock In Date & Time");
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -1112,6 +1153,7 @@ export default function InventoryPage() {
           openingQuantity: openingQty,
           minimumStock,
           purchaseCost,
+          stockInDate: stockInDateObj.toISOString(),
           isActive: true,
 
           remarks: createRemarks.trim() || undefined,
@@ -1169,6 +1211,13 @@ export default function InventoryPage() {
 
     setManageIsActive(item.isActive);
     setManageRemarks("");
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const hours = String(now.getHours()).padStart(2, "0");
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    setManageStockInDate(`${year}-${month}-${day}T${hours}:${minutes}`);
     resetIssueFields();
     setManageModalOpen(true);
   }
@@ -1183,6 +1232,13 @@ export default function InventoryPage() {
     setManageMinimumStock("");
     setManageIsActive(true);
     setManageRemarks("");
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const hours = String(now.getHours()).padStart(2, "0");
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    setManageStockInDate(`${year}-${month}-${day}T${hours}:${minutes}`);
     resetIssueFields();
   }
 
@@ -1363,11 +1419,6 @@ export default function InventoryPage() {
         return;
       }
 
-      if (manageOperation === "ISSUE" && quantity > selectedItem.quantity) {
-        toast.error("Issue quantity cannot exceed the current stock");
-        return;
-      }
-
       if (manageOperation === "RETURN" && !manageRemarks.trim()) {
         toast.error("Remarks are required for this operation");
         return;
@@ -1380,6 +1431,20 @@ export default function InventoryPage() {
     if (manageOperation === "STOCK_IN" && purchaseCost !== null && purchaseCost < 0) {
       toast.error("Cost per piece cannot be negative");
       return;
+    }
+
+    let manageStockInDateIso: string | undefined = undefined;
+    if (manageOperation === "STOCK_IN") {
+      if (!manageStockInDate) {
+        toast.error("Please select a Stock In Date & Time");
+        return;
+      }
+      const dt = new Date(manageStockInDate);
+      if (Number.isNaN(dt.getTime())) {
+        toast.error("Please select a valid Stock In Date & Time");
+        return;
+      }
+      manageStockInDateIso = dt.toISOString();
     }
 
     setIsSubmitting(true);
@@ -1395,6 +1460,7 @@ export default function InventoryPage() {
           remarks: manageRemarks.trim() || undefined,
 
           purchaseCost: manageOperation === "STOCK_IN" ? purchaseCost : undefined,
+          stockInDate: manageStockInDateIso,
         }),
       });
 
@@ -1403,116 +1469,12 @@ export default function InventoryPage() {
       toast.success(
         manageOperation === "STOCK_IN"
           ? "Stock added successfully"
-          : manageOperation === "ISSUE"
-            ? "Stock issued successfully"
-            : manageOperation === "RETURN"
-              ? "Stock returned successfully"
-              : "Stock adjusted successfully",
+          : manageOperation === "RETURN"
+            ? "Stock returned successfully"
+            : "Stock adjusted successfully",
       );
 
       closeManageModal();
-    } catch (error) {
-      toast.error(getErrorMessage(error));
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
-  function handleMultiStockOutProjectChange(projectId: string) {
-    setStockOutProjectId(projectId);
-    const selected = projects.find((p) => p.id === projectId);
-    if (selected) {
-      setStockOutDeliveryAddress(selected.customer.address || "");
-      setStockOutReceiverName(selected.customer.name || "");
-      setStockOutReceiverPhone(selected.customer.phone || "");
-    }
-  }
-
-  async function handleStockOutSubmit() {
-    if (!stockOutProjectId) {
-      toast.error("Please select a project for Stock Out");
-      return;
-    }
-    if (!stockOutDriverName.trim()) {
-      toast.error("Please enter the driver's name");
-      return;
-    }
-    if (!stockOutDriverPhone.trim() || stockOutDriverPhone.length < 10) {
-      toast.error("Please enter a valid 10-digit driver phone number");
-      return;
-    }
-    if (!stockOutVehicleNo.trim()) {
-      toast.error("Please enter the vehicle number");
-      return;
-    }
-    if (!stockOutDeliveryAddress.trim()) {
-      toast.error("Please enter the delivery address");
-      return;
-    }
-    if (!stockOutReceiverName.trim()) {
-      toast.error("Please enter the receiver's name");
-      return;
-    }
-    if (!stockOutReceiverPhone.trim() || stockOutReceiverPhone.length < 10) {
-      toast.error("Please enter a valid 10-digit receiver phone number");
-      return;
-    }
-
-    const validItems = stockOutItems.filter(
-      (item) => item.inventoryId && Number(item.quantity) > 0
-    );
-
-    if (validItems.length === 0) {
-      toast.error("Please select at least one material with quantity > 0");
-      return;
-    }
-
-    // Atomic stock check before sending request
-    for (const item of validItems) {
-      const inv = inventory.find((i) => i.id === item.inventoryId);
-      if (!inv) {
-        toast.error("Selected material not found in inventory");
-        return;
-      }
-      const reqQty = Number(item.quantity);
-      if (reqQty > inv.quantity) {
-        toast.error(`Insufficient stock for ${inv.material.name}. Available: ${inv.quantity} ${inv.material.unit}`);
-        return;
-      }
-    }
-
-    setIsSubmitting(true);
-    try {
-      await apiRequest(API.materialIssues, {
-        method: "POST",
-        body: JSON.stringify({
-          projectId: stockOutProjectId,
-          deliveryPersonName: stockOutDriverName.trim(),
-          deliveryPersonPhone: stockOutDriverPhone.replace(/\D/g, ""),
-          deliveryVehicleNo: stockOutVehicleNo.trim().toUpperCase(),
-          deliveryAddress: stockOutDeliveryAddress.trim(),
-          receivedByName: stockOutReceiverName.trim(),
-          receivedByPhone: stockOutReceiverPhone.replace(/\D/g, ""),
-          remarks: stockOutRemarks.trim() || undefined,
-          items: validItems.map((item) => ({
-            inventoryId: item.inventoryId,
-            quantity: Number(item.quantity),
-          })),
-        }),
-      });
-
-      await fetchInventory();
-      toast.success("Stock Out recorded and materials dispatched!");
-      setStockOutModalOpen(false);
-      setStockOutItems([{ inventoryId: "", quantity: "1" }]);
-      setStockOutProjectId("");
-      setStockOutDriverName("");
-      setStockOutDriverPhone("");
-      setStockOutVehicleNo("");
-      setStockOutDeliveryAddress("");
-      setStockOutReceiverName("");
-      setStockOutReceiverPhone("");
-      setStockOutRemarks("");
     } catch (error) {
       toast.error(getErrorMessage(error));
     } finally {
@@ -1968,7 +1930,7 @@ export default function InventoryPage() {
 
             <div className="grid grid-cols-1 gap-2 border-t border-gray-50 pt-3 md:grid-cols-2 xl:grid-cols-6">
               <div className="relative md:col-span-2 xl:col-span-2">
-                <Search
+                {/* <Search
                   size={14}
                   className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
                 />
@@ -1979,7 +1941,7 @@ export default function InventoryPage() {
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="Search material, brand or category..."
                   className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pl-9 pr-9 text-xs text-gray-800 outline-none transition-all placeholder:text-gray-400 focus:border-[#1d6fa4] focus:bg-white"
-                />
+                /> */}
 
                 {searchQuery && (
                   <button
@@ -2239,7 +2201,7 @@ export default function InventoryPage() {
         <Modal title="Add Inventory" maxWidthClass="max-w-2xl" onClose={closeCreateModal}>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="md:col-span-2">
-              <Label>Search Material</Label>
+              {/* <Label>Search Material</Label>
 
               <div className="relative mb-4">
                 <Search
@@ -2254,7 +2216,7 @@ export default function InventoryPage() {
                   placeholder="Search material, brand or category..."
                   className={`${INPUT_CLASS} pl-9`}
                 />
-              </div>
+              </div> */}
 
               <Label>Select Material</Label>
 
@@ -2325,6 +2287,18 @@ export default function InventoryPage() {
                 onChange={(event) => setCreatePurchaseCost(event.target.value)}
                 placeholder="Enter cost per piece"
                 className={INPUT_CLASS}
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <Label>Stock In Date & Time</Label>
+
+              <input
+                type="datetime-local"
+                value={createStockInDate}
+                onChange={(event) => setCreateStockInDate(event.target.value)}
+                className={INPUT_CLASS}
+                required
               />
             </div>
 
@@ -2613,19 +2587,33 @@ export default function InventoryPage() {
                 )}
 
                 {manageOperation === "STOCK_IN" && (
-                  <div className="md:col-span-2">
-                    <Label>Latest Cost per Piece Before Tax</Label>
+                  <>
+                    <div className="md:col-span-2">
+                      <Label>Latest Cost per Piece Before Tax</Label>
 
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={managePurchaseCost}
-                      onChange={(event) => setManagePurchaseCost(event.target.value)}
-                      placeholder="Leave unchanged when empty"
-                      className={INPUT_CLASS}
-                    />
-                  </div>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={managePurchaseCost}
+                        onChange={(event) => setManagePurchaseCost(event.target.value)}
+                        placeholder="Leave unchanged when empty"
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <Label>Stock In Date & Time</Label>
+
+                      <input
+                        type="datetime-local"
+                        value={manageStockInDate}
+                        onChange={(event) => setManageStockInDate(event.target.value)}
+                        className={INPUT_CLASS}
+                        required
+                      />
+                    </div>
+                  </>
                 )}
 
                 <div className="md:col-span-2">

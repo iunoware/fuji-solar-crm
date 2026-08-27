@@ -493,18 +493,21 @@ export async function POST(request: Request) {
           const subsidySchemeVal = applySubsidyVal ? String(body.subsidyScheme || solSpec.subsidyScheme || "") : "";
           const subsidyAmountVal = applySubsidyVal ? Number(body.subsidyAmount || solSpec.subsidyAmount || 0) : 0;
 
+          const finalQuotedVal = Number(body.finalQuotedAmount || body.finalAmount || body.totalProjectCost || 0);
+
           const commCalculation = CommercialCalculationService.calculate({
             category: dbCategory,
             variant: dbVariant,
             systemSizeKw: systemKw,
+            finalQuotedAmount: finalQuotedVal,
             ratePerKw: rate,
             plantCost: plantCostVal,
             solarCameraCost: cameraCostVal,
             unitPrice: unitPriceVal,
             quantity: Number(body.quantity || 1),
-            discount: disc,
+            discount: 0,
             gstPercent: gstRate,
-            additionalCharges: Number(additionalCharges || body.additionalCharges || 0),
+            additionalCharges: 0,
             applySubsidy: applySubsidyVal,
             subsidyScheme: subsidySchemeVal,
             subsidyAmount: subsidyAmountVal,
@@ -598,7 +601,7 @@ export async function POST(request: Request) {
               totalProjectCost: commCalculation.totalProjectCost,
               finalAmount: commCalculation.grandTotal,
               amountInWords: commCalculation.amountInWords,
-              ratePerKw: rate > 0 ? rate : null,
+              ratePerKw: commCalculation.ratePerKw,
               unitPrice: Number(body.unitPrice || whSpec.unitPrice || slSpec.rate || 0) || null,
               quantity: Number(body.quantity || 1),
               paymentTerms: body.paymentTerms || wpSpec.paymentTerms || whSpec.paymentTerms || slSpec.paymentTerms || null,

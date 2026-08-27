@@ -49,6 +49,16 @@ interface StockOutItemRow {
   quantity: string;
 }
 
+function getCurrentDateTimeLocal() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  const hours = String(now.getHours()).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
 export default function StockOutModal({
   isOpen,
   onClose,
@@ -57,6 +67,7 @@ export default function StockOutModal({
   projects,
 }: StockOutModalProps) {
   const [projectId, setProjectId] = useState("");
+  const [issuedAt, setIssuedAt] = useState(getCurrentDateTimeLocal());
   const [deliveryVehicleNo, setDeliveryVehicleNo] = useState("");
   const [deliveryPersonName, setDeliveryPersonName] = useState("");
   const [deliveryPersonPhone, setDeliveryPersonPhone] = useState("");
@@ -203,6 +214,7 @@ export default function StockOutModal({
     try {
       const payload = {
         projectId,
+        issuedAt: issuedAt ? new Date(issuedAt).toISOString() : undefined,
         deliveryVehicleNo: deliveryVehicleNo.trim().toUpperCase(),
         deliveryPersonName: deliveryPersonName.trim(),
         deliveryPersonPhone: deliveryPersonPhone.trim(),
@@ -232,6 +244,7 @@ export default function StockOutModal({
 
       // Reset form
       setProjectId("");
+      setIssuedAt(getCurrentDateTimeLocal());
       setDeliveryVehicleNo("");
       setDeliveryPersonName("");
       setDeliveryPersonPhone("");
@@ -385,6 +398,19 @@ export default function StockOutModal({
 
           {/* SECTION 2: LOGISTICS & RECEIVER DETAILS */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                Stock Out Date & Time <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="datetime-local"
+                required
+                value={issuedAt}
+                onChange={(e) => setIssuedAt(e.target.value)}
+                className="w-full px-3 py-2 text-black border border-slate-300 rounded-lg text-xs font-semibold outline-none focus:border-blue-600 bg-white"
+              />
+            </div>
+
             <div>
               <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
                 Vehicle Number <span className="text-red-500">*</span>
