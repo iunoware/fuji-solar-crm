@@ -63,8 +63,12 @@ function mapDbQuotationToFe(q: any) {
     city,
     leadSource: q.customer?.source || "",
     channelPartner: q.customer?.channelPartner?.name || "",
+    customerType: (q.customerType === "COMMERCIAL" || String(q.customerType).toUpperCase() === "COMMERCIAL") ? "Commercial" : "Residential",
+    companyName: q.companyName || q.customer?.companyName || "",
+    gstNumber: q.gstNumber || q.customer?.gstNumber || "",
+    contactPersonName: q.contactPersonName || q.customer?.contactPersonName || "",
+    contactPersonDesignation: q.contactPersonDesignation || q.customer?.contactPersonDesignation || "",
     ebNumber: sol.ebNumber || "",
-    gstNumber: "",
     quotationDate: q.issuedAt ? q.issuedAt.toISOString().split("T")[0] : q.createdAt.toISOString().split("T")[0],
     projectType: sol.projectType || "Residential",
     subsidyScheme: q.applySubsidy ? (q.subsidyScheme || sol.subsidyScheme || "") : "",
@@ -98,6 +102,15 @@ function mapDbQuotationToFe(q: any) {
     moduleProductWarranty: sol.moduleProductWarranty || "",
     modulePerformanceWarranty: sol.modulePerformanceWarranty || "",
     inverterWarranty: sol.inverterWarranty || "",
+    sanctionedLoad: sol.sanctionedLoad ? Number(sol.sanctionedLoad) : null,
+    sanctionedLoadUnit: sol.sanctionedLoadUnit || "kW",
+    exportConfiguration: sol.exportConfiguration || "Net Metering",
+    zeroExportDevice: sol.zeroExportDevice || "",
+    ebSanctionUpgradeRequired: Boolean(sol.ebSanctionUpgradeRequired),
+    currentEbSanctionedLoad: sol.currentEbSanctionedLoad ? Number(sol.currentEbSanctionedLoad) : null,
+    requiredEbSanctionedLoad: sol.requiredEbSanctionedLoad ? Number(sol.requiredEbSanctionedLoad) : null,
+    sanctionLoadUpgradeFee: sol.sanctionLoadUpgradeFee ? Number(sol.sanctionLoadUpgradeFee) : null,
+    ebBillFrequency: sol.ebBillFrequency || "Monthly",
 
     // Water Pump Specifications
     pumpCapacity: wp.pumpCapacity || "",
@@ -160,11 +173,12 @@ function mapDbQuotationToFe(q: any) {
     unitPrice: Number(q.unitPrice || 0),
     quantity: q.quantity || 1,
     paymentTerms: q.paymentTerms || wp.paymentTerms || wh.paymentTerms || sl.paymentTerms || "",
-    validity: sol.offerValidity || wh.offerValidity || sl.offerValidity || "",
     annualGeneration: sol.forecastedSolarGeneration ? Number(sol.forecastedSolarGeneration) : 0,
-    monthlySavings: sol.ebBillBeforeSolar && sol.ebBillAfterSolar ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar) : 0,
+    energyRate: sol.energyRatePerAnnum ? Number(sol.energyRatePerAnnum) : 0,
+    monthlySavings: sol.monthlySavings ? Number(sol.monthlySavings) : (sol.ebBillBeforeSolar && sol.ebBillAfterSolar ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar) : 0),
     paybackPeriod: sol.forecastedPaybackMonths ? Number(sol.forecastedPaybackMonths) / 12 : 0,
-    plantLife: 25,
+    forecastedPaybackMonths: sol.forecastedPaybackMonths ? Number(sol.forecastedPaybackMonths) : 0,
+    plantLife: sol.plantLife ? Number(sol.plantLife) : 25,
     notes: q.notes || "",
     internalRemarks: q.internalRemarks || "",
     template: q.templateId ? "Uploaded Template" : "Standard Template",
@@ -387,6 +401,28 @@ export async function POST(request: Request) {
     }
 
     const categoryStr = category || "Solar System";
+    const isCommercial = String(body.customerType || "").toUpperCase() === "COMMERCIAL";
+    if (isCommercial) {
+      const catUpper = String(categoryStr).toUpperCase().replace(/\s+/g, "_");
+      let dbCategory: any = "SOLAR_SYSTEM";
+      if (catUpper.includes("HEATER")) dbCategory = "SOLAR_WATER_HEATER";
+      else if (catUpper.includes("PUMP")) dbCategory = "SOLAR_WATER_PUMP";
+      else if (catUpper.includes("LIGHT")) dbCategory = "SOLAR_STREET_LIGHT";
+
+      if (dbCategory !== "SOLAR_SYSTEM") {
+        return NextResponse.json(
+          { error: "Commercial customer type only supports Solar Power Plant (On Grid or Hybrid) quotations." },
+          { status: 400 }
+        );
+      }
+      if (body.variant === "Off Grid" || body.variant === "OFF_GRID") {
+        return NextResponse.json(
+          { error: "Commercial Solar Power Plant quotations only support On Grid or Hybrid variants." },
+          { status: 400 }
+        );
+      }
+    }
+
     const rawKw = body.systemCapacity || body.systemSizeKw || body.system_kw || "0";
     const systemKw = parseFloat(String(rawKw).replace(/[^0-9.]/g, "")) || 0;
     const subtotalInput = parseFloat(String(subtotal || body.amount || "0").replace(/[^0-9.]/g, "")) || 0;
@@ -579,6 +615,11 @@ export async function POST(request: Request) {
               isLatestVersion: true,
 
               // Historical Customer & Document Snapshot
+              customerType: String(body.customerType || "Residential").toUpperCase() === "COMMERCIAL" ? "COMMERCIAL" : "RESIDENTIAL",
+              companyName: body.companyName || null,
+              gstNumber: body.gstNumber || null,
+              contactPersonName: body.contactPersonName || null,
+              contactPersonDesignation: body.contactPersonDesignation || null,
               customerName: body.customerName || body.submittedTo || customer.name,
               customerPhone: body.contactNumber || body.customerPhone || customer.phone,
               customerEmail: body.email || body.customerEmail || customer.email,
@@ -628,6 +669,15 @@ export async function POST(request: Request) {
                     contactNumber: body.contactNumber || customer.phone,
                     ebNumber: body.ebNumber || null,
                     tariff: body.tariff || null,
+                    sanctionedLoad: body.sanctionedLoad ? parseFloat(String(body.sanctionedLoad)) : null,
+                    sanctionedLoadUnit: body.sanctionedLoadUnit || "kW",
+                    exportConfiguration: body.exportConfiguration || "Net Metering",
+                    zeroExportDevice: body.exportConfiguration === "Zero Export" ? (body.zeroExportDevice || "Included") : (body.zeroExportDevice || null),
+                    ebSanctionUpgradeRequired: Boolean(body.ebSanctionUpgradeRequired),
+                    currentEbSanctionedLoad: body.ebSanctionUpgradeRequired && body.currentEbSanctionedLoad ? parseFloat(String(body.currentEbSanctionedLoad)) : null,
+                    requiredEbSanctionedLoad: body.ebSanctionUpgradeRequired && body.requiredEbSanctionedLoad ? parseFloat(String(body.requiredEbSanctionedLoad)) : null,
+                    sanctionLoadUpgradeFee: body.ebSanctionUpgradeRequired && body.sanctionLoadUpgradeFee ? parseFloat(String(body.sanctionLoadUpgradeFee)) : null,
+                    ebBillFrequency: body.ebBillFrequency || "Monthly",
                     plantCapacity: body.plantCapacity || (systemKw ? String(systemKw) : null),
                     moduleTechnology: body.moduleTechnology || body.panelBrand || null,
                     mountingStructureTechnology: body.mountingStructureTechnology || body.structureType || null,
@@ -636,8 +686,10 @@ export async function POST(request: Request) {
                     schemeType: body.schemeType || null,
                     reference: body.reference || null,
                     forecastedSolarGeneration: parseFloat(String(body.forecastedSolarGeneration || body.annualGeneration || "")) || null,
-                    energyRatePerAnnum: parseFloat(String(body.energyRatePerAnnum || "")) || null,
-                    forecastedPaybackMonths: parseFloat(String(body.forecastedPaybackMonths || "")) || (body.paybackPeriod ? Math.round((parseFloat(String(body.paybackPeriod)) || 0) * 12) : null),
+                    energyRatePerAnnum: parseFloat(String(body.energyRatePerAnnum || body.energyRate || "")) || null,
+                    forecastedPaybackMonths: body.forecastedPaybackMonths ? Number(body.forecastedPaybackMonths) : (body.paybackPeriod ? Math.round((parseFloat(String(body.paybackPeriod)) || 0) * 12) : null),
+                    plantLife: body.plantLife ? Number(body.plantLife) : 25,
+                    monthlySavings: body.monthlySavings ? parseFloat(String(body.monthlySavings)) : null,
                     ebBillBeforeSolar: parseFloat(String(body.ebBillBeforeSolar || "")) || null,
                     ebBillAfterSolar: parseFloat(String(body.ebBillAfterSolar || "")) || null,
                     governmentApproval: body.governmentApproval || null,

@@ -105,7 +105,47 @@ function CreateQuotationWizardInner() {
   const [email, setEmail] = useState("");
   const [city, setCity] = useState("Chennai");
 
-  // ── STEP 2: Quotation Type States ──────────────────────────────────────────
+  // Commercial Customer & Project States
+  const [customerType, setCustomerType] = useState<"Residential" | "Commercial">("Residential");
+  const [companyName, setCompanyName] = useState("");
+  const [gstNumber, setGstNumber] = useState("");
+  const [contactPersonName, setContactPersonName] = useState("");
+  const [contactPersonDesignation, setContactPersonDesignation] = useState("");
+  const [sanctionedLoad, setSanctionedLoad] = useState<number | "">(50);
+  const [sanctionedLoadUnit, setSanctionedLoadUnit] = useState<"kW" | "kVA">("kW");
+  const [exportConfiguration, setExportConfiguration] = useState<"Net Metering" | "Zero Export" | "Other">("Net Metering");
+  const [zeroExportDevice, setZeroExportDevice] = useState<"Included" | "Not Included">("Included");
+
+  const [plantLife, setPlantLife] = useState<number>(20);
+  const [monthlySavingsAfterSolar, setMonthlySavingsAfterSolar] = useState<number | "">(55000);
+
+  // EB Sanction Upgrade & Bill Frequency States
+  const [ebSanctionUpgradeRequired, setEbSanctionUpgradeRequired] = useState<boolean>(false);
+  const [currentEbSanctionedLoad, setCurrentEbSanctionedLoad] = useState<number | "">(2);
+  const [requiredEbSanctionedLoad, setRequiredEbSanctionedLoad] = useState<number | "">(6);
+  const [sanctionLoadUpgradeFee, setSanctionLoadUpgradeFee] = useState<number | "">(15000);
+  const [ebBillFrequency, setEbBillFrequency] = useState<"Monthly" | "Bi-Monthly">("Monthly");
+
+  const handleCustomerTypeChange = (newType: "Residential" | "Commercial") => {
+    setCustomerType(newType);
+    if (newType === "Commercial") {
+      if (category !== "Solar System") {
+        setCategory("Solar System");
+      }
+      if (variant === "Off Grid") {
+        setVariant("On Grid");
+      }
+      if (projectType === "Residential Rooftop" || !projectType) {
+        setProjectType("Commercial Rooftop");
+      }
+    } else {
+      if (projectType === "Commercial Rooftop") {
+        setProjectType("Residential Rooftop");
+      }
+    }
+  };
+
+  // ── STEP 2: Quotation Type States 
   const [category, setCategory] = useState<
     | "Solar System"
     | "Solar Water Heater"
@@ -356,13 +396,21 @@ function CreateQuotationWizardInner() {
   }, []);
 
   // Customer Auto-Fill Snapshot Handler
-  const handleSelectCustomer = (cust: Customer, isSilent: boolean = false) => {
+  const handleSelectCustomer = (cust: any, isSilent: boolean = false) => {
     setSelectedCustomerId(cust.id);
     setSubmittedTo(cust.name);
     setAddress(cust.address || "");
     setContactNumber(cust.phone || "");
     setEmail(cust.email || "");
     setCity(cust.city || "Chennai");
+    if (cust.customerType) {
+      const isComm = (cust.customerType === "COMMERCIAL" || cust.customerType === "Commercial");
+      handleCustomerTypeChange(isComm ? "Commercial" : "Residential");
+    }
+    if (cust.companyName) setCompanyName(cust.companyName);
+    if (cust.gstNumber) setGstNumber(cust.gstNumber);
+    if (cust.contactPersonName) setContactPersonName(cust.contactPersonName);
+    if (cust.contactPersonDesignation) setContactPersonDesignation(cust.contactPersonDesignation);
     if (!isSilent) {
       toast.success(`Loaded customer snapshot for ${cust.name}`);
     }
@@ -411,6 +459,28 @@ function CreateQuotationWizardInner() {
         // 2. Step 2: Category & Variant
         if (q.category) setCategory(q.category);
         if (q.variant && q.variant !== "—") setVariant(q.variant);
+
+        // Commercial Fields Mode
+        if (q.customerType) {
+          const isComm = (q.customerType === "COMMERCIAL" || q.customerType === "Commercial");
+          handleCustomerTypeChange(isComm ? "Commercial" : "Residential");
+        }
+        if (q.companyName) setCompanyName(q.companyName);
+        if (q.gstNumber) setGstNumber(q.gstNumber);
+        if (q.contactPersonName) setContactPersonName(q.contactPersonName);
+        if (q.contactPersonDesignation) setContactPersonDesignation(q.contactPersonDesignation);
+        if (q.sanctionedLoad) setSanctionedLoad(Number(q.sanctionedLoad));
+        if (q.sanctionedLoadUnit) setSanctionedLoadUnit(q.sanctionedLoadUnit as any);
+        if (q.exportConfiguration) setExportConfiguration(q.exportConfiguration as any);
+        if (q.zeroExportDevice) setZeroExportDevice(q.zeroExportDevice as any);
+        if (q.plantLife) setPlantLife(Number(q.plantLife));
+        if (q.monthlySavings) setMonthlySavingsAfterSolar(Number(q.monthlySavings));
+        if (q.energyRate) setEnergyRatePerAnnum(Number(q.energyRate));
+        if (q.ebSanctionUpgradeRequired !== undefined) setEbSanctionUpgradeRequired(Boolean(q.ebSanctionUpgradeRequired));
+        if (q.currentEbSanctionedLoad) setCurrentEbSanctionedLoad(Number(q.currentEbSanctionedLoad));
+        if (q.requiredEbSanctionedLoad) setRequiredEbSanctionedLoad(Number(q.requiredEbSanctionedLoad));
+        if (q.sanctionLoadUpgradeFee) setSanctionLoadUpgradeFee(Number(q.sanctionLoadUpgradeFee));
+        if (q.ebBillFrequency) setEbBillFrequency(q.ebBillFrequency as any);
 
         // 3. Step 3: Technical Specs
         if (q.systemSizeKw) {
@@ -499,7 +569,8 @@ function CreateQuotationWizardInner() {
         if (q.applySubsidy !== undefined)
           setApplySubsidy(Boolean(q.applySubsidy));
         if (q.subsidyScheme) setSubsidyScheme(q.subsidyScheme);
-        if (q.subsidyAmount !== undefined) setSubsidyAmount(Number(q.subsidyAmount));
+        if (q.subsidyAmount !== undefined)
+          setSubsidyAmount(Number(q.subsidyAmount));
         if (q.unitPrice) setUnitPrice(Number(q.unitPrice));
         if (q.quantity) setQuantity(Number(q.quantity));
         if (q.paymentTerms) setPaymentTerms(q.paymentTerms);
@@ -703,26 +774,106 @@ function CreateQuotationWizardInner() {
 
   // Step Navigation Handlers (Category-Aware Validation)
   const handleNextStep = () => {
-    if (currentStep === 1 && !selectedCustomerId) {
-      toast.error("Please select a customer to proceed.");
-      return;
+    if (currentStep === 1) {
+      if (!selectedCustomerId) {
+        toast.error("Please select a customer to proceed.");
+        return;
+      }
+      if (customerType === "Commercial") {
+        if (!companyName.trim()) {
+          toast.error("Please enter Company / Business Name for Commercial customer.");
+          return;
+        }
+        if (!gstNumber.trim()) {
+          toast.error("Please enter GSTIN for Commercial customer.");
+          return;
+        }
+        if (gstNumber.trim().length !== 15) {
+          toast.error("GSTIN must be exactly 15 characters.");
+          return;
+        }
+        if (!contactPersonName.trim()) {
+          toast.error("Please enter Contact Person Name.");
+          return;
+        }
+        if (!contactPersonDesignation.trim()) {
+          toast.error("Please enter Contact Person Designation.");
+          return;
+        }
+      }
     }
     if (currentStep === 2) {
       if (!category) {
         toast.error("Please select a quotation category.");
         return;
       }
-      if (category === "Solar System" && !variant) {
-        toast.error(
-          "Please select a Solar System variant (On Grid, Off Grid, or Hybrid).",
-        );
+      if (customerType === "Commercial" && category !== "Solar System") {
+        toast.error("Commercial customer type only supports Solar Power Plant (On Grid or Hybrid) quotations.");
         return;
+      }
+      if (category === "Solar System") {
+        if (!variant) {
+          toast.error(
+            "Please select a Solar Power Plant variant (On Grid or Hybrid).",
+          );
+          return;
+        }
+        if (customerType === "Commercial" && variant === "Off Grid") {
+          toast.error("Commercial Solar Power Plant quotations only support On Grid or Hybrid variants.");
+          return;
+        }
       }
     }
     if (currentStep === 3) {
-      if (category === "Solar System" && !systemCapacity) {
-        toast.error("Please enter System Capacity to proceed.");
-        return;
+      if (category === "Solar System") {
+        if (!systemCapacity) {
+          toast.error("Please enter System Capacity to proceed.");
+          return;
+        }
+        if (ebSanctionUpgradeRequired) {
+          if (currentEbSanctionedLoad === "" || currentEbSanctionedLoad === null || isNaN(Number(currentEbSanctionedLoad)) || Number(currentEbSanctionedLoad) < 0) {
+            toast.error("Please enter Current EB Sanctioned Load.");
+            return;
+          }
+          if (requiredEbSanctionedLoad === "" || requiredEbSanctionedLoad === null || isNaN(Number(requiredEbSanctionedLoad)) || Number(requiredEbSanctionedLoad) <= 0) {
+            toast.error("Please enter Required EB Sanctioned Load.");
+            return;
+          }
+          if (sanctionLoadUpgradeFee === "" || sanctionLoadUpgradeFee === null || isNaN(Number(sanctionLoadUpgradeFee)) || Number(sanctionLoadUpgradeFee) < 0) {
+            toast.error("Please enter Approximate Upgrade Fee.");
+            return;
+          }
+        }
+        if (customerType === "Commercial") {
+          if (!forecastedSolarGeneration || Number(forecastedSolarGeneration) <= 0) {
+            toast.error("Please enter Forecasted Solar Generation per Annum (kWh).");
+            return;
+          }
+          if (!energyRatePerAnnum || Number(energyRatePerAnnum) <= 0) {
+            toast.error("Please enter Energy Rate for Generation per Annum (₹/Unit).");
+            return;
+          }
+          if (!forecastedPaybackMonths || Number(forecastedPaybackMonths) <= 0) {
+            toast.error("Please enter Forecasted Payback (Months).");
+            return;
+          }
+          if (!plantLife || Number(plantLife) <= 0) {
+            toast.error("Please enter Forecasted Plant Life (Years).");
+            return;
+          }
+          if (monthlySavingsAfterSolar === "" || monthlySavingsAfterSolar === null || isNaN(Number(monthlySavingsAfterSolar)) || Number(monthlySavingsAfterSolar) < 0) {
+            toast.error("Please enter Forecasted EB Savings After Solar per Bill (Monthly).");
+            return;
+          }
+          if (!exportConfiguration) {
+            toast.error("Please select Export Configuration.");
+            return;
+          }
+          if (exportConfiguration === "Zero Export" && !zeroExportDevice) {
+            toast.error("Please select Zero Export Device status.");
+            return;
+          }
+        }
       }
       if (category === "Solar Water Pump" && !pumpCapacity) {
         toast.error("Please select Pump Capacity to proceed.");
@@ -761,12 +912,25 @@ function CreateQuotationWizardInner() {
   ) => {
     return {
       customerId: selectedCustomerId,
+      customerType,
+      companyName: customerType === "Commercial" ? companyName : "",
+      gstNumber: customerType === "Commercial" ? gstNumber : "",
+      contactPersonName: customerType === "Commercial" ? contactPersonName : "",
+      contactPersonDesignation: customerType === "Commercial" ? contactPersonDesignation : "",
+      sanctionedLoad: customerType === "Commercial" ? (sanctionedLoad !== "" ? Number(sanctionedLoad) : null) : null,
+      sanctionedLoadUnit: customerType === "Commercial" ? sanctionedLoadUnit : "kW",
+      exportConfiguration: exportConfiguration || "Net Metering",
+      zeroExportDevice: exportConfiguration === "Zero Export" ? zeroExportDevice : null,
+      ebSanctionUpgradeRequired,
+      currentEbSanctionedLoad: ebSanctionUpgradeRequired ? (currentEbSanctionedLoad !== "" ? Number(currentEbSanctionedLoad) : null) : null,
+      requiredEbSanctionedLoad: ebSanctionUpgradeRequired ? (requiredEbSanctionedLoad !== "" ? Number(requiredEbSanctionedLoad) : null) : null,
+      sanctionLoadUpgradeFee: ebSanctionUpgradeRequired ? (sanctionLoadUpgradeFee !== "" ? Number(sanctionLoadUpgradeFee) : null) : null,
+      ebBillFrequency,
       submittedTo: submittedTo || customerSearch,
       address,
       contactNumber,
       email,
       city,
-
       category,
       variant: category === "Solar System" ? variant : null,
       productModel,
@@ -806,15 +970,19 @@ function CreateQuotationWizardInner() {
       plantCapacity,
       moduleTechnology,
       mountingStructureTechnology,
-      projectType,
+      projectType: projectType || (customerType === "Commercial" ? "Commercial Rooftop" : "Residential Rooftop"),
       requiredSpace,
       schemeType,
       reference,
-      forecastedSolarGeneration,
-      energyRatePerAnnum,
-      forecastedPaybackMonths,
-      ebBillBeforeSolar,
-      ebBillAfterSolar,
+      forecastedSolarGeneration: Number(forecastedSolarGeneration || 0),
+      energyRatePerAnnum: Number(energyRatePerAnnum || 0),
+      energyRate: Number(energyRatePerAnnum || 0),
+      forecastedPaybackMonths: Number(forecastedPaybackMonths || 0),
+      paybackPeriod: Number(forecastedPaybackMonths || 0) / 12,
+      plantLife: customerType === "Commercial" ? Number(plantLife || 20) : Number(plantLife || 25),
+      monthlySavings: customerType === "Commercial" ? Number(monthlySavingsAfterSolar || 0) : (ebBillBeforeSolar && ebBillAfterSolar ? ebBillBeforeSolar - ebBillAfterSolar : 0),
+      ebBillBeforeSolar: customerType === "Commercial" ? null : Number(ebBillBeforeSolar || 0),
+      ebBillAfterSolar: customerType === "Commercial" ? null : Number(ebBillAfterSolar || 0),
       governmentApproval,
       civilWork,
       moduleProductWarranty,
@@ -1190,10 +1358,95 @@ function CreateQuotationWizardInner() {
 
               {/* Editable Quotation Customer Snapshot Section */}
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
-                <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider m-0 flex items-center gap-1.5">
-                  <User size={14} className="text-[#1d6fa4]" /> Editable
-                  Quotation Snapshot Fields
-                </h4>
+                <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
+                  <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider m-0 flex items-center gap-1.5">
+                    <User size={14} className="text-[#1d6fa4]" /> Editable
+                    Quotation Snapshot Fields
+                  </h4>
+
+                  {/* Customer Type Selector */}
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold text-slate-500 mr-1">Customer Type:</span>
+                    <button
+                      type="button"
+                      onClick={() => handleCustomerTypeChange("Residential")}
+                      className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${customerType === "Residential"
+                          ? "bg-[#1d6fa4] text-white shadow-xs"
+                          : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                        }`}
+                    >
+                      Residential
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCustomerTypeChange("Commercial")}
+                      className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${customerType === "Commercial"
+                          ? "bg-[#1d6fa4] text-white shadow-xs"
+                          : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                        }`}
+                    >
+                      Commercial
+                    </button>
+                  </div>
+                </div>
+
+                {/* Additional Commercial Customer Fields */}
+                {customerType === "Commercial" && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 p-3.5 bg-sky-50/60 border border-sky-200/80 rounded-xl animate-in fade-in duration-150 mb-1">
+                    <div className="flex flex-col gap-1 sm:col-span-2">
+                      <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                        Company / Business Name <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={companyName}
+                        onChange={(e) => setCompanyName(e.target.value)}
+                        placeholder="e.g. M/s. HOTEL NORTH GATE"
+                        className="px-3 py-2 border border-slate-200 bg-white rounded-xl text-xs font-semibold outline-none focus:ring-1 focus:ring-[#1d6fa4]"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                        GSTIN (15-Character) <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={15}
+                        value={gstNumber}
+                        onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
+                        placeholder="e.g. 33AAAAA0000A1Z5"
+                        className="px-3 py-2 border border-slate-200 bg-white rounded-xl text-xs font-mono font-bold uppercase outline-none focus:ring-1 focus:ring-[#1d6fa4]"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                        Contact Person Name <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={contactPersonName}
+                        onChange={(e) => setContactPersonName(e.target.value)}
+                        placeholder="e.g. Rajesh Kumar"
+                        className="px-3 py-2 border border-slate-200 bg-white rounded-xl text-xs font-semibold outline-none focus:ring-1 focus:ring-[#1d6fa4]"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1 sm:col-span-2">
+                      <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                        Designation <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={contactPersonDesignation}
+                        onChange={(e) => setContactPersonDesignation(e.target.value)}
+                        placeholder="e.g. Purchase Manager / Managing Director"
+                        className="px-3 py-2 border border-slate-200 bg-white rounded-xl text-xs font-semibold outline-none focus:ring-1 focus:ring-[#1d6fa4]"
+                      />
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div className="flex flex-col gap-1">
@@ -1289,28 +1542,30 @@ function CreateQuotationWizardInner() {
                   {[
                     {
                       id: "Solar System",
-                      title: "Solar System",
-                      desc: "On Grid / Off Grid / Hybrid",
+                      title: "Solar Power Plant",
+                      desc: customerType === "Commercial" ? "On Grid / Hybrid Commercial Power Plants" : "On Grid / Off Grid / Hybrid",
                       icon: Sun,
                     },
-                    {
-                      id: "Solar Water Pump",
-                      title: "Solar Water Pump",
-                      desc: "Submersible / Monoblock",
-                      icon: Droplet,
-                    },
-                    {
-                      id: "Solar Water Heater",
-                      title: "Solar Water Heater",
-                      desc: "ETC / FPC Solar Heaters",
-                      icon: Zap,
-                    },
-                    {
-                      id: "Solar Street Light",
-                      title: "Solar Street Light",
-                      desc: "All-in-One LED Poles",
-                      icon: Lightbulb,
-                    },
+                    ...(customerType === "Residential" ? [
+                      {
+                        id: "Solar Water Pump",
+                        title: "Solar Water Pump",
+                        desc: "Submersible / Monoblock",
+                        icon: Droplet,
+                      },
+                      {
+                        id: "Solar Water Heater",
+                        title: "Solar Water Heater",
+                        desc: "ETC / FPC Solar Heaters",
+                        icon: Zap,
+                      },
+                      {
+                        id: "Solar Street Light",
+                        title: "Solar Street Light",
+                        desc: "All-in-One LED Poles",
+                        icon: Lightbulb,
+                      },
+                    ] : []),
                   ].map((cat) => {
                     const Icon = cat.icon;
                     const isSelected = category === cat.id;
@@ -1350,17 +1605,19 @@ function CreateQuotationWizardInner() {
                     {[
                       {
                         id: "On Grid",
-                        title: "On Grid",
-                        desc: "Net Metering without battery",
+                        title: "Solar Power Plant — On Grid",
+                        desc: "Net Metering grid-tied plant",
                       },
-                      {
-                        id: "Off Grid",
-                        title: "Off Grid",
-                        desc: "Battery backup storage system",
-                      },
+                      ...(customerType === "Residential" ? [
+                        {
+                          id: "Off Grid",
+                          title: "Solar Power Plant — Off Grid",
+                          desc: "Battery backup storage plant",
+                        },
+                      ] : []),
                       {
                         id: "Hybrid",
-                        title: "Hybrid",
+                        title: "Solar Power Plant — Hybrid",
                         desc: "Grid-tied with battery backup",
                       },
                     ].map((v) => {
@@ -1456,27 +1713,30 @@ function CreateQuotationWizardInner() {
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
-                        <label className="text-[11px] font-bold text-slate-700">
-                          System Capacity
+                        <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                          System Capacity <span className="text-red-500">*</span>
                         </label>
                         <input
                           type="text"
                           value={systemCapacity}
                           onChange={(e) => setSystemCapacity(e.target.value)}
+                          placeholder="e.g. 50.0 KW"
                           className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
                         />
                       </div>
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-700">
-                          Subsidy Scheme
-                        </label>
-                        <input
-                          type="text"
-                          value={subsidyScheme}
-                          onChange={(e) => setSubsidyScheme(e.target.value)}
-                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                        />
-                      </div>
+                      {customerType === "Residential" && (
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700">
+                            Subsidy Scheme
+                          </label>
+                          <input
+                            type="text"
+                            value={subsidyScheme}
+                            onChange={(e) => setSubsidyScheme(e.target.value)}
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                          />
+                        </div>
+                      )}
                       <div>
                         <label className="text-[11px] font-bold text-slate-700">
                           EB Consumer Number
@@ -1488,7 +1748,118 @@ function CreateQuotationWizardInner() {
                           className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
                         />
                       </div>
+                      {customerType === "Commercial" && (
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                            Export Configuration <span className="text-red-500">*</span>
+                          </label>
+                          <select
+                            value={exportConfiguration}
+                            onChange={(e) => setExportConfiguration(e.target.value as any)}
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold outline-none cursor-pointer"
+                          >
+                            <option value="Net Metering">Net Metering</option>
+                            <option value="Zero Export">Zero Export</option>
+                            <option value="Other">Other</option>
+                          </select>
+                        </div>
+                      )}
+                      {customerType === "Commercial" && exportConfiguration === "Zero Export" && (
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                            Zero Export Device <span className="text-red-500">*</span>
+                          </label>
+                          <select
+                            value={zeroExportDevice}
+                            onChange={(e) => setZeroExportDevice(e.target.value as any)}
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold outline-none cursor-pointer"
+                          >
+                            <option value="Included">Included</option>
+                            <option value="Not Included">Not Included</option>
+                          </select>
+                        </div>
+                      )}
                     </div>
+                  </div>
+
+                  {/* EB Sanction Load / Connection Upgrade Section */}
+                  <div className="bg-slate-50/60 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider m-0 flex items-center gap-1.5">
+                        <Zap size={14} className="text-[#1d6fa4]" /> EB Sanction Load / Connection Upgrade
+                      </h4>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-bold text-slate-500">Upgrade Required:</span>
+                        <button
+                          type="button"
+                          onClick={() => setEbSanctionUpgradeRequired(false)}
+                          className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${!ebSanctionUpgradeRequired
+                              ? "bg-slate-700 text-white shadow-xs"
+                              : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                            }`}
+                        >
+                          No
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEbSanctionUpgradeRequired(true)}
+                          className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${ebSanctionUpgradeRequired
+                              ? "bg-[#1d6fa4] text-white shadow-xs"
+                              : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                            }`}
+                        >
+                          Yes
+                        </button>
+                      </div>
+                    </div>
+
+                    {ebSanctionUpgradeRequired && (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-200/60 animate-in fade-in duration-150">
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                            Current EB Sanctioned Load (kW) <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.1"
+                            value={currentEbSanctionedLoad}
+                            onChange={(e) => setCurrentEbSanctionedLoad(e.target.value ? parseFloat(e.target.value) : "")}
+                            placeholder="e.g. 2"
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold mt-1"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                            Required EB Sanctioned Load (kW) <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.1"
+                            value={requiredEbSanctionedLoad}
+                            onChange={(e) => setRequiredEbSanctionedLoad(e.target.value ? parseFloat(e.target.value) : "")}
+                            placeholder="e.g. 6"
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold mt-1"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                            Approximate Upgrade Fee (₹) <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            value={sanctionLoadUpgradeFee}
+                            onChange={(e) => setSanctionLoadUpgradeFee(e.target.value ? parseFloat(e.target.value) : "")}
+                            placeholder="e.g. 15000"
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold mt-1"
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Project Summary */}
@@ -1535,12 +1906,12 @@ function CreateQuotationWizardInner() {
                     </div>
                   </div>
 
-                  {/* Battery Fields (ONLY for Off Grid & Hybrid) */}
+                  {/* BATTERY / BACKUP SYSTEM (ONLY for Off Grid & Hybrid) */}
                   {(variant === "Off Grid" || variant === "Hybrid") && (
                     <div className="bg-amber-50/50 border border-amber-250 rounded-xl p-4 flex flex-col gap-3">
                       <h4 className="text-xs font-black text-amber-900 uppercase tracking-wider m-0 flex items-center gap-1.5">
                         <BatteryCharging size={14} className="text-amber-700" />{" "}
-                        Battery Storage Specifications ({variant})
+                        BATTERY / BACKUP SYSTEM ({variant})
                       </h4>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
@@ -1551,12 +1922,13 @@ function CreateQuotationWizardInner() {
                             type="text"
                             value={batteryMake}
                             onChange={(e) => setBatteryMake(e.target.value)}
+                            placeholder="e.g. DEYE / Exide / Luminous"
                             className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
                           />
                         </div>
                         <div>
                           <label className="text-[11px] font-bold text-slate-700">
-                            Battery Description
+                            Battery Description / Capacity
                           </label>
                           <input
                             type="text"
@@ -1564,6 +1936,7 @@ function CreateQuotationWizardInner() {
                             onChange={(e) =>
                               setBatteryDescription(e.target.value)
                             }
+                            placeholder="e.g. 5 KWH With Accessories"
                             className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
                           />
                         </div>
@@ -1591,66 +1964,155 @@ function CreateQuotationWizardInner() {
                     <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider m-0">
                       ROI & Savings Projections
                     </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-700">
-                          Annual Solar Generation (kWh)
-                        </label>
-                        <input
-                          type="number"
-                          value={forecastedSolarGeneration}
-                          onChange={(e) =>
-                            setForecastedSolarGeneration(
-                              parseFloat(e.target.value) || 0,
-                            )
-                          }
-                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                        />
+                    {customerType === "Commercial" ? (
+                      /* Commercial ROI 5-Field Layout */
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                            Forecasted Solar Generation per Annum (kWh) <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="number"
+                            min="1"
+                            value={forecastedSolarGeneration}
+                            onChange={(e) => setForecastedSolarGeneration(parseFloat(e.target.value) || 0)}
+                            placeholder="73000"
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                            Energy Rate for Generation per Annum (₹/Unit) <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={energyRatePerAnnum}
+                            onChange={(e) => setEnergyRatePerAnnum(parseFloat(e.target.value) || 0)}
+                            placeholder="10.27"
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                            Forecasted Payback (Months) <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="number"
+                            min="1"
+                            value={forecastedPaybackMonths}
+                            onChange={(e) => setForecastedPaybackMonths(parseInt(e.target.value, 10) || 0)}
+                            placeholder="54"
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                            Forecasted Plant Life (Years) <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="number"
+                            min="1"
+                            max="50"
+                            value={plantLife}
+                            onChange={(e) => setPlantLife(parseInt(e.target.value, 10) || 20)}
+                            placeholder="20"
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                            Forecasted EB Savings After Solar per Bill (Monthly) (₹) <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            value={monthlySavingsAfterSolar}
+                            onChange={(e) => setMonthlySavingsAfterSolar(e.target.value ? parseFloat(e.target.value) : "")}
+                            placeholder="55000"
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                          />
+                        </div>
                       </div>
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-700">
-                          Forecasted Payback (Months)
-                        </label>
-                        <input
-                          type="number"
-                          value={forecastedPaybackMonths}
-                          onChange={(e) =>
-                            setForecastedPaybackMonths(
-                              parseInt(e.target.value, 10) || 0,
-                            )
-                          }
-                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                        />
+                    ) : (
+                      /* Residential ROI 5-Field Layout with EB Bill Frequency */
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700">
+                            Annual Solar Generation (kWh)
+                          </label>
+                          <input
+                            type="number"
+                            value={forecastedSolarGeneration}
+                            onChange={(e) =>
+                              setForecastedSolarGeneration(
+                                parseFloat(e.target.value) || 0,
+                              )
+                            }
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700">
+                            Forecasted Payback (Months)
+                          </label>
+                          <input
+                            type="number"
+                            value={forecastedPaybackMonths}
+                            onChange={(e) =>
+                              setForecastedPaybackMonths(
+                                parseInt(e.target.value, 10) || 0,
+                              )
+                            }
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700">
+                            EB Bill Frequency
+                          </label>
+                          <select
+                            value={ebBillFrequency}
+                            onChange={(e) => setEbBillFrequency(e.target.value as "Monthly" | "Bi-Monthly")}
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold outline-none cursor-pointer"
+                          >
+                            <option value="Monthly">Monthly</option>
+                            <option value="Bi-Monthly">Bi-Monthly</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700">
+                            EB Bill Before Solar (₹/{ebBillFrequency === "Bi-Monthly" ? "bi-mo" : "mo"})
+                          </label>
+                          <input
+                            type="number"
+                            value={ebBillBeforeSolar}
+                            onChange={(e) =>
+                              setEbBillBeforeSolar(
+                                parseFloat(e.target.value) || 0,
+                              )
+                            }
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700">
+                            Forecasted EB Bill After Solar (₹/{ebBillFrequency === "Bi-Monthly" ? "bi-mo" : "mo"})
+                          </label>
+                          <input
+                            type="number"
+                            value={ebBillAfterSolar}
+                            onChange={(e) =>
+                              setEbBillAfterSolar(
+                                parseFloat(e.target.value) || 0,
+                              )
+                            }
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                          />
+                        </div>
                       </div>
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-700">
-                          EB Bill Before Solar (₹/mo)
-                        </label>
-                        <input
-                          type="number"
-                          value={ebBillBeforeSolar}
-                          onChange={(e) =>
-                            setEbBillBeforeSolar(
-                              parseFloat(e.target.value) || 0,
-                            )
-                          }
-                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-700">
-                          EB Bill After Solar (₹/mo)
-                        </label>
-                        <input
-                          type="number"
-                          value={ebBillAfterSolar}
-                          onChange={(e) =>
-                            setEbBillAfterSolar(parseFloat(e.target.value) || 0)
-                          }
-                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                        />
-                      </div>
-                    </div>
+                    )}
                   </div>
 
                   {/* Client Scope & Warranties */}
