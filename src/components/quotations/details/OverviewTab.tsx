@@ -69,17 +69,50 @@ export default function OverviewTab({ quotation }: OverviewTabProps) {
           </h3>
 
           <div className="flex flex-col gap-3 text-xs">
-            <div className="flex items-center gap-3">
-              <div className="h-8 w-8 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-500 text-[11px] font-bold">
-                {quotation.customerName.split(" ").map(n => n[0]).join("").toUpperCase().slice(0,2)}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="h-8 w-8 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-500 text-[11px] font-bold">
+                  {((quotation as any).companyName || quotation.customerName).split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0,2)}
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-extrabold text-slate-800 text-sm leading-tight">
+                    {(quotation as any).companyName ? (quotation as any).companyName : quotation.customerName}
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-semibold leading-none mt-1">
+                    {(quotation as any).companyName ? `Client: ${quotation.customerName}` : "Registered Lead client"}
+                  </span>
+                </div>
               </div>
-              <div className="flex flex-col">
-                <span className="font-extrabold text-slate-800 text-sm leading-tight">{quotation.customerName}</span>
-                <span className="text-[10px] text-slate-400 font-semibold leading-none mt-1">Registered Lead client</span>
-              </div>
+              <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider border ${
+                (quotation as any).customerType === "Commercial" || (quotation as any).companyName
+                  ? "bg-purple-50 text-purple-700 border-purple-200"
+                  : "bg-emerald-50 text-emerald-700 border-emerald-200"
+              }`}>
+                {(quotation as any).customerType || ((quotation as any).companyName ? "Commercial" : "Residential")}
+              </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1.5 border-t border-slate-50 pt-3">
+              {(quotation as any).companyName && (
+                <div className="flex flex-col gap-0.5 col-span-2 bg-slate-50 p-2 rounded-lg border border-slate-200/60">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Company / Business Name</span>
+                  <span className="font-extrabold text-slate-900 text-xs mt-1">{(quotation as any).companyName}</span>
+                </div>
+              )}
+              {(quotation as any).gstNumber && (
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">GSTIN</span>
+                  <span className="font-bold text-slate-850 mt-1 font-mono">{(quotation as any).gstNumber}</span>
+                </div>
+              )}
+              {(quotation as any).contactPersonName && (
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Contact Person</span>
+                  <span className="font-semibold text-slate-850 mt-1">
+                    {(quotation as any).contactPersonName} {(quotation as any).contactPersonDesignation ? `(${(quotation as any).contactPersonDesignation})` : ""}
+                  </span>
+                </div>
+              )}
               <div className="flex flex-col gap-0.5">
                 <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Phone</span>
                 <span className="font-semibold text-slate-850 mt-1 flex items-center gap-1">

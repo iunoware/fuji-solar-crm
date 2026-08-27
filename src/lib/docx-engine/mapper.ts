@@ -11,7 +11,12 @@ import { dbStatusToFeStatus } from "@/lib/quotation-utils";
 // ── Strongly Typed Document Data Interfaces ───────────────────────────────────
 
 export interface CustomerSnapshotData {
+  customer_type?: string;
   customer_name: string;
+  company_name?: string;
+  gst_number?: string;
+  contact_person_name?: string;
+  contact_person_designation?: string;
   customer_phone: string;
   customer_email: string;
   customer_address: string;
@@ -109,6 +114,15 @@ export interface SolarSystemData {
   module_performance_warranty: string;
   inverter_warranty: string;
   submitted_to: string;
+  sanctioned_load?: string;
+  sanctioned_load_unit?: string;
+  export_configuration?: string;
+  zero_export_device?: string;
+  eb_sanction_upgrade_required?: string;
+  current_eb_sanctioned_load?: string;
+  required_eb_sanctioned_load?: string;
+  sanction_load_upgrade_fee?: string;
+  eb_bill_frequency?: string;
 }
 
 export interface WaterPumpData {
@@ -231,8 +245,14 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
 
   // 1. Customer Snapshot (Direct read from saved quotation snapshot columns)
   const customerObj = qAny.customer || {};
+  const customerTypeVal = (qAny.customerType || customerObj.customerType || "RESIDENTIAL") === "COMMERCIAL" ? "Commercial" : "Residential";
   const customer: CustomerSnapshotData = {
+    customer_type: customerTypeVal,
     customer_name: qAny.customerName || customerObj.name || "",
+    company_name: qAny.companyName || customerObj.companyName || "",
+    gst_number: qAny.gstNumber || customerObj.gstNumber || "",
+    contact_person_name: qAny.contactPersonName || customerObj.contactPersonName || "",
+    contact_person_designation: qAny.contactPersonDesignation || customerObj.contactPersonDesignation || "",
     customer_phone: qAny.customerPhone || customerObj.phone || "",
     customer_email: qAny.customerEmail || customerObj.email || "",
     customer_address: qAny.customerAddress || customerObj.address || "",
@@ -436,6 +456,15 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       module_performance_warranty: sol?.modulePerformanceWarranty || "",
       inverter_warranty: sol?.inverterWarranty || "",
       submitted_to: sol?.submittedTo || customer.customer_name,
+      sanctioned_load: sol?.sanctionedLoad ? String(sol.sanctionedLoad) : "",
+      sanctioned_load_unit: sol?.sanctionedLoadUnit || "kW",
+      export_configuration: sol?.exportConfiguration || "Net Metering",
+      zero_export_device: sol?.zeroExportDevice || "",
+      eb_sanction_upgrade_required: sol?.ebSanctionUpgradeRequired ? "Yes" : "No",
+      current_eb_sanctioned_load: sol?.currentEbSanctionedLoad ? `${sol.currentEbSanctionedLoad} kW` : "",
+      required_eb_sanctioned_load: sol?.requiredEbSanctionedLoad ? `${sol.requiredEbSanctionedLoad} kW` : "",
+      sanction_load_upgrade_fee: sol?.sanctionLoadUpgradeFee ? formatRupees(Number(sol.sanctionLoadUpgradeFee)) : "",
+      eb_bill_frequency: sol?.ebBillFrequency || "Monthly",
     };
     Object.assign(technical, solarData);
   } else if (categoryStr.includes("WATER_PUMP") || categoryStr.includes("WATER PUMP")) {
@@ -733,7 +762,7 @@ export function validateDocumentData(docData: DocumentData): DataValidationResul
     {
       category: category,
       finalQuotedAmount: commercial.rawGrandTotal,
-      systemSizeKw: Number(qAny.solarSystemQuotation?.systemCapacity || qAny.solarSystemQuotation?.systemSize || 0),
+      systemSizeKw: parseFloat(String(docData.technical?.system_kw || docData.flattened?.system_kw || "0").replace(/[^0-9.]/g, "")) || 0,
       discount: 0,
       gstPercent: commercial.rawGstRate,
       additionalCharges: 0,

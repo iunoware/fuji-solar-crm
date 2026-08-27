@@ -111,6 +111,43 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
                 <span className="font-semibold text-slate-800 mt-1">{(quotation as any).ebNumber || "N/A"}</span>
               </div>
 
+              {(quotation as any).sanctionedLoad && (
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Sanctioned Connection Load</span>
+                  <span className="font-extrabold text-slate-900 mt-1">
+                    {(quotation as any).sanctionedLoad} {(quotation as any).sanctionedLoadUnit || "kW"}
+                  </span>
+                </div>
+              )}
+
+              {(quotation as any).exportConfiguration && (
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Export Configuration</span>
+                  <span className="font-semibold text-slate-800 mt-1">
+                    {(quotation as any).exportConfiguration}
+                    {(quotation as any).exportConfiguration === "Zero Export" && (quotation as any).zeroExportDevice && (
+                      <span className="text-[10.5px] font-bold text-amber-700 ml-1">
+                        ({(quotation as any).zeroExportDevice})
+                      </span>
+                    )}
+                  </span>
+                </div>
+              )}
+
+              {(quotation as any).ebSanctionUpgradeRequired && (
+                <div className="flex flex-col gap-0.5 col-span-2 bg-sky-50/70 p-2.5 rounded-lg border border-sky-200">
+                  <span className="text-[10px] uppercase font-bold text-sky-800 leading-none">EB Sanction Load Upgrade</span>
+                  <span className="font-bold text-slate-900 mt-1 text-xs">
+                    Upgrade Required: {(quotation as any).currentEbSanctionedLoad || 2} kW → {(quotation as any).requiredEbSanctionedLoad || 6} kW
+                    {(quotation as any).sanctionLoadUpgradeFee > 0 && (
+                      <span className="text-sky-700 font-extrabold ml-2">
+                        (Approx Fee: ₹{Number((quotation as any).sanctionLoadUpgradeFee).toLocaleString("en-IN")})
+                      </span>
+                    )}
+                  </span>
+                </div>
+              )}
+
               <div className="flex flex-col gap-0.5">
                 <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Required Space</span>
                 <span className="font-semibold text-slate-800 mt-1">{(quotation as any).requiredSpace || "450 Sq. Ft."}</span>
@@ -132,38 +169,57 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
 
             <div className="grid grid-cols-2 gap-y-3.5 gap-x-4 text-xs">
               <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Annual Yield Generation</span>
-                <span className="font-extrabold text-emerald-700 text-sm mt-1">{quotation.annualGeneration || 7200} kWh</span>
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Forecasted Solar Generation per Annum</span>
+                <span className="font-extrabold text-emerald-700 text-sm mt-1">{quotation.annualGeneration ? `${Number(quotation.annualGeneration).toLocaleString("en-IN")} kWh` : "N/A"}</span>
+              </div>
+
+              {(quotation as any).energyRate > 0 && (
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Energy Rate for Generation</span>
+                  <span className="font-extrabold text-slate-900 text-xs mt-1">₹{Number((quotation as any).energyRate).toFixed(2)} / Unit</span>
+                </div>
+              )}
+
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Forecasted Payback</span>
+                <span className="font-bold text-slate-850 mt-1">
+                  {(quotation as any).forecastedPaybackMonths
+                    ? `${(quotation as any).forecastedPaybackMonths} Months`
+                    : quotation.paybackPeriod ? `${quotation.paybackPeriod} Years` : "N/A"}
+                </span>
               </div>
 
               <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Estimated Monthly Savings</span>
-                <span className="font-bold text-slate-850 mt-1">₹{(quotation.monthlySavings || 4500).toLocaleString("en-IN")}</span>
-              </div>
-
-              <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Est. Payback Period</span>
-                <span className="font-bold text-slate-850 mt-1">{quotation.paybackPeriod || 5.5} Years</span>
-              </div>
-
-              <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Estimated System Life</span>
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Forecasted Plant Life</span>
                 <span className="font-semibold text-slate-800 mt-1">{quotation.plantLife || 25} Years</span>
               </div>
 
               <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">EB Bill Before Solar</span>
-                <span className="font-semibold text-slate-800 mt-1">
-                  {(quotation as any).ebBillBeforeSolar ? `₹${(quotation as any).ebBillBeforeSolar.toLocaleString("en-IN")}` : "N/A"}
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">
+                  {(quotation as any).customerType === "Commercial" || (quotation as any).companyName
+                    ? "Forecasted EB Savings After Solar per Bill (Monthly)"
+                    : "Estimated Monthly Savings"}
                 </span>
+                <span className="font-bold text-slate-850 mt-1">₹{Number(quotation.monthlySavings || 0).toLocaleString("en-IN")}</span>
               </div>
 
-              <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">EB Bill After Solar</span>
-                <span className="font-semibold text-slate-800 mt-1">
-                  {(quotation as any).ebBillAfterSolar ? `₹${(quotation as any).ebBillAfterSolar.toLocaleString("en-IN")}` : "N/A"}
-                </span>
-              </div>
+              {(quotation as any).customerType !== "Commercial" && !(quotation as any).companyName && (
+                <>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">EB Bill Before Solar</span>
+                    <span className="font-semibold text-slate-800 mt-1">
+                      {(quotation as any).ebBillBeforeSolar ? `₹${(quotation as any).ebBillBeforeSolar.toLocaleString("en-IN")}` : "N/A"}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">EB Bill After Solar</span>
+                    <span className="font-semibold text-slate-800 mt-1">
+                      {(quotation as any).ebBillAfterSolar ? `₹${(quotation as any).ebBillAfterSolar.toLocaleString("en-IN")}` : "N/A"}
+                    </span>
+                  </div>
+                </>
+              )}
 
               <div className="flex flex-col gap-0.5 col-span-2">
                 <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Scope & Approvals</span>

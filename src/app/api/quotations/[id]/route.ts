@@ -64,8 +64,12 @@ function mapDbQuotationToFe(q: any) {
     city,
     leadSource: q.customer?.source || "",
     channelPartner: q.customer?.channelPartner?.name || "",
+    customerType: (q.customerType === "COMMERCIAL" || String(q.customerType).toUpperCase() === "COMMERCIAL") ? "Commercial" : "Residential",
+    companyName: q.companyName || q.customer?.companyName || "",
+    gstNumber: q.gstNumber || q.customer?.gstNumber || "",
+    contactPersonName: q.contactPersonName || q.customer?.contactPersonName || "",
+    contactPersonDesignation: q.contactPersonDesignation || q.customer?.contactPersonDesignation || "",
     ebNumber: sol.ebNumber || "",
-    gstNumber: "",
     quotationDate: q.issuedAt
       ? new Date(q.issuedAt).toISOString().split("T")[0]
       : q.createdAt
@@ -103,6 +107,15 @@ function mapDbQuotationToFe(q: any) {
     moduleProductWarranty: sol.moduleProductWarranty || "",
     modulePerformanceWarranty: sol.modulePerformanceWarranty || "",
     inverterWarranty: sol.inverterWarranty || "",
+    sanctionedLoad: sol.sanctionedLoad ? Number(sol.sanctionedLoad) : null,
+    sanctionedLoadUnit: sol.sanctionedLoadUnit || "kW",
+    exportConfiguration: sol.exportConfiguration || "Net Metering",
+    zeroExportDevice: sol.zeroExportDevice || "",
+    ebSanctionUpgradeRequired: Boolean(sol.ebSanctionUpgradeRequired),
+    currentEbSanctionedLoad: sol.currentEbSanctionedLoad ? Number(sol.currentEbSanctionedLoad) : null,
+    requiredEbSanctionedLoad: sol.requiredEbSanctionedLoad ? Number(sol.requiredEbSanctionedLoad) : null,
+    sanctionLoadUpgradeFee: sol.sanctionLoadUpgradeFee ? Number(sol.sanctionLoadUpgradeFee) : null,
+    ebBillFrequency: sol.ebBillFrequency || "Monthly",
 
     // Water Pump Specifications
     pumpCapacity: wp.pumpCapacity || "",
@@ -165,11 +178,12 @@ function mapDbQuotationToFe(q: any) {
     unitPrice: Number(q.unitPrice || 0),
     quantity: q.quantity || 1,
     paymentTerms: q.paymentTerms || wp.paymentTerms || wh.paymentTerms || sl.paymentTerms || "",
-    validity: sol.offerValidity || wh.offerValidity || sl.offerValidity || "",
     annualGeneration: sol.forecastedSolarGeneration ? Number(sol.forecastedSolarGeneration) : 0,
-    monthlySavings: sol.ebBillBeforeSolar && sol.ebBillAfterSolar ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar) : 0,
+    energyRate: sol.energyRatePerAnnum ? Number(sol.energyRatePerAnnum) : 0,
+    monthlySavings: sol.monthlySavings ? Number(sol.monthlySavings) : (sol.ebBillBeforeSolar && sol.ebBillAfterSolar ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar) : 0),
     paybackPeriod: sol.forecastedPaybackMonths ? Number(sol.forecastedPaybackMonths) / 12 : 0,
-    plantLife: 25,
+    forecastedPaybackMonths: sol.forecastedPaybackMonths ? Number(sol.forecastedPaybackMonths) : 0,
+    plantLife: sol.plantLife ? Number(sol.plantLife) : 25,
     notes: q.notes || "",
     internalRemarks: q.internalRemarks || "",
     template: q.templateId ? "Uploaded Template" : "Standard Template",
@@ -522,6 +536,30 @@ export async function PATCH(
         issuedAt: body.quotationDate ? new Date(body.quotationDate) : undefined,
       };
 
+      // Backend Commercial Validation
+      const targetCustomerType = body.customerType !== undefined
+        ? String(body.customerType).toUpperCase()
+        : (existing.customerType || "RESIDENTIAL");
+
+      if (targetCustomerType === "COMMERCIAL") {
+        const targetCategory = body.category || existing.category;
+        const dbCategory = String(targetCategory || "SOLAR_SYSTEM").toUpperCase().replace(/\s+/g, "_");
+        if (dbCategory !== "SOLAR_SYSTEM") {
+          return NextResponse.json(
+            { error: "Commercial customer type only supports Solar Power Plant (On Grid or Hybrid) quotations." },
+            { status: 400 }
+          );
+        }
+        const targetVariant = body.variant !== undefined ? body.variant : existing.variant;
+        const varUpper = String(targetVariant || "").toUpperCase().replace(/\s+/g, "");
+        if (varUpper !== "ONGRID" && varUpper !== "HYBRID") {
+          return NextResponse.json(
+            { error: "Commercial Solar Power Plant quotations only support On Grid or Hybrid variants." },
+            { status: 400 }
+          );
+        }
+      }
+
       // ONLY recalculate and update commercial & spec data if actual details fields were edited
       if (hasFieldEdits) {
         const solEx = existing.solarSystemQuotation;
@@ -621,6 +659,11 @@ export async function PATCH(
           unitPrice: Number(whBody.unitPrice || slBody.rate || 0) || undefined,
           quantity: Number(body.quantity || 1),
           paymentTerms: body.paymentTerms || wpBody.paymentTerms || whBody.paymentTerms || slBody.paymentTerms || undefined,
+          customerType: body.customerType !== undefined ? (String(body.customerType).toUpperCase() === "COMMERCIAL" ? "COMMERCIAL" : "RESIDENTIAL") : existing.customerType,
+          companyName: body.companyName !== undefined ? body.companyName : existing.companyName,
+          gstNumber: body.gstNumber !== undefined ? body.gstNumber : existing.gstNumber,
+          contactPersonName: body.contactPersonName !== undefined ? body.contactPersonName : existing.contactPersonName,
+          contactPersonDesignation: body.contactPersonDesignation !== undefined ? body.contactPersonDesignation : existing.contactPersonDesignation,
           customerId: customerObj.id,
           pdfUrl: null,
           pdfGeneratedAt: null,
@@ -649,8 +692,10 @@ export async function PATCH(
               schemeType: body.schemeType || null,
               reference: body.reference || null,
               forecastedSolarGeneration: body.forecastedSolarGeneration ? Number(body.forecastedSolarGeneration) : null,
-              energyRatePerAnnum: body.energyRatePerAnnum ? Number(body.energyRatePerAnnum) : null,
+              energyRatePerAnnum: body.energyRatePerAnnum ? Number(body.energyRatePerAnnum) : (body.energyRate ? Number(body.energyRate) : null),
               forecastedPaybackMonths: body.forecastedPaybackMonths ? Number(body.forecastedPaybackMonths) : null,
+              plantLife: body.plantLife ? Number(body.plantLife) : 25,
+              monthlySavings: body.monthlySavings ? Number(body.monthlySavings) : null,
               ebBillBeforeSolar: body.ebBillBeforeSolar ? Number(body.ebBillBeforeSolar) : null,
               ebBillAfterSolar: body.ebBillAfterSolar ? Number(body.ebBillAfterSolar) : null,
               governmentApproval: body.governmentApproval || null,
@@ -689,7 +734,10 @@ export async function PATCH(
               ...(body.reference !== undefined && { reference: body.reference }),
               ...(body.forecastedSolarGeneration !== undefined && { forecastedSolarGeneration: Number(body.forecastedSolarGeneration) }),
               ...(body.energyRatePerAnnum !== undefined && { energyRatePerAnnum: Number(body.energyRatePerAnnum) }),
+              ...(body.energyRate !== undefined && { energyRatePerAnnum: Number(body.energyRate) }),
               ...(body.forecastedPaybackMonths !== undefined && { forecastedPaybackMonths: Number(body.forecastedPaybackMonths) }),
+              ...(body.plantLife !== undefined && { plantLife: Number(body.plantLife) }),
+              ...(body.monthlySavings !== undefined && { monthlySavings: Number(body.monthlySavings) }),
               ...(body.ebBillBeforeSolar !== undefined && { ebBillBeforeSolar: Number(body.ebBillBeforeSolar) }),
               ...(body.ebBillAfterSolar !== undefined && { ebBillAfterSolar: Number(body.ebBillAfterSolar) }),
               ...(body.governmentApproval !== undefined && { governmentApproval: body.governmentApproval }),
@@ -709,6 +757,15 @@ export async function PATCH(
               ...(body.batteryMake !== undefined && { batteryMake: body.batteryMake }),
               ...(body.batteryDescription !== undefined && { batteryDescription: body.batteryDescription }),
               ...(body.batteryQuantity !== undefined && { batteryQuantity: Number(body.batteryQuantity) }),
+              ...(body.sanctionedLoad !== undefined && { sanctionedLoad: body.sanctionedLoad ? Number(body.sanctionedLoad) : null }),
+              ...(body.sanctionedLoadUnit !== undefined && { sanctionedLoadUnit: body.sanctionedLoadUnit }),
+              ...(body.exportConfiguration !== undefined && { exportConfiguration: body.exportConfiguration }),
+              ...(body.zeroExportDevice !== undefined && { zeroExportDevice: body.exportConfiguration === "Zero Export" ? (body.zeroExportDevice || "Included") : body.zeroExportDevice }),
+              ...(body.ebSanctionUpgradeRequired !== undefined && { ebSanctionUpgradeRequired: Boolean(body.ebSanctionUpgradeRequired) }),
+              ...(body.currentEbSanctionedLoad !== undefined && { currentEbSanctionedLoad: body.currentEbSanctionedLoad ? Number(body.currentEbSanctionedLoad) : null }),
+              ...(body.requiredEbSanctionedLoad !== undefined && { requiredEbSanctionedLoad: body.requiredEbSanctionedLoad ? Number(body.requiredEbSanctionedLoad) : null }),
+              ...(body.sanctionLoadUpgradeFee !== undefined && { sanctionLoadUpgradeFee: body.sanctionLoadUpgradeFee ? Number(body.sanctionLoadUpgradeFee) : null }),
+              ...(body.ebBillFrequency !== undefined && { ebBillFrequency: body.ebBillFrequency }),
             },
           });
         }

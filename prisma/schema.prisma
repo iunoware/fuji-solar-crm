@@ -20,6 +20,11 @@ enum SolarSystemVariant {
   HYBRID
 }
 
+enum CustomerType {
+  RESIDENTIAL
+  COMMERCIAL
+}
+
 enum UserRole {
   SUPER_ADMIN
   CITY_ADMIN
@@ -368,6 +373,11 @@ model Customer {
   latitude             Decimal?        @db.Decimal(10, 7)
   longitude            Decimal?        @db.Decimal(10, 7)
   currentStage         PipelineStage   @default(LEAD_REGISTRATION)
+  customerType         CustomerType    @default(RESIDENTIAL)
+  companyName          String?         @db.VarChar(255)
+  gstNumber            String?         @db.VarChar(50)
+  contactPersonName    String?         @db.VarChar(150)
+  contactPersonDesignation String?     @db.VarChar(150)
   convertedToProjectAt DateTime?
   lostAt               DateTime?
   createdAt            DateTime        @default(now())
@@ -1346,14 +1356,19 @@ model Quotation {
   issuedAt       DateTime?
 
   // Historical Customer & Document Snapshot
-  customerName        String? @db.VarChar(255)
-  customerPhone       String? @db.VarChar(50)
-  customerEmail       String? @db.VarChar(255)
-  customerAddress     String? @db.Text
-  installationAddress String? @db.Text
-  customerCity        String? @db.VarChar(100)
-  offerValidity       String? @db.VarChar(50)
-  preparedBy          String? @db.VarChar(100)
+  customerType        CustomerType @default(RESIDENTIAL)
+  companyName         String?      @db.VarChar(255)
+  gstNumber           String?      @db.VarChar(50)
+  contactPersonName   String?      @db.VarChar(150)
+  contactPersonDesignation String? @db.VarChar(150)
+  customerName        String?      @db.VarChar(255)
+  customerPhone       String?      @db.VarChar(50)
+  customerEmail       String?      @db.VarChar(255)
+  customerAddress     String?      @db.Text
+  installationAddress String?      @db.Text
+  customerCity        String?      @db.VarChar(100)
+  offerValidity       String?      @db.VarChar(50)
+  preparedBy          String?      @db.VarChar(100)
 
   // Commercial Single Source of Truth
   amount            Decimal  @db.Decimal(12, 2)
@@ -1567,6 +1582,8 @@ model SolarSystemQuotation {
   forecastedPaybackMonths   Int?
   ebBillBeforeSolar         Decimal? @db.Decimal(12, 2)
   ebBillAfterSolar          Decimal? @db.Decimal(12, 2)
+  plantLife                 Int?
+  monthlySavings            Decimal? @db.Decimal(12, 2)
 
   // Client Scope
   governmentApproval String? @db.Text
@@ -1594,6 +1611,19 @@ model SolarSystemQuotation {
   batteryMake        String? @db.VarChar(150)
   batteryDescription String? @db.Text
   batteryQuantity    Int?
+
+  // Commercial / Electrical Fields
+  sanctionedLoad      Decimal? @db.Decimal(10, 2)
+  sanctionedLoadUnit  String?  @db.VarChar(20)
+  exportConfiguration String?  @db.VarChar(50)
+  zeroExportDevice    String?  @db.VarChar(50)
+
+  // EB Sanction Upgrade Fields (Hybrid / Connection Upgrades)
+  ebSanctionUpgradeRequired Boolean? @default(false)
+  currentEbSanctionedLoad   Decimal? @db.Decimal(10, 2)
+  requiredEbSanctionedLoad  Decimal? @db.Decimal(10, 2)
+  sanctionLoadUpgradeFee    Decimal? @db.Decimal(12, 2)
+  ebBillFrequency           String?  @default("Monthly") @db.VarChar(20)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
