@@ -8,6 +8,7 @@ import {
   Compass,
   CreditCard,
   DollarSign,
+  History,
   IndianRupee,
   Layers,
   Loader2,
@@ -15,6 +16,7 @@ import {
   PackageCheck,
   Phone,
   Receipt,
+  Truck,
   User,
   UserCheck,
   Users,
@@ -328,6 +330,54 @@ export default function ProjectDetailsDrawer({
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     )[0];
   }, [project]);
+
+  const usedMaterialsSummary = useMemo(() => {
+    if (!project?.materialIssues || project.materialIssues.length === 0) {
+      return [];
+    }
+
+    const map = new Map<
+      string,
+      {
+        materialId: string;
+        name: string;
+        unit: string;
+        brandName: string;
+        categoryName: string;
+        totalQty: number;
+        lastStockOutAt: string;
+      }
+    >();
+
+    for (const issue of project.materialIssues) {
+      for (const item of issue.items) {
+        const mat = item.inventory?.material;
+        if (!mat) continue;
+
+        const qty = Number(item.issuedQty || 0);
+        const existing = map.get(mat.id);
+
+        if (existing) {
+          existing.totalQty += qty;
+          if (new Date(issue.issuedAt) > new Date(existing.lastStockOutAt)) {
+            existing.lastStockOutAt = issue.issuedAt;
+          }
+        } else {
+          map.set(mat.id, {
+            materialId: mat.id,
+            name: mat.name,
+            unit: mat.unit,
+            brandName: mat.brand?.name || "No Brand",
+            categoryName: mat.category?.name || "Uncategorized",
+            totalQty: qty,
+            lastStockOutAt: issue.issuedAt,
+          });
+        }
+      }
+    }
+
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }, [project?.materialIssues]);
 
   if (!project) return null;
 
@@ -1076,7 +1126,161 @@ export default function ProjectDetailsDrawer({
           )}
 
           {activeTab === "materials" && (
-            <div className="space-y-4">
+            <div className="space-y-5">
+              {/* SECTION 1: USED MATERIALS (FROM INVENTORY STOCK OUT) */}
+              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div className="mb-3 flex items-center justify-between">
+                  <h4 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-800">
+                    <Truck size={14} className="text-blue-600" />
+                    Used Materials (Stock Out)
+                  </h4>
+                  {usedMaterialsSummary.length > 0 && (
+                    <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-blue-700 border border-blue-100">
+                      {usedMaterialsSummary.length} Material{usedMaterialsSummary.length > 1 ? "s" : ""} Issued
+                    </span>
+                  )}
+                </div>
+
+                {usedMaterialsSummary.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
+                    <Truck size={24} className="mx-auto mb-2 text-slate-300" />
+                    <p className="text-xs font-semibold text-slate-600">
+                      No materials have been issued to this project yet.
+                    </p>
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      Materials issued via Inventory Stock Out will automatically appear here.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="overflow-hidden rounded-xl border border-slate-200">
+                    <table className="w-full border-collapse text-left text-xs">
+                      <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                        <tr>
+                          <th className="px-3 py-2.5 font-bold">Material</th>
+                          <th className="px-3 py-2.5 font-bold">Brand & Category</th>
+                          <th className="px-3 py-2.5 text-right font-bold">Quantity Used</th>
+                          <th className="px-3 py-2.5 text-right font-bold">Last Stock Out</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 bg-white">
+                        {usedMaterialsSummary.map((mat) => (
+                          <tr key={mat.materialId} className="hover:bg-slate-50/80 transition-colors">
+                            <td className="px-3 py-2.5 font-extrabold text-slate-900">
+                              {mat.name}
+                            </td>
+                            <td className="px-3 py-2.5 text-slate-600">
+                              <span className="inline-flex items-center gap-1 font-semibold text-[11px]">
+                                <span className="rounded bg-violet-50 text-violet-700 px-1.5 py-0.5 border border-violet-100">
+                                  {mat.brandName}
+                                </span>
+                                <span className="rounded bg-blue-50 text-blue-700 px-1.5 py-0.5 border border-blue-100">
+                                  {mat.categoryName}
+                                </span>
+                              </span>
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-black text-slate-900 text-sm">
+                              {formatQty(mat.totalQty)}{" "}
+                              <span className="text-[11px] font-bold text-slate-500">{mat.unit}</span>
+                            </td>
+                            <td className="px-3 py-2.5 text-right text-[11px] font-semibold text-slate-600 whitespace-nowrap">
+                              {formatDateTime(mat.lastStockOutAt)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* SECTION 2: STOCK OUT TRANSACTIONS BREAKDOWN / HISTORY */}
+              {project?.materialIssues && project.materialIssues.length > 0 && (
+                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <h4 className="mb-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-800">
+                    <History size={14} className="text-slate-600" />
+                    Stock Out History ({project.materialIssues.length} Dispatch{project.materialIssues.length > 1 ? "es" : ""})
+                  </h4>
+
+                  <div className="space-y-3">
+                    {project.materialIssues.map((issue) => (
+                      <div
+                        key={issue.id}
+                        className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
+                          <div className="flex items-center gap-2">
+                            <span className="rounded-md bg-slate-900 text-white font-mono text-[10px] font-bold px-2 py-0.5">
+                              {issue.issueNumber}
+                            </span>
+                            <span className="text-xs font-extrabold text-slate-800">
+                              {formatDateTime(issue.issuedAt)}
+                            </span>
+                          </div>
+
+                          <div className="text-[11px] text-slate-500 font-semibold">
+                            Issued by <span className="font-bold text-slate-700">{issue.issuedBy?.name || "Admin"}</span>
+                          </div>
+                        </div>
+
+                        {/* Logistics & receiver info */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-slate-600 bg-white p-2 rounded-lg border border-slate-100">
+                          <div>
+                            <span className="text-[9px] font-bold text-slate-400 uppercase block">Vehicle No:</span>
+                            <span className="font-bold text-slate-800">{issue.deliveryVehicleNo || "—"}</span>
+                          </div>
+                          <div>
+                            <span className="text-[9px] font-bold text-slate-400 uppercase block">Driver:</span>
+                            <span className="font-semibold text-slate-800">{issue.deliveryPersonName || "—"} {issue.deliveryPersonPhone ? `(${issue.deliveryPersonPhone})` : ""}</span>
+                          </div>
+                          <div>
+                            <span className="text-[9px] font-bold text-slate-400 uppercase block">Receiver:</span>
+                            <span className="font-semibold text-slate-800">{issue.receivedByName || "—"} {issue.receivedByPhone ? `(${issue.receivedByPhone})` : ""}</span>
+                          </div>
+                          <div>
+                            <span className="text-[9px] font-bold text-slate-400 uppercase block">Delivery Address:</span>
+                            <span className="font-semibold text-slate-800 truncate block">{issue.deliveryAddress || "—"}</span>
+                          </div>
+                        </div>
+
+                        {issue.remarks && (
+                          <div className="text-[11px] text-slate-600 bg-amber-50/60 border border-amber-100 rounded-md p-1.5">
+                            <span className="font-bold text-amber-800">Remarks:</span> {issue.remarks}
+                          </div>
+                        )}
+
+                        {/* Items in this issue */}
+                        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+                          <table className="w-full text-left text-xs">
+                            <thead className="bg-slate-100 text-[9px] uppercase tracking-wider text-slate-500">
+                              <tr>
+                                <th className="px-2.5 py-1.5 font-bold">Item Issued</th>
+                                <th className="px-2.5 py-1.5 text-right font-bold">Qty</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {issue.items.map((item) => (
+                                <tr key={item.id}>
+                                  <td className="px-2.5 py-1.5 font-bold text-slate-800">
+                                    {item.inventory?.material?.name || "Material"}
+                                  </td>
+                                  <td className="px-2.5 py-1.5 text-right font-black text-slate-900">
+                                    {formatQty(Number(item.issuedQty))}{" "}
+                                    <span className="text-[10px] text-slate-500 font-normal">
+                                      {item.inventory?.material?.unit || ""}
+                                    </span>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* SECTION 3: MATERIAL RECONCILIATION */}
               <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                 <h4 className="mb-3 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                   <PackageCheck size={12} className="text-[#1d6fa4]" />

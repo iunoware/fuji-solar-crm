@@ -140,6 +140,45 @@ export interface ProjectItem {
       };
     };
   }>;
+  materialIssues?: Array<{
+    id: string;
+    issueNumber: string;
+    issuedAt: string;
+    remarks?: string | null;
+    deliveryPersonName?: string | null;
+    deliveryPersonPhone?: string | null;
+    deliveryVehicleNo?: string | null;
+    deliveryAddress?: string | null;
+    receivedByName?: string | null;
+    receivedByPhone?: string | null;
+    issuedBy?: {
+      id: string;
+      name: string;
+      role?: string;
+    } | null;
+    items: Array<{
+      id: string;
+      issuedQty: number | string;
+      usedQty: number | string;
+      returnedQty: number | string;
+      inventory: {
+        id: string;
+        material: {
+          id: string;
+          name: string;
+          unit: string;
+          category?: {
+            id: string;
+            name: string;
+          } | null;
+          brand?: {
+            id: string;
+            name: string;
+          } | null;
+        };
+      };
+    }>;
+  }>;
   contractorWorks?: Array<{
     id: string;
     workType: "STRUCTURE_FITTING" | "WIRING" | "ELECTRICAL" | "OTHER";

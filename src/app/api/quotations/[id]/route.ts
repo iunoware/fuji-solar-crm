@@ -580,18 +580,21 @@ export async function PATCH(
         const unitPriceVal = Number(whBody.unitPrice || slBody.rate || body.unitPrice || body.plantCost || (whEx as any)?.unitPrice || (slEx as any)?.rate || 0);
         const subtotalVal = Number(body.subtotal || body.amount || existing.amount || 0);
 
+        const finalQuotedVal = Number(body.finalQuotedAmount || body.finalAmount || body.totalProjectCost || existing.finalAmount || existing.totalProjectCost || 0);
+
         const commCalculation = CommercialCalculationService.calculate({
           category: existing.category,
           variant: existing.variant ?? undefined,
           systemSizeKw: systemKw,
+          finalQuotedAmount: finalQuotedVal,
           ratePerKw: rate,
           plantCost: plantCostVal,
           solarCameraCost: cameraCostVal,
           unitPrice: unitPriceVal,
           quantity: Number(body.quantity || existing.quantity || 1),
-          discount: disc,
+          discount: 0,
           gstPercent: gstRate,
-          additionalCharges: addCharges,
+          additionalCharges: 0,
           applySubsidy: applySubsidyVal,
           subsidyScheme: subsidySchemeVal,
           subsidyAmount: subAmt,
@@ -614,7 +617,7 @@ export async function PATCH(
           totalProjectCost: commCalculation.totalProjectCost,
           finalAmount: commCalculation.grandTotal,
           amountInWords: commCalculation.amountInWords,
-          ratePerKw: rate > 0 ? rate : undefined,
+          ratePerKw: commCalculation.ratePerKw,
           unitPrice: Number(whBody.unitPrice || slBody.rate || 0) || undefined,
           quantity: Number(body.quantity || 1),
           paymentTerms: body.paymentTerms || wpBody.paymentTerms || whBody.paymentTerms || slBody.paymentTerms || undefined,

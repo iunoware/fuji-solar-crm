@@ -1419,11 +1419,6 @@ export default function InventoryPage() {
         return;
       }
 
-      if (manageOperation === "ISSUE" && quantity > selectedItem.quantity) {
-        toast.error("Issue quantity cannot exceed the current stock");
-        return;
-      }
-
       if (manageOperation === "RETURN" && !manageRemarks.trim()) {
         toast.error("Remarks are required for this operation");
         return;
@@ -1474,11 +1469,9 @@ export default function InventoryPage() {
       toast.success(
         manageOperation === "STOCK_IN"
           ? "Stock added successfully"
-          : manageOperation === "ISSUE"
-            ? "Stock issued successfully"
-            : manageOperation === "RETURN"
-              ? "Stock returned successfully"
-              : "Stock adjusted successfully",
+          : manageOperation === "RETURN"
+            ? "Stock returned successfully"
+            : "Stock adjusted successfully",
       );
 
       closeManageModal();

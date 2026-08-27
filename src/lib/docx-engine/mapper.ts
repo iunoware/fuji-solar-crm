@@ -292,20 +292,20 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     project_name: qAny.project?.projectName || "N/A",
   };
 
-  // 3. Commercial Calculations: Direct Read from Master Quotation Single Source of Truth
-  const rawSubtotal = Number(qAny.amount || 0);
-  const rawDiscount = Number(qAny.discount || 0);
+  // 3. Commercial Calculations: Direct Read from Master Quotation Single Source of Truth (Reverse GST Model)
+  const rawGrandTotal = Number(qAny.finalAmount || qAny.totalProjectCost || 0);
   const rawGstRate = Number(qAny.gst || 0);
-  const rawAdditionalCharges = Number(qAny.additionalCharges || 0);
+  const rawGstAmount = Number(qAny.gstAmount || Math.round(rawGrandTotal * (rawGstRate / 100)));
+  const rawSubtotal = Number(qAny.amount || Math.max(0, rawGrandTotal - rawGstAmount));
+  const rawDiscount = 0;
+  const rawAdditionalCharges = 0;
   
   const applySubsidy = Boolean(qAny.applySubsidy);
   const rawSubsidyAmount = applySubsidy ? Number(qAny.subsidyAmount ?? sol?.subsidyAmount ?? 0) : 0;
   const subsidySchemeStr = applySubsidy ? String(qAny.subsidyScheme || sol?.subsidyScheme || "Govt. Scheme") : "";
 
-  const rawTaxableAmount = Number(qAny.taxableAmount || (rawSubtotal - rawDiscount + rawAdditionalCharges));
-  const rawGstAmount = Number(qAny.gstAmount || Math.round(rawTaxableAmount * (rawGstRate / 100)));
-  const rawTotalProjectCost = Number(qAny.totalProjectCost || (rawTaxableAmount + rawGstAmount));
-  const rawGrandTotal = rawTotalProjectCost;
+  const rawTaxableAmount = rawSubtotal;
+  const rawTotalProjectCost = rawGrandTotal;
   const ratePerKwNum = Number(qAny.ratePerKw || sol?.ratePerKw || 0);
 
   const commercial: CommercialData = {
@@ -732,9 +732,11 @@ export function validateDocumentData(docData: DocumentData): DataValidationResul
     },
     {
       category: category,
-      discount: commercial.rawDiscount,
+      finalQuotedAmount: commercial.rawGrandTotal,
+      systemSizeKw: Number(qAny.solarSystemQuotation?.systemCapacity || qAny.solarSystemQuotation?.systemSize || 0),
+      discount: 0,
       gstPercent: commercial.rawGstRate,
-      additionalCharges: commercial.rawAdditionalCharges,
+      additionalCharges: 0,
       subsidyAmount: commercial.rawSubsidyAmount,
       subtotal: commercial.rawSubtotal,
     }

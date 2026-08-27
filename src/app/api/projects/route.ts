@@ -3,6 +3,7 @@
 import {
   InventoryTransactionType,
   PipelineStage,
+  Prisma,
   ProjectStatus,
   UserRole,
 } from "@prisma/client";
@@ -91,7 +92,7 @@ function authErrorResponse(error: unknown) {
   return null;
 }
 
-const projectInclude = {
+const projectInclude: Prisma.ProjectInclude = {
   customer: {
     include: {
       city: true,
@@ -133,6 +134,35 @@ const projectInclude = {
           brand: true,
         },
       },
+    },
+  },
+  materialIssues: {
+    include: {
+      issuedBy: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+        },
+      },
+      items: {
+        include: {
+          inventory: {
+            include: {
+              material: {
+                include: {
+                  category: true,
+                  brand: true,
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    orderBy: {
+      issuedAt: "desc" as const,
     },
   },
 };
@@ -508,13 +538,15 @@ export async function GET(request: Request) {
     const inProgressProjects = kpiProjects.filter(
       (project) =>
         project.status === ProjectStatus.ACTIVE &&
-        [
-          PipelineStage.QUOTATION_APPROVED,
-          PipelineStage.INVOICE_GENERATED,
-          PipelineStage.INSTALLATION_IN_PROGRESS,
-          PipelineStage.INSTALLATION_COMPLETED,
-          PipelineStage.RECONCILIATION_PENDING,
-        ].includes(project.customer.currentStage),
+        (
+          [
+            PipelineStage.QUOTATION_APPROVED,
+            PipelineStage.INVOICE_GENERATED,
+            PipelineStage.INSTALLATION_IN_PROGRESS,
+            PipelineStage.INSTALLATION_COMPLETED,
+            PipelineStage.RECONCILIATION_PENDING,
+          ] as PipelineStage[]
+        ).includes(project.customer.currentStage),
     ).length;
 
     const completedProjects = kpiProjects.filter(

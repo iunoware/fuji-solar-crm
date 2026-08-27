@@ -738,6 +738,14 @@ export async function POST(request: Request) {
 
     const remarks = readOptionalText(body.remarks);
 
+    let parsedIssuedAt: Date | undefined = undefined;
+    if (body.issuedAt !== undefined && body.issuedAt !== null && body.issuedAt !== "") {
+      const dt = new Date(body.issuedAt as string | number);
+      if (!Number.isNaN(dt.getTime())) {
+        parsedIssuedAt = dt;
+      }
+    }
+
     if (!Array.isArray(body.items) || body.items.length === 0) {
       throw new ApiError(400, "At least one material item is required");
     }
@@ -823,6 +831,8 @@ export async function POST(request: Request) {
           projectId,
           issuedById: currentUser.id,
 
+          ...(parsedIssuedAt ? { issuedAt: parsedIssuedAt } : {}),
+
           deliveryPersonName,
           deliveryPersonPhone,
           deliveryVehicleNo,
@@ -892,6 +902,8 @@ export async function POST(request: Request) {
             quantity: item.quantity.negated(),
 
             createdById: currentUser.id,
+
+            ...(parsedIssuedAt ? { createdAt: parsedIssuedAt } : {}),
 
             remarks:
               remarks ||
