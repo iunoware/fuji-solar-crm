@@ -593,6 +593,7 @@ export default function Pipeline() {
     teamMember1: "",
     teamMember2: "",
     teamMember3: "",
+    vehicleDetails: "",
   });
 
   const [panelSerialNumbers, setPanelSerialNumbers] = useState<string[]>([""]);
@@ -812,6 +813,7 @@ export default function Pipeline() {
         teamMember1: latestReport.teamMember1 || "",
         teamMember2: latestReport.teamMember2 || "",
         teamMember3: latestReport.teamMember3 || "",
+        vehicleDetails: latestReport.vehicleDetails || "",
       });
 
       setPanelSerialNumbers(
@@ -880,6 +882,7 @@ export default function Pipeline() {
         teamMember1: "",
         teamMember2: "",
         teamMember3: "",
+        vehicleDetails: "",
       });
 
       setPanelSerialNumbers([""]);
@@ -1542,6 +1545,7 @@ export default function Pipeline() {
           teamMember1: f.teamMember1.trim(),
           teamMember2: f.teamMember2.trim(),
           teamMember3: f.teamMember3.trim(),
+          vehicleDetails: f.vehicleDetails.trim(),
         };
       }
 
@@ -3608,11 +3612,24 @@ export default function Pipeline() {
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                       />
                     </div>
+
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                         Service Tariff
                       </label>
-                      <select
+                      <input
+                        type="text"
+                        value={completionReportForm.serviceTariff}
+                        placeholder="e.g. Residential"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            serviceTariff: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                      {/* <select
                         value={completionReportForm.serviceTariff}
                         onChange={(e) =>
                           setCompletionReportForm({
@@ -3627,7 +3644,7 @@ export default function Pipeline() {
                         <option value="LT Tariff">LT Tariff</option>
                         <option value="HT Tariff">HT Tariff</option>
                         <option value="Agricultural">Agricultural</option>
-                      </select>
+                      </select> */}
                     </div>
                   </div>
                 </div>
@@ -3830,6 +3847,7 @@ export default function Pipeline() {
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                       />
                     </div>
+
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                         Number of MPPT
@@ -3847,6 +3865,61 @@ export default function Pipeline() {
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                       />
                     </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Max Current (AC)
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.maxCurrentAc}
+                        placeholder="e.g. 21.7 A"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            maxCurrentAc: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Max Current (DC)
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.maxCurrentDc}
+                        placeholder="e.g. 13.5 A"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            maxCurrentDc: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        VAC (Voltage AC)
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.vac}
+                        placeholder="e.g. 230V / 415V"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            vac: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                         DC Cable Spec
@@ -3928,23 +4001,6 @@ export default function Pipeline() {
                           setCompletionReportForm({
                             ...completionReportForm,
                             vmp: e.target.value,
-                          })
-                        }
-                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                        VAC (Voltage AC)
-                      </label>
-                      <input
-                        type="text"
-                        value={completionReportForm.vac}
-                        placeholder="e.g. 230V / 415V"
-                        onChange={(e) =>
-                          setCompletionReportForm({
-                            ...completionReportForm,
-                            vac: e.target.value,
                           })
                         }
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
@@ -4098,7 +4154,7 @@ export default function Pipeline() {
                         className="w-4 h-4 rounded text-[#A32D2D] focus:ring-[#A32D2D] cursor-pointer"
                       />
                       <span className="text-xs font-semibold text-gray-700">
-                        System Structure Photo Verified
+                        System Photo without customer
                       </span>
                     </label>
                   </div>
@@ -4307,6 +4363,23 @@ export default function Pipeline() {
                           setCompletionReportForm({
                             ...completionReportForm,
                             teamMember3: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        Vehicle Details
+                      </label>
+                      <input
+                        type="text"
+                        value={completionReportForm.vehicleDetails}
+                        placeholder="e.g. TN 45 AB 1234 - Tata Ace"
+                        onChange={(e) =>
+                          setCompletionReportForm({
+                            ...completionReportForm,
+                            vehicleDetails: e.target.value,
                           })
                         }
                         className="px-3 py-2 border border-gray-255 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
@@ -5957,6 +6030,14 @@ export default function Pipeline() {
                         ]
                           .filter(Boolean)
                           .join(", ") || "—"}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider">
+                        Vehicle Details
+                      </span>
+                      <span className="text-xs text-gray-800 font-semibold">
+                        {completionReportForm.vehicleDetails || "—"}
                       </span>
                     </div>
                   </div>

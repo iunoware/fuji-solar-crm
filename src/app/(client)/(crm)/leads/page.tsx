@@ -451,6 +451,7 @@ export default function Leads() {
   const [newStatusStage, setNewStatusStage] = useState("LEAD_REGISTRATION");
   const [newAddress, setNewAddress] = useState("");
   const [newBillingAddress, setNewBillingAddress] = useState("");
+  const [billingSameAsInstallation, setBillingSameAsInstallation] = useState(false);
   const [newBroughtByAgentName, setNewBroughtByAgentName] = useState("");
 
   // Channel Partner states
@@ -563,6 +564,12 @@ export default function Leads() {
       setLeadDocs([]);
     }
   }, [activeDetailLead]);
+
+  useEffect(() => {
+    if (billingSameAsInstallation) {
+      setNewBillingAddress(newAddress);
+    }
+  }, [billingSameAsInstallation, newAddress]);
 
   // Update lead detailed object locally and list
   const handleStatusChange = async (leadId: string, newStatus: string) => {
@@ -689,6 +696,7 @@ export default function Leads() {
         setNewStatusStage("LEAD_REGISTRATION");
         setNewAddress("");
         setNewBillingAddress("");
+        setBillingSameAsInstallation(false);
         setNewEbNumber("");
         setNewBroughtByAgentName("");
         setSelectedPartnerId(null);
@@ -1671,15 +1679,37 @@ export default function Leads() {
 
                   {/* Billing Address */}
                   <div className="flex flex-col gap-1 col-span-2">
-                    <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
-                      Billing Address (Optional)
-                    </label>
+                    <div className="flex items-center justify-between">
+                      <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
+                        Billing Address (Optional)
+                      </label>
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={billingSameAsInstallation}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setBillingSameAsInstallation(checked);
+                            setNewBillingAddress(checked ? newAddress : "");
+                          }}
+                          className="rounded border-gray-300 text-[#1d6fa4] focus:ring-[#1d6fa4] w-3.5 h-3.5 cursor-pointer"
+                        />
+                        <span className="text-[10px] font-semibold text-gray-500 normal-case">
+                          Same as installation address
+                        </span>
+                      </label>
+                    </div>
                     <textarea
                       value={newBillingAddress}
                       onChange={(e) => setNewBillingAddress(e.target.value)}
                       placeholder="e.g. Same or different billing address"
                       rows={2}
-                      className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] resize-none"
+                      disabled={billingSameAsInstallation}
+                      className={`px-3.5 py-2.5 rounded-lg border border-gray-200 outline-none text-xs placeholder-gray-400 focus:border-[#1d6fa4] resize-none ${
+                        billingSameAsInstallation
+                          ? "bg-gray-100 text-gray-500 cursor-not-allowed"
+                          : "bg-white text-gray-800"
+                      }`}
                     />
                   </div>
 
@@ -1777,6 +1807,8 @@ export default function Leads() {
                     setCitySearch("");
                     setNewCityId("");
                     setIsCityDropdownOpen(false);
+                    setNewBillingAddress("");
+                    setBillingSameAsInstallation(false);
                   }}
                   className="px-4 py-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 font-semibold text-xs cursor-pointer bg-white"
                 >
