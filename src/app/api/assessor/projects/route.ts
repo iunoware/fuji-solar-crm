@@ -10,11 +10,6 @@ export async function GET() {
   try {
     const user = await requireRole("SITE_ASSESSOR", "SUPER_ADMIN", "CITY_ADMIN");
 
-    // const whereClause: any = {
-    //   currentStage: PipelineStage.SITE_VISIT_SCHEDULED,
-    //   deletedAt: null,
-    // };
-
     const whereClause: any = {
       currentStage: {
         in: [PipelineStage.SITE_VISIT_SCHEDULED, PipelineStage.SITE_VISIT_COMPLETED],
@@ -63,11 +58,11 @@ export async function GET() {
           },
         },
         quotations: {
-          where: {
-            isLatestVersion: true,
-          },
+          where: { isLatestVersion: true },
           select: {
-            systemKw: true,
+            project: {
+              select: { systemKw: true },
+            },
           },
         },
       },
@@ -75,25 +70,6 @@ export async function GET() {
         updatedAt: "desc",
       },
     });
-
-    // return NextResponse.json({
-    //   projects: customers.map((c) => ({
-    //     id: c.id,
-    //     name: c.name,
-    //     phone: c.phone,
-    //     city: c.city?.name || "—",
-    //     address: c.address || null,
-    //     systemCapacity: c.quotations?.[0]?.systemKw
-    //       ? Number(c.quotations[0].systemKw)
-    //       : null,
-    //     assignedDate:
-    //       c.siteAssessorAssignedAt?.toISOString() || c.updatedAt.toISOString(),
-    //     salesRep: c.assignedUser?.name || "—",
-    //     currentStage: c.currentStage,
-    //     siteAssessorId: c.siteAssessorId,
-    //     siteAssessorName: c.siteAssessor?.name || "—",
-    //   })),
-    // });
 
     return NextResponse.json({
       projects: customers.map((c) => {
@@ -106,8 +82,8 @@ export async function GET() {
           city: c.city?.name || "—",
           address: c.address || null,
 
-          systemCapacity: c.quotations?.[0]?.systemKw
-            ? Number(c.quotations[0].systemKw)
+          systemCapacity: c.quotations?.[0]?.project?.systemKw
+            ? Number(c.quotations[0].project.systemKw)
             : null,
 
           assignedDate:
