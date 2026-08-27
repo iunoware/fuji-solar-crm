@@ -774,6 +774,16 @@ export default function InventoryPage() {
 
   const [manageRemarks, setManageRemarks] = useState("");
 
+  const [manageStockInDate, setManageStockInDate] = useState<string>(() => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const hours = String(now.getHours()).padStart(2, "0");
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+  });
+
   const [issueProjectId, setIssueProjectId] = useState("");
   const [deliveryPersonName, setDeliveryPersonName] = useState("");
   const [deliveryPersonPhone, setDeliveryPersonPhone] = useState("");
@@ -1201,6 +1211,13 @@ export default function InventoryPage() {
 
     setManageIsActive(item.isActive);
     setManageRemarks("");
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const hours = String(now.getHours()).padStart(2, "0");
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    setManageStockInDate(`${year}-${month}-${day}T${hours}:${minutes}`);
     resetIssueFields();
     setManageModalOpen(true);
   }
@@ -1215,6 +1232,13 @@ export default function InventoryPage() {
     setManageMinimumStock("");
     setManageIsActive(true);
     setManageRemarks("");
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const hours = String(now.getHours()).padStart(2, "0");
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    setManageStockInDate(`${year}-${month}-${day}T${hours}:${minutes}`);
     resetIssueFields();
   }
 
@@ -1414,6 +1438,20 @@ export default function InventoryPage() {
       return;
     }
 
+    let manageStockInDateIso: string | undefined = undefined;
+    if (manageOperation === "STOCK_IN") {
+      if (!manageStockInDate) {
+        toast.error("Please select a Stock In Date & Time");
+        return;
+      }
+      const dt = new Date(manageStockInDate);
+      if (Number.isNaN(dt.getTime())) {
+        toast.error("Please select a valid Stock In Date & Time");
+        return;
+      }
+      manageStockInDateIso = dt.toISOString();
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -1427,6 +1465,7 @@ export default function InventoryPage() {
           remarks: manageRemarks.trim() || undefined,
 
           purchaseCost: manageOperation === "STOCK_IN" ? purchaseCost : undefined,
+          stockInDate: manageStockInDateIso,
         }),
       });
 
@@ -1898,7 +1937,7 @@ export default function InventoryPage() {
 
             <div className="grid grid-cols-1 gap-2 border-t border-gray-50 pt-3 md:grid-cols-2 xl:grid-cols-6">
               <div className="relative md:col-span-2 xl:col-span-2">
-                <Search
+                {/* <Search
                   size={14}
                   className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
                 />
@@ -1909,7 +1948,7 @@ export default function InventoryPage() {
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="Search material, brand or category..."
                   className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pl-9 pr-9 text-xs text-gray-800 outline-none transition-all placeholder:text-gray-400 focus:border-[#1d6fa4] focus:bg-white"
-                />
+                /> */}
 
                 {searchQuery && (
                   <button
@@ -2169,7 +2208,7 @@ export default function InventoryPage() {
         <Modal title="Add Inventory" maxWidthClass="max-w-2xl" onClose={closeCreateModal}>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="md:col-span-2">
-              <Label>Search Material</Label>
+              {/* <Label>Search Material</Label>
 
               <div className="relative mb-4">
                 <Search
@@ -2184,7 +2223,7 @@ export default function InventoryPage() {
                   placeholder="Search material, brand or category..."
                   className={`${INPUT_CLASS} pl-9`}
                 />
-              </div>
+              </div> */}
 
               <Label>Select Material</Label>
 
@@ -2555,19 +2594,33 @@ export default function InventoryPage() {
                 )}
 
                 {manageOperation === "STOCK_IN" && (
-                  <div className="md:col-span-2">
-                    <Label>Latest Cost per Piece Before Tax</Label>
+                  <>
+                    <div className="md:col-span-2">
+                      <Label>Latest Cost per Piece Before Tax</Label>
 
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={managePurchaseCost}
-                      onChange={(event) => setManagePurchaseCost(event.target.value)}
-                      placeholder="Leave unchanged when empty"
-                      className={INPUT_CLASS}
-                    />
-                  </div>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={managePurchaseCost}
+                        onChange={(event) => setManagePurchaseCost(event.target.value)}
+                        placeholder="Leave unchanged when empty"
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <Label>Stock In Date & Time</Label>
+
+                      <input
+                        type="datetime-local"
+                        value={manageStockInDate}
+                        onChange={(event) => setManageStockInDate(event.target.value)}
+                        className={INPUT_CLASS}
+                        required
+                      />
+                    </div>
+                  </>
                 )}
 
                 <div className="md:col-span-2">

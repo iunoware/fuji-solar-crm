@@ -415,6 +415,19 @@ export async function POST(
       }
     }
 
+    let parsedStockInDate: Date | null = null;
+    if (
+      type === "STOCK_IN" &&
+      body.stockInDate !== undefined &&
+      body.stockInDate !== null &&
+      body.stockInDate !== ""
+    ) {
+      const dt = new Date(body.stockInDate as string | number);
+      if (!Number.isNaN(dt.getTime())) {
+        parsedStockInDate = dt;
+      }
+    }
+
     const result = await prisma.$transaction(async (tx) => {
       const item = await tx.inventory.findFirst({
         where: {
@@ -445,6 +458,7 @@ export async function POST(
             },
             purchaseCost:
               normalizedPurchaseCost !== null ? normalizedPurchaseCost : undefined,
+            ...(parsedStockInDate ? { stockInDate: parsedStockInDate } : {}),
           },
         });
       }
@@ -510,6 +524,7 @@ export async function POST(
           quantity: transactionQuantity,
           remarks: cleanRemarks || (type === "STOCK_IN" ? "Stock added" : null),
           createdById: user.id,
+          ...(parsedStockInDate ? { createdAt: parsedStockInDate } : {}),
         },
         include: transactionInclude,
       });
