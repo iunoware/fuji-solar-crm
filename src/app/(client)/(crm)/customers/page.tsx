@@ -1712,9 +1712,19 @@ interface Customer {
   name: string;
   phone: string;
   email: string | null;
+  customerType: "RESIDENTIAL" | "COMMERCIAL";
   address: string | null;
+  billingAddress: string | null;
   state: string | null;
   pincode: string | null;
+  ebNumber: string | null;
+  companyName: string | null;
+  gstNumber: string | null;
+  contactPersonName: string | null;
+  contactPersonDesignation: string | null;
+  broughtByAgentName: string | null;
+  latitude: number | null;
+  longitude: number | null;
   source: string;
   currentStage: string;
   createdAt: string;
@@ -1952,17 +1962,29 @@ export default function CustomersPage() {
   const [isOptionsLoading, setIsOptionsLoading] = useState(false);
 
   const [editForm, setEditForm] = useState({
+    customerType: "RESIDENTIAL" as "RESIDENTIAL" | "COMMERCIAL",
     name: "",
     phone: "",
     email: "",
+    ebNumber: "",
     address: "",
+    billingAddress: "",
+    state: "",
+    pincode: "",
     cityId: "",
+    latitude: "",
+    longitude: "",
+    companyName: "",
+    gstNumber: "",
+    contactPersonName: "",
+    contactPersonDesignation: "",
     source: "",
     assignedUserId: "",
     siteAssessorId: "",
     siteEngineerId: "",
     channelPartnerId: "",
     schemeId: "",
+    broughtByAgentName: "",
   });
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -2373,17 +2395,35 @@ export default function CustomersPage() {
 
   const populateEditForm = useCallback((customer: Customer) => {
     setEditForm({
+      customerType: customer.customerType || "RESIDENTIAL",
       name: customer.name || "",
       phone: customer.phone || "",
       email: customer.email || "",
+      ebNumber: customer.ebNumber || "",
       address: customer.address || "",
+      billingAddress: customer.billingAddress || "",
+      state: customer.state || "",
+      pincode: customer.pincode || "",
       cityId: customer.city?.id || "",
+      latitude:
+        customer.latitude !== null && customer.latitude !== undefined
+          ? String(customer.latitude)
+          : "",
+      longitude:
+        customer.longitude !== null && customer.longitude !== undefined
+          ? String(customer.longitude)
+          : "",
+      companyName: customer.companyName || "",
+      gstNumber: customer.gstNumber || "",
+      contactPersonName: customer.contactPersonName || "",
+      contactPersonDesignation: customer.contactPersonDesignation || "",
       source: customer.source || "",
       assignedUserId: customer.cityAdmin?.id || customer.assignedUser?.id || "",
       siteAssessorId: customer.siteAssessor?.id || "",
       siteEngineerId: customer.siteEngineer?.id || "",
       channelPartnerId: customer.channelPartner?.id || "",
       schemeId: customer.scheme?.id || "",
+      broughtByAgentName: customer.broughtByAgentName || "",
     });
   }, []);
 
@@ -2397,18 +2437,36 @@ export default function CustomersPage() {
   const isFormModified = useMemo(() => {
     if (!selectedCustomer) return false;
     return (
+      editForm.customerType !== (selectedCustomer.customerType || "RESIDENTIAL") ||
       editForm.name !== (selectedCustomer.name || "") ||
       editForm.phone !== (selectedCustomer.phone || "") ||
       editForm.email !== (selectedCustomer.email || "") ||
+      editForm.ebNumber !== (selectedCustomer.ebNumber || "") ||
       editForm.address !== (selectedCustomer.address || "") ||
+      editForm.billingAddress !== (selectedCustomer.billingAddress || "") ||
+      editForm.state !== (selectedCustomer.state || "") ||
+      editForm.pincode !== (selectedCustomer.pincode || "") ||
       editForm.cityId !== (selectedCustomer.city?.id || "") ||
+      editForm.latitude !==
+        (selectedCustomer.latitude !== null && selectedCustomer.latitude !== undefined
+          ? String(selectedCustomer.latitude)
+          : "") ||
+      editForm.longitude !==
+        (selectedCustomer.longitude !== null && selectedCustomer.longitude !== undefined
+          ? String(selectedCustomer.longitude)
+          : "") ||
+      editForm.companyName !== (selectedCustomer.companyName || "") ||
+      editForm.gstNumber !== (selectedCustomer.gstNumber || "") ||
+      editForm.contactPersonName !== (selectedCustomer.contactPersonName || "") ||
+      editForm.contactPersonDesignation !== (selectedCustomer.contactPersonDesignation || "") ||
       editForm.source !== (selectedCustomer.source || "") ||
       editForm.assignedUserId !==
         (selectedCustomer.cityAdmin?.id || selectedCustomer.assignedUser?.id || "") ||
       editForm.siteAssessorId !== (selectedCustomer.siteAssessor?.id || "") ||
       editForm.siteEngineerId !== (selectedCustomer.siteEngineer?.id || "") ||
       editForm.channelPartnerId !== (selectedCustomer.channelPartner?.id || "") ||
-      editForm.schemeId !== (selectedCustomer.scheme?.id || "")
+      editForm.schemeId !== (selectedCustomer.scheme?.id || "") ||
+      editForm.broughtByAgentName !== (selectedCustomer.broughtByAgentName || "")
     );
   }, [selectedCustomer, editForm]);
 
@@ -2450,6 +2508,10 @@ export default function CustomersPage() {
       return;
     }
 
+    if (editForm.customerType === "COMMERCIAL" && editForm.companyName.trim() === "") {
+      // Optional hint or validation if needed
+    }
+
     setIsSaving(true);
 
     try {
@@ -2459,17 +2521,29 @@ export default function CustomersPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          customerType: editForm.customerType,
           name: editForm.name.trim(),
           phone: editForm.phone.trim(),
           email: editForm.email.trim() || null,
+          ebNumber: editForm.ebNumber.trim() || null,
           address: editForm.address.trim() || null,
+          billingAddress: editForm.billingAddress.trim() || null,
+          state: editForm.state.trim() || null,
+          pincode: editForm.pincode.trim() || null,
           cityId: editForm.cityId || undefined,
+          latitude: editForm.latitude !== "" ? Number(editForm.latitude) : null,
+          longitude: editForm.longitude !== "" ? Number(editForm.longitude) : null,
+          companyName: editForm.companyName.trim() || null,
+          gstNumber: editForm.gstNumber.trim() || null,
+          contactPersonName: editForm.contactPersonName.trim() || null,
+          contactPersonDesignation: editForm.contactPersonDesignation.trim() || null,
           source: editForm.source || undefined,
           assignedUserId: editForm.assignedUserId || undefined,
           siteAssessorId: editForm.siteAssessorId || null,
           siteEngineerId: editForm.siteEngineerId || null,
           channelPartnerId: editForm.channelPartnerId || null,
           schemeId: editForm.schemeId || null,
+          broughtByAgentName: editForm.broughtByAgentName.trim() || null,
         }),
       });
 
@@ -2934,55 +3008,133 @@ export default function CustomersPage() {
 
             <div className="flex-1 overflow-y-auto p-5">
               {!isEditing ? (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <DetailItem label="Customer Name" value={selectedCustomer.name} />
-                  <DetailItem label="Phone" value={selectedCustomer.phone} />
-                  <DetailItem label="Email" value={selectedCustomer.email} />
-                  <DetailItem label="City" value={selectedCustomer.city?.name} />
-                  <DetailItem
-                    label="Lead Source"
-                    value={
-                      SOURCE_LABELS[selectedCustomer.source] || selectedCustomer.source
-                    }
-                  />
-                  <DetailItem
-                    label="Pipeline Stage"
-                    value={
-                      STAGE_LABELS[selectedCustomer.currentStage] ||
-                      selectedCustomer.currentStage
-                    }
-                  />
-                  <DetailItem label="Address" value={selectedCustomer.address} />
-                  <DetailItem
-                    label="City Admin"
-                    value={selectedCustomer.cityAdmin?.name}
-                  />
-                  <DetailItem
-                    label="Site Assessor"
-                    value={selectedCustomer.siteAssessor?.name}
-                  />
-                  <DetailItem
-                    label="Site Engineer"
-                    value={selectedCustomer.siteEngineer?.name}
-                  />
-                  <DetailItem
-                    label="Channel Partner"
-                    value={selectedCustomer.channelPartner?.name}
-                  />
-                  <DetailItem
-                    label="Created Date"
-                    value={formatDate(selectedCustomer.createdAt)}
-                  />
-                  <DetailItem
-                    label="Updated Date"
-                    value={formatDate(selectedCustomer.updatedAt)}
-                  />
-                  <DetailItem
-                    label="Lost Date"
-                    value={
-                      selectedCustomer.lostAt ? formatDate(selectedCustomer.lostAt) : null
-                    }
-                  />
+                <div className="flex flex-col gap-6">
+                  {/* Basic Information */}
+                  <div>
+                    <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#1d6fa4]">
+                      Basic Information
+                    </h4>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+                      <DetailItem label="Customer Name" value={selectedCustomer.name} />
+                      <DetailItem label="Phone" value={selectedCustomer.phone} />
+                      <DetailItem label="Email" value={selectedCustomer.email} />
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Customer Type
+                        </p>
+                        <span
+                          className={`mt-1 inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                            selectedCustomer.customerType === "COMMERCIAL"
+                              ? "border-purple-200 bg-purple-50 text-purple-700"
+                              : "border-blue-200 bg-blue-50 text-blue-700"
+                          }`}
+                        >
+                          {selectedCustomer.customerType || "RESIDENTIAL"}
+                        </span>
+                      </div>
+                      <DetailItem label="EB / Consumer Number" value={selectedCustomer.ebNumber} />
+                    </div>
+                  </div>
+
+                  {/* Address & Location Information */}
+                  <div>
+                    <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#1d6fa4]">
+                      Address & Location
+                    </h4>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+                      <DetailItem label="Address" value={selectedCustomer.address} />
+                      <DetailItem label="Billing Address" value={selectedCustomer.billingAddress} />
+                      <DetailItem label="State" value={selectedCustomer.state} />
+                      <DetailItem label="Pincode" value={selectedCustomer.pincode} />
+                      <DetailItem label="City" value={selectedCustomer.city?.name} />
+                      <DetailItem
+                        label="Coordinates (Lat / Lng)"
+                        value={
+                          selectedCustomer.latitude && selectedCustomer.longitude
+                            ? `${selectedCustomer.latitude}, ${selectedCustomer.longitude}`
+                            : null
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  {/* Commercial / Business Information */}
+                  {selectedCustomer.customerType === "COMMERCIAL" && (
+                    <div>
+                      <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#1d6fa4]">
+                        Business & Commercial Details
+                      </h4>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
+                        <DetailItem label="Company Name" value={selectedCustomer.companyName} />
+                        <DetailItem label="GST Number" value={selectedCustomer.gstNumber} />
+                        <DetailItem label="Contact Person" value={selectedCustomer.contactPersonName} />
+                        <DetailItem
+                          label="Designation"
+                          value={selectedCustomer.contactPersonDesignation}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Lead & Assignment Information */}
+                  <div>
+                    <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#1d6fa4]">
+                      Lead & Team Assignments
+                    </h4>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
+                      <DetailItem
+                        label="Lead Source"
+                        value={
+                          SOURCE_LABELS[selectedCustomer.source] || selectedCustomer.source
+                        }
+                      />
+                      <DetailItem label="Agent / Referral" value={selectedCustomer.broughtByAgentName} />
+                      <DetailItem label="City Admin" value={selectedCustomer.cityAdmin?.name} />
+                      <DetailItem label="Site Assessor" value={selectedCustomer.siteAssessor?.name} />
+                      <DetailItem label="Site Engineer" value={selectedCustomer.siteEngineer?.name} />
+                      <DetailItem
+                        label="Channel Partner"
+                        value={selectedCustomer.channelPartner?.name}
+                      />
+                      <DetailItem label="Scheme" value={selectedCustomer.scheme?.name} />
+                    </div>
+                  </div>
+
+                  {/* Lifecycle / System Information */}
+                  <div>
+                    <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-gray-400">
+                      System & Lifecycle Information
+                    </h4>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Pipeline Stage
+                        </p>
+                        <span
+                          className={`mt-1 inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${getStageBadgeClasses(
+                            selectedCustomer.currentStage,
+                          )}`}
+                        >
+                          {STAGE_LABELS[selectedCustomer.currentStage] ||
+                            selectedCustomer.currentStage}
+                        </span>
+                      </div>
+                      <DetailItem
+                        label="Created Date"
+                        value={formatDate(selectedCustomer.createdAt)}
+                      />
+                      <DetailItem
+                        label="Updated Date"
+                        value={formatDate(selectedCustomer.updatedAt)}
+                      />
+                      <DetailItem
+                        label="Lost Date"
+                        value={
+                          selectedCustomer.lostAt ? formatDate(selectedCustomer.lostAt) : null
+                        }
+                      />
+                    </div>
+                  </div>
                 </div>
               ) : isOptionsLoading ? (
                 <div className="flex items-center justify-center py-16 text-xs font-semibold text-gray-400">
@@ -2990,244 +3142,478 @@ export default function CustomersPage() {
                   Loading edit options...
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                      Customer Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={editForm.name}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({ ...prev, name: e.target.value }))
-                      }
-                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
-                    />
-                  </div>
+                <div className="flex flex-col gap-6">
+                  {/* 1. Basic Information */}
+                  <div>
+                    <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#1d6fa4]">
+                      1. Basic Information
+                    </h4>
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 md:col-span-2">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Customer Type
+                        </label>
+                        <div className="mt-2 flex gap-3">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditForm((prev) => ({ ...prev, customerType: "RESIDENTIAL" }))
+                            }
+                            className={`flex-1 rounded-lg border py-2 text-xs font-semibold transition-all ${
+                              editForm.customerType === "RESIDENTIAL"
+                                ? "border-[#1d6fa4] bg-[#1d6fa4] text-white shadow-sm"
+                                : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
+                            }`}
+                          >
+                            Residential
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditForm((prev) => ({ ...prev, customerType: "COMMERCIAL" }))
+                            }
+                            className={`flex-1 rounded-lg border py-2 text-xs font-semibold transition-all ${
+                              editForm.customerType === "COMMERCIAL"
+                                ? "border-purple-600 bg-purple-600 text-white shadow-sm"
+                                : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
+                            }`}
+                          >
+                            Commercial
+                          </button>
+                        </div>
+                      </div>
 
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                      Phone <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={editForm.phone}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({ ...prev, phone: e.target.value }))
-                      }
-                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
-                    />
-                  </div>
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Customer Name <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={editForm.name}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({ ...prev, name: e.target.value }))
+                          }
+                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                        />
+                      </div>
 
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                      Email
-                    </label>
-                    <input
-                      type="email"
-                      value={editForm.email}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({ ...prev, email: e.target.value }))
-                      }
-                      placeholder="example@gmail.com"
-                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
-                    />
-                  </div>
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Phone <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={editForm.phone}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({ ...prev, phone: e.target.value }))
+                          }
+                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                        />
+                      </div>
 
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                      City
-                    </label>
-                    <select
-                      value={editForm.cityId}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({ ...prev, cityId: e.target.value }))
-                      }
-                      disabled={currentUser?.role === "CITY_ADMIN"}
-                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4] disabled:bg-gray-100"
-                    >
-                      {(editOptions?.cities || cities).map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Email
+                        </label>
+                        <input
+                          type="email"
+                          value={editForm.email}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({ ...prev, email: e.target.value }))
+                          }
+                          placeholder="example@gmail.com"
+                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                        />
+                      </div>
 
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                      Lead Source
-                    </label>
-                    <select
-                      value={editForm.source}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({ ...prev, source: e.target.value }))
-                      }
-                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
-                    >
-                      {Object.entries(SOURCE_LABELS).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                      Pipeline Stage
-                    </label>
-                    <div className="mt-1.5 flex flex-col gap-1">
-                      <span
-                        className={`inline-block w-fit rounded-full border px-3 py-1 text-[10px] font-bold ${getStageBadgeClasses(
-                          selectedCustomer.currentStage,
-                        )}`}
-                      >
-                        {STAGE_LABELS[selectedCustomer.currentStage] ||
-                          selectedCustomer.currentStage}
-                      </span>
-                      <span className="text-[10px] italic text-gray-400">
-                        (Managed via Pipeline workflow)
-                      </span>
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          EB / Consumer Number
+                        </label>
+                        <input
+                          type="text"
+                          value={editForm.ebNumber}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({ ...prev, ebNumber: e.target.value }))
+                          }
+                          placeholder="Enter EB / Electricity Consumer Number"
+                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                        />
+                      </div>
                     </div>
                   </div>
 
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 md:col-span-2">
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                      Address
-                    </label>
-                    <input
-                      type="text"
-                      value={editForm.address}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({ ...prev, address: e.target.value }))
-                      }
-                      placeholder="Enter customer full address"
-                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
-                    />
+                  {/* 2. Address & Location Information */}
+                  <div>
+                    <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#1d6fa4]">
+                      2. Address & Location Information
+                    </h4>
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 md:col-span-2">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Address
+                        </label>
+                        <input
+                          type="text"
+                          value={editForm.address}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({ ...prev, address: e.target.value }))
+                          }
+                          placeholder="Enter customer installation/primary address"
+                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                        />
+                      </div>
+
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 md:col-span-2">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Billing Address
+                        </label>
+                        <input
+                          type="text"
+                          value={editForm.billingAddress}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({ ...prev, billingAddress: e.target.value }))
+                          }
+                          placeholder="Enter billing address (if different from primary address)"
+                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                        />
+                      </div>
+
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          State
+                        </label>
+                        <input
+                          type="text"
+                          value={editForm.state}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({ ...prev, state: e.target.value }))
+                          }
+                          placeholder="e.g. Tamil Nadu"
+                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                        />
+                      </div>
+
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Pincode
+                        </label>
+                        <input
+                          type="text"
+                          value={editForm.pincode}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({ ...prev, pincode: e.target.value }))
+                          }
+                          placeholder="e.g. 625001"
+                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                        />
+                      </div>
+
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          City
+                        </label>
+                        <select
+                          value={editForm.cityId}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({ ...prev, cityId: e.target.value }))
+                          }
+                          disabled={currentUser?.role === "CITY_ADMIN"}
+                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4] disabled:bg-gray-100"
+                        >
+                          {(editOptions?.cities || cities).map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                            Latitude
+                          </label>
+                          <input
+                            type="text"
+                            value={editForm.latitude}
+                            onChange={(e) =>
+                              setEditForm((prev) => ({ ...prev, latitude: e.target.value }))
+                            }
+                            placeholder="Lat"
+                            className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                          />
+                        </div>
+                        <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                            Longitude
+                          </label>
+                          <input
+                            type="text"
+                            value={editForm.longitude}
+                            onChange={(e) =>
+                              setEditForm((prev) => ({ ...prev, longitude: e.target.value }))
+                            }
+                            placeholder="Lng"
+                            className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                          />
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                      City Admin
-                    </label>
-                    <select
-                      value={editForm.assignedUserId}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({
-                          ...prev,
-                          assignedUserId: e.target.value,
-                        }))
-                      }
-                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
-                    >
-                      <option value="">Select City Admin</option>
-                      {(editOptions?.cityAdmins || cityAdmins).map((user) => (
-                        <option key={user.id} value={user.id}>
-                          {user.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  {/* 3. Business / Commercial Information */}
+                  {editForm.customerType === "COMMERCIAL" && (
+                    <div className="rounded-xl border border-purple-200 bg-purple-50/40 p-4 transition-all">
+                      <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-purple-800">
+                        3. Commercial / Business Information
+                      </h4>
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div className="rounded-lg border border-gray-200 bg-white p-3">
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                            Company Name
+                          </label>
+                          <input
+                            type="text"
+                            value={editForm.companyName}
+                            onChange={(e) =>
+                              setEditForm((prev) => ({ ...prev, companyName: e.target.value }))
+                            }
+                            placeholder="Enter Registered Company / Business Name"
+                            className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                          />
+                        </div>
 
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                      Site Assessor
-                    </label>
-                    <select
-                      value={editForm.siteAssessorId}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({
-                          ...prev,
-                          siteAssessorId: e.target.value,
-                        }))
-                      }
-                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
-                    >
-                      <option value="">- Unassigned -</option>
-                      {(editOptions?.siteAssessors || siteAssessors).map((user) => (
-                        <option key={user.id} value={user.id}>
-                          {user.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                        <div className="rounded-lg border border-gray-200 bg-white p-3">
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                            GST Number
+                          </label>
+                          <input
+                            type="text"
+                            value={editForm.gstNumber}
+                            onChange={(e) =>
+                              setEditForm((prev) => ({ ...prev, gstNumber: e.target.value }))
+                            }
+                            placeholder="e.g. 33AAAAA0000A1Z5"
+                            className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                          />
+                        </div>
 
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                      Site Engineer
-                    </label>
-                    <select
-                      value={editForm.siteEngineerId}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({
-                          ...prev,
-                          siteEngineerId: e.target.value,
-                        }))
-                      }
-                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
-                    >
-                      <option value="">- Unassigned -</option>
-                      {(editOptions?.siteEngineers || siteEngineers).map((user) => (
-                        <option key={user.id} value={user.id}>
-                          {user.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                        <div className="rounded-lg border border-gray-200 bg-white p-3">
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                            Contact Person Name
+                          </label>
+                          <input
+                            type="text"
+                            value={editForm.contactPersonName}
+                            onChange={(e) =>
+                              setEditForm((prev) => ({ ...prev, contactPersonName: e.target.value }))
+                            }
+                            placeholder="Primary contact person name"
+                            className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                          />
+                        </div>
 
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                      Channel Partner
-                    </label>
-                    <select
-                      value={editForm.channelPartnerId}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({
-                          ...prev,
-                          channelPartnerId: e.target.value,
-                        }))
-                      }
-                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
-                    >
-                      <option value="">- Direct Customer -</option>
-                      {(editOptions?.channelPartners || channelPartners).map(
-                        (partner) => (
-                          <option key={partner.id} value={partner.id}>
-                            {partner.name}
-                          </option>
-                        ),
-                      )}
-                    </select>
-                  </div>
+                        <div className="rounded-lg border border-gray-200 bg-white p-3">
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                            Contact Person Designation
+                          </label>
+                          <input
+                            type="text"
+                            value={editForm.contactPersonDesignation}
+                            onChange={(e) =>
+                              setEditForm((prev) => ({
+                                ...prev,
+                                contactPersonDesignation: e.target.value,
+                              }))
+                            }
+                            placeholder="e.g. Manager / Director / Partner"
+                            className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                      Scheme
-                    </label>
-                    <select
-                      value={editForm.schemeId}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({
-                          ...prev,
-                          schemeId: e.target.value,
-                        }))
-                      }
-                      className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
-                    >
-                      <option value="">- No Scheme -</option>
-                      {(editOptions?.schemes || schemes).map((scheme) => (
-                        <option key={scheme.id} value={scheme.id}>
-                          {scheme.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  {/* Lead & Assignment Information */}
+                  <div>
+                    <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#1d6fa4]">
+                      {editForm.customerType === "COMMERCIAL"
+                        ? "4. Lead & Team Assignments"
+                        : "3. Lead & Team Assignments"}
+                    </h4>
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Lead Source
+                        </label>
+                        <select
+                          value={editForm.source}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({ ...prev, source: e.target.value }))
+                          }
+                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                        >
+                          {Object.entries(SOURCE_LABELS).map(([value, label]) => (
+                            <option key={value} value={value}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
 
-                  <DetailItem
-                    label="Created Date"
-                    value={formatDate(selectedCustomer.createdAt)}
-                  />
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Agent / Referral Name
+                        </label>
+                        <input
+                          type="text"
+                          value={editForm.broughtByAgentName}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({ ...prev, broughtByAgentName: e.target.value }))
+                          }
+                          placeholder="Name of agent or referring party"
+                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                        />
+                      </div>
+
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          City Admin
+                        </label>
+                        <select
+                          value={editForm.assignedUserId}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({
+                              ...prev,
+                              assignedUserId: e.target.value,
+                            }))
+                          }
+                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                        >
+                          <option value="">Select City Admin</option>
+                          {(editOptions?.cityAdmins || cityAdmins).map((user) => (
+                            <option key={user.id} value={user.id}>
+                              {user.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Site Assessor
+                        </label>
+                        <select
+                          value={editForm.siteAssessorId}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({
+                              ...prev,
+                              siteAssessorId: e.target.value,
+                            }))
+                          }
+                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                        >
+                          <option value="">- Unassigned -</option>
+                          {(editOptions?.siteAssessors || siteAssessors).map((user) => (
+                            <option key={user.id} value={user.id}>
+                              {user.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Site Engineer <span className="font-normal text-gray-400">(Applies to Projects)</span>
+                        </label>
+                        <select
+                          value={editForm.siteEngineerId}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({
+                              ...prev,
+                              siteEngineerId: e.target.value,
+                            }))
+                          }
+                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                        >
+                          <option value="">- Unassigned -</option>
+                          {(editOptions?.siteEngineers || siteEngineers).map((user) => (
+                            <option key={user.id} value={user.id}>
+                              {user.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Channel Partner
+                        </label>
+                        <select
+                          value={editForm.channelPartnerId}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({
+                              ...prev,
+                              channelPartnerId: e.target.value,
+                            }))
+                          }
+                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                        >
+                          <option value="">- Direct Customer -</option>
+                          {(editOptions?.channelPartners || channelPartners).map(
+                            (partner) => (
+                              <option key={partner.id} value={partner.id}>
+                                {partner.name}
+                              </option>
+                            ),
+                          )}
+                        </select>
+                      </div>
+
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Scheme
+                        </label>
+                        <select
+                          value={editForm.schemeId}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({
+                              ...prev,
+                              schemeId: e.target.value,
+                            }))
+                          }
+                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
+                        >
+                          <option value="">- No Scheme -</option>
+                          {(editOptions?.schemes || schemes).map((scheme) => (
+                            <option key={scheme.id} value={scheme.id}>
+                              {scheme.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Pipeline Stage
+                        </label>
+                        <div className="mt-1.5 flex flex-col gap-1">
+                          <span
+                            className={`inline-block w-fit rounded-full border px-3 py-1 text-[10px] font-bold ${getStageBadgeClasses(
+                              selectedCustomer.currentStage,
+                            )}`}
+                          >
+                            {STAGE_LABELS[selectedCustomer.currentStage] ||
+                              selectedCustomer.currentStage}
+                          </span>
+                          <span className="text-[10px] italic text-gray-400">
+                            (Managed via Pipeline workflow)
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
 

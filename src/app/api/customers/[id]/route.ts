@@ -388,7 +388,7 @@
 
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
-import { LeadSource, UserRole } from "@prisma/client";
+import { CustomerType, LeadSource, UserRole } from "@prisma/client";
 import { requireRole } from "@/lib/auth-guard";
 import { logLeadActivity } from "@/lib/lead-activity";
 
@@ -651,7 +651,19 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       name,
       phone,
       email,
+      customerType,
       address,
+      billingAddress,
+      state,
+      pincode,
+      ebNumber,
+      companyName,
+      gstNumber,
+      contactPersonName,
+      contactPersonDesignation,
+      broughtByAgentName,
+      latitude,
+      longitude,
       cityId,
       source,
       assignedUserId,
@@ -725,7 +737,16 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       }
     }
 
-    // 4. Address
+    // 4. Customer Type
+    if (customerType !== undefined && customerType !== existing.customerType) {
+      if (!Object.values(CustomerType).includes(customerType as CustomerType)) {
+        return NextResponse.json({ error: "Invalid Customer Type selected" }, { status: 400 });
+      }
+      updateData.customerType = customerType as CustomerType;
+      changedFields.push("Customer Type");
+    }
+
+    // 5. Address
     if (address !== undefined) {
       const trimmedAddress = address ? address.trim() : null;
       if (trimmedAddress !== existing.address) {
@@ -734,7 +755,134 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       }
     }
 
-    // 5. City ID
+    // 6. Billing Address
+    if (billingAddress !== undefined) {
+      const trimmedBillingAddress = billingAddress ? billingAddress.trim() : null;
+      if (trimmedBillingAddress !== existing.billingAddress) {
+        updateData.billingAddress = trimmedBillingAddress;
+        changedFields.push("Billing Address");
+      }
+    }
+
+    // 7. State
+    if (state !== undefined) {
+      const trimmedState = state ? state.trim() : null;
+      if (trimmedState && trimmedState.length > 100) {
+        return NextResponse.json({ error: "State must not exceed 100 characters" }, { status: 400 });
+      }
+      if (trimmedState !== existing.state) {
+        updateData.state = trimmedState;
+        changedFields.push("State");
+      }
+    }
+
+    // 8. Pincode
+    if (pincode !== undefined) {
+      const trimmedPincode = pincode ? pincode.trim() : null;
+      if (trimmedPincode && trimmedPincode.length > 20) {
+        return NextResponse.json({ error: "Pincode must not exceed 20 characters" }, { status: 400 });
+      }
+      if (trimmedPincode !== existing.pincode) {
+        updateData.pincode = trimmedPincode;
+        changedFields.push("Pincode");
+      }
+    }
+
+    // 9. EB Number / Consumer Number
+    if (ebNumber !== undefined) {
+      const trimmedEbNumber = ebNumber ? ebNumber.trim() : null;
+      if (trimmedEbNumber && trimmedEbNumber.length > 100) {
+        return NextResponse.json({ error: "EB Number must not exceed 100 characters" }, { status: 400 });
+      }
+      if (trimmedEbNumber !== existing.ebNumber) {
+        updateData.ebNumber = trimmedEbNumber;
+        changedFields.push("EB Number");
+      }
+    }
+
+    // 10. Commercial Fields (Company Name, GST Number, Contact Person Name, Contact Person Designation)
+    if (companyName !== undefined) {
+      const trimmedCompany = companyName ? companyName.trim() : null;
+      if (trimmedCompany && trimmedCompany.length > 255) {
+        return NextResponse.json({ error: "Company Name must not exceed 255 characters" }, { status: 400 });
+      }
+      if (trimmedCompany !== existing.companyName) {
+        updateData.companyName = trimmedCompany;
+        changedFields.push("Company Name");
+      }
+    }
+
+    if (gstNumber !== undefined) {
+      const trimmedGst = gstNumber ? gstNumber.trim().toUpperCase() : null;
+      if (trimmedGst && trimmedGst.length > 50) {
+        return NextResponse.json({ error: "GST Number must not exceed 50 characters" }, { status: 400 });
+      }
+      if (trimmedGst !== existing.gstNumber) {
+        updateData.gstNumber = trimmedGst;
+        changedFields.push("GST Number");
+      }
+    }
+
+    if (contactPersonName !== undefined) {
+      const trimmedContactPerson = contactPersonName ? contactPersonName.trim() : null;
+      if (trimmedContactPerson && trimmedContactPerson.length > 150) {
+        return NextResponse.json({ error: "Contact Person Name must not exceed 150 characters" }, { status: 400 });
+      }
+      if (trimmedContactPerson !== existing.contactPersonName) {
+        updateData.contactPersonName = trimmedContactPerson;
+        changedFields.push("Contact Person Name");
+      }
+    }
+
+    if (contactPersonDesignation !== undefined) {
+      const trimmedDesignation = contactPersonDesignation ? contactPersonDesignation.trim() : null;
+      if (trimmedDesignation && trimmedDesignation.length > 150) {
+        return NextResponse.json({ error: "Contact Person Designation must not exceed 150 characters" }, { status: 400 });
+      }
+      if (trimmedDesignation !== existing.contactPersonDesignation) {
+        updateData.contactPersonDesignation = trimmedDesignation;
+        changedFields.push("Contact Person Designation");
+      }
+    }
+
+    // 11. Agent / Referral Name
+    if (broughtByAgentName !== undefined) {
+      const trimmedAgent = broughtByAgentName ? broughtByAgentName.trim() : null;
+      if (trimmedAgent && trimmedAgent.length > 150) {
+        return NextResponse.json({ error: "Agent Name must not exceed 150 characters" }, { status: 400 });
+      }
+      if (trimmedAgent !== existing.broughtByAgentName) {
+        updateData.broughtByAgentName = trimmedAgent;
+        changedFields.push("Agent / Referral Name");
+      }
+    }
+
+    // 12. Coordinates (Latitude & Longitude)
+    if (latitude !== undefined) {
+      const latVal = latitude !== null && latitude !== "" ? Number(latitude) : null;
+      if (latVal !== null && (isNaN(latVal) || latVal < -90 || latVal > 90)) {
+        return NextResponse.json({ error: "Latitude must be a valid number between -90 and 90" }, { status: 400 });
+      }
+      const existingLat = existing.latitude !== null ? Number(existing.latitude) : null;
+      if (latVal !== existingLat) {
+        updateData.latitude = latVal;
+        changedFields.push("Latitude");
+      }
+    }
+
+    if (longitude !== undefined) {
+      const lngVal = longitude !== null && longitude !== "" ? Number(longitude) : null;
+      if (lngVal !== null && (isNaN(lngVal) || lngVal < -180 || lngVal > 180)) {
+        return NextResponse.json({ error: "Longitude must be a valid number between -180 and 180" }, { status: 400 });
+      }
+      const existingLng = existing.longitude !== null ? Number(existing.longitude) : null;
+      if (lngVal !== existingLng) {
+        updateData.longitude = lngVal;
+        changedFields.push("Longitude");
+      }
+    }
+
+    // 13. City ID
     if (cityId !== undefined && cityId !== existing.cityId) {
       // CITY_ADMIN cannot change city to outside their city
       if (
@@ -758,7 +906,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       changedFields.push("City");
     }
 
-    // 6. Lead Source
+    // 14. Lead Source
     if (source !== undefined && source !== existing.source) {
       if (!Object.values(LeadSource).includes(source as LeadSource)) {
         return NextResponse.json(
@@ -770,7 +918,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       changedFields.push("Lead Source");
     }
 
-    // 7. City Admin (assignedUserId)
+    // 15. City Admin (assignedUserId)
     if (assignedUserId !== undefined && assignedUserId !== existing.assignedUserId) {
       if (!assignedUserId) {
         return NextResponse.json(
@@ -798,7 +946,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       changedFields.push("City Admin");
     }
 
-    // 8. Site Assessor (siteAssessorId)
+    // 16. Site Assessor (siteAssessorId)
     if (siteAssessorId !== undefined && siteAssessorId !== existing.siteAssessorId) {
       if (siteAssessorId) {
         const validAssessor = await prisma.user.findUnique({
@@ -825,7 +973,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       changedFields.push("Site Assessor");
     }
 
-    // 9. Channel Partner (channelPartnerId)
+    // 17. Channel Partner (channelPartnerId)
     if (
       channelPartnerId !== undefined &&
       channelPartnerId !== existing.channelPartnerId
@@ -847,7 +995,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       changedFields.push("Channel Partner");
     }
 
-    // 10. Scheme (schemeId)
+    // 18. Scheme (schemeId)
     if (schemeId !== undefined && schemeId !== existing.schemeId) {
       if (schemeId) {
         const validScheme = await prisma.scheme.findUnique({ where: { id: schemeId } });
@@ -864,7 +1012,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       changedFields.push("Scheme");
     }
 
-    // 11. Site Engineer (updates project.assignedEngineerId)
+    // 19. Site Engineer (updates project.assignedEngineerId)
     let shouldUpdateProjectEngineer = false;
     let targetEngineerId: string | null = null;
     if (siteEngineerId !== undefined) {
@@ -935,9 +1083,19 @@ export async function PATCH(request: Request, { params }: RouteParams) {
         name: true,
         phone: true,
         email: true,
+        customerType: true,
         address: true,
+        billingAddress: true,
         state: true,
         pincode: true,
+        ebNumber: true,
+        companyName: true,
+        gstNumber: true,
+        contactPersonName: true,
+        contactPersonDesignation: true,
+        broughtByAgentName: true,
+        latitude: true,
+        longitude: true,
         source: true,
         currentStage: true,
         createdAt: true,
