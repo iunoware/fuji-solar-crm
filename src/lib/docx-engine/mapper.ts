@@ -176,6 +176,22 @@ export interface WaterHeaterData {
   delivery_terms: string;
   installation_charges: string;
   heater_warranty: string;
+  water_heater_type: string;
+  outer_finish_color: string;
+  tank_testing: string;
+  working_pressure: string;
+  number_of_tubes: string;
+  tube_dimensions: string;
+  tube_length: string;
+  selective_coating: string;
+  glass_tube_construction: string;
+  solar_absorbance: string;
+  solar_emittance: string;
+  vacuum_pressure: string;
+  rated_pressure: string;
+  stagnation_temperature: string;
+  tank_diameter: string;
+  space_required: string;
 }
 
 export interface StreetLightData {
@@ -315,8 +331,14 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
   // 3. Commercial Calculations: Direct Read from Master Quotation Single Source of Truth (Reverse GST Model)
   const rawGrandTotal = Number(qAny.finalAmount || qAny.totalProjectCost || 0);
   const rawGstRate = Number(qAny.gst || 0);
-  const rawGstAmount = Number(qAny.gstAmount || Math.round(rawGrandTotal * (rawGstRate / 100)));
-  const rawSubtotal = Number(qAny.amount || Math.max(0, rawGrandTotal - rawGstAmount));
+  const gstRateDecimal = rawGstRate / 100;
+  const calculatedSubtotal = (rawGrandTotal > 0 && gstRateDecimal > 0)
+    ? Number((rawGrandTotal / (1 + gstRateDecimal)).toFixed(2))
+    : rawGrandTotal;
+  const calculatedGstAmount = Number((rawGrandTotal - calculatedSubtotal).toFixed(2));
+
+  const rawGstAmount = Number(qAny.gstAmount !== undefined && qAny.gstAmount !== null && Number(qAny.gstAmount) > 0 ? qAny.gstAmount : calculatedGstAmount);
+  const rawSubtotal = Number(qAny.amount !== undefined && qAny.amount !== null && Number(qAny.amount) > 0 ? qAny.amount : calculatedSubtotal);
   const rawDiscount = 0;
   const rawAdditionalCharges = 0;
   
@@ -536,19 +558,35 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     const whWarranty = whAny?.warranty || qAny.warranty || "5 Years";
 
     const whData: WaterHeaterData = {
-      heater_capacity: whCapacity ? `${whCapacity} Liters` : "200 Liters",
+      heater_capacity: whCapacity ? `${whCapacity} LPD` : "500 LPD",
       tank_type: whInner,
       tube_type: whCollector,
-      inner_tank_thickness: "1.2 mm",
+      inner_tank_thickness: whAny?.innerTankThickness || "1.2 mm",
       outer_tank_material: whOuter,
       insulation: whIns,
       stand_material: whStand,
       backup_heater: whBackup,
       heating_coil: whCoil,
-      heating_coil_kw: whCoilKw ? `${whCoilKw} kW` : "2 kW",
+      heating_coil_kw: whCoilKw ? `${whCoilKw} kW` : "",
       delivery_terms: whDelivery,
       installation_charges: whAny?.installationCharges ? formatRupees(Number(whAny.installationCharges)) : "₹ 0",
       heater_warranty: whWarranty,
+      water_heater_type: whAny?.waterHeaterType || "Cylindrical – horizontally assembled.",
+      outer_finish_color: whAny?.outerFinishColor || "Powder coated",
+      tank_testing: whAny?.tankTesting || "Factory pressure tested for normal systems is at 1 Kg/Cm²",
+      working_pressure: whAny?.workingPressure || "Less than 0.3 kg / Cm²",
+      number_of_tubes: whAny?.numberOfTubes || (whCapacity === 500 ? "38 Nos." : ""),
+      tube_dimensions: whAny?.tubeDimensions || "58 X 1800 mm",
+      tube_length: whAny?.tubeLength || "1800 ± 5 mm.",
+      selective_coating: whAny?.selectiveCoating || "Graded AL-N with Copper under coating.",
+      glass_tube_construction: whAny?.glassTubeConstruction || "Two Concentric Borosilicate Glass Tubes.",
+      solar_absorbance: whAny?.solarAbsorbance || ">0.93",
+      solar_emittance: whAny?.solarEmittance || "<0.06",
+      vacuum_pressure: whAny?.vacuumPressure || "5 X 10-3 Pa.",
+      rated_pressure: whAny?.ratedPressure || "0.1 Mpa. (1.kg / Cm²)",
+      stagnation_temperature: whAny?.stagnationTemperature || "< 300 Deg.C.",
+      tank_diameter: whAny?.tankDiameter || "480 mm. / 520 mm",
+      space_required: whAny?.spaceRequired || qAny.spaceRequired || "Length- 13 feet, width - 7 feet",
     };
     Object.assign(technical, whData);
   } else if (categoryStr.includes("STREET_LIGHT") || categoryStr.includes("STREET LIGHT")) {

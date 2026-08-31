@@ -2495,6 +2495,28 @@ export default function CustomersPage() {
     }
   }, [isEditing, isFormModified]);
 
+  useEffect(() => {
+    if (!selectedCustomer) return;
+
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (showDiscardModal) {
+          setShowDiscardModal(false);
+        } else {
+          handleCloseModal();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [selectedCustomer, showDiscardModal, handleCloseModal]);
+
   const handleSaveChanges = useCallback(async () => {
     if (!selectedCustomer || isSaving) return;
 

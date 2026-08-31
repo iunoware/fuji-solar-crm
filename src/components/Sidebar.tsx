@@ -76,7 +76,7 @@ const roleLabels: Record<CurrentUser["role"], string> = {
 
 export default function Sidebar() {
   const { counts } = useNotifications();
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
@@ -499,7 +499,7 @@ export default function Sidebar() {
         setIsCollapsed(true);
         setIsMobile(false);
       } else {
-        setIsCollapsed(false);
+        setIsCollapsed(true);
         setIsMobile(false);
       }
     };
@@ -509,7 +509,7 @@ export default function Sidebar() {
   }, []);
 
   const handleLinkClick = () => {
-    if (isMobile) setIsCollapsed(true);
+    setIsCollapsed(true);
   };
 
   return (

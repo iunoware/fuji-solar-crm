@@ -1,0 +1,17 @@
+-- AlterTable
+ALTER TABLE "water_heater_quotations" ADD COLUMN     "glassTubeConstruction" VARCHAR(255),
+ADD COLUMN     "numberOfTubes" VARCHAR(100),
+ADD COLUMN     "outerFinishColor" VARCHAR(100),
+ADD COLUMN     "ratedPressure" VARCHAR(100),
+ADD COLUMN     "selectiveCoating" VARCHAR(255),
+ADD COLUMN     "solarAbsorbance" VARCHAR(100),
+ADD COLUMN     "solarEmittance" VARCHAR(100),
+ADD COLUMN     "spaceRequired" VARCHAR(255),
+ADD COLUMN     "stagnationTemperature" VARCHAR(100),
+ADD COLUMN     "tankDiameter" VARCHAR(100),
+ADD COLUMN     "tankTesting" VARCHAR(150),
+ADD COLUMN     "tubeDimensions" VARCHAR(100),
+ADD COLUMN     "tubeLength" VARCHAR(100),
+ADD COLUMN     "vacuumPressure" VARCHAR(100),
+ADD COLUMN     "waterHeaterType" VARCHAR(150),
+ADD COLUMN     "workingPressure" VARCHAR(100);
