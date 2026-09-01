@@ -21,7 +21,7 @@ type ProfileUser = {
   name: string;
   email: string;
   phone: string | null;
-  role: "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
+  role: "SUPER_ADMIN" | "MANAGER" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
   cityId: string | null;
   isActive: boolean;
   createdAt: string;
@@ -154,7 +154,8 @@ export default function ProfilePage() {
     );
   }
 
-  const canChangePassword = profile?.role === "SUPER_ADMIN";
+  const canChangePassword =
+    profile?.role === "SUPER_ADMIN" || profile?.role === "MANAGER";
 
   return (
     <main className="min-h-screen bg-gray-50 p-4 pt-16 md:p-6">

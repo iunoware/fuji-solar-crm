@@ -3000,6 +3000,7 @@ export default function Pipeline() {
                         (u) =>
                           u.role === "SITE_ASSESSOR" ||
                           u.role === "SITE_ENGINEER" ||
+                          u.role === "MANAGER" ||
                           u.role === "CITY_ADMIN",
                       )
                       .map((u) => (

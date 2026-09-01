@@ -29,7 +29,7 @@ export async function PATCH(
   },
 ) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const { id: projectId, workId } = await params;
     const body = await request.json();
@@ -126,7 +126,7 @@ export async function DELETE(
   },
 ) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const { id: projectId, workId } = await params;
 

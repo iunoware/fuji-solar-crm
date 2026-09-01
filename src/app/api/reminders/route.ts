@@ -95,7 +95,7 @@ function getScopedReminderWhere(user: {
     deletedAt: null,
   };
 
-  if (user.role === "SUPER_ADMIN") {
+  if (user.role === "SUPER_ADMIN" || user.role === "MANAGER") {
     return baseWhere;
   }
 
@@ -350,7 +350,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     // const currentUser = await getRequiredCurrentUser();
-    const currentUser = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const currentUser = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
     const body = await request.json();
 
     if (!isRecord(body)) {

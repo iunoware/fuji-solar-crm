@@ -439,7 +439,7 @@ function generateInventoryPdf(rows: InventoryExportRow[]): Promise<Buffer> {
 
 export async function GET(request: Request) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const { searchParams } = new URL(request.url);
 

@@ -402,7 +402,7 @@ type RouteParams = {
 
 export async function GET(request: Request, { params }: RouteParams) {
   try {
-    const currentUser = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const currentUser = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
     const { id } = await params;
 
     const customer = await prisma.customer.findUnique({
@@ -614,7 +614,7 @@ export async function GET(request: Request, { params }: RouteParams) {
 
 export async function PATCH(request: Request, { params }: RouteParams) {
   try {
-    const currentUser = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const currentUser = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
     const { id } = await params;
 
     const existing = await prisma.customer.findUnique({

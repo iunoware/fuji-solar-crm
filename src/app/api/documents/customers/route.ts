@@ -6,7 +6,7 @@ import { getCustomers } from "@/lib/documents/getCustomers";
 export async function GET(request: NextRequest) {
   try {
     // Require role (SUPER_ADMIN or CITY_ADMIN)
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN", "SITE_ENGINEER");
 
     const { searchParams } = new URL(request.url);
     const search = searchParams.get("search") || undefined;

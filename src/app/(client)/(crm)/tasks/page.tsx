@@ -19,7 +19,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-type UserRole = "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
+type UserRole =
+  | "SUPER_ADMIN"
+  | "MANAGER"
+  | "CITY_ADMIN"
+  | "SITE_ENGINEER"
+  | "SITE_ASSESSOR";
 type TaskPriority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
 type TaskStatus = "PENDING" | "COMPLETED" | "CANCELLED";
 type TaskTab = "my" | "team" | "completed" | "cancelled" | "all";
@@ -411,7 +416,9 @@ export default function TasksPage() {
   const [detailsTask, setDetailsTask] = useState<Task | null>(null);
 
   const canAssignTask =
-    currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "CITY_ADMIN";
+    currentUser?.role === "SUPER_ADMIN" ||
+    currentUser?.role === "MANAGER" ||
+    currentUser?.role === "CITY_ADMIN";
 
   const fetchTasks = useCallback(async () => {
     const payload = await apiRequest<{ tasks: Task[] }>(API.tasks);
@@ -426,7 +433,10 @@ export default function TasksPage() {
     setUsers(payload.users ?? []);
     setCities(payload.cities ?? []);
 
-    if (payload.currentUser.role === "SUPER_ADMIN") {
+    if (
+      payload.currentUser.role === "SUPER_ADMIN" ||
+      payload.currentUser.role === "MANAGER"
+    ) {
       setActiveTab("all");
     }
   }, []);
@@ -530,7 +540,7 @@ export default function TasksPage() {
       ? [{ value: "cancelled", label: "Cancelled", count: tabCounts.cancelled }]
       : []),
 
-    ...(currentUser?.role === "SUPER_ADMIN"
+    ...(currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "MANAGER"
       ? [{ value: "all", label: "All Tasks", count: tabCounts.all }]
       : []),
   ] as Array<{ value: TaskTab; label: string; count: number }>;
@@ -544,7 +554,8 @@ export default function TasksPage() {
 
       const matchesTab =
         activeTab === "all"
-          ? currentUser?.role === "SUPER_ADMIN" && task.status === "PENDING"
+          ? (currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "MANAGER") &&
+            task.status === "PENDING"
           : activeTab === "my"
             ? currentUser &&
               task.assignedToId === currentUser.id &&
@@ -605,9 +616,18 @@ export default function TasksPage() {
         return user.role === "SITE_ENGINEER" || user.role === "SITE_ASSESSOR";
       }
 
+      if (currentUser?.role === "MANAGER") {
+        return (
+          user.role === "CITY_ADMIN" ||
+          user.role === "SITE_ENGINEER" ||
+          user.role === "SITE_ASSESSOR"
+        );
+      }
+
       if (currentUser?.role === "SUPER_ADMIN") {
         return (
           user.role === "CITY_ADMIN" ||
+          user.role === "MANAGER" ||
           user.role === "SITE_ENGINEER" ||
           user.role === "SITE_ASSESSOR"
         );

@@ -294,7 +294,7 @@ function getErrorMessage(error: unknown) {
 
 export async function GET() {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN", "SITE_ENGINEER");
 
     const inventory = await prisma.inventory.findMany({
       where: {
@@ -335,7 +335,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const body = (await request.json()) as Record<string, unknown>;
 

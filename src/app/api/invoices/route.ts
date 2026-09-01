@@ -36,7 +36,11 @@ function authErrorResponse(error: unknown) {
 }
 
 function isAllowedInvoiceUser(role: UserRole) {
-  return role === UserRole.SUPER_ADMIN || role === UserRole.CITY_ADMIN;
+  return (
+    role === UserRole.SUPER_ADMIN ||
+    role === UserRole.MANAGER ||
+    role === UserRole.CITY_ADMIN
+  );
 }
 
 function toNumber(value: Prisma.Decimal | number | string | null | undefined) {
@@ -317,7 +321,11 @@ export async function GET(request: Request) {
         systemKw: project
           ? toNumber(project.systemKw)
           : latestQuotation
-            ? toNumber(latestQuotation.solarSystemQuotation?.systemCapacity || latestQuotation.solarSystemQuotation?.systemSize || 0)
+            ? toNumber(
+                latestQuotation.solarSystemQuotation?.systemCapacity ||
+                  latestQuotation.solarSystemQuotation?.systemSize ||
+                  0,
+              )
             : 0,
 
         projectStatus: project?.status ?? null,

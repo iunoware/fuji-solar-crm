@@ -14,12 +14,13 @@ export async function GET(request: Request) {
 
     const user = await requireRole(
       "SUPER_ADMIN",
+      "MANAGER",
       "CITY_ADMIN",
       "SITE_ENGINEER",
       "SITE_ASSESSOR",
     );
 
-    if (user.role === "SUPER_ADMIN") {
+    if (user.role === "SUPER_ADMIN" || user.role === "MANAGER") {
       const data = await getSuperAdminDashboardData(user, range, startDate, endDate);
       return NextResponse.json(data);
     }
@@ -39,10 +40,7 @@ export async function GET(request: Request) {
       return NextResponse.json(data);
     }
 
-    return NextResponse.json(
-      { error: "Invalid dashboard role" },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Invalid dashboard role" }, { status: 400 });
   } catch (error: any) {
     console.error("❌ Error loading dashboard payload:", error);
 

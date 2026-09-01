@@ -7,7 +7,7 @@ const serialize = (data: unknown) => JSON.parse(JSON.stringify(data));
 
 export async function GET() {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN", "SITE_ENGINEER");
 
     const transactions = await prisma.inventoryTransaction.findMany({
       include: {

@@ -1,15 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Edit,
-  Save,
-  Send,
-  Download,
-  Check,
-  XCircle
-} from "lucide-react";
+import { ArrowLeft, Edit, Save, Send, Download, Check, XCircle } from "lucide-react";
 
 interface ActionBarProps {
   quotation: {
@@ -31,16 +23,14 @@ export default function ActionBar({
   onReject,
   onSubmit,
   onPdfClick,
-  onCreateRevision
+  onCreateRevision,
 }: ActionBarProps) {
-  
-  const isSuperAdmin = currentUserRole === "SUPER_ADMIN";
+  const isSuperAdmin = currentUserRole === "SUPER_ADMIN" || currentUserRole === "MANAGER";
   const status = quotation.status;
 
   return (
     <footer className="fixed bottom-0 left-0 right-0 border-t border-slate-200 bg-white/95 backdrop-blur-xs py-3.5 px-6 shadow-md z-45">
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-        
         {/* Back Link */}
         <Link
           href="/quotations"
@@ -52,10 +42,9 @@ export default function ActionBar({
 
         {/* Dynamic Context Buttons */}
         <div className="flex items-center gap-2">
-          
           {/* Case 1: Pending Approval state */}
-          {status === "Pending Approval" && (
-            isSuperAdmin ? (
+          {status === "Pending Approval" &&
+            (isSuperAdmin ? (
               <>
                 <button
                   type="button"
@@ -78,8 +67,7 @@ export default function ActionBar({
               <span className="text-xs font-bold text-slate-500 italic px-2 bg-slate-50 border border-slate-100 rounded-lg py-1.5">
                 Waiting for administrator approval review...
               </span>
-            )
-          )}
+            ))}
 
           {/* Case 2: Draft state */}
           {status === "Draft" && (
@@ -91,7 +79,7 @@ export default function ActionBar({
                 <Edit size={13.5} />
                 Edit Details
               </Link>
-              
+
               <button
                 type="button"
                 onClick={onSubmit}
@@ -126,9 +114,7 @@ export default function ActionBar({
               Download Proposal PDF
             </button>
           )}
-
         </div>
-
       </div>
     </footer>
   );
