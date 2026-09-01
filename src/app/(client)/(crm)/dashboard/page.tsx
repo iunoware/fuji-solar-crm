@@ -13,7 +13,7 @@ interface ProfileUser {
   id: string;
   name: string;
   email: string;
-  role: "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
+  role: "SUPER_ADMIN" | "MANAGER" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
 }
 
 type DateRange = "Today" | "Week" | "Month" | "Quarter" | "Year" | "Custom";
@@ -39,15 +39,15 @@ export default function DashboardPage() {
   const [profile, setProfile] = useState<ProfileUser | null>(null);
   const [dashboardData, setDashboardData] = useState<any>(null);
   const [dateRange, setDateRange] = useState<DateRange>("Month");
-  
+
   // Real filter dates (used in API call)
   const [startDate, setStartDate] = useState<string>(getThirtyDaysAgoString());
   const [endDate, setEndDate] = useState<string>(getTodayString());
-  
+
   // Temporary input dates (user typed, not yet applied)
   const [tempStartDate, setTempStartDate] = useState<string>(getThirtyDaysAgoString());
   const [tempEndDate, setTempEndDate] = useState<string>(getTodayString());
-  
+
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchDashboardData = async (range: DateRange, sDate?: string, eDate?: string) => {
@@ -110,7 +110,7 @@ export default function DashboardPage() {
     );
   }
 
-  if (profile?.role === "SUPER_ADMIN") {
+  if (profile?.role === "SUPER_ADMIN" || profile?.role === "MANAGER") {
     return (
       <SuperAdminDashboard
         data={dashboardData}

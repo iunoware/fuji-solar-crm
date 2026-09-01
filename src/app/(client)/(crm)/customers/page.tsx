@@ -1751,7 +1751,7 @@ interface Customer {
 
 interface CurrentUser {
   id: string;
-  role: "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
+  role: "SUPER_ADMIN" | "MANAGER" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
 }
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -2031,7 +2031,7 @@ export default function CustomersPage() {
 
         if (
           !profileResponse.ok ||
-          !["SUPER_ADMIN", "CITY_ADMIN"].includes(profile.role)
+          !["SUPER_ADMIN", "MANAGER", "CITY_ADMIN"].includes(profile.role)
         ) {
           window.location.replace("/dashboard");
           return;
@@ -2458,7 +2458,8 @@ export default function CustomersPage() {
       editForm.companyName !== (selectedCustomer.companyName || "") ||
       editForm.gstNumber !== (selectedCustomer.gstNumber || "") ||
       editForm.contactPersonName !== (selectedCustomer.contactPersonName || "") ||
-      editForm.contactPersonDesignation !== (selectedCustomer.contactPersonDesignation || "") ||
+      editForm.contactPersonDesignation !==
+        (selectedCustomer.contactPersonDesignation || "") ||
       editForm.source !== (selectedCustomer.source || "") ||
       editForm.assignedUserId !==
         (selectedCustomer.cityAdmin?.id || selectedCustomer.assignedUser?.id || "") ||
@@ -3054,7 +3055,10 @@ export default function CustomersPage() {
                           {selectedCustomer.customerType || "RESIDENTIAL"}
                         </span>
                       </div>
-                      <DetailItem label="EB / Consumer Number" value={selectedCustomer.ebNumber} />
+                      <DetailItem
+                        label="EB / Consumer Number"
+                        value={selectedCustomer.ebNumber}
+                      />
                     </div>
                   </div>
 
@@ -3065,7 +3069,10 @@ export default function CustomersPage() {
                     </h4>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
                       <DetailItem label="Address" value={selectedCustomer.address} />
-                      <DetailItem label="Billing Address" value={selectedCustomer.billingAddress} />
+                      <DetailItem
+                        label="Billing Address"
+                        value={selectedCustomer.billingAddress}
+                      />
                       <DetailItem label="State" value={selectedCustomer.state} />
                       <DetailItem label="Pincode" value={selectedCustomer.pincode} />
                       <DetailItem label="City" value={selectedCustomer.city?.name} />
@@ -3087,9 +3094,18 @@ export default function CustomersPage() {
                         Business & Commercial Details
                       </h4>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
-                        <DetailItem label="Company Name" value={selectedCustomer.companyName} />
-                        <DetailItem label="GST Number" value={selectedCustomer.gstNumber} />
-                        <DetailItem label="Contact Person" value={selectedCustomer.contactPersonName} />
+                        <DetailItem
+                          label="Company Name"
+                          value={selectedCustomer.companyName}
+                        />
+                        <DetailItem
+                          label="GST Number"
+                          value={selectedCustomer.gstNumber}
+                        />
+                        <DetailItem
+                          label="Contact Person"
+                          value={selectedCustomer.contactPersonName}
+                        />
                         <DetailItem
                           label="Designation"
                           value={selectedCustomer.contactPersonDesignation}
@@ -3107,13 +3123,26 @@ export default function CustomersPage() {
                       <DetailItem
                         label="Lead Source"
                         value={
-                          SOURCE_LABELS[selectedCustomer.source] || selectedCustomer.source
+                          SOURCE_LABELS[selectedCustomer.source] ||
+                          selectedCustomer.source
                         }
                       />
-                      <DetailItem label="Agent / Referral" value={selectedCustomer.broughtByAgentName} />
-                      <DetailItem label="City Admin" value={selectedCustomer.cityAdmin?.name} />
-                      <DetailItem label="Site Assessor" value={selectedCustomer.siteAssessor?.name} />
-                      <DetailItem label="Site Engineer" value={selectedCustomer.siteEngineer?.name} />
+                      <DetailItem
+                        label="Agent / Referral"
+                        value={selectedCustomer.broughtByAgentName}
+                      />
+                      <DetailItem
+                        label="City Admin"
+                        value={selectedCustomer.cityAdmin?.name}
+                      />
+                      <DetailItem
+                        label="Site Assessor"
+                        value={selectedCustomer.siteAssessor?.name}
+                      />
+                      <DetailItem
+                        label="Site Engineer"
+                        value={selectedCustomer.siteEngineer?.name}
+                      />
                       <DetailItem
                         label="Channel Partner"
                         value={selectedCustomer.channelPartner?.name}
@@ -3152,7 +3181,9 @@ export default function CustomersPage() {
                       <DetailItem
                         label="Lost Date"
                         value={
-                          selectedCustomer.lostAt ? formatDate(selectedCustomer.lostAt) : null
+                          selectedCustomer.lostAt
+                            ? formatDate(selectedCustomer.lostAt)
+                            : null
                         }
                       />
                     </div>
@@ -3179,7 +3210,10 @@ export default function CustomersPage() {
                           <button
                             type="button"
                             onClick={() =>
-                              setEditForm((prev) => ({ ...prev, customerType: "RESIDENTIAL" }))
+                              setEditForm((prev) => ({
+                                ...prev,
+                                customerType: "RESIDENTIAL",
+                              }))
                             }
                             className={`flex-1 rounded-lg border py-2 text-xs font-semibold transition-all ${
                               editForm.customerType === "RESIDENTIAL"
@@ -3192,7 +3226,10 @@ export default function CustomersPage() {
                           <button
                             type="button"
                             onClick={() =>
-                              setEditForm((prev) => ({ ...prev, customerType: "COMMERCIAL" }))
+                              setEditForm((prev) => ({
+                                ...prev,
+                                customerType: "COMMERCIAL",
+                              }))
                             }
                             className={`flex-1 rounded-lg border py-2 text-xs font-semibold transition-all ${
                               editForm.customerType === "COMMERCIAL"
@@ -3294,7 +3331,10 @@ export default function CustomersPage() {
                           type="text"
                           value={editForm.billingAddress}
                           onChange={(e) =>
-                            setEditForm((prev) => ({ ...prev, billingAddress: e.target.value }))
+                            setEditForm((prev) => ({
+                              ...prev,
+                              billingAddress: e.target.value,
+                            }))
                           }
                           placeholder="Enter billing address (if different from primary address)"
                           className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
@@ -3360,7 +3400,10 @@ export default function CustomersPage() {
                             type="text"
                             value={editForm.latitude}
                             onChange={(e) =>
-                              setEditForm((prev) => ({ ...prev, latitude: e.target.value }))
+                              setEditForm((prev) => ({
+                                ...prev,
+                                latitude: e.target.value,
+                              }))
                             }
                             placeholder="Lat"
                             className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
@@ -3374,7 +3417,10 @@ export default function CustomersPage() {
                             type="text"
                             value={editForm.longitude}
                             onChange={(e) =>
-                              setEditForm((prev) => ({ ...prev, longitude: e.target.value }))
+                              setEditForm((prev) => ({
+                                ...prev,
+                                longitude: e.target.value,
+                              }))
                             }
                             placeholder="Lng"
                             className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
@@ -3399,7 +3445,10 @@ export default function CustomersPage() {
                             type="text"
                             value={editForm.companyName}
                             onChange={(e) =>
-                              setEditForm((prev) => ({ ...prev, companyName: e.target.value }))
+                              setEditForm((prev) => ({
+                                ...prev,
+                                companyName: e.target.value,
+                              }))
                             }
                             placeholder="Enter Registered Company / Business Name"
                             className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
@@ -3414,7 +3463,10 @@ export default function CustomersPage() {
                             type="text"
                             value={editForm.gstNumber}
                             onChange={(e) =>
-                              setEditForm((prev) => ({ ...prev, gstNumber: e.target.value }))
+                              setEditForm((prev) => ({
+                                ...prev,
+                                gstNumber: e.target.value,
+                              }))
                             }
                             placeholder="e.g. 33AAAAA0000A1Z5"
                             className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
@@ -3429,7 +3481,10 @@ export default function CustomersPage() {
                             type="text"
                             value={editForm.contactPersonName}
                             onChange={(e) =>
-                              setEditForm((prev) => ({ ...prev, contactPersonName: e.target.value }))
+                              setEditForm((prev) => ({
+                                ...prev,
+                                contactPersonName: e.target.value,
+                              }))
                             }
                             placeholder="Primary contact person name"
                             className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
@@ -3492,7 +3547,10 @@ export default function CustomersPage() {
                           type="text"
                           value={editForm.broughtByAgentName}
                           onChange={(e) =>
-                            setEditForm((prev) => ({ ...prev, broughtByAgentName: e.target.value }))
+                            setEditForm((prev) => ({
+                              ...prev,
+                              broughtByAgentName: e.target.value,
+                            }))
                           }
                           placeholder="Name of agent or referring party"
                           className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
@@ -3547,7 +3605,10 @@ export default function CustomersPage() {
 
                       <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
                         <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                          Site Engineer <span className="font-normal text-gray-400">(Applies to Projects)</span>
+                          Site Engineer{" "}
+                          <span className="font-normal text-gray-400">
+                            (Applies to Projects)
+                          </span>
                         </label>
                         <select
                           value={editForm.siteEngineerId}
@@ -3668,7 +3729,9 @@ export default function CustomersPage() {
             <div className="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-4">
               {!isEditing ? (
                 <>
-                  {["SUPER_ADMIN", "CITY_ADMIN"].includes(currentUser?.role || "") && (
+                  {["SUPER_ADMIN", "MANAGER", "CITY_ADMIN"].includes(
+                    currentUser?.role || "",
+                  ) && (
                     <button
                       type="button"
                       onClick={handleStartEdit}

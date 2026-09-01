@@ -419,6 +419,7 @@ function checkClientPermission(currentUser: any, customer: any, toStage?: string
 
   if (
     currentUser.role !== "SUPER_ADMIN" &&
+    currentUser.role !== "MANAGER" &&
     (customer?.currentStage === "LEAD_REGISTRATION" || toStage === "LEAD_REGISTRATION")
   ) {
     return {
@@ -427,7 +428,11 @@ function checkClientPermission(currentUser: any, customer: any, toStage?: string
     };
   }
 
-  if (currentUser.role === "SUPER_ADMIN" || currentUser.role === "CITY_ADMIN") {
+  if (
+    currentUser.role === "SUPER_ADMIN" ||
+    currentUser.role === "MANAGER" ||
+    currentUser.role === "CITY_ADMIN"
+  ) {
     return { allowed: true };
   }
 
@@ -471,14 +476,14 @@ export default function Pipeline() {
   const [selectedDealIds, setSelectedDealIds] = useState<Set<string>>(new Set());
 
   const visibleStages = useMemo(() => {
-    if (currentUser?.role === "SUPER_ADMIN") {
+    if (currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "MANAGER") {
       return STAGE_CONFIGS;
     }
     return STAGE_CONFIGS.filter((s) => s.id !== "LEAD_REGISTRATION");
   }, [currentUser]);
 
   const visibleCustomers = useMemo(() => {
-    if (currentUser?.role === "SUPER_ADMIN") {
+    if (currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "MANAGER") {
       return customers;
     }
     return customers.filter((c) => c.currentStage !== "LEAD_REGISTRATION");
@@ -488,6 +493,7 @@ export default function Pipeline() {
     if (
       currentUser &&
       currentUser.role !== "SUPER_ADMIN" &&
+      currentUser.role !== "MANAGER" &&
       mobileSelectedStage === "LEAD_REGISTRATION"
     ) {
       setMobileSelectedStage("QUALIFIED");
@@ -614,7 +620,8 @@ export default function Pipeline() {
     const isCityAdmin =
       currentUser.role === "CITY_ADMIN" &&
       (!currentUser.cityId || customer.cityId === currentUser.cityId);
-    const isSuperAdmin = currentUser.role === "SUPER_ADMIN";
+    const isSuperAdmin =
+      currentUser.role === "SUPER_ADMIN" || currentUser.role === "MANAGER";
 
     return isAssignedAssessor || isAssignedEngineer || isCityAdmin || isSuperAdmin;
   }, [currentUser, pendingTransition?.customer?.id, viewingAssessmentCustomer?.id]);
@@ -1036,7 +1043,10 @@ export default function Pipeline() {
 
   const getSalespeopleList = () => {
     if (allUsers.length > 0) {
-      return allUsers.filter((u) => u.role === "SUPER_ADMIN" || u.role === "CITY_ADMIN");
+      return allUsers.filter(
+        (u) =>
+          u.role === "SUPER_ADMIN" || u.role === "MANAGER" || u.role === "CITY_ADMIN",
+      );
     }
     const agentsMap = new Map();
     customers.forEach((c) => {
@@ -1674,7 +1684,9 @@ export default function Pipeline() {
   }, [filteredCustomers, mobileSelectedStage]);
 
   const canManagePipeline =
-    currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "CITY_ADMIN";
+    currentUser?.role === "SUPER_ADMIN" ||
+    currentUser?.role === "MANAGER" ||
+    currentUser?.role === "CITY_ADMIN";
 
   return (
     <div className="flex flex-col min-h-screen bg-[#F5F7FA]  text-slate-800">
@@ -4308,6 +4320,7 @@ export default function Pipeline() {
                             (u) =>
                               u.role === "SITE_ENGINEER" ||
                               u.role === "SUPER_ADMIN" ||
+                              u.role === "MANAGER" ||
                               u.role === "CITY_ADMIN",
                           )
                           .map((u) => (
