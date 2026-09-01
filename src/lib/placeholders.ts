@@ -298,7 +298,9 @@ export const PLACEHOLDER_REGISTRY: Record<string, PlaceholderMetadata> = {
   // Street Light
   light_pole: { key: "light_pole", category: "system", description: "Street light pole details", exampleValue: "6m Octagonal GI Pole" },
   light_battery: { key: "light_battery", category: "system", description: "Street light battery specification", exampleValue: "LiFePO4 12V 36Ah" },
-  light_panel: { key: "light_panel", category: "system", description: "Street light PV panel rating", exampleValue: "75W Monocrystalline" },
+  light_panel: { key: "light_panel", category: "system", description: "Street light PV panel rating and type", exampleValue: "30W Solar Panel - Mono" },
+  light_panel_type: { key: "light_panel_type", category: "system", description: "Street light PV panel type / technology", exampleValue: "Mono" },
+  light_panel_wattage: { key: "light_panel_wattage", category: "system", description: "Street light PV panel wattage", exampleValue: "30W" },
   light_led_wattage: { key: "light_led_wattage", category: "system", description: "LED luminaire output rating", exampleValue: "30W LED Light" },
   light_backup: { key: "light_backup", category: "system", description: "Battery backup duration", exampleValue: "3 Days Autonomy" },
   lumens: { key: "lumens", category: "system", description: "Light output rating in lumens", exampleValue: "3600 Lumens" },

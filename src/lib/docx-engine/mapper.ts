@@ -198,6 +198,8 @@ export interface StreetLightData {
   light_pole: string;
   light_battery: string;
   light_panel: string;
+  light_panel_type?: string;
+  light_panel_wattage?: string;
   light_led_wattage: string;
   light_backup: string;
   lumens: string;
@@ -593,6 +595,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     const slPole = slAny?.poleHeight || qAny.poleHeight || "6m Octagonal GI Pole";
     const slBattery = slAny?.batteryLife || qAny.batteryLife || "LiFePO4 12V 36Ah";
     const slPv = slAny?.pvPanelWattage || qAny.pvPanelWattage;
+    const slPvType = slAny?.pvPanelType || qAny.pvPanelType || "Mono";
     const slWattage = slAny?.wattage || qAny.wattage;
     const slAutonomy = slAny?.autonomyDays || qAny.autonomyDays;
     const slLumens = slAny?.lumens || qAny.lumens;
@@ -603,7 +606,9 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     const slData: StreetLightData = {
       light_pole: slPole,
       light_battery: slBattery,
-      light_panel: slPv ? `${slPv}W Monocrystalline` : "75W Monocrystalline",
+      light_panel: slPv ? `${slPv}W Solar Panel - ${slPvType}` : "30W Solar Panel - Mono",
+      light_panel_type: slPvType,
+      light_panel_wattage: slPv ? `${slPv}W` : "30W",
       light_led_wattage: slWattage ? `${slWattage}W LED Light` : "30W LED Light",
       light_backup: slAutonomy ? `${slAutonomy} Days Autonomy` : "3 Days Autonomy",
       lumens: slLumens ? `${slLumens} Lumens` : "3600 Lumens",

@@ -314,6 +314,7 @@ function CreateQuotationWizardInner() {
   const [lumens, setLumens] = useState(4500);
   const [wattage, setWattage] = useState(30);
   const [pvPanelWattage, setPvPanelWattage] = useState(75);
+  const [pvPanelType, setPvPanelType] = useState("Mono");
   const [poleHeight, setPoleHeight] = useState("6 Meters Octagonal GI Pole");
   const [autonomyDays, setAutonomyDays] = useState(3);
   const [luminaireType, setLuminaireType] = useState(
@@ -616,6 +617,7 @@ function CreateQuotationWizardInner() {
         if (q.lumens) setLumens(Number(q.lumens));
         if (q.wattage) setWattage(Number(q.wattage));
         if (q.pvPanelWattage) setPvPanelWattage(Number(q.pvPanelWattage));
+        if (q.pvPanelType) setPvPanelType(q.pvPanelType);
         if (q.poleHeight) setPoleHeight(q.poleHeight);
         if (q.autonomyDays) setAutonomyDays(Number(q.autonomyDays));
         if (q.luminaireType) setLuminaireType(q.luminaireType);
@@ -1121,6 +1123,7 @@ function CreateQuotationWizardInner() {
       lumens,
       wattage,
       pvPanelWattage,
+      pvPanelType,
       poleHeight,
       autonomyDays,
       luminaireType,
@@ -2887,6 +2890,18 @@ function CreateQuotationWizardInner() {
                     </div>
                     <div>
                       <label className="text-[11px] font-bold text-slate-700">
+                        Solar Panel Type / Technology
+                      </label>
+                      <input
+                        type="text"
+                        value={pvPanelType}
+                        onChange={(e) => setPvPanelType(e.target.value)}
+                        placeholder="e.g. Mono, Polycrystalline, Mono PERC"
+                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700">
                         Pole Height
                       </label>
                       <input
@@ -3871,12 +3886,12 @@ function CreateQuotationWizardInner() {
 
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Solar Panel Wattage
+                            Solar Panel Wattage & Type
                           </span>
                           <span className="font-semibold text-slate-800">
                             {pvPanelWattage
-                              ? `${pvPanelWattage}W Monocrystalline`
-                              : "75W Mono"}
+                              ? `${pvPanelWattage}W Solar Panel - ${pvPanelType || "Mono"}`
+                              : "30W Solar Panel - Mono"}
                           </span>
                         </div>
                         <div>

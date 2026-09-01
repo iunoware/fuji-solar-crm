@@ -291,6 +291,7 @@ export async function POST(
                     lumens: sl.lumens,
                     wattage: sl.wattage,
                     pvPanelWattage: sl.pvPanelWattage,
+                    pvPanelType: (sl as any).pvPanelType || "Mono",
                     poleHeight: sl.poleHeight,
                     autonomyDays: sl.autonomyDays,
                     luminaireType: sl.luminaireType,

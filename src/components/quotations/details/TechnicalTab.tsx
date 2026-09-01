@@ -57,7 +57,7 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      
+
       {/* 1. SOLAR SYSTEM SPECIFICATIONS */}
       {category === "Solar System" && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 animate-in fade-in duration-200">
@@ -328,8 +328,10 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
             </div>
 
             <div className="flex flex-col gap-0.5">
-              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">PV Panel Watts</span>
-              <span className="font-semibold text-slate-800 mt-1">{quotation.lightPanel || "75W Monocrystalline"}</span>
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">PV Panel Watts & Type</span>
+              <span className="font-semibold text-slate-800 mt-1">
+                {quotation.lightPanel || (quotation.pvPanelWattage ? `${quotation.pvPanelWattage}W Solar Panel - ${quotation.pvPanelType || "Mono"}` : "30W Solar Panel - Mono")}
+              </span>
             </div>
 
             <div className="flex flex-col gap-0.5">
