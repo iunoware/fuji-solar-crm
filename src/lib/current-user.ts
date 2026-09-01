@@ -8,7 +8,7 @@ export type CurrentUser = {
   id: string;
   name: string;
   email: string;
-  role: "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
+  role: "SUPER_ADMIN" | "MANAGER" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
   cityId: string | null;
 };
 

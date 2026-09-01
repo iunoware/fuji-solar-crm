@@ -255,7 +255,7 @@ function checkClientPermission(
 ) {
   if (!currentUser) return { allowed: false, reason: "Loading profile..." };
 
-  if (currentUser.role === "SUPER_ADMIN") {
+  if (currentUser.role === "SUPER_ADMIN" || currentUser.role === "MANAGER") {
     return { allowed: true };
   }
 
@@ -501,7 +501,7 @@ export default function Leads() {
       .then(async ([leadsRes, citiesData, profileData, partnersData]) => {
         if (profileData) {
           setCurrentUser(profileData);
-          if (profileData.role !== "SUPER_ADMIN") {
+          if (profileData.role !== "SUPER_ADMIN" || profileData.role !== "MANAGER") {
             router.replace("/dashboard");
             return;
           }
