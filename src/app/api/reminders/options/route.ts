@@ -25,7 +25,10 @@ function getUserWhere(currentUser: {
     deletedAt: null,
   };
 
-  if (currentUser.role === UserRole.SUPER_ADMIN) {
+  if (
+    currentUser.role === UserRole.SUPER_ADMIN ||
+    currentUser.role === UserRole.MANAGER
+  ) {
     return baseWhere;
   }
 

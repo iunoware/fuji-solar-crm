@@ -95,7 +95,7 @@ function getScopedReminderWhere(user: {
     deletedAt: null,
   };
 
-  if (user.role === "SUPER_ADMIN") {
+  if (user.role === "SUPER_ADMIN" || user.role === "MANAGER") {
     return baseWhere;
   }
 

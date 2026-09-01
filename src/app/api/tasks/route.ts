@@ -44,7 +44,11 @@ export async function GET(request: Request) {
       where.assignedToId = assignedToId;
     }
 
-    if (cityId && cityId !== "all" && currentUser.role === "SUPER_ADMIN") {
+    if (
+      cityId &&
+      cityId !== "all" &&
+      (currentUser.role === "SUPER_ADMIN" || currentUser.role === "MANAGER")
+    ) {
       where.cityId = cityId;
     }
 

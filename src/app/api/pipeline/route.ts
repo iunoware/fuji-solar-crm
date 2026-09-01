@@ -39,6 +39,7 @@ export async function GET() {
   try {
     const user = await requireRole(
       "SUPER_ADMIN",
+      "MANAGER",
       "CITY_ADMIN",
       "SITE_ENGINEER",
       "SITE_ASSESSOR",

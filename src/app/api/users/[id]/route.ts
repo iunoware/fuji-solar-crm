@@ -328,6 +328,8 @@ export async function DELETE(
         isActive: false,
         deletedAt: new Date(),
         deletedBy: currentUser.id,
+        email: `deleted+${Date.now()}+${existingUser.id}@deleted.local`,
+        phone: null, // only if phone is @unique in your schema
       },
     });
 

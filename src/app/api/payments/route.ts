@@ -853,7 +853,11 @@ async function getPaymentsUser() {
     throw new ApiError(401, "Unauthorized");
   }
 
-  if (user.role !== UserRole.SUPER_ADMIN && user.role !== UserRole.CITY_ADMIN) {
+  if (
+    user.role !== UserRole.SUPER_ADMIN &&
+    user.role !== UserRole.MANAGER &&
+    user.role !== UserRole.CITY_ADMIN
+  ) {
     throw new ApiError(
       403,
       "Payments can be accessed only by Super Admin and City Admin",
