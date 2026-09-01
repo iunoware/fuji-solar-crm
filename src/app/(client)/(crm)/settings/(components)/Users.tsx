@@ -7,7 +7,12 @@ import { Edit, Eye, EyeOff, Loader2, Plus, Search, Trash2, X } from "lucide-reac
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-type UserRole = "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
+type UserRole =
+  | "SUPER_ADMIN"
+  | "MANAGER"
+  | "CITY_ADMIN"
+  | "SITE_ENGINEER"
+  | "SITE_ASSESSOR";
 
 interface City {
   id: string;
@@ -33,6 +38,7 @@ interface User {
 
 const roleLabels: Record<UserRole, string> = {
   SUPER_ADMIN: "Super Admin",
+  MANAGER: "Manager",
   CITY_ADMIN: "City Admin",
   SITE_ENGINEER: "Site Engineer",
   SITE_ASSESSOR: "Site Assessor",
@@ -400,6 +406,7 @@ export default function Users() {
             >
               <option value="all">All Roles</option>
               <option value="SUPER_ADMIN">Super Admin</option>
+              <option value="MANAGER">Manager</option>
               <option value="CITY_ADMIN">City Admin</option>
               <option value="SITE_ENGINEER">Site Engineer</option>
               <option value="SITE_ASSESSOR">Site Assessor</option>
@@ -753,6 +760,7 @@ function UserModal({
               className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-[#1d6fa4]"
             >
               <option value="CITY_ADMIN">City Admin</option>
+              <option value="MANAGER">Manager</option>
               <option value="SITE_ENGINEER">Site Engineer</option>
               <option value="SITE_ASSESSOR">Site Assessor</option>
             </select>

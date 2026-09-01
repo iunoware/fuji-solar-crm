@@ -27,6 +27,7 @@ enum CustomerType {
 
 enum UserRole {
   SUPER_ADMIN
+  MANAGER
   CITY_ADMIN
   SITE_ENGINEER
   SITE_ASSESSOR

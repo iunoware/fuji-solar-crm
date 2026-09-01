@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 
 export type SessionPayload = {
   userId: string;
-  role: "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
+  role: "SUPER_ADMIN" | "MANAGER" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
   cityId: string | null;
 };
 

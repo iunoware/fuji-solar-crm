@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-type UserRole = "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER";
+type UserRole = "SUPER_ADMIN" | "MANAGER" | "CITY_ADMIN" | "SITE_ENGINEER";
 type PaymentMode = "CASH" | "BANK_TRANSFER" | "UPI" | "CHEQUE";
 type InvoiceStatus = "PENDING" | "PARTIALLY_PAID" | "PAID" | "CANCELLED";
 
@@ -245,7 +245,7 @@ export default function PaymentsPage() {
 
       const payload = data as PaymentsResponse;
 
-      if (!["SUPER_ADMIN", "CITY_ADMIN"].includes(payload.user.role)) {
+      if (!["SUPER_ADMIN", "MANAGER", "CITY_ADMIN"].includes(payload.user.role)) {
         setAccessDenied(true);
         return;
       }
