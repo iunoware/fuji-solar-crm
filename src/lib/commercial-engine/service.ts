@@ -12,8 +12,9 @@ export function formatRupees(amount: number): string {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(Math.round(safe));
+    minimumFractionDigits: Number.isInteger(safe) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(safe);
 }
 
 // Helper: Convert Number to Indian Rupee Words
@@ -201,17 +202,23 @@ export class CommercialCalculationService {
     }
 
     // 2. Reverse GST-Inclusive Calculations:
-    // GST Amount = Final Quoted Amount × (GST Rate / 100)
-    const gstAmount = Math.round(grandTotal * (gstRate / 100));
+    // Base Amount (Taxable Amount) = Final Quoted Amount / (1 + GST% / 100)
+    // GST Amount = Final Quoted Amount - Base Amount
+    const gstRateDecimal = gstRate / 100;
+    let subtotal = grandTotal;
+    let gstAmount = 0;
 
-    // Amount Excluding GST (Subtotal / Taxable Base) = Final Quoted Amount - GST Amount
-    const subtotal = Math.max(0, grandTotal - gstAmount);
+    if (grandTotal > 0 && gstRateDecimal > 0) {
+      subtotal = Number((grandTotal / (1 + gstRateDecimal)).toFixed(2));
+      gstAmount = Number((grandTotal - subtotal).toFixed(2));
+    }
+
     const taxableSubtotal = subtotal;
     const taxableAmount = subtotal;
     const totalProjectCost = grandTotal;
 
     // Rate Per KW (Ex-Tax) = Amount Excluding GST / System Size
-    const ratePerKw = kw > 0 ? Math.round(subtotal / kw) : 0;
+    const ratePerKw = kw > 0 ? Number((subtotal / kw).toFixed(2)) : 0;
 
     const amountInWords = numberToWordsIndian(grandTotal);
 

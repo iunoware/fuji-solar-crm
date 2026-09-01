@@ -31,6 +31,7 @@ import {
   Settings,
   Menu,
   X,
+  ChevronLeft,
   Target,
   UserCheck,
 } from "lucide-react";
@@ -75,7 +76,7 @@ const roleLabels: Record<CurrentUser["role"], string> = {
 
 export default function Sidebar() {
   const { counts } = useNotifications();
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
@@ -498,7 +499,7 @@ export default function Sidebar() {
         setIsCollapsed(true);
         setIsMobile(false);
       } else {
-        setIsCollapsed(false);
+        setIsCollapsed(true);
         setIsMobile(false);
       }
     };
@@ -508,16 +509,15 @@ export default function Sidebar() {
   }, []);
 
   const handleLinkClick = () => {
-    if (isMobile) setIsCollapsed(true);
+    setIsCollapsed(true);
   };
 
   return (
     <section>
       {/* 1. MOBILE FLOATING BUTTON - ALWAYS RENDERED, Tailwind media classes control visibility */}
       <button
-        className={`fixed top-3.5 left-4 z-9999 bg-white text-[#e2231a] border border-[#e5e7eb] rounded-lg p-2 cursor-pointer shadow-md items-center justify-center hidden max-[768px]:flex ${
-          !isCollapsed ? "max-[768px]:hidden!" : ""
-        }`}
+        className={`fixed top-3.5 left-4 z-9999 bg-white text-[#e2231a] border border-[#e5e7eb] rounded-lg p-2 cursor-pointer shadow-md items-center justify-center hidden max-[768px]:flex ${!isCollapsed ? "max-[768px]:hidden!" : ""
+          }`}
         onClick={() => setIsCollapsed(false)}
       >
         <Menu size={24} />
@@ -533,20 +533,18 @@ export default function Sidebar() {
 
       {/* 3. THE SIDEBAR */}
       <aside
-        className={`overflow-y-auto scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden fixed top-0 bottom-0 left-0 bg-linear-to-b from-[#2c2c2c] to-[#111111] p-4.5 flex flex-col shrink-0 transition-all duration-300 ease-in-out overflow-x-hidden whitespace-nowrap z-9998 md:sticky md:h-screen ${
-          isCollapsed
+        className={`overflow-y-auto scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden fixed top-0 bottom-0 left-0 bg-linear-to-b from-[#2c2c2c] to-[#111111] p-4.5 flex flex-col shrink-0 transition-all duration-300 ease-in-out overflow-x-hidden whitespace-nowrap z-9998 md:sticky md:h-screen ${isCollapsed
             ? "w-20 px-3 max-[768px]:-translate-x-full max-[768px]:w-64"
             : "w-64"
-        }`}
+          }`}
       >
         <div className="flex flex-col">
           {/* Logo Section */}
           <div
-            className={`flex items-center gap-3 mb-8 transition-all duration-300 ${
-              isCollapsed
+            className={`flex items-center gap-3 mb-8 transition-all duration-300 ${isCollapsed
                 ? "flex-col gap-4.5 items-center max-[768px]:flex-row max-[768px]:gap-3"
                 : ""
-            }`}
+              }`}
           >
             <div className="relative w-10.5 h-10.5 rounded-[10px] bg-white overflow-hidden shrink-0 flex items-center justify-center">
               <Image
@@ -576,8 +574,16 @@ export default function Sidebar() {
                   : "ml-auto w-8.5 h-8.5"
               }`}
               onClick={() => setIsCollapsed(!isCollapsed)}
+              title={isCollapsed ? "Expand Sidebar" : isMobile ? "Close Sidebar" : "Collapse Sidebar"}
+              aria-label={isCollapsed ? "Expand Sidebar" : isMobile ? "Close Sidebar" : "Collapse Sidebar"}
             >
-              {isMobile ? <X size={20} /> : <Menu size={20} />}
+              {isCollapsed ? (
+                <Menu size={20} />
+              ) : isMobile ? (
+                <X size={20} />
+              ) : (
+                <ChevronLeft size={20} />
+              )}
             </button>
           </div>
 
@@ -617,11 +623,10 @@ export default function Sidebar() {
                         <Link
                           href={item.link}
                           onClick={handleLinkClick}
-                          className={`flex items-center gap-3 px-4 py-3.5 rounded-xl no-underline transition-all text-sm border-l-4 ${
-                            isActive && !hasSubItems
+                          className={`flex items-center gap-3 px-4 py-3.5 rounded-xl no-underline transition-all text-sm border-l-4 ${isActive && !hasSubItems
                               ? "bg-[#3d3d3d] text-white border-[#e2231a] rounded-l-none rounded-r-xl"
                               : "text-[#a8b1c2] border-transparent hover:bg-[#3d3d3d] hover:text-white"
-                          } ${isCollapsed ? "justify-center py-3.5 px-0" : ""}`}
+                            } ${isCollapsed ? "justify-center py-3.5 px-0" : ""}`}
                         >
                           <span title={item.title} className="relative">
                             {item.icon}
@@ -632,11 +637,10 @@ export default function Sidebar() {
                             )}
                           </span>
                           <span
-                            className={`flex-1 flex items-center justify-between min-w-0 ${
-                              isCollapsed
+                            className={`flex-1 flex items-center justify-between min-w-0 ${isCollapsed
                                 ? "hidden max-[768px]:flex justify-center py-3.5 px-0"
                                 : "flex"
-                            }`}
+                              }`}
                           >
                             <span className="truncate">{item.title}</span>
                             {unreadCount > 0 && (
@@ -659,11 +663,10 @@ export default function Sidebar() {
                                   key={subIndex}
                                   href={subItem.link}
                                   onClick={handleLinkClick}
-                                  className={`py-1.5 px-2 text-xs no-underline transition-all rounded-lg flex items-center gap-2 ${
-                                    isSubActive
+                                  className={`py-1.5 px-2 text-xs no-underline transition-all rounded-lg flex items-center gap-2 ${isSubActive
                                       ? "text-white bg-white/10 font-semibold"
                                       : "text-[#a8b1c2] hover:text-white hover:bg-white/5"
-                                  }`}
+                                    }`}
                                 >
                                   <span className="text-[10px] text-white/30">
                                     ├─
@@ -687,11 +690,10 @@ export default function Sidebar() {
         <div className="mt-10 flex flex-col gap-2 border-t border-white/5 pt-4">
           <Link
             href="/profile"
-            className={`flex items-center gap-3 bg-white/5 p-3 rounded-[10px] no-underline cursor-pointer border border-transparent transition-all ${
-              isCollapsed
+            className={`flex items-center gap-3 bg-white/5 p-3 rounded-[10px] no-underline cursor-pointer border border-transparent transition-all ${isCollapsed
                 ? "p-0 py-3 justify-center max-[768px]:p-3 max-[768px]:justify-start"
                 : ""
-            }`}
+              }`}
             onClick={handleLinkClick}
           >
             <div className="relative w-7 h-7 grid place-items-center bg-gray-50 rounded-full shrink-0">

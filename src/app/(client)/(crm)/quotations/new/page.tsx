@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, Suspense } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -81,6 +81,36 @@ function CreateQuotationWizardInner() {
   // Stepper Active Step: 1 = Customer, 2 = Quotation Type, 3 = Product Details, 4 = Commercial Details, 5 = Review & Generate
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showDiscardModal, setShowDiscardModal] = useState(false);
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
+  const wizardTopRef = useRef<HTMLDivElement>(null);
+
+  const scrollToWizardTop = useCallback(() => {
+    if (typeof window !== "undefined") {
+      if (wizardTopRef.current) {
+        wizardTopRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+        const scrollParent = wizardTopRef.current.closest("main");
+        if (scrollParent) {
+          scrollParent.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (showDiscardModal) {
+          setShowDiscardModal(false);
+        } else if (selectedCustomerId || currentStep > 1) {
+          setShowDiscardModal(true);
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showDiscardModal, selectedCustomerId, currentStep]);
 
   // Master Customers list & search
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -98,7 +128,6 @@ function CreateQuotationWizardInner() {
   const [templates, setTemplates] = useState<Template[]>([]);
 
   // ── STEP 1: Customer & Snapshot States ────────────────────────────────────
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
   const [submittedTo, setSubmittedTo] = useState("");
   const [address, setAddress] = useState("");
   const [contactNumber, setContactNumber] = useState("");
@@ -245,21 +274,39 @@ function CreateQuotationWizardInner() {
     "Evacuated Tube Collector (ETC)",
   );
   const [innerTankMaterial, setInnerTankMaterial] = useState(
-    "Food Grade Stainless Steel SS304-L",
+    "GLASS LINE",
   );
   const [outerTankMaterial, setOuterTankMaterial] = useState(
-    "Powder Coated Galvanized Steel",
+    "Pure 316L & 304L Grade Stainless Steel",
   );
-  const [insulation, setInsulation] = useState("High Density PUF 50mm");
-  const [standFrame, setStandFrame] = useState("Heavy Duty Angle Iron Frame");
+  const [insulation, setInsulation] = useState("PUF 40-50mm.");
+  const [standFrame, setStandFrame] = useState("Fabricated powder coated section with Mild steel");
   const [backupHeater, setBackupHeater] = useState(
-    "2 KW Electric Heating Element",
+    "5 KW With thermostat control 230V AC Per 500 LPD",
   );
-  const [heatingCoil, setHeatingCoil] = useState("Copper Heating Coil");
-  const [heatingCoilKw, setHeatingCoilKw] = useState(2);
+  const [heatingCoil, setHeatingCoil] = useState("Copper Heating Element");
+  const [heatingCoilKw, setHeatingCoilKw] = useState(5);
   const [deliveryTerms, setDeliveryTerms] = useState(
     "Delivery within 5 business days",
   );
+
+  // Extended Technical Water Heater Specs
+  const [waterHeaterType, setWaterHeaterType] = useState("Cylindrical – horizontally assembled.");
+  const [outerFinishColor, setOuterFinishColor] = useState("Powder coated");
+  const [tankTesting, setTankTesting] = useState("Factory pressure tested for normal systems is at 1 Kg/Cm²");
+  const [workingPressure, setWorkingPressure] = useState("Less than 0.3 kg / Cm²");
+  const [numberOfTubes, setNumberOfTubes] = useState("38 Nos.");
+  const [tubeDimensions, setTubeDimensions] = useState("58 X 1800 mm");
+  const [tubeLength, setTubeLength] = useState("1800 ± 5 mm. / 2100 mm");
+  const [selectiveCoating, setSelectiveCoating] = useState("Graded AL-N with Copper under coating.");
+  const [glassTubeConstruction, setGlassTubeConstruction] = useState("Two Concentric Borosilicate Glass Tubes.");
+  const [solarAbsorbance, setSolarAbsorbance] = useState(">0.93.");
+  const [solarEmittance, setSolarEmittance] = useState("<0.06.");
+  const [vacuumPressure, setVacuumPressure] = useState("5 X 10-3 Pa.");
+  const [ratedPressure, setRatedPressure] = useState("0.1 Mpa. (1.kg / Cm²)");
+  const [stagnationTemperature, setStagnationTemperature] = useState("< 300 Deg.C.");
+  const [tankDiameter, setTankDiameter] = useState("480 mm. / 520 mm");
+  const [enableBackupHeater, setEnableBackupHeater] = useState<boolean>(true);
 
   // Street Light Specs
   const [unitPrice, setUnitPrice] = useState(22000);
@@ -345,10 +392,13 @@ function CreateQuotationWizardInner() {
     [],
   );
 
-  // Auto scroll to top on step navigation
+  // Auto scroll to top of wizard container on step navigation
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [currentStep]);
+    const timer = setTimeout(() => {
+      scrollToWizardTop();
+    }, 10);
+    return () => clearTimeout(timer);
+  }, [currentStep, scrollToWizardTop]);
 
   // Fetch current user session & customers & templates
   useEffect(() => {
@@ -501,6 +551,8 @@ function CreateQuotationWizardInner() {
         if (q.civilWork) setCivilWork(q.civilWork);
         if (q.annualGeneration)
           setForecastedSolarGeneration(q.annualGeneration);
+        if (q.energyRatePerAnnum)
+          setEnergyRatePerAnnum(Number(q.energyRatePerAnnum));
         if (q.paybackPeriod)
           setForecastedPaybackMonths(Math.round(q.paybackPeriod * 12));
         if (q.moduleProductWarranty)
@@ -544,6 +596,21 @@ function CreateQuotationWizardInner() {
         if (q.heatingCoil) setHeatingCoil(q.heatingCoil);
         if (q.heatingCoilKw) setHeatingCoilKw(Number(q.heatingCoilKw));
         if (q.deliveryTerms) setDeliveryTerms(q.deliveryTerms);
+        if (q.waterHeaterType) setWaterHeaterType(q.waterHeaterType);
+        if (q.outerFinishColor) setOuterFinishColor(q.outerFinishColor);
+        if (q.tankTesting) setTankTesting(q.tankTesting);
+        if (q.workingPressure) setWorkingPressure(q.workingPressure);
+        if (q.numberOfTubes) setNumberOfTubes(q.numberOfTubes);
+        if (q.tubeDimensions) setTubeDimensions(q.tubeDimensions);
+        if (q.tubeLength) setTubeLength(q.tubeLength);
+        if (q.selectiveCoating) setSelectiveCoating(q.selectiveCoating);
+        if (q.glassTubeConstruction) setGlassTubeConstruction(q.glassTubeConstruction);
+        if (q.solarAbsorbance) setSolarAbsorbance(q.solarAbsorbance);
+        if (q.solarEmittance) setSolarEmittance(q.solarEmittance);
+        if (q.vacuumPressure) setVacuumPressure(q.vacuumPressure);
+        if (q.ratedPressure) setRatedPressure(q.ratedPressure);
+        if (q.stagnationTemperature) setStagnationTemperature(q.stagnationTemperature);
+        if (q.tankDiameter) setTankDiameter(q.tankDiameter);
 
         // Street Light Specs
         if (q.lumens) setLumens(Number(q.lumens));
@@ -897,13 +964,13 @@ function CreateQuotationWizardInner() {
         return;
       }
     }
-    window.scrollTo(0, 0);
     setCurrentStep((prev) => Math.min(prev + 1, 5));
+    scrollToWizardTop();
   };
 
   const handlePrevStep = () => {
-    window.scrollTo(0, 0);
     setCurrentStep((prev) => Math.max(prev - 1, 1));
+    scrollToWizardTop();
   };
 
   // Build clean payload using strongly-typed product specific structures
@@ -1019,7 +1086,6 @@ function CreateQuotationWizardInner() {
       plumbingScope,
       warranty,
       timeRequired,
-      spaceRequired,
 
       // Water Heater Specs
       capacityLpd,
@@ -1028,9 +1094,25 @@ function CreateQuotationWizardInner() {
       outerTankMaterial,
       insulation,
       standFrame,
-      backupHeater,
-      heatingCoil,
-      heatingCoilKw,
+      backupHeater: enableBackupHeater ? backupHeater : "N/A (No Backup Heater)",
+      heatingCoil: enableBackupHeater ? heatingCoil : "N/A",
+      heatingCoilKw: enableBackupHeater ? heatingCoilKw : 0,
+      waterHeaterType,
+      outerFinishColor,
+      tankTesting,
+      workingPressure,
+      numberOfTubes,
+      tubeDimensions,
+      tubeLength,
+      selectiveCoating,
+      glassTubeConstruction,
+      solarAbsorbance,
+      solarEmittance,
+      vacuumPressure,
+      ratedPressure,
+      stagnationTemperature,
+      tankDiameter,
+      spaceRequired: spaceRequired || "Length- 13 feet, width - 7 feet / 9 ft X 8 ft",
       deliveryTerms,
 
       // Street Light Specs
@@ -1141,17 +1223,25 @@ function CreateQuotationWizardInner() {
   };
 
   return (
-    <div className="forced-light bg-[#f8fafc] text-slate-900 min-h-screen w-full flex flex-col font-sans pb-24">
+    <div ref={wizardTopRef} className="forced-light bg-[#f8fafc] text-slate-900 min-h-screen w-full flex flex-col font-sans pb-24">
       {/* Header */}
       <div className="bg-white border-b border-slate-200 px-6 py-4 shadow-xs sticky top-0 z-30">
         <div className="mx-auto max-w-6xl flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link
-              href="/quotations"
+            <button
+              type="button"
+              onClick={() => {
+                if (selectedCustomerId || currentStep > 1) {
+                  setShowDiscardModal(true);
+                } else {
+                  router.push("/quotations");
+                }
+              }}
               className="h-9 w-9 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 flex items-center justify-center hover:bg-slate-100 transition cursor-pointer"
+              title="Back to Quotations"
             >
               <ArrowLeft size={16} />
-            </Link>
+            </button>
             <div>
               <h1 className="text-base font-black text-slate-950 m-0 leading-tight">
                 {sourceRevisionInfo
@@ -1242,8 +1332,8 @@ function CreateQuotationWizardInner() {
                     item.step < currentStep ||
                     (item.step === 2 && selectedCustomerId)
                   ) {
-                    window.scrollTo(0, 0);
                     setCurrentStep(item.step);
+                    scrollToWizardTop();
                   }
                 }}
                 className={`flex items-center gap-2 text-xs font-bold transition select-none cursor-pointer ${isActive
@@ -1280,7 +1370,7 @@ function CreateQuotationWizardInner() {
           {/* STEP 1: CUSTOMER SELECTION & SNAPSHOT */}
 
           {currentStep === 1 && (
-            <div className="flex flex-col gap-6 animate-in fade-in duration-200">
+            <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-top-3 slide-in-from-right-3 duration-300 ease-out">
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div>
                   <h3 className="text-sm font-black text-slate-900 m-0">
@@ -1522,7 +1612,7 @@ function CreateQuotationWizardInner() {
               STEP 2: QUOTATION TYPE & AUTO TEMPLATE MATCHING
            */}
           {currentStep === 2 && (
-            <div className="flex flex-col gap-6 animate-in fade-in duration-200">
+            <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-top-3 slide-in-from-right-3 duration-300 ease-out">
               <div className="border-b border-slate-100 pb-4">
                 <h3 className="text-sm font-black text-slate-900 m-0">
                   Step 2: Quotation Category, Variant & Product Model
@@ -1692,7 +1782,7 @@ function CreateQuotationWizardInner() {
               STEP 3: DYNAMIC PRODUCT DETAILS (NEW PRISMA MODELS)
            */}
           {currentStep === 3 && (
-            <div className="flex flex-col gap-6 animate-in fade-in duration-200">
+            <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-top-3 slide-in-from-right-3 duration-300 ease-out">
               <div className="border-b border-slate-100 pb-4">
                 <h3 className="text-sm font-black text-slate-900 m-0">
                   Step 3: {category} Product Specifications
@@ -1737,6 +1827,18 @@ function CreateQuotationWizardInner() {
                           />
                         </div>
                       )}
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Tariff
+                        </label>
+                        <input
+                          type="text"
+                          value={tariff}
+                          onChange={(e) => setTariff(e.target.value)}
+                          placeholder="e.g. Domestic LT-1A / Commercial LT-2"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                        />
+                      </div>
                       <div>
                         <label className="text-[11px] font-bold text-slate-700">
                           EB Consumer Number
@@ -1903,6 +2005,30 @@ function CreateQuotationWizardInner() {
                           className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
                         />
                       </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Required Space
+                        </label>
+                        <input
+                          type="text"
+                          value={requiredSpace}
+                          onChange={(e) => setRequiredSpace(e.target.value)}
+                          placeholder="e.g. 450 Sq. Ft."
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Reference
+                        </label>
+                        <input
+                          type="text"
+                          value={reference}
+                          onChange={(e) => setReference(e.target.value)}
+                          placeholder="e.g. Direct Inquiry / Referral"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -2036,8 +2162,8 @@ function CreateQuotationWizardInner() {
                         </div>
                       </div>
                     ) : (
-                      /* Residential ROI 5-Field Layout with EB Bill Frequency */
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+                      /* Residential ROI 6-Field Layout with Energy Rate & EB Bill Frequency */
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                         <div>
                           <label className="text-[11px] font-bold text-slate-700">
                             Annual Solar Generation (kWh)
@@ -2050,6 +2176,20 @@ function CreateQuotationWizardInner() {
                                 parseFloat(e.target.value) || 0,
                               )
                             }
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700">
+                            Energy Rate per Annum (₹/Unit)
+                          </label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={energyRatePerAnnum}
+                            onChange={(e) => setEnergyRatePerAnnum(parseFloat(e.target.value) || 0)}
+                            placeholder="8.50"
                             className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
                           />
                         </div>
@@ -2161,6 +2301,20 @@ function CreateQuotationWizardInner() {
                           onChange={(e) =>
                             setModuleProductWarranty(e.target.value)
                           }
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Performance Warranty
+                        </label>
+                        <input
+                          type="text"
+                          value={modulePerformanceWarranty}
+                          onChange={(e) =>
+                            setModulePerformanceWarranty(e.target.value)
+                          }
+                          placeholder="e.g. 25 Years Linear Power Output Warranty"
                           className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
                         />
                       </div>
@@ -2287,79 +2441,399 @@ function CreateQuotationWizardInner() {
               )}
 
               {/* ── Solar Water Heater Specific Form ──────────────────────── */}
+              {/* ── Solar Water Heater Technical Specifications Form ──────── */}
               {category === "Solar Water Heater" && (
-                <div className="bg-slate-50/60 border border-slate-200 rounded-xl p-4 flex flex-col gap-4">
-                  <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider m-0">
-                    Water Heater Technical Specifications
-                  </h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-700">
-                        Capacity (LPD)
-                      </label>
-                      <input
-                        type="number"
-                        value={capacityLpd}
-                        onChange={(e) =>
-                          setCapacityLpd(parseInt(e.target.value, 10) || 0)
-                        }
-                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                      />
+                <div className="flex flex-col gap-5">
+                  {/* 1. SYSTEM PARAMETERS */}
+                  <div className="bg-slate-50/70 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
+                    <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider m-0 flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-[#1d6fa4]"></span>
+                      1. System Parameters
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Capacity of Tanks (LPD)
+                        </label>
+                        <input
+                          type="number"
+                          value={capacityLpd}
+                          onChange={(e) => {
+                            const val = parseInt(e.target.value, 10) || 0;
+                            setCapacityLpd(val);
+                            if (val === 500) {
+                              setNumberOfTubes("38 Nos.");
+                              setBackupHeater("5 KW With thermostat control 230V AC Per 500 LPD");
+                              setTubeDimensions("58 X 1800 mm");
+                              setTubeLength("1800 ± 5 mm. / 2100 mm");
+                              setTankDiameter("480 mm. / 520 mm");
+                              setSpaceRequired("Length- 13 feet, width - 7 feet / 9 ft X 8 ft");
+                              setInnerTankMaterial("GLASS LINE");
+                              setOuterTankMaterial("Pure 316L & 304L Grade Stainless Steel");
+                              setOuterFinishColor("Powder coated");
+                              setInsulation("PUF 40-50mm.");
+                              setStandFrame("Fabricated powder coated section with Mild steel");
+                            }
+                          }}
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Water Heater Type
+                        </label>
+                        <input
+                          type="text"
+                          value={waterHeaterType}
+                          onChange={(e) => setWaterHeaterType(e.target.value)}
+                          placeholder="e.g. Cylindrical – horizontally assembled."
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Collector Type
+                        </label>
+                        <input
+                          type="text"
+                          value={collectorType}
+                          onChange={(e) => setCollectorType(e.target.value)}
+                          placeholder="e.g. Evacuated Tube Collector (ETC)"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-700">
-                        Collector Type
-                      </label>
-                      <input
-                        type="text"
-                        value={collectorType}
-                        onChange={(e) => setCollectorType(e.target.value)}
-                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                      />
+                  </div>
+
+                  {/* 2. STORAGE TANK SPECIFICATIONS */}
+                  <div className="bg-slate-50/70 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
+                    <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider m-0 flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-[#1d6fa4]"></span>
+                      2. Storage Tank Specifications
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Inner Tank Material
+                        </label>
+                        <input
+                          type="text"
+                          value={innerTankMaterial}
+                          onChange={(e) => setInnerTankMaterial(e.target.value)}
+                          placeholder="e.g. GLASS LINE"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Outer Cladding Material
+                        </label>
+                        <input
+                          type="text"
+                          value={outerTankMaterial}
+                          onChange={(e) => setOuterTankMaterial(e.target.value)}
+                          placeholder="e.g. Pure 316L & 304L Grade Stainless Steel"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Outer Finish Color
+                        </label>
+                        <input
+                          type="text"
+                          value={outerFinishColor}
+                          onChange={(e) => setOuterFinishColor(e.target.value)}
+                          placeholder="e.g. Powder coated"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Tank Supports (Stand Frame)
+                        </label>
+                        <input
+                          type="text"
+                          value={standFrame}
+                          onChange={(e) => setStandFrame(e.target.value)}
+                          placeholder="e.g. Fabricated powder coated section with Mild steel"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Tank Diameter
+                        </label>
+                        <input
+                          type="text"
+                          value={tankDiameter}
+                          onChange={(e) => setTankDiameter(e.target.value)}
+                          placeholder="e.g. 480 mm. / 520 mm"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Insulation
+                        </label>
+                        <input
+                          type="text"
+                          value={insulation}
+                          onChange={(e) => setInsulation(e.target.value)}
+                          placeholder="e.g. PUF 40-50mm."
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Tank Testing
+                        </label>
+                        <input
+                          type="text"
+                          value={tankTesting}
+                          onChange={(e) => setTankTesting(e.target.value)}
+                          placeholder="e.g. Factory pressure tested for normal systems is at 1 Kg/Cm²"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Normal Working Pressure
+                        </label>
+                        <input
+                          type="text"
+                          value={workingPressure}
+                          onChange={(e) => setWorkingPressure(e.target.value)}
+                          placeholder="e.g. Less than 0.3 kg / Cm²"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Rated Pressure
+                        </label>
+                        <input
+                          type="text"
+                          value={ratedPressure}
+                          onChange={(e) => setRatedPressure(e.target.value)}
+                          placeholder="e.g. 0.1 Mpa. (1.kg / Cm²)"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-700">
-                        Inner Tank Material
-                      </label>
-                      <input
-                        type="text"
-                        value={innerTankMaterial}
-                        onChange={(e) => setInnerTankMaterial(e.target.value)}
-                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                      />
+                  </div>
+
+                  {/* 3. EVACUATED TUBE SPECIFICATIONS */}
+                  <div className="bg-slate-50/70 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
+                    <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider m-0 flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-[#1d6fa4]"></span>
+                      3. Evacuated Tube Specifications
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Number of Tubes
+                        </label>
+                        <input
+                          type="text"
+                          value={numberOfTubes}
+                          onChange={(e) => setNumberOfTubes(e.target.value)}
+                          placeholder="e.g. 38 Nos."
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Evacuated Tube Dimensions
+                        </label>
+                        <input
+                          type="text"
+                          value={tubeDimensions}
+                          onChange={(e) => setTubeDimensions(e.target.value)}
+                          placeholder="e.g. 58 X 1800 mm"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Total Tube Length
+                        </label>
+                        <input
+                          type="text"
+                          value={tubeLength}
+                          onChange={(e) => setTubeLength(e.target.value)}
+                          placeholder="e.g. 1800 ± 5 mm. / 2100 mm"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Tube Selective Coating
+                        </label>
+                        <input
+                          type="text"
+                          value={selectiveCoating}
+                          onChange={(e) => setSelectiveCoating(e.target.value)}
+                          placeholder="e.g. Graded AL-N with Copper under coating."
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Glass Tube Construction
+                        </label>
+                        <input
+                          type="text"
+                          value={glassTubeConstruction}
+                          onChange={(e) => setGlassTubeConstruction(e.target.value)}
+                          placeholder="e.g. Two Concentric Borosilicate Glass Tubes."
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Solar Absorbance
+                        </label>
+                        <input
+                          type="text"
+                          value={solarAbsorbance}
+                          onChange={(e) => setSolarAbsorbance(e.target.value)}
+                          placeholder="e.g. >0.93."
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Solar Emittance (at 80°C)
+                        </label>
+                        <input
+                          type="text"
+                          value={solarEmittance}
+                          onChange={(e) => setSolarEmittance(e.target.value)}
+                          placeholder="e.g. <0.06."
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Vacuum Evacuation
+                        </label>
+                        <input
+                          type="text"
+                          value={vacuumPressure}
+                          onChange={(e) => setVacuumPressure(e.target.value)}
+                          placeholder="e.g. 5 X 10-3 Pa."
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Stagnation Temperature
+                        </label>
+                        <input
+                          type="text"
+                          value={stagnationTemperature}
+                          onChange={(e) => setStagnationTemperature(e.target.value)}
+                          placeholder="e.g. < 300 Deg.C."
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-700">
-                        Outer Tank Material
+                  </div>
+
+                  {/* 4. BACK-UP HEATER SPECIFICATIONS (OPTIONAL) */}
+                  <div className="bg-slate-50/70 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider m-0 flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-[#1d6fa4]"></span>
+                        4. Back-up Heater (Optional)
+                      </h4>
+                      <label className="flex items-center gap-2 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={enableBackupHeater}
+                          onChange={(e) => setEnableBackupHeater(e.target.checked)}
+                          className="w-4 h-4 text-[#1d6fa4] rounded focus:ring-[#1d6fa4] border-slate-300"
+                        />
+                        <span className="text-xs font-bold text-slate-800">
+                          Include Electrical Backup Heater
+                        </span>
                       </label>
-                      <input
-                        type="text"
-                        value={outerTankMaterial}
-                        onChange={(e) => setOuterTankMaterial(e.target.value)}
-                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                      />
                     </div>
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-700">
-                        Backup Electrical Heater
-                      </label>
-                      <input
-                        type="text"
-                        value={backupHeater}
-                        onChange={(e) => setBackupHeater(e.target.value)}
-                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-700">
-                        Heating Coil
-                      </label>
-                      <input
-                        type="text"
-                        value={heatingCoil}
-                        onChange={(e) => setHeatingCoil(e.target.value)}
-                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                      />
+
+                    {enableBackupHeater && (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2 border-t border-slate-200/80 animate-in fade-in duration-150">
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700">
+                            Backup Heater Specification
+                          </label>
+                          <input
+                            type="text"
+                            value={backupHeater}
+                            onChange={(e) => setBackupHeater(e.target.value)}
+                            placeholder="e.g. 5 KW With thermostat control 230V AC Per 500 LPD"
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700">
+                            Heating Coil Material
+                          </label>
+                          <input
+                            type="text"
+                            value={heatingCoil}
+                            onChange={(e) => setHeatingCoil(e.target.value)}
+                            placeholder="e.g. Copper Heating Element"
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700">
+                            Heating Coil Rating (KW)
+                          </label>
+                          <input
+                            type="number"
+                            step="0.5"
+                            value={heatingCoilKw}
+                            onChange={(e) => setHeatingCoilKw(parseFloat(e.target.value) || 0)}
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 5. SPACE OCCUPANCY */}
+                  <div className="bg-slate-50/70 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
+                    <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider m-0 flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-[#1d6fa4]"></span>
+                      5. Space Occupancy & Site Installation
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Space Occupancy
+                        </label>
+                        <input
+                          type="text"
+                          value={spaceRequired}
+                          onChange={(e) => setSpaceRequired(e.target.value)}
+                          placeholder="e.g. Length- 13 feet, width - 7 feet / 9 ft X 8 ft"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Delivery & Logistics Scope
+                        </label>
+                        <input
+                          type="text"
+                          value={deliveryTerms}
+                          onChange={(e) => setDeliveryTerms(e.target.value)}
+                          placeholder="e.g. Delivery within 5 business days"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -2486,7 +2960,7 @@ function CreateQuotationWizardInner() {
               STEP 4: COMMERCIAL DETAILS & AUTOMATIC TOTALS
            */}
           {currentStep === 4 && (
-            <div className="flex flex-col gap-6 animate-in fade-in duration-200">
+            <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-top-3 slide-in-from-right-3 duration-300 ease-out">
               <div className="border-b border-slate-100 pb-4">
                 <h3 className="text-sm font-black text-slate-900 m-0">
                   Step 4: Commercial Details & Pricing Structure
@@ -2503,7 +2977,7 @@ function CreateQuotationWizardInner() {
                   <>
                     <div className="flex flex-col gap-1">
                       <label className="text-xs font-bold text-slate-700">
-                        Final Quoted Amount (₹) [GST Incl.]
+                        Final Quoted Amount (Including GST) (₹) *
                       </label>
                       <input
                         type="number"
@@ -2519,7 +2993,7 @@ function CreateQuotationWizardInner() {
                     </div>
                     <div className="flex flex-col gap-1">
                       <label className="text-xs font-bold text-slate-700">
-                        Calculated Amount Excl. GST (₹) [Read-Only]
+                        Taxable Amount / Amount Before GST (₹) [Read-Only]
                       </label>
                       <input
                         type="text"
@@ -2744,13 +3218,13 @@ function CreateQuotationWizardInner() {
 
                   <div className="text-right text-xs font-medium text-sky-100 space-y-0.5">
                     <div>
-                      Amount Excl. GST:{" "}
+                      Taxable Amount / Amount Before GST:{" "}
                       <span className="font-bold text-white">
                         {activeCommercial.formatted.subtotal}
                       </span>
                     </div>
                     <div>
-                      GST ({gst}%):{" "}
+                      GST Amount ({gst}%):{" "}
                       <span className="font-bold text-white">
                         + {activeCommercial.formatted.gstAmount}
                       </span>
@@ -2764,7 +3238,7 @@ function CreateQuotationWizardInner() {
                       </div>
                     )}
                     <div>
-                      Total Payable:{" "}
+                      Grand Total:{" "}
                       <span className="font-extrabold text-white text-sm">
                         {activeCommercial.formatted.grandTotal}
                       </span>
@@ -2807,7 +3281,7 @@ function CreateQuotationWizardInner() {
                 (c) => c.id === selectedCustomerId,
               );
               return (
-                <div className="flex flex-col gap-6 animate-in fade-in duration-200 text-xs">
+                <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-top-3 slide-in-from-right-3 duration-300 ease-out text-xs">
                   <div className="border-b border-slate-100 pb-4 flex items-center justify-between">
                     <div>
                       <h3 className="text-sm font-black text-slate-900 m-0">
@@ -3732,6 +4206,44 @@ function CreateQuotationWizardInner() {
           )}
         </div>
       </div>
+
+      {/* Discard Unsaved Quotation Confirmation Modal */}
+      {showDiscardModal && (
+        <div
+          className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm animate-in fade-in duration-150"
+          onClick={() => setShowDiscardModal(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl animate-in fade-in zoom-in-95 duration-150 select-none"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h4 className="m-0 text-sm font-black text-slate-900">
+              Discard quotation?
+            </h4>
+            <p className="mt-2 text-xs font-medium text-slate-500 leading-relaxed">
+              You have unsaved changes in this quotation specification draft. Are you sure you want to discard your draft?
+            </p>
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowDiscardModal(false)}
+                className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+              >
+                Continue Editing
+              </button>
+
+              <button
+                type="button"
+                onClick={() => router.push("/quotations")}
+                className="cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-red-700 transition shadow-sm"
+              >
+                Discard
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

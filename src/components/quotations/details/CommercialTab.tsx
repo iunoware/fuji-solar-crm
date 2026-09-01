@@ -34,13 +34,17 @@ interface CommercialTabProps {
 
 export default function CommercialTab({ quotation }: CommercialTabProps) {
   // Single Source of Truth Commercial Data
-  const subtotalAmt = Number(quotation.subtotal || quotation.amount || 0);
-  const discountAmt = Number(quotation.discount || 0);
+  const grandTotalAmt = Number(quotation.finalAmount ?? quotation.grandTotal ?? quotation.totalAmount ?? 0);
   const taxPercent = Number(quotation.gst || 0);
-  const gstAmt = Number(quotation.gstAmount || Math.round((subtotalAmt - discountAmt) * (taxPercent / 100)));
+  const gstDecimal = taxPercent / 100;
+  const calcSubtotal = (grandTotalAmt > 0 && gstDecimal > 0) ? grandTotalAmt / (1 + gstDecimal) : grandTotalAmt;
+  const calcGst = grandTotalAmt - calcSubtotal;
+
+  const subtotalAmt = Number(quotation.subtotal || quotation.amount || calcSubtotal);
+  const discountAmt = Number(quotation.discount || 0);
+  const gstAmt = Number(quotation.gstAmount !== undefined && quotation.gstAmount !== null && Number(quotation.gstAmount) > 0 ? quotation.gstAmount : calcGst);
   const extraAmt = Number(quotation.additionalCharges || 0);
   const subsidyAmt = Number(quotation.subsidyAmount || 0);
-  const grandTotalAmt = Number(quotation.finalAmount ?? quotation.grandTotal ?? quotation.totalAmount ?? 0);
 
   return (
     <div className="flex flex-col gap-5">
