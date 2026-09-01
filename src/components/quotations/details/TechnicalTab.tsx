@@ -34,6 +34,7 @@ interface TechnicalTabProps {
     standMaterial?: string;
     heaterWarranty?: string;
     pumpType?: string;
+    pumpCapacity?: string;
     pumpMotor?: string;
     pipeDetails?: string;
     pumpWarranty?: string;
@@ -281,23 +282,59 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
         <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col gap-4 animate-in fade-in duration-200">
           <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2.5 m-0 flex items-center gap-1.5 select-none">
             <Compass size={13} className="text-[#1d6fa4]" />
-            Solar Water Pump specifications
+            Solar Water Pump Technical specifications
           </h3>
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-y-3.5 gap-x-4 text-xs">
             <div className="flex flex-col gap-0.5">
-              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Pump Type</span>
-              <span className="font-bold text-[#1d6fa4] text-sm mt-1">{quotation.pumpType || "Submersible Pump"}</span>
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Pump Capacity & Phase</span>
+              <span className="font-bold text-[#1d6fa4] text-sm mt-1">
+                {quotation.pumpCapacity || "5 HP"} — {(quotation as any).phaseConnection || "3 Phase"}
+              </span>
             </div>
 
             <div className="flex flex-col gap-0.5">
-              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Pump Motor Capacity</span>
-              <span className="font-semibold text-slate-850 mt-1">{quotation.pumpMotor || "5 HP Brushless DC Motor"}</span>
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Solar Panels (Wp × Qty)</span>
+              <span className="font-bold text-slate-850 mt-1">
+                {(quotation as any).panelWattage && (quotation as any).panelQuantity
+                  ? `${(quotation as any).panelWattage} Wp × ${(quotation as any).panelQuantity} Nos.`
+                  : "615 Wp × 9 Nos."}
+              </span>
             </div>
 
-            <div className="flex flex-col gap-0.5 col-span-2 md:col-span-1">
-              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">HDPE Delivery Pipe</span>
-              <span className="font-semibold text-slate-800 mt-1">{quotation.pipeDetails || "2 inch HDPE (80m)"}</span>
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Total Panel Capacity</span>
+              <span className="font-extrabold text-sky-700 mt-1">
+                {(quotation as any).pvModuleCapacity || "5535 Wp"}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">G.I. Structure Specs</span>
+              <span className="font-semibold text-slate-800 mt-1">
+                {(quotation as any).giStructureHeight || "3–5 ft"} ({(quotation as any).giStructureSets || 4} Set)
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Civil & Plumbing Work</span>
+              <span className="font-semibold text-slate-800 mt-1">
+                {(quotation as any).civilScope || "Including"}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Time Required</span>
+              <span className="font-semibold text-slate-800 mt-1">
+                {(quotation as any).timeRequired || "3–5 Days from Receipt of advance"}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Space Required</span>
+              <span className="font-semibold text-slate-800 mt-1">
+                {(quotation as any).spaceRequired || "300 Sq. Ft. Shadow less Area"}
+              </span>
             </div>
 
             <div className="flex flex-col gap-0.5">
@@ -330,7 +367,7 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
             <div className="flex flex-col gap-0.5">
               <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">PV Panel Watts & Type</span>
               <span className="font-semibold text-slate-800 mt-1">
-                {quotation.lightPanel || (quotation.pvPanelWattage ? `${quotation.pvPanelWattage}W Solar Panel - ${quotation.pvPanelType || "Mono"}` : "30W Solar Panel - Mono")}
+                {quotation.lightPanel || ((quotation as any).pvPanelWattage ? `${(quotation as any).pvPanelWattage}W Solar Panel - ${(quotation as any).pvPanelType || "Mono"}` : "30W Solar Panel - Mono")}
               </span>
             </div>
 
@@ -342,6 +379,16 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
             <div className="flex flex-col gap-0.5">
               <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Autonomy Backup</span>
               <span className="font-semibold text-slate-850 mt-1">{quotation.lightBackup || "3 Days Autonomy"}</span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">LED Life Span</span>
+              <span className="font-semibold text-slate-850 mt-1">{(quotation as any).ledLife || "50,000 Hours"}</span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">System Warranty</span>
+              <span className="font-bold text-emerald-700 mt-1">{(quotation as any).warranty || "5 Years Comprehensive System Warranty"}</span>
             </div>
           </div>
         </div>

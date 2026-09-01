@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
@@ -7,10 +8,15 @@ import path from "path";
 
 export async function GET(
   request: Request,
-  props: { params: Promise<{ id: string }> }
+  props: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    const user = await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ENGINEER",
+    );
     const { id } = await props.params;
 
     const quotation = await prisma.quotation.findFirst({
@@ -19,18 +25,27 @@ export async function GET(
     });
 
     if (!quotation) {
-      return NextResponse.json({ error: "Quotation not found." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Quotation not found." },
+        { status: 404 },
+      );
     }
 
     // PDF Download Permission Enforcement
     if (quotation.status !== "APPROVED" && quotation.status !== "SENT") {
-      let message = "This quotation must be approved before the PDF can be downloaded.";
+      let message =
+        "This quotation must be approved before the PDF can be downloaded.";
       if (quotation.status === "DRAFT") {
-        message = "This quotation must be submitted and approved before the PDF can be downloaded.";
+        message =
+          "This quotation must be submitted and approved before the PDF can be downloaded.";
       } else if (quotation.status === "PENDING_APPROVAL") {
         message = "Waiting for Super Admin approval.";
-      } else if (quotation.status === "REJECTED" || quotation.status === "CHANGES_REQUESTED") {
-        message = "This quotation was rejected. Create a revision and submit it again.";
+      } else if (
+        quotation.status === "REJECTED" ||
+        quotation.status === "CHANGES_REQUESTED"
+      ) {
+        message =
+          "This quotation was rejected. Create a revision and submit it again.";
       }
       return NextResponse.json({ error: message }, { status: 403 });
     }
@@ -46,7 +61,10 @@ export async function GET(
 
     if (pdfDoc && pdfDoc.filePath) {
       const fullPath = path.join(process.cwd(), "public", pdfDoc.filePath);
-      const exists = await fs.access(fullPath).then(() => true).catch(() => false);
+      const exists = await fs
+        .access(fullPath)
+        .then(() => true)
+        .catch(() => false);
       if (exists) {
         pdfBuffer = await fs.readFile(fullPath);
         fileName = pdfDoc.fileName;
@@ -102,7 +120,7 @@ export async function GET(
     console.error("❌ Error downloading PDF quotation:", error);
     return NextResponse.json(
       { error: error?.message || "Failed to download PDF document." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

@@ -242,7 +242,8 @@ const getCustomerFollowUpDate = (customer: DBCustomer) => {
   const active = customer.reminders.filter((r) => !r.isCompleted);
   if (active.length === 0) return "Done";
   const sorted = [...active].sort(
-    (a, b) => new Date(a.reminderDate).getTime() - new Date(b.reminderDate).getTime(),
+    (a, b) =>
+      new Date(a.reminderDate).getTime() - new Date(b.reminderDate).getTime(),
   );
   return sorted[0].reminderDate.split("T")[0];
 };
@@ -298,7 +299,8 @@ function checkClientPermission(
       if (!allowedToStages.includes(toStage)) {
         return {
           allowed: false,
-          reason: "Sales Team can only transition up to Quotation Approved or Lost.",
+          reason:
+            "Sales Team can only transition up to Quotation Approved or Lost.",
         };
       }
 
@@ -326,7 +328,10 @@ function checkClientPermission(
       "LOST",
     ];
 
-    if (!allowedOpsStages.includes(fromStage) || !allowedOpsStages.includes(toStage)) {
+    if (
+      !allowedOpsStages.includes(fromStage) ||
+      !allowedOpsStages.includes(toStage)
+    ) {
       return {
         allowed: false,
         reason:
@@ -349,7 +354,11 @@ const formatTimelineTimestamp = (dateInput: Date | string) => {
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);
 
-  const compareDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const compareDate = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  );
 
   const timeStr = date.toLocaleTimeString("en-US", {
     hour: "numeric",
@@ -382,7 +391,8 @@ const formatActivityAction = (action: string) => {
     NOTE_ADDED: "Note Added",
   };
   return (
-    map[action] || action.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+    map[action] ||
+    action.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
   );
 };
 
@@ -413,10 +423,14 @@ export default function Leads() {
   // Search and select tabs
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStatusTab, setSelectedStatusTab] = useState<string>("new");
-  const [selectedLeadIds, setSelectedLeadIds] = useState<Set<string>>(new Set());
+  const [selectedLeadIds, setSelectedLeadIds] = useState<Set<string>>(
+    new Set(),
+  );
 
   // Drawer active detail references
-  const [activeDetailLead, setActiveDetailLead] = useState<DBCustomer | null>(null);
+  const [activeDetailLead, setActiveDetailLead] = useState<DBCustomer | null>(
+    null,
+  );
   const [detailedLead, setDetailedLead] = useState<DBCustomer | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   // const [activeTab, setActiveTab] = useState<
@@ -451,12 +465,15 @@ export default function Leads() {
   const [newStatusStage, setNewStatusStage] = useState("LEAD_REGISTRATION");
   const [newAddress, setNewAddress] = useState("");
   const [newBillingAddress, setNewBillingAddress] = useState("");
-  const [billingSameAsInstallation, setBillingSameAsInstallation] = useState(false);
+  const [billingSameAsInstallation, setBillingSameAsInstallation] =
+    useState(false);
   const [newBroughtByAgentName, setNewBroughtByAgentName] = useState("");
 
   // Channel Partner states
   const [channelPartners, setChannelPartners] = useState<any[]>([]);
-  const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(null);
+  const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(
+    null,
+  );
   const [partnerSearch, setPartnerSearch] = useState("");
   const [isPartnerDropdownOpen, setIsPartnerDropdownOpen] = useState(false);
 
@@ -501,7 +518,7 @@ export default function Leads() {
       .then(async ([leadsRes, citiesData, profileData, partnersData]) => {
         if (profileData) {
           setCurrentUser(profileData);
-          if (profileData.role !== "SUPER_ADMIN" || profileData.role !== "MANAGER") {
+          if (profileData.role !== "SUPER_ADMIN") {
             router.replace("/dashboard");
             return;
           }
@@ -637,7 +654,9 @@ export default function Leads() {
       const data = await res.json();
 
       if (res.ok) {
-        setCities((prev) => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)));
+        setCities((prev) =>
+          [...prev, data].sort((a, b) => a.name.localeCompare(b.name)),
+        );
         setNewCityId(data.id);
         setCitySearch(data.name);
         setIsCityDropdownOpen(false);
@@ -656,7 +675,12 @@ export default function Leads() {
   // Add Lead Modal submit handler
   const handleAddLeadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newName.trim() || !newPhone.trim() || !newCityId || !newEbNumber.trim()) {
+    if (
+      !newName.trim() ||
+      !newPhone.trim() ||
+      !newCityId ||
+      !newEbNumber.trim()
+    ) {
       toast.error("Please fill in all required fields.");
       return;
     }
@@ -717,7 +741,9 @@ export default function Leads() {
   const stats = useMemo(() => {
     const total = leads.length;
     const newCount = leads.filter((l) => getLeadStatus(l) === "new").length;
-    const contactedCount = leads.filter((l) => getLeadStatus(l) === "contacted").length;
+    const contactedCount = leads.filter(
+      (l) => getLeadStatus(l) === "contacted",
+    ).length;
     const visits = leads.filter((l) => getLeadStatus(l) === "sitevisit").length;
     const quotes = leads.filter((l) => getLeadStatus(l) === "quoted").length;
     const lostCount = leads.filter((l) => getLeadStatus(l) === "lost").length;
@@ -740,16 +766,19 @@ export default function Leads() {
       const matchesSearch =
         lead.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         lead.phone.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (lead.email && lead.email.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        (lead.email &&
+          lead.email.toLowerCase().includes(searchQuery.toLowerCase())) ||
         lead.city.name.toLowerCase().includes(searchQuery.toLowerCase());
 
       const matchesStatus =
-        selectedStatusTab === "all" || getLeadStatus(lead) === selectedStatusTab;
+        selectedStatusTab === "all" ||
+        getLeadStatus(lead) === selectedStatusTab;
 
       const matchesPartner =
         filterPartner === "all" || lead.channelPartnerId === filterPartner;
 
-      const matchesSource = filterSource === "all" || lead.source === filterSource;
+      const matchesSource =
+        filterSource === "all" || lead.source === filterSource;
 
       return matchesSearch && matchesStatus && matchesPartner && matchesSource;
     });
@@ -826,7 +855,9 @@ export default function Leads() {
 
   // Checkbox select all visible rows toggle
   const toggleAllRows = () => {
-    const allVisibleSelected = filteredLeads.every((l) => selectedLeadIds.has(l.id));
+    const allVisibleSelected = filteredLeads.every((l) =>
+      selectedLeadIds.has(l.id),
+    );
     setSelectedLeadIds((prev) => {
       const next = new Set(prev);
       if (allVisibleSelected) {
@@ -913,7 +944,9 @@ export default function Leads() {
               <button
                 onClick={() => {
                   // alert(`Assigning Agent for ${selectedLeadIds.size} leads`);
-                  toast.success(`Assigning Agent for ${selectedLeadIds.size} leads`);
+                  toast.success(
+                    `Assigning Agent for ${selectedLeadIds.size} leads`,
+                  );
                   clearSelection();
                 }}
                 className="bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold px-3.5 py-1.5 rounded-lg transition-colors border-none cursor-pointer"
@@ -923,7 +956,9 @@ export default function Leads() {
               <button
                 onClick={() => {
                   // alert(`Changing Status for ${selectedLeadIds.size} leads`);
-                  toast.success(`Changing Status for ${selectedLeadIds.size} leads`);
+                  toast.success(
+                    `Changing Status for ${selectedLeadIds.size} leads`,
+                  );
                   clearSelection();
                 }}
                 className="bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold px-3.5 py-1.5 rounded-lg transition-colors border-none cursor-pointer"
@@ -933,7 +968,9 @@ export default function Leads() {
               <button
                 onClick={() => {
                   // alert(`Scheduling Follow-up for ${selectedLeadIds.size} leads`);
-                  toast.success(`Scheduling Follow-up for ${selectedLeadIds.size} leads`);
+                  toast.success(
+                    `Scheduling Follow-up for ${selectedLeadIds.size} leads`,
+                  );
                   clearSelection();
                 }}
                 className="bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold px-3.5 py-1.5 rounded-lg transition-colors border-none cursor-pointer"
@@ -943,7 +980,9 @@ export default function Leads() {
               <button
                 onClick={() => {
                   // alert(`Exporting ${selectedLeadIds.size} selected leads`);
-                  toast.success(`Exporting ${selectedLeadIds.size} selected leads`);
+                  toast.success(
+                    `Exporting ${selectedLeadIds.size} selected leads`,
+                  );
                   clearSelection();
                 }}
                 className="bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold px-3.5 py-1.5 rounded-lg transition-colors border-none cursor-pointer"
@@ -997,7 +1036,9 @@ export default function Leads() {
             <button
               onClick={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
               className={`p-2 border rounded-lg transition-colors flex items-center justify-center shrink-0 cursor-pointer ${
-                isFilterPanelOpen || filterPartner !== "all" || filterSource !== "all"
+                isFilterPanelOpen ||
+                filterPartner !== "all" ||
+                filterSource !== "all"
                   ? "bg-blue-50 border-blue-200 text-[#1d6fa4] hover:bg-blue-100"
                   : "border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-gray-700"
               }`}
@@ -1104,43 +1145,47 @@ export default function Leads() {
         <div className="flex items-center justify-between gap-4 border-t border-gray-50 pt-3">
           {/* Status filter pill tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
-            {["all", "new", "contacted", "sitevisit", "quoted", "lost"].map((tab) => {
-              const isActive = selectedStatusTab === tab;
+            {["all", "new", "contacted", "sitevisit", "quoted", "lost"].map(
+              (tab) => {
+                const isActive = selectedStatusTab === tab;
 
-              const countMap: Record<string, number> = {
-                all: stats.total,
-                new: stats.newCount,
-                contacted: stats.contactedCount,
-                sitevisit: stats.visits,
-                quoted: stats.quotes,
-                lost: stats.lostCount,
-              };
-              const count = countMap[tab] || 0;
+                const countMap: Record<string, number> = {
+                  all: stats.total,
+                  new: stats.newCount,
+                  contacted: stats.contactedCount,
+                  sitevisit: stats.visits,
+                  quoted: stats.quotes,
+                  lost: stats.lostCount,
+                };
+                const count = countMap[tab] || 0;
 
-              const labelMap: Record<string, string> = {
-                all: "All Leads",
-                new: "New",
-                contacted: "Contacted",
-                sitevisit: "Site Visit",
-                quoted: "Quoted",
-                lost: "Lost",
-              };
+                const labelMap: Record<string, string> = {
+                  all: "All Leads",
+                  new: "New",
+                  contacted: "Contacted",
+                  sitevisit: "Site Visit",
+                  quoted: "Quoted",
+                  lost: "Lost",
+                };
 
-              return (
-                <button
-                  key={tab}
-                  onClick={() => setSelectedStatusTab(tab)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium border-none cursor-pointer transition-colors whitespace-nowrap ${
-                    isActive
-                      ? "bg-gray-100 text-gray-900 font-semibold"
-                      : "text-gray-500 hover:bg-gray-50 hover:text-gray-800 bg-transparent"
-                  }`}
-                >
-                  {labelMap[tab]}{" "}
-                  <span className="text-gray-400 font-normal ml-0.5">{count}</span>
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={tab}
+                    onClick={() => setSelectedStatusTab(tab)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium border-none cursor-pointer transition-colors whitespace-nowrap ${
+                      isActive
+                        ? "bg-gray-100 text-gray-900 font-semibold"
+                        : "text-gray-500 hover:bg-gray-50 hover:text-gray-800 bg-transparent"
+                    }`}
+                  >
+                    {labelMap[tab]}{" "}
+                    <span className="text-gray-400 font-normal ml-0.5">
+                      {count}
+                    </span>
+                  </button>
+                );
+              },
+            )}
           </div>
 
           {/* <div className="flex items-center gap-3.5 shrink-0">
@@ -1170,7 +1215,9 @@ export default function Leads() {
             <span className="text-[20px] font-bold text-gray-900 leading-tight">
               {stats.total}
             </span>
-            <span className="text-[10px] text-gray-400 font-medium">this month</span>
+            <span className="text-[10px] text-gray-400 font-medium">
+              this month
+            </span>
           </div>
         </div>
 
@@ -1183,7 +1230,9 @@ export default function Leads() {
             <span className="text-[20px] font-bold text-gray-900 leading-tight">
               {stats.visits}
             </span>
-            <span className="text-[10px] text-amber-600 font-medium">scheduled</span>
+            <span className="text-[10px] text-amber-600 font-medium">
+              scheduled
+            </span>
           </div>
         </div>
 
@@ -1196,7 +1245,9 @@ export default function Leads() {
             <span className="text-[20px] font-bold text-gray-900 leading-tight">
               {stats.quotes}
             </span>
-            <span className="text-[10px] text-[#3c3489] font-medium">pending reply</span>
+            <span className="text-[10px] text-[#3c3489] font-medium">
+              pending reply
+            </span>
           </div>
         </div>
 
@@ -1285,7 +1336,9 @@ export default function Leads() {
                       💼
                     </div> */}
                     <div className="flex flex-col gap-1">
-                      <h4 className="text-xs font-bold text-gray-800">No leads found</h4>
+                      <h4 className="text-xs font-bold text-gray-800">
+                        No leads found
+                      </h4>
                       <p className="text-[11px] text-gray-400 leading-normal">
                         Leads converted from Conversations will appear here.
                       </p>
@@ -1378,7 +1431,8 @@ export default function Leads() {
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide leading-none ${STATUS_BADGE_CLASSES[getLeadStatus(lead)] || "bg-gray-50 text-gray-700 border border-gray-100/80"}`}
                       >
-                        {STATUS_BADGES[getLeadStatus(lead)]?.label || getLeadStatus(lead)}
+                        {STATUS_BADGES[getLeadStatus(lead)]?.label ||
+                          getLeadStatus(lead)}
                       </span>
                     </td>
 
@@ -1393,7 +1447,10 @@ export default function Leads() {
                     </td>
 
                     {/* Action Buttons Cell */}
-                    <td className="py-2.5 px-3" onClick={(e) => e.stopPropagation()}>
+                    <td
+                      className="py-2.5 px-3"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <div className="flex items-center justify-center gap-1.5">
                         <a
                           href={`tel:${lead.phone}`}
@@ -1455,7 +1512,9 @@ export default function Leads() {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center z-9999 animate-[fadeIn_0.2s_ease-out] p-4 sm:p-6">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-md sm:max-w-lg md:max-w-xl max-h-[90vh] overflow-hidden border border-gray-200 animate-[zoomIn_0.25s_ease-out] flex flex-col">
             <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50 shrink-0">
-              <h3 className="text-sm font-semibold text-gray-900 m-0">Add New Lead</h3>
+              <h3 className="text-sm font-semibold text-gray-900 m-0">
+                Add New Lead
+              </h3>
               <button
                 onClick={() => setIsAddModalOpen(false)}
                 className="text-gray-600 hover:text-gray-800 bg-transparent border-none cursor-pointer p-1"
@@ -1550,7 +1609,9 @@ export default function Leads() {
                     <div className="relative">
                       <button
                         type="button"
-                        onClick={() => setIsCityDropdownOpen(!isCityDropdownOpen)}
+                        onClick={() =>
+                          setIsCityDropdownOpen(!isCityDropdownOpen)
+                        }
                         className="w-full text-left px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 flex items-center justify-between cursor-pointer focus:border-[#1d6fa4]"
                       >
                         <span className={newCityId ? "" : "text-gray-400"}>
@@ -1573,7 +1634,9 @@ export default function Leads() {
                           <div className="flex flex-col max-h-40 overflow-y-auto divide-y divide-gray-50">
                             {cities
                               .filter((c) =>
-                                c.name.toLowerCase().includes(citySearch.toLowerCase()),
+                                c.name
+                                  .toLowerCase()
+                                  .includes(citySearch.toLowerCase()),
                               )
                               .map((c) => (
                                 <button
@@ -1723,7 +1786,9 @@ export default function Leads() {
                         type="text"
                         required
                         value={newBroughtByAgentName}
-                        onChange={(e) => setNewBroughtByAgentName(e.target.value)}
+                        onChange={(e) =>
+                          setNewBroughtByAgentName(e.target.value)
+                        }
                         placeholder="e.g. Ramesh Kumar"
                         className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] transition-all"
                       />
@@ -1738,13 +1803,16 @@ export default function Leads() {
                     <div className="relative">
                       <button
                         type="button"
-                        onClick={() => setIsPartnerDropdownOpen(!isPartnerDropdownOpen)}
+                        onClick={() =>
+                          setIsPartnerDropdownOpen(!isPartnerDropdownOpen)
+                        }
                         className="w-full text-left px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 flex items-center justify-between cursor-pointer focus:border-[#1d6fa4]"
                       >
                         <span>
                           {selectedPartnerId
-                            ? channelPartners.find((cp) => cp.id === selectedPartnerId)
-                                ?.name
+                            ? channelPartners.find(
+                                (cp) => cp.id === selectedPartnerId,
+                              )?.name
                             : "None (Direct)"}
                         </span>
                         <span className="text-gray-400">▼</span>
@@ -1856,8 +1924,11 @@ export default function Leads() {
 
           const avatarStyle = getAvatarStyle(activeDetailLead.name);
           const hasConversation =
-            detailedLead?.conversations && detailedLead.conversations.length > 0;
-          const firstConvId = hasConversation ? detailedLead.conversations![0].id : null;
+            detailedLead?.conversations &&
+            detailedLead.conversations.length > 0;
+          const firstConvId = hasConversation
+            ? detailedLead.conversations![0].id
+            : null;
 
           // System size is the sum of systemKw in associated projects
           // const totalSystemKw =
@@ -1975,7 +2046,9 @@ export default function Leads() {
                               className="flex-1 py-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg text-blue-500 transition-colors flex items-center justify-center shrink-0"
                             >
                               <Phone size={13} className="mr-1" />
-                              <span className="text-[10px] font-semibold">Call</span>
+                              <span className="text-[10px] font-semibold">
+                                Call
+                              </span>
                             </a>
                             <a
                               href={`https://wa.me/${detailedLead.phone.replace(/[^0-9]/g, "")}`}
@@ -1985,7 +2058,9 @@ export default function Leads() {
                               className="flex-1 py-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg text-[#25D366] transition-colors flex items-center justify-center shrink-0"
                             >
                               <MessageCircle size={13} className="mr-1" />
-                              <span className="text-[10px] font-semibold">WhatsApp</span>
+                              <span className="text-[10px] font-semibold">
+                                WhatsApp
+                              </span>
                             </a>
                           </div>
 
@@ -2017,7 +2092,8 @@ export default function Leads() {
                               onChange={(e) => {
                                 const toStatus = e.target.value;
                                 let targetStage = "LEAD_REGISTRATION";
-                                if (toStatus === "new") targetStage = "LEAD_REGISTRATION";
+                                if (toStatus === "new")
+                                  targetStage = "LEAD_REGISTRATION";
                                 else if (toStatus === "contacted")
                                   targetStage = "QUALIFIED";
                                 else if (toStatus === "sitevisit")
@@ -2026,9 +2102,11 @@ export default function Leads() {
                                   targetStage = "QUOTATION_DRAFTED";
                                 else if (toStatus === "won")
                                   targetStage = "QUOTATION_APPROVED";
-                                else if (toStatus === "lost") targetStage = "LOST";
+                                else if (toStatus === "lost")
+                                  targetStage = "LOST";
 
-                                if (targetStage === detailedLead.currentStage) return;
+                                if (targetStage === detailedLead.currentStage)
+                                  return;
 
                                 const perm = checkClientPermission(
                                   currentUser,
@@ -2037,7 +2115,9 @@ export default function Leads() {
                                   targetStage,
                                 );
                                 if (!perm.allowed) {
-                                  toast.error(perm.reason || "Transition not allowed.");
+                                  toast.error(
+                                    perm.reason || "Transition not allowed.",
+                                  );
                                 } else {
                                   setPendingTransition({
                                     customer: detailedLead,
@@ -2050,30 +2130,39 @@ export default function Leads() {
                               }}
                               className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 font-semibold cursor-pointer focus:border-[#1d6fa4] transition-colors"
                             >
-                              {Object.entries(STATUS_BADGES).map(([key, details]) => {
-                                let targetStage = "LEAD_REGISTRATION";
-                                if (key === "new") targetStage = "LEAD_REGISTRATION";
-                                else if (key === "contacted") targetStage = "QUALIFIED";
-                                else if (key === "sitevisit")
-                                  targetStage = "SITE_VISIT_SCHEDULED";
-                                else if (key === "quoted")
-                                  targetStage = "QUOTATION_DRAFTED";
-                                else if (key === "won")
-                                  targetStage = "QUOTATION_APPROVED";
-                                else if (key === "lost") targetStage = "LOST";
+                              {Object.entries(STATUS_BADGES).map(
+                                ([key, details]) => {
+                                  let targetStage = "LEAD_REGISTRATION";
+                                  if (key === "new")
+                                    targetStage = "LEAD_REGISTRATION";
+                                  else if (key === "contacted")
+                                    targetStage = "QUALIFIED";
+                                  else if (key === "sitevisit")
+                                    targetStage = "SITE_VISIT_SCHEDULED";
+                                  else if (key === "quoted")
+                                    targetStage = "QUOTATION_DRAFTED";
+                                  else if (key === "won")
+                                    targetStage = "QUOTATION_APPROVED";
+                                  else if (key === "lost") targetStage = "LOST";
 
-                                const perm = checkClientPermission(
-                                  currentUser,
-                                  detailedLead,
-                                  detailedLead.currentStage,
-                                  targetStage,
-                                );
-                                return (
-                                  <option key={key} value={key} disabled={!perm.allowed}>
-                                    {details.label} {!perm.allowed ? "(Restricted)" : ""}
-                                  </option>
-                                );
-                              })}
+                                  const perm = checkClientPermission(
+                                    currentUser,
+                                    detailedLead,
+                                    detailedLead.currentStage,
+                                    targetStage,
+                                  );
+                                  return (
+                                    <option
+                                      key={key}
+                                      value={key}
+                                      disabled={!perm.allowed}
+                                    >
+                                      {details.label}{" "}
+                                      {!perm.allowed ? "(Restricted)" : ""}
+                                    </option>
+                                  );
+                                },
+                              )}
                             </select>
                           </div>
 
@@ -2108,12 +2197,14 @@ export default function Leads() {
                                   } else {
                                     const data = await res.json();
                                     toast.error(
-                                      data.error || "Failed to update Channel Partner.",
+                                      data.error ||
+                                        "Failed to update Channel Partner.",
                                     );
                                   }
                                 } catch (err: any) {
                                   toast.error(
-                                    err.message || "Error updating Channel Partner.",
+                                    err.message ||
+                                      "Error updating Channel Partner.",
                                   );
                                 }
                               }}
@@ -2206,13 +2297,17 @@ export default function Leads() {
 
                             {/* Channel Partner */}
                             <div className="flex items-start gap-3 text-xs">
-                              <User size={15} className="text-gray-500 shrink-0 mt-0.5" />
+                              <User
+                                size={15}
+                                className="text-gray-500 shrink-0 mt-0.5"
+                              />
                               <div className="flex flex-col">
                                 <span className="text-gray-500 text-[10px] uppercase font-bold tracking-wider mb-0.5">
                                   Channel Partner
                                 </span>
                                 <span className="text-gray-700 font-semibold">
-                                  {detailedLead.channelPartner?.name || "Direct (None)"}
+                                  {detailedLead.channelPartner?.name ||
+                                    "Direct (None)"}
                                 </span>
                               </div>
                             </div>
@@ -2326,14 +2421,13 @@ export default function Leads() {
                                   Created Date
                                 </span>
                                 <span className="text-gray-700 font-medium">
-                                  {new Date(detailedLead.createdAt).toLocaleString(
-                                    "en-IN",
-                                    {
-                                      day: "2-digit",
-                                      month: "2-digit",
-                                      year: "numeric",
-                                    },
-                                  )}
+                                  {new Date(
+                                    detailedLead.createdAt,
+                                  ).toLocaleString("en-IN", {
+                                    day: "2-digit",
+                                    month: "2-digit",
+                                    year: "numeric",
+                                  })}
                                 </span>
                               </div>
                             </div>
@@ -2375,7 +2469,10 @@ export default function Leads() {
                                         fetchLeadDetail(detailedLead.id);
                                       }
                                     } catch (err) {
-                                      console.error("Error setting follow up date:", err);
+                                      console.error(
+                                        "Error setting follow up date:",
+                                        err,
+                                      );
                                     }
                                   }}
                                   className="px-2 py-1 rounded border border-gray-500 outline-none text-xs text-gray-700 font-semibold focus:border-[#1d6fa4] transition-colors mt-0.5"
@@ -2414,7 +2511,10 @@ export default function Leads() {
 
                             {/* Notes List */}
                             <div className="flex flex-col gap-3 max-h-50 overflow-y-auto pr-1 scrollbar-none">
-                              {!(detailedLead.remarks && detailedLead.remarks.length) ? (
+                              {!(
+                                detailedLead.remarks &&
+                                detailedLead.remarks.length
+                              ) ? (
                                 <span className="text-xs text-gray-400 italic">
                                   No notes created yet.
                                 </span>
@@ -2427,7 +2527,9 @@ export default function Leads() {
                                     >
                                       <div className="flex items-start justify-between">
                                         <span className="text-[10px] text-gray-400 font-semibold">
-                                          {new Date(note.createdAt).toLocaleString()}
+                                          {new Date(
+                                            note.createdAt,
+                                          ).toLocaleString()}
                                         </span>
                                         <span className="text-[9px] text-[#1d6fa4] font-bold bg-blue-50 px-1.5 py-0.5 rounded-full">
                                           {note.createdBy?.name || "Rep"}
@@ -2463,18 +2565,25 @@ export default function Leads() {
                                 type="text"
                                 placeholder="Reminder title..."
                                 value={newReminderTitle}
-                                onChange={(e) => setNewReminderTitle(e.target.value)}
+                                onChange={(e) =>
+                                  setNewReminderTitle(e.target.value)
+                                }
                                 className="w-full text-xs bg-white border border-gray-200 rounded-md p-1.5 outline-none text-gray-800 focus:border-[#1d6fa4]"
                               />
                               <input
                                 type="datetime-local"
                                 value={newReminderDate}
-                                onChange={(e) => setNewReminderDate(e.target.value)}
+                                onChange={(e) =>
+                                  setNewReminderDate(e.target.value)
+                                }
                                 className="w-full text-xs bg-white border border-gray-200 rounded-md p-1.5 outline-none text-gray-800 focus:border-[#1d6fa4]"
                               />
                               <button
                                 onClick={async () => {
-                                  if (!newReminderTitle.trim() || !newReminderDate)
+                                  if (
+                                    !newReminderTitle.trim() ||
+                                    !newReminderDate
+                                  )
                                     return;
                                   try {
                                     const res = await fetch(
@@ -2495,14 +2604,21 @@ export default function Leads() {
                                       setNewReminderDate("");
                                       fetchLeadDetail(detailedLead.id);
                                       refreshLeadsList();
-                                      toast.success("Reminder set successfully");
+                                      toast.success(
+                                        "Reminder set successfully",
+                                      );
                                     }
                                   } catch (err) {
-                                    console.error("Error creating reminder:", err);
+                                    console.error(
+                                      "Error creating reminder:",
+                                      err,
+                                    );
                                     toast.error("Error creating reminder");
                                   }
                                 }}
-                                disabled={!newReminderTitle.trim() || !newReminderDate}
+                                disabled={
+                                  !newReminderTitle.trim() || !newReminderDate
+                                }
                                 className="self-end px-3 py-1 bg-[#1d6fa4] hover:bg-[#15537c] text-white text-[11px] font-bold rounded-md transition-colors border-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 Add Reminder
@@ -2515,7 +2631,10 @@ export default function Leads() {
                                 ([category, items]) => {
                                   if (items.length === 0) return null;
                                   return (
-                                    <div key={category} className="flex flex-col gap-1.5">
+                                    <div
+                                      key={category}
+                                      className="flex flex-col gap-1.5"
+                                    >
                                       <span className="text-[9px] uppercase font-extrabold tracking-wider text-gray-700">
                                         {category}
                                       </span>
@@ -2544,13 +2663,17 @@ export default function Leads() {
                                                             "application/json",
                                                         },
                                                         body: JSON.stringify({
-                                                          reminderId: reminder.id,
-                                                          isCompleted: e.target.checked,
+                                                          reminderId:
+                                                            reminder.id,
+                                                          isCompleted:
+                                                            e.target.checked,
                                                         }),
                                                       },
                                                     );
                                                     if (res.ok) {
-                                                      fetchLeadDetail(detailedLead.id);
+                                                      fetchLeadDetail(
+                                                        detailedLead.id,
+                                                      );
                                                       refreshLeadsList();
                                                     }
                                                   } catch (err) {
@@ -2621,8 +2744,10 @@ export default function Leads() {
                                           </span>
                                         </span>
                                         <span className="text-[10px] text-gray-450 mt-0.5 font-semibold">
-                                          {new Date(event.changedAt).toLocaleString()} by{" "}
-                                          {event.changedBy?.name || "System"}
+                                          {new Date(
+                                            event.changedAt,
+                                          ).toLocaleString()}{" "}
+                                          by {event.changedBy?.name || "System"}
                                         </span>
                                       </div>
                                     </div>
@@ -2686,7 +2811,9 @@ export default function Leads() {
                                           : "bg-gray-50 text-gray-450 border-gray-200"
                                       }`}
                                     >
-                                      {doc.isCompleted ? "Completed" : "Pending"}
+                                      {doc.isCompleted
+                                        ? "Completed"
+                                        : "Pending"}
                                     </span>
                                   </div>
                                 </div>
@@ -2733,7 +2860,10 @@ export default function Leads() {
                                     >
                                       <div className="flex items-center justify-between">
                                         <span className="text-sm font-bold text-slate-800">
-                                          ₹{Number(pmt.amount).toLocaleString("en-IN")}
+                                          ₹
+                                          {Number(pmt.amount).toLocaleString(
+                                            "en-IN",
+                                          )}
                                         </span>
                                         <span className="text-[9px] font-extrabold uppercase bg-blue-50 text-blue-700 border border-blue-100/80 px-2 py-0.5 rounded-full">
                                           {pmt.paymentMode.replace(/_/g, " ")}
@@ -2763,7 +2893,9 @@ export default function Leads() {
                                       </div>
                                       <div className="text-[9.5px] text-gray-450 border-t border-gray-100 pt-1.5 mt-0.5 font-semibold">
                                         Paid At:{" "}
-                                        {new Date(pmt.paidAt).toLocaleDateString()}
+                                        {new Date(
+                                          pmt.paidAt,
+                                        ).toLocaleDateString()}
                                       </div>
                                     </div>
                                   ))}
@@ -2792,7 +2924,9 @@ export default function Leads() {
                               </span>
                             ) : (
                               detailedLead.leadActivities.map((act) => {
-                                const initials = getInitials(act.user?.name || "System");
+                                const initials = getInitials(
+                                  act.user?.name || "System",
+                                );
                                 const avatarCol = getAvatarStyle(
                                   act.user?.name || "System",
                                 );
@@ -2879,12 +3013,17 @@ export default function Leads() {
                     onClick={async () => {
                       if (!detailedLead) return;
                       if (
-                        confirm(`Are you sure you want to delete ${detailedLead.name}?`)
+                        confirm(
+                          `Are you sure you want to delete ${detailedLead.name}?`,
+                        )
                       ) {
                         try {
-                          const res = await fetch(`/api/leads/${detailedLead.id}`, {
-                            method: "DELETE",
-                          });
+                          const res = await fetch(
+                            `/api/leads/${detailedLead.id}`,
+                            {
+                              method: "DELETE",
+                            },
+                          );
                           if (res.ok) {
                             setActiveDetailLead(null);
                             refreshLeadsList();
@@ -2951,7 +3090,8 @@ export default function Leads() {
 
               <div className="flex flex-col gap-1.5 mt-1">
                 <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                  Transition Comment (Note) <span className="text-red-500">*</span>
+                  Transition Comment (Note){" "}
+                  <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   value={transitionNote}
@@ -3000,7 +3140,9 @@ export default function Leads() {
               </button>
               <button
                 type="button"
-                disabled={transitionNote.trim().length < 10 || isSubmittingTransition}
+                disabled={
+                  transitionNote.trim().length < 10 || isSubmittingTransition
+                }
                 onClick={async () => {
                   if (!pendingTransition) return;
                   setIsSubmittingTransition(true);
@@ -3018,7 +3160,9 @@ export default function Leads() {
 
                     if (!res.ok) {
                       const data = await res.json();
-                      throw new Error(data.error || "Failed to transition stage");
+                      throw new Error(
+                        data.error || "Failed to transition stage",
+                      );
                     }
 
                     // alert(

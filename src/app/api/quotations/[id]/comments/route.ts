@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
@@ -5,10 +6,10 @@ import { dbRoleToFeRole } from "@/lib/quotation-utils";
 
 export async function GET(
   request: Request,
-  props: { params: Promise<{ id: string }> }
+  props: { params: Promise<{ id: string }> },
 ) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN", "SITE_ENGINEER");
     const { id } = await props.params;
 
     const comments = await prisma.quotationComment.findMany({
@@ -39,30 +40,40 @@ export async function GET(
     console.error("❌ Error fetching comments:", error);
     return NextResponse.json(
       { error: error?.message || "Failed to fetch comments" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
 export async function POST(
   request: Request,
-  props: { params: Promise<{ id: string }> }
+  props: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    const user = await requireRole(
+      "SUPER_ADMIN",
+      "CITY_ADMIN",
+      "SITE_ENGINEER",
+    );
     const { id } = await props.params;
     const body = await request.json();
     const { comment } = body;
 
     if (!comment || !comment.trim()) {
-      return NextResponse.json({ error: "Comment cannot be empty." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Comment cannot be empty." },
+        { status: 400 },
+      );
     }
 
     const quotation = await prisma.quotation.findFirst({
       where: { id, deletedAt: null },
     });
     if (!quotation) {
-      return NextResponse.json({ error: "Quotation not found." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Quotation not found." },
+        { status: 404 },
+      );
     }
 
     const created = await prisma.quotationComment.create({
@@ -96,7 +107,7 @@ export async function POST(
     console.error("❌ Error posting comment:", error);
     return NextResponse.json(
       { error: error?.message || "Failed to post comment" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

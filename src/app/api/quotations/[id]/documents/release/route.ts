@@ -1,13 +1,14 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 
 export async function POST(
   request: Request,
-  props: { params: Promise<{ id: string }> }
+  props: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await requireRole("SUPER_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "MANAGER");
     const { id } = await props.params;
 
     const currentDoc = await prisma.quotationDocument.findFirst({
@@ -17,14 +18,17 @@ export async function POST(
     if (!currentDoc) {
       return NextResponse.json(
         { error: "No generated document found to release." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     if (currentDoc.status !== "VERIFIED") {
       return NextResponse.json(
-        { error: "Document must be verified by Super Admin before it can be released to the sales team." },
-        { status: 400 }
+        {
+          error:
+            "Document must be verified by Super Admin before it can be released to the sales team.",
+        },
+        { status: 400 },
       );
     }
 
@@ -70,7 +74,7 @@ export async function POST(
     console.error("❌ Error releasing document:", error);
     return NextResponse.json(
       { error: error?.message || "Failed to release document." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

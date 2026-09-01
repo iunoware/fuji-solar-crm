@@ -52,8 +52,10 @@ export default function ApprovalQueuePage() {
         const res = await fetch("/api/auth/me");
         if (res.ok) {
           const user = await res.json();
-          if (user.role !== "SUPER_ADMIN") {
-            toast.error("Access denied. Approval Queue is restricted to Super Admins.");
+          if (user.role !== "SUPER_ADMIN" || user?.role === "MANAGER") {
+            toast.error(
+              "Access denied. Approval Queue is restricted to Super Admins.",
+            );
             router.replace("/quotations");
           }
         }

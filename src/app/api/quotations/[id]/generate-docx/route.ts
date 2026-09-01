@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
@@ -6,11 +7,11 @@ import { promises as fs } from "fs";
 
 export async function POST(
   request: Request,
-  props: { params: Promise<{ id: string }> }
+  props: { params: Promise<{ id: string }> },
 ) {
   try {
     // Super Admins and City Admins may generate documents
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
     const { id } = await props.params;
 
     // Read optional explicit templateId from request body
@@ -44,7 +45,7 @@ export async function POST(
         quotationId: id,
         performedById: user.id,
         action: isRegen ? "Regeneration" : "DOCX Generated",
-        remarks: isRegen 
+        remarks: isRegen
           ? `Regenerated DOCX document version V${result.version} using template "${result.templateName}".`
           : `Generated DOCX document version V${result.version} using template "${result.templateName}".`,
       },
@@ -81,7 +82,7 @@ export async function POST(
     console.error("❌ Error generating DOCX quotation:", error);
     return NextResponse.json(
       { error: error?.message || "Failed to generate DOCX document." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

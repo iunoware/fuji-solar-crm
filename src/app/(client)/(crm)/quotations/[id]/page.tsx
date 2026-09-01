@@ -134,7 +134,8 @@ export default function ViewQuotationPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
 
-  const isSuperAdmin = currentUser.role === "SUPER_ADMIN";
+  const isSuperAdmin =
+    String(currentUser?.role) === "SUPER_ADMIN" || String(currentUser?.role) === "MANAGER";
 
   // Fetch real authenticated user session (Critical Task 4)
   useEffect(() => {
@@ -353,10 +354,7 @@ export default function ViewQuotationPage() {
       {/* View Header wrapper */}
       <div className="bg-white border-b border-slate-200 px-6 py-4 shadow-sm shrink-0">
         <div className="mx-auto max-w-7xl">
-          <Header
-            quotation={quotation}
-            onPdfClick={handlePdfDownload}
-          />
+          <Header quotation={quotation} onPdfClick={handlePdfDownload} />
         </div>
       </div>
 
@@ -371,15 +369,27 @@ export default function ViewQuotationPage() {
               </div>
               <div className="flex flex-col gap-0.5">
                 <div className="flex items-center gap-2">
-                  <span className="font-black text-amber-950 text-sm">Pending Approval Review</span>
+                  <span className="font-black text-amber-950 text-sm">
+                    Pending Approval Review
+                  </span>
                   <span className="bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full font-extrabold text-[10px]">
                     {quotation.version}
                   </span>
                 </div>
                 <span className="text-amber-800 font-semibold">
-                  Submitted by <strong className="text-slate-900">{quotation.createdBy}</strong> ({quotation.createdRole}) on {quotation.createdDate}
+                  Submitted by{" "}
+                  <strong className="text-slate-900">
+                    {quotation.createdBy}
+                  </strong>{" "}
+                  ({quotation.createdRole}) on {quotation.createdDate}
                   {quotation.parentQuotationNumber && (
-                    <> • Revision of <strong className="text-[#1d6fa4]">{quotation.parentQuotationNumber}</strong></>
+                    <>
+                      {" "}
+                      • Revision of{" "}
+                      <strong className="text-[#1d6fa4]">
+                        {quotation.parentQuotationNumber}
+                      </strong>
+                    </>
                   )}
                 </span>
               </div>
@@ -474,13 +484,11 @@ export default function ViewQuotationPage() {
 
           {/* Sticky Side Summary card (30%) - Hidden on Mobile */}
           <aside className="hidden lg:flex flex-col gap-4 w-full sticky top-24 shrink-0">
-            {(quotation as any).revisionChain && (quotation as any).revisionChain.length > 0 && (
-              <RevisionHistoryCard chain={(quotation as any).revisionChain} />
-            )}
-            <SummaryPanel
-              quotation={quotation}
-              stepProgress={stepProgress}
-            />
+            {(quotation as any).revisionChain &&
+              (quotation as any).revisionChain.length > 0 && (
+                <RevisionHistoryCard chain={(quotation as any).revisionChain} />
+              )}
+            <SummaryPanel quotation={quotation} stepProgress={stepProgress} />
           </aside>
         </div>
       </div>
@@ -498,7 +506,7 @@ export default function ViewQuotationPage() {
 
       {/* Reject Modal */}
       {isRejectModalOpen && (
-        <RejectModal 
+        <RejectModal
           quotationNumber={quotation.quotationNumber || quotation.id}
           onClose={() => setIsRejectModalOpen(false)}
           onConfirm={handleRejectConfirm}

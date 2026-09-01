@@ -65,6 +65,9 @@ export interface CommercialData {
   grand_total: string;
   amount_in_words: string;
   rate_per_kw: string;
+  rate?: string;
+  unit_rate?: string;
+  unit_gst?: string;
   unit_price: string;
   quantity: string;
   payment_terms: string;
@@ -158,6 +161,12 @@ export interface WaterPumpData {
   plumbing_scope: string;
   civil_plumbing_scope?: string;
   civil_and_plumbing_scope?: string;
+  phase_connection?: string;
+  panel_wattage?: string;
+  panel_quantity?: string;
+  pump_quantity?: string;
+  structure_length?: string;
+  gi_structure_sets?: string;
   time_required: string;
   space_required: string;
 }
@@ -206,6 +215,7 @@ export interface StreetLightData {
   luminaire_type: string;
   battery_life: string;
   led_life: string;
+  light_warranty?: string;
   transport_and_installation: string;
 }
 
@@ -373,6 +383,9 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     grand_total: formatRupees(rawGrandTotal),
     amount_in_words: qAny.amountInWords || numberToWordsIndian(rawGrandTotal),
     rate_per_kw: ratePerKwNum > 0 ? formatRupees(ratePerKwNum) : "₹ 0",
+    rate: formatRupees(Number((rawSubtotal / Math.max(1, Number(qAny.quantity || 1))).toFixed(2))),
+    unit_rate: formatRupees(Number((rawSubtotal / Math.max(1, Number(qAny.quantity || 1))).toFixed(2))),
+    unit_gst: formatRupees(Number((rawGstAmount / Math.max(1, Number(qAny.quantity || 1))).toFixed(2))),
     unit_price: formatRupees(Number(qAny.unitPrice || 0)),
     quantity: String(qAny.quantity || 1),
     payment_terms:
@@ -537,12 +550,18 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       camera_amount: cameraCostFormatted,
       annexure_text: wpAny?.annexureText || qAny.annexureText || "Standard Technical Specifications Annexure",
       unit_consists: wpAny?.unitConsists || qAny.unitConsists || "Solar Pump, Controller, PV Modules, Mounting Structure",
-      gi_structure_height: wpAny?.giStructureHeight || qAny.giStructureHeight || "3 Meters",
+      gi_structure_height: wpAny?.giStructureHeight || qAny.giStructureHeight || "3–5 ft",
+      structure_length: wpAny?.giStructureHeight || qAny.giStructureHeight || "3–5 ft",
+      gi_structure_sets: String(wpAny?.giStructureSets || 4),
       civil_scope: civilStr,
       plumbing_scope: plumbingStr,
       civil_plumbing_scope: combinedScope,
       civil_and_plumbing_scope: combinedScope,
-      time_required: wpAny?.timeRequired || qAny.timeRequired || "7 Days",
+      phase_connection: wpAny?.phaseConnection || "3 Phase",
+      panel_wattage: wpAny?.panelWattage ? `${wpAny.panelWattage} Wp` : "615 Wp",
+      panel_quantity: wpAny?.panelQuantity ? `${wpAny.panelQuantity} Nos.` : "9 Nos.",
+      pump_quantity: wpAny?.pumpQuantity ? `${wpAny.pumpQuantity} No.` : "1 No.",
+      time_required: wpAny?.timeRequired || qAny.timeRequired || "3–5 Days from Receipt of advance",
       space_required: wpAny?.spaceRequired || qAny.spaceRequired || "300 Sq. Ft.",
     };
     Object.assign(technical, wpData);
@@ -615,6 +634,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       luminaire_type: slLuminaire,
       battery_life: slBattery,
       led_life: slLedLife,
+      light_warranty: slAny?.warranty || qAny.warranty || "5 Years Comprehensive System Warranty",
       transport_and_installation: slTransport,
     };
     Object.assign(technical, slData);
@@ -683,6 +703,28 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     payback_years: sol?.forecastedPaybackMonths ? `${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years` : "",
     payback: sol?.forecastedPaybackMonths ? `${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years` : "",
     battery_warranty: (sol?.batteryMake || sol?.batteryQuantity || batteryCompObj) ? (sol?.batteryDescription || "Included") : "N/A (On-Grid)",
+
+    // Explicit Hybrid Quotation Aliases & Placeholders
+    required_space: sol?.requiredSpace || "300 Sq. Ft.",
+    space_required: sol?.requiredSpace || "300 Sq. Ft.",
+    scheme_type: sol?.schemeType || "Direct – Net Metering",
+    scheme_direct: sol?.schemeType || "Direct – Net Metering",
+    scheme: sol?.schemeType || "Direct – Net Metering",
+    reference: sol?.reference || "",
+    project_reference: sol?.reference || "",
+    project_note: sol?.reference || "",
+    summary_note: sol?.reference || "",
+    civil_work: sol?.civilWork || "By FHEL",
+    civil_work_by: sol?.civilWork || "By FHEL",
+    civil_company: sol?.civilWork || "By FHEL",
+    civil_work_company: sol?.civilWork || "By FHEL",
+    civil_scope: sol?.civilWork || "By FHEL",
+    performance_warranty: sol?.modulePerformanceWarranty || "25 Years",
+    solar_module_performance_warranty: sol?.modulePerformanceWarranty || "25 Years",
+    nos: String(qAny.quantity || 1),
+    nos_qty: String(qAny.quantity || 1),
+    commercial_nos: String(qAny.quantity || 1),
+    commercial_quantity: String(qAny.quantity || 1),
 
     // Additional Aliases
     system_capacity: technical.system_kw || sol?.systemCapacity || "",
