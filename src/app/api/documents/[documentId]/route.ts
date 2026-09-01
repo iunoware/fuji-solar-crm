@@ -11,7 +11,7 @@ export async function PATCH(
     console.log(`[PATCH API] Incoming PATCH Request - Param documentId: "${documentId}"`);
 
     // Require role (SUPER_ADMIN or CITY_ADMIN)
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     if (!documentId) {
       console.error("[PATCH API] Error: Missing documentId parameter");

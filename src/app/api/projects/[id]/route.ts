@@ -11,7 +11,7 @@ export async function GET(
 ) {
   try {
     // Authenticate user with permitted roles
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN", "SITE_ENGINEER");
 
     const resolvedParams = await context.params;
     const projectId = resolvedParams.id;

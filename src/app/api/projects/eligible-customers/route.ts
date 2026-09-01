@@ -10,7 +10,7 @@ const serialize = (data: unknown) => JSON.parse(JSON.stringify(data));
 
 export async function GET(request: Request) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const { searchParams } = new URL(request.url);
     const search = searchParams.get("search")?.trim() || "";

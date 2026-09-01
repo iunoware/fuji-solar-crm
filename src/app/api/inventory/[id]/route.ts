@@ -267,7 +267,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN", "SITE_ENGINEER");
 
     const { id } = await params;
 
@@ -313,7 +313,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const { id } = await params;
     const body = await request.json();
@@ -427,7 +427,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const { id } = await params;
     const body = await request.json();

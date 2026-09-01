@@ -169,7 +169,7 @@ const projectInclude: Prisma.ProjectInclude = {
 
 export async function GET(request: Request) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN", "SITE_ENGINEER");
 
     const { searchParams } = new URL(request.url);
 
@@ -624,7 +624,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const body = await request.json();
 
@@ -1062,7 +1062,7 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const body = await request.json();
 

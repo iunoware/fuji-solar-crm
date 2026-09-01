@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth-guard";
 
 export async function GET() {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const conversations = await prisma.conversation.findMany({
       include: {

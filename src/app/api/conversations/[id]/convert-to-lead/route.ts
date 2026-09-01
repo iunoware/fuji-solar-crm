@@ -15,7 +15,7 @@ interface RouteParams {
 
 export async function POST(request: Request, { params }: RouteParams) {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
     const { id } = await params;
     const body = await request.json();
     const { name, phone, email, cityId, address, channelPartnerId } = body;

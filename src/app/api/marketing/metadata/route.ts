@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   try {
     // Require role SUPER_ADMIN or CITY_ADMIN
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     // 1. Available Years
     // Derived dynamically from MarketingCampaign records startDates

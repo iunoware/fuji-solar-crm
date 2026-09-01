@@ -6,7 +6,7 @@ import { getDocumentMaster } from "@/lib/documents/getDocumentMaster";
 export async function GET() {
   try {
     // Require role (SUPER_ADMIN or CITY_ADMIN)
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN", "SITE_ENGINEER");
 
     const masterDocs = await getDocumentMaster();
     return NextResponse.json(masterDocs);

@@ -501,7 +501,7 @@ export default function Leads() {
       .then(async ([leadsRes, citiesData, profileData, partnersData]) => {
         if (profileData) {
           setCurrentUser(profileData);
-          if (profileData.role !== "SUPER_ADMIN" || profileData.role !== "MANAGER") {
+          if (profileData.role !== "SUPER_ADMIN") {
             router.replace("/dashboard");
             return;
           }

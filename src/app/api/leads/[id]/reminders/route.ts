@@ -19,7 +19,7 @@ function mapReminder(r: any) {
 export async function POST(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const body = await request.json();
     const { title, reminderDate } = body;
@@ -67,7 +67,7 @@ export async function POST(request: Request, { params }: RouteParams) {
 export async function PATCH(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const body = await request.json();
     const { reminderId, isCompleted, reminderDate, title } = body;

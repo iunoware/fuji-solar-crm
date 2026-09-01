@@ -12,7 +12,7 @@ export async function GET(
 ) {
   try {
     // Require role SUPER_ADMIN or CITY_ADMIN
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const { id } = await params;
     if (!id) {
@@ -63,7 +63,7 @@ export async function PUT(
 ) {
   try {
     // Require role SUPER_ADMIN or CITY_ADMIN
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const { id } = await params;
     if (!id) {
@@ -163,7 +163,7 @@ export async function DELETE(
 ) {
   try {
     // Require role SUPER_ADMIN or CITY_ADMIN
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const { id } = await params;
     if (!id) {

@@ -6,6 +6,7 @@ import { requireRole } from "@/lib/auth-guard";
 
 const MANAGED_ROLES = [
   UserRole.CITY_ADMIN,
+  UserRole.MANAGER,
   UserRole.SITE_ENGINEER,
   UserRole.SITE_ASSESSOR,
 ] as const;
@@ -92,7 +93,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const { id } = await params;
 
@@ -138,7 +139,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const { id } = await params;
     const body = await request.json();
@@ -286,7 +287,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const currentUser = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const currentUser = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const { id } = await params;
 
