@@ -9,7 +9,7 @@ export async function GET(
   props: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN", "SITE_ENGINEER");
     const { id } = await props.params;
 
     console.log("Template ID:", id);

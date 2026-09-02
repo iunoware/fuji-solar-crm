@@ -6,6 +6,8 @@ import { Search, SlidersHorizontal, ChevronDown, X } from "lucide-react";
 interface TemplateFiltersProps {
   searchQuery: string;
   setSearchQuery: (q: string) => void;
+  customerTypeFilter: string;
+  setCustomerTypeFilter: (ct: string) => void;
   categoryFilter: string;
   setCategoryFilter: (c: string) => void;
   variantFilter: string;
@@ -25,6 +27,8 @@ interface TemplateFiltersProps {
 export default function TemplateFilters({
   searchQuery,
   setSearchQuery,
+  customerTypeFilter,
+  setCustomerTypeFilter,
   categoryFilter,
   setCategoryFilter,
   variantFilter,
@@ -43,6 +47,7 @@ export default function TemplateFilters({
 
   const clearAllFilters = () => {
     setSearchQuery("");
+    setCustomerTypeFilter("");
     setCategoryFilter("");
     setVariantFilter("");
     setStatusFilter("");
@@ -53,6 +58,7 @@ export default function TemplateFilters({
 
   const hasActiveFilters = 
     searchQuery ||
+    customerTypeFilter ||
     categoryFilter ||
     variantFilter ||
     statusFilter ||
@@ -81,6 +87,17 @@ export default function TemplateFilters({
         {/* Filters Group */}
         <div className="flex items-center gap-2.5 flex-wrap w-full lg:w-auto">
           
+          {/* Customer Type */}
+          <select
+            value={customerTypeFilter}
+            onChange={(e) => setCustomerTypeFilter(e.target.value)}
+            className="px-3 py-2 border border-slate-200 bg-white rounded-xl text-xs outline-none text-slate-700 font-bold shadow-2xs hover:bg-slate-50 cursor-pointer"
+          >
+            <option value="">All Customer Types</option>
+            <option value="Residential">Residential</option>
+            <option value="Commercial">Commercial</option>
+          </select>
+
           {/* Category */}
           <select
             value={categoryFilter}

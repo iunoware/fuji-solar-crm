@@ -130,12 +130,14 @@ export async function generateQuotationDocx(
     }
   } else {
     template = quotation.template;
+    const qCustomerType = quotation.customerType || "RESIDENTIAL";
 
     if (!template && productModelVal) {
       template = await prisma.quotationTemplate.findFirst({
         where: {
           category: quotation.category,
           variant: quotation.variant ?? undefined,
+          customerType: qCustomerType,
           productModel: productModelVal,
           isActive: true,
         },
@@ -147,6 +149,27 @@ export async function generateQuotationDocx(
         where: {
           category: quotation.category,
           variant: quotation.variant ?? undefined,
+          customerType: qCustomerType,
+          isActive: true,
+        },
+      });
+    }
+
+    if (!template) {
+      template = await prisma.quotationTemplate.findFirst({
+        where: {
+          category: quotation.category,
+          variant: quotation.variant ?? undefined,
+          isActive: true,
+        },
+      });
+    }
+
+    if (!template) {
+      template = await prisma.quotationTemplate.findFirst({
+        where: {
+          category: quotation.category,
+          customerType: qCustomerType,
           isActive: true,
         },
       });

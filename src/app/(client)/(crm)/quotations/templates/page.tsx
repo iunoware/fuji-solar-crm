@@ -20,6 +20,7 @@ interface TemplateItem {
   name: string;
   category: string;
   variant: string;
+  customerType?: string;
   version: string;
   status: "Active" | "Inactive";
   uploadedBy: string;
@@ -66,6 +67,7 @@ export default function QuotationTemplatesPage() {
 
   // Filters State
   const [searchQuery, setSearchQuery] = useState("");
+  const [customerTypeFilter, setCustomerTypeFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [variantFilter, setVariantFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -258,13 +260,14 @@ export default function QuotationTemplatesPage() {
         t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         t.uploadedBy.toLowerCase().includes(searchQuery.toLowerCase());
       
+      const matchCustomerType = !customerTypeFilter || (t.customerType || "Residential") === customerTypeFilter;
       const matchCategory = !categoryFilter || t.category === categoryFilter;
       const matchVariant = !variantFilter || t.variant === variantFilter;
       const matchStatus = !statusFilter || t.status === statusFilter;
       const matchVersion = !versionFilter || t.version === versionFilter;
       const matchUploader = !uploadedByFilter || t.uploadedBy.toLowerCase().includes(uploadedByFilter.toLowerCase());
 
-      return matchSearch && matchCategory && matchVariant && matchStatus && matchVersion && matchUploader;
+      return matchSearch && matchCustomerType && matchCategory && matchVariant && matchStatus && matchVersion && matchUploader;
     })
     .sort((a, b) => {
       if (sortBy === "usage") return b.usageCount - a.usageCount;
@@ -304,6 +307,8 @@ export default function QuotationTemplatesPage() {
         <TemplateFilters
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
+          customerTypeFilter={customerTypeFilter}
+          setCustomerTypeFilter={setCustomerTypeFilter}
           categoryFilter={categoryFilter}
           setCategoryFilter={setCategoryFilter}
           variantFilter={variantFilter}

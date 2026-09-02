@@ -22,11 +22,18 @@ function feVariantToDbVariant(variant: string | null): any {
   return "ONGRID";
 }
 
+function feCustomerTypeToDbCustomerType(customerType: string | null): any {
+  if (!customerType) return "RESIDENTIAL";
+  const c = String(customerType).trim().toUpperCase();
+  if (c.includes("COMMERCIAL")) return "COMMERCIAL";
+  return "RESIDENTIAL";
+}
+
 // ─── GET /api/quotations/templates ──────────────────────────────────────────
 
 export async function GET(_request: Request) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN", "SITE_ENGINEER");
 
     const templates = await prisma.quotationTemplate.findMany({
       include: {
@@ -40,6 +47,7 @@ export async function GET(_request: Request) {
       name: t.name,
       category: t.category,
       variant: t.variant,
+      customerType: t.customerType === "COMMERCIAL" ? "Commercial" : "Residential",
       productModel: t.productModel || null,
       version: `v${t.version}`,
       uploadedBy: t.uploadedBy?.name || "System",
@@ -62,12 +70,13 @@ export async function GET(_request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const user = await requireRole("SUPER_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
     const name = formData.get("name") as string | null;
     const category = formData.get("category") as string | null;
     const variant = formData.get("variant") as string | null;
+    const customerType = formData.get("customerType") as string | null;
     const productModel = formData.get("productModel") as string | null;
 
     if (!file) {
@@ -87,12 +96,14 @@ export async function POST(request: Request) {
 
     const targetCategory = feCategoryToDbCategory(category || "Solar System");
     const targetVariant = feVariantToDbVariant(variant);
+    const targetCustomerType = feCustomerTypeToDbCustomerType(customerType);
 
-    // Check if active template already exists for Category + Variant + ProductModel
+    // Check if active template already exists for Category + Variant + CustomerType + ProductModel
     const existingActive = await prisma.quotationTemplate.findFirst({
       where: {
         category: targetCategory,
         variant: targetVariant,
+        customerType: targetCustomerType,
         productModel: productModel ? productModel.trim() : null,
         isActive: true,
       },
@@ -101,24 +112,24 @@ export async function POST(request: Request) {
     const replaceExisting = formData.get("replaceExisting") === "true";
 
     if (existingActive && !replaceExisting) {
+      const typeLabel = targetCustomerType === "COMMERCIAL" ? "Commercial" : "Residential";
       return NextResponse.json(
         {
           requiresConfirmation: true,
           existingTemplateName: existingActive.name,
-          message: `A template already exists for ${category || targetCategory} (${variant || "Standard"}${productModel ? ` - ${productModel}` : ""}). Would you like to replace it?`,
+          message: `A ${typeLabel} template already exists for ${category || targetCategory} (${variant || "Standard"}${productModel ? ` - ${productModel}` : ""}). Would you like to replace it?`,
         },
         { status: 409 }
       );
     }
 
-    // Resolve unique name
-    const templateName = (name || file.name.replace(/\.docx$/i, "")).trim();
-    const existing = await prisma.quotationTemplate.findUnique({
-      where: { name: templateName },
-    });
-    const uniqueTemplateName = existing
-      ? `${templateName} - ${new Date().toLocaleDateString("en-US")}`
-      : templateName;
+    // Resolve collision-proof unique name
+    const baseTemplateName = (name || file.name.replace(/\.docx$/i, "")).trim();
+    let uniqueTemplateName = baseTemplateName;
+    let counter = 1;
+    while (await prisma.quotationTemplate.findUnique({ where: { name: uniqueTemplateName } })) {
+      uniqueTemplateName = `${baseTemplateName} (${counter++})`;
+    }
 
     // Version number
     const latestTemplate = await prisma.quotationTemplate.findFirst({
@@ -130,16 +141,18 @@ export async function POST(request: Request) {
     const uploadDir = path.join(process.cwd(), "public", "uploads", "templates");
     await fs.mkdir(uploadDir, { recursive: true });
 
-    const uniqueFileName = `${nextVersion}-${file.name}`;
+    const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const uniqueFileName = `${Date.now()}-${nextVersion}-${safeFileName}`;
     const filePath = `/uploads/templates/${uniqueFileName}`;
     const absolutePath = path.join(uploadDir, uniqueFileName);
     await fs.writeFile(absolutePath, buffer);
 
-    // Deactivate existing templates for same category+variant+productModel
+    // Deactivate existing templates for same category+variant+customerType+productModel
     await prisma.quotationTemplate.updateMany({
       where: {
         category: targetCategory,
         variant: targetVariant,
+        customerType: targetCustomerType,
         productModel: productModel ? productModel.trim() : null,
       },
       data: { isActive: false },
@@ -151,6 +164,7 @@ export async function POST(request: Request) {
         name: uniqueTemplateName,
         category: targetCategory,
         variant: targetVariant,
+        customerType: targetCustomerType,
         productModel: productModel ? productModel.trim() : null,
         fileName: file.name,
         filePath,
@@ -168,6 +182,7 @@ export async function POST(request: Request) {
       name: created.name,
       category: created.category,
       variant: created.variant,
+      customerType: created.customerType === "COMMERCIAL" ? "Commercial" : "Residential",
       productModel: created.productModel,
       version: `v${created.version}`,
       uploadedBy: created.uploadedBy?.name || "System",
@@ -178,6 +193,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, template: formatted });
   } catch (error: any) {
     console.error("❌ Error uploading template:", error);
+    if (error?.message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
+    }
+    if (error?.message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Forbidden: Insufficient permissions" }, { status: 403 });
+    }
     return NextResponse.json(
       { error: error?.message || "Failed to upload template" },
       { status: 500 }

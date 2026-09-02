@@ -37,38 +37,24 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-gray-50 text-gray-900 overflow-hidden" suppressHydrationWarning>
-        <div className="flex h-screen w-screen overflow-hidden">
-          {/* <Sidebar /> */}
-          <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-            {/* <Topbar /> */}
-            <main className="flex-1 overflow-auto">
-              {children}
-              {/* default toast */}
-              {/* <Toaster position="top-right" richColors /> */}
-
-              {/* toast with custom colors */}
-              <Toaster
-                position="top-right"
-                toastOptions={{
-                  unstyled: true,
-                  classNames: {
-                    toast:
-                      "min-w-xs w-fit select-none flex p-3 gap-3 justify-start items-center rounded-lg shadow-lg",
-
-                    title: "line-clamp-3",
-
-                    success: "bg-green-600 text-white",
-                    error: "bg-red-600 text-white",
-                    warning: "bg-yellow-500 text-white",
-                    info: "bg-blue-600 text-white",
-                    loading: "bg-purple-600 text-white", // for toast loading, and promise
-                  },
-                }}
-              />
-            </main>
-          </div>
-        </div>
+      <body className="h-full bg-gray-50 text-gray-900 antialiased" suppressHydrationWarning>
+        {children}
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            unstyled: true,
+            classNames: {
+              toast:
+                "min-w-xs w-fit select-none flex p-3 gap-3 justify-start items-center rounded-lg shadow-lg",
+              title: "line-clamp-3",
+              success: "bg-green-600 text-white",
+              error: "bg-red-600 text-white",
+              warning: "bg-yellow-500 text-white",
+              info: "bg-blue-600 text-white",
+              loading: "bg-purple-600 text-white",
+            },
+          }}
+        />
       </body>
     </html>
   );

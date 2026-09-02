@@ -453,6 +453,7 @@ export async function POST(request: Request) {
   try {
     const user = await requireRole(
       "SUPER_ADMIN",
+      "MANAGER",
       "CITY_ADMIN",
       "SITE_ENGINEER",
     );
@@ -714,11 +715,14 @@ export async function POST(request: Request) {
 
           // Template resolution
           let resolvedTemplateId = body.templateId || null;
+          const targetCustomerType = isCommercial ? "COMMERCIAL" : "RESIDENTIAL";
+
           if (!resolvedTemplateId) {
             const activeTpl = await tx.quotationTemplate.findFirst({
               where: {
                 category: dbCategory,
                 variant: dbVariant ?? undefined,
+                customerType: targetCustomerType,
                 isActive: true,
               },
               orderBy: { updatedAt: "desc" },
@@ -727,11 +731,31 @@ export async function POST(request: Request) {
           }
 
           if (!resolvedTemplateId) {
+            const activeTplFallback = await tx.quotationTemplate.findFirst({
+              where: {
+                category: dbCategory,
+                variant: dbVariant ?? undefined,
+                isActive: true,
+              },
+              orderBy: { updatedAt: "desc" },
+            });
+            resolvedTemplateId = activeTplFallback?.id || null;
+          }
+
+          if (!resolvedTemplateId) {
             const fallbackTpl = await tx.quotationTemplate.findFirst({
-              where: { category: dbCategory, isActive: true },
+              where: { category: dbCategory, customerType: targetCustomerType, isActive: true },
               orderBy: { updatedAt: "desc" },
             });
             resolvedTemplateId = fallbackTpl?.id || null;
+          }
+
+          if (!resolvedTemplateId) {
+            const fallbackTplNoCustType = await tx.quotationTemplate.findFirst({
+              where: { category: dbCategory, isActive: true },
+              orderBy: { updatedAt: "desc" },
+            });
+            resolvedTemplateId = fallbackTplNoCustType?.id || null;
           }
 
           if (!resolvedTemplateId) {

@@ -5,7 +5,7 @@ import path from "path";
 
 /**
  * Admin action endpoint to clear physical generated quotation PDF/DOCX files from server storage.
- * 
+ *
  * RBAC: Super Admin only.
  * SAFETY GUARANTEES:
  * - Does NOT delete database quotation records or document history.
@@ -15,9 +15,12 @@ import path from "path";
  */
 export async function POST() {
   try {
-    const user = await requireRole("SUPER_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "MANAGER");
     if (!user) {
-      return NextResponse.json({ error: "Access denied: Administrative privilege required." }, { status: 403 });
+      return NextResponse.json(
+        { error: "Access denied: Administrative privilege required." },
+        { status: 403 },
+      );
     }
 
     const targetDirs = [
@@ -30,7 +33,10 @@ export async function POST() {
 
     for (const dir of targetDirs) {
       try {
-        const exists = await fs.access(dir).then(() => true).catch(() => false);
+        const exists = await fs
+          .access(dir)
+          .then(() => true)
+          .catch(() => false);
         if (!exists) continue;
 
         const files = await fs.readdir(dir, { withFileTypes: true });
@@ -40,7 +46,12 @@ export async function POST() {
           if (file.isFile()) {
             const filePath = path.join(dir, file.name);
             // Safety guard: ensure the target is within public/uploads and not in templates
-            if (!filePath.includes("templates") && (dir.endsWith("pdfs") || dir.endsWith("quotations") || dir.endsWith("temp"))) {
+            if (
+              !filePath.includes("templates") &&
+              (dir.endsWith("pdfs") ||
+                dir.endsWith("quotations") ||
+                dir.endsWith("temp"))
+            ) {
               await fs.unlink(filePath).catch((err) => {
                 console.warn(`Failed to delete file ${filePath}:`, err);
               });
@@ -56,21 +67,25 @@ export async function POST() {
     return NextResponse.json({
       success: true,
       count: totalFilesDeleted,
-      message: totalFilesDeleted > 0 
-        ? "Generated quotation files cleared successfully." 
-        : "No generated quotation files found.",
+      message:
+        totalFilesDeleted > 0
+          ? "Generated quotation files cleared successfully."
+          : "No generated quotation files found.",
     });
   } catch (error: any) {
     console.error("❌ Error clearing generated quotation files:", error);
     if (error?.message === "UNAUTHORIZED" || error?.message === "FORBIDDEN") {
       return NextResponse.json(
-        { error: "Access denied: Only Super Admin/Admin can perform this action." },
-        { status: 403 }
+        {
+          error:
+            "Access denied: Only Super Admin/Admin can perform this action.",
+        },
+        { status: 403 },
       );
     }
     return NextResponse.json(
       { error: "Unable to clear generated quotation files. Please try again." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

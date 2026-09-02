@@ -1,7 +1,9 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { downloadQuotationPdf } from "@/lib/quotation-download";
@@ -13,21 +15,16 @@ import {
   RefreshCw,
   Eye,
   Edit,
-  History,
   Download,
   Trash2,
   AlertCircle,
   FileCheck,
-  Send,
   MoreVertical,
   ChevronDown,
   X,
-  Copy,
   Layers,
   SlidersHorizontal,
   UserCheck,
-  Calendar,
-  DollarSign,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -178,6 +175,7 @@ export default function QuotationsPage() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchQuotations();
   }, [
     currentPage,
@@ -480,7 +478,7 @@ export default function QuotationsPage() {
       {/* 1. Page Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md px-6 py-4 shadow-sm shrink-0 transition-all duration-200">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-start gap-3.5">
+          <div className="flex w-100 items-start gap-3.5">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-[#1d6fa4] border border-sky-100/50 shadow-inner">
               <FileText size={22} className="stroke-[1.75]" />
             </div>
@@ -1161,7 +1159,9 @@ export default function QuotationsPage() {
                     return (
                       <tr
                         key={q.id}
-                        className="hover:bg-slate-50/40 transition-colors duration-150  align-middle"
+                        className={`hover:bg-slate-50/40 transition-colors duration-150 align-middle ${
+                          isDropdownOpen ? "relative z-30 bg-slate-50/80" : ""
+                        }`}
                       >
                         {/* Quotation No */}
                         <td className="py-3.5 px-5 font-bold text-xs text-slate-900 whitespace-nowrap">
@@ -1210,7 +1210,7 @@ export default function QuotationsPage() {
                             </span>
                           ) : (
                             <span className="text-slate-400 font-semibold text-xs">
-                              —
+                              -
                             </span>
                           )}
                         </td>
@@ -1278,95 +1278,19 @@ export default function QuotationsPage() {
                         </td>
 
                         {/* Actions Custom Dropdown */}
-                        <td className="py-3.5 px-5 text-right whitespace-nowrap relative">
-                          <div
-                            className="inline-block"
-                            ref={isDropdownOpen ? dropdownRef : null}
-                          >
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setActiveDropdownId(
-                                  isDropdownOpen ? null : q.id,
-                                );
-                              }}
-                              className={`p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer border-none bg-transparent ${
-                                isDropdownOpen
-                                  ? "bg-slate-100 text-slate-700"
-                                  : ""
-                              }`}
-                              title="More actions"
-                            >
-                              <MoreVertical size={16} />
-                            </button>
-
-                            {/* Dropdown Box Menu (Simplified to 3 actions: View Details, Generate PDF, Delete) */}
-                            {isDropdownOpen && (
-                              <div className="absolute right-5 mt-1 w-44 rounded-xl bg-white border border-slate-200 shadow-lg py-1.5 text-left divide-y divide-slate-100 animate-in fade-in zoom-in-95 duration-100">
-                                {/* 1. View Details */}
-                                <div className="py-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setActiveDropdownId(null);
-                                      router.push(`/quotations/${q.id}`);
-                                    }}
-                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
-                                  >
-                                    <Eye
-                                      size={13.5}
-                                      className="text-[#1d6fa4]"
-                                    />
-                                    View Details
-                                  </button>
-                                </div>
-
-                                {/* 2. Generate PDF */}
-                                <div className="py-1">
-                                  <button
-                                    type="button"
-                                    disabled={generatingPdfId === q.id}
-                                    onClick={() => handleGeneratePdf(q)}
-                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer disabled:opacity-50"
-                                  >
-                                    {generatingPdfId === q.id ? (
-                                      <RefreshCw
-                                        size={13.5}
-                                        className="animate-spin text-[#1d6fa4]"
-                                      />
-                                    ) : (
-                                      <Download
-                                        size={13.5}
-                                        className="text-slate-500"
-                                      />
-                                    )}
-                                    {generatingPdfId === q.id
-                                      ? "Downloading..."
-                                      : "Download PDF"}
-                                  </button>
-                                </div>
-
-                                {/* 3. Delete */}
-                                <div className="py-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setActiveDropdownId(null);
-                                      setDeleteTarget(q);
-                                    }}
-                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-red-600 hover:bg-red-50/50 transition-colors border-none bg-transparent cursor-pointer"
-                                  >
-                                    <Trash2
-                                      size={13.5}
-                                      className="text-red-500"
-                                    />
-                                    Delete
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
+                        <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                          <QuotationActionMenu
+                            quotation={q}
+                            isOpen={isDropdownOpen}
+                            onToggle={() =>
+                              setActiveDropdownId(isDropdownOpen ? null : q.id)
+                            }
+                            onClose={() => setActiveDropdownId(null)}
+                            onViewDetails={() => router.push(`/quotations/${q.id}`)}
+                            onDownloadPdf={() => handleGeneratePdf(q)}
+                            onDelete={() => setDeleteTarget(q)}
+                            isGeneratingPdf={generatingPdfId === q.id}
+                          />
                         </td>
                       </tr>
                     );
@@ -1519,5 +1443,164 @@ export default function QuotationsPage() {
         onClose={() => setIsClearModalOpen(false)}
       />
     </div>
+  );
+}
+
+// ─── Portal-based Action Menu Component ───────────────────────────────────────
+
+interface QuotationActionMenuProps {
+  quotation: Quotation;
+  isOpen: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  onViewDetails: () => void;
+  onDownloadPdf: () => void;
+  onDelete: () => void;
+  isGeneratingPdf: boolean;
+}
+
+function QuotationActionMenu({
+  quotation,
+  isOpen,
+  onToggle,
+  onClose,
+  onViewDetails,
+  onDownloadPdf,
+  onDelete,
+  isGeneratingPdf,
+}: QuotationActionMenuProps) {
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
+
+  const updatePosition = useCallback(() => {
+    if (!buttonRef.current) return;
+    const rect = buttonRef.current.getBoundingClientRect();
+    const menuWidth = 176; // w-44 = 176px
+    const menuHeight = 140; // approx height of 3 items
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const placeAbove = spaceBelow < menuHeight && rect.top > menuHeight;
+
+    const top = placeAbove ? rect.top - menuHeight - 4 : rect.bottom + 4;
+    const left = rect.right - menuWidth;
+
+    setCoords({
+      top: Math.max(8, top),
+      left: Math.max(8, left),
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    updatePosition();
+
+    const handleScrollOrResize = () => {
+      updatePosition();
+    };
+
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        buttonRef.current &&
+        !buttonRef.current.contains(e.target as Node) &&
+        menuRef.current &&
+        !menuRef.current.contains(e.target as Node)
+      ) {
+        onClose();
+      }
+    };
+
+    window.addEventListener("scroll", handleScrollOrResize, true);
+    window.addEventListener("resize", handleScrollOrResize);
+    document.addEventListener("mousedown", handleClickOutside);
+
+    return () => {
+      window.removeEventListener("scroll", handleScrollOrResize, true);
+      window.removeEventListener("resize", handleScrollOrResize);
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isOpen, updatePosition, onClose]);
+
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggle();
+        }}
+        className={`p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer border-none bg-transparent ${
+          isOpen ? "bg-slate-100 text-slate-700" : ""
+        }`}
+        title="More actions"
+      >
+        <MoreVertical size={16} />
+      </button>
+
+      {isOpen && coords && typeof window !== "undefined" &&
+        createPortal(
+          <div
+            ref={menuRef}
+            style={{
+              position: "fixed",
+              top: `${coords.top}px`,
+              left: `${coords.left}px`,
+              zIndex: 9999,
+            }}
+            className="w-44 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 text-left divide-y divide-slate-100 animate-in fade-in zoom-in-95 duration-100"
+          >
+            {/* 1. View Details */}
+            <div className="py-1">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onViewDetails();
+                }}
+                className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
+              >
+                <Eye size={13.5} className="text-[#1d6fa4]" />
+                View Details
+              </button>
+            </div>
+
+            {/* 2. Generate PDF */}
+            <div className="py-1">
+              <button
+                type="button"
+                disabled={isGeneratingPdf}
+                onClick={() => {
+                  onClose();
+                  onDownloadPdf();
+                }}
+                className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer disabled:opacity-50"
+              >
+                {isGeneratingPdf ? (
+                  <RefreshCw size={13.5} className="animate-spin text-[#1d6fa4]" />
+                ) : (
+                  <Download size={13.5} className="text-slate-500" />
+                )}
+                {isGeneratingPdf ? "Downloading..." : "Download PDF"}
+              </button>
+            </div>
+
+            {/* 3. Delete */}
+            <div className="py-1">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onDelete();
+                }}
+                className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-red-600 hover:bg-red-50/50 transition-colors border-none bg-transparent cursor-pointer"
+              >
+                <Trash2 size={13.5} className="text-red-500" />
+                Delete
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }

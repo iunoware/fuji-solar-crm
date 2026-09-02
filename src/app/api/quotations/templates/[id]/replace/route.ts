@@ -9,7 +9,7 @@ export async function POST(
   props: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireRole("SUPER_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
     const { id } = await props.params;
 
     console.log("Template ID:", id);

@@ -8,11 +8,11 @@ export default function CrmLayout({
 }>) {
   return (
     <NotificationProvider>
-      <div className="flex h-screen w-screen overflow-hidden">
+      <div className="flex h-screen w-screen overflow-hidden bg-gray-50">
         <Sidebar />
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <main className="flex-1 overflow-auto">{children}</main>
+          <main className="flex-1 overflow-y-auto">{children}</main>
         </div>
       </div>
     </NotificationProvider>
