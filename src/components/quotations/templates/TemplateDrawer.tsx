@@ -21,6 +21,7 @@ interface TemplateItem {
   name: string;
   category: string;
   variant: string;
+  customerType?: string;
   version: string;
   status: "Active" | "Inactive";
   uploadedBy: string;
@@ -118,6 +119,10 @@ export default function TemplateDrawer({
                 <h4 className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider select-none leading-none">Template Properties</h4>
                 
                 <div className="grid grid-cols-2 gap-y-3.5 gap-x-2 text-xs">
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-[9.5px] uppercase font-bold text-slate-400 leading-none">Customer Type</span>
+                    <span className="font-bold text-[#1d6fa4] mt-1">{template.customerType || "Residential"}</span>
+                  </div>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-[9.5px] uppercase font-bold text-slate-400 leading-none">Category</span>
                     <span className="font-semibold text-slate-800 mt-1">{template.category}</span>

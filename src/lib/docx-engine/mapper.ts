@@ -294,8 +294,8 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
   const quotationDateStr = qAny.issuedAt
     ? new Date(qAny.issuedAt).toISOString().split("T")[0]
     : qAny.createdAt
-    ? new Date(qAny.createdAt).toISOString().split("T")[0]
-    : new Date().toISOString().split("T")[0];
+      ? new Date(qAny.createdAt).toISOString().split("T")[0]
+      : new Date().toISOString().split("T")[0];
 
   const sol = qAny.solarSystemQuotation;
   const wp = qAny.waterPumpQuotation;
@@ -353,7 +353,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
   const rawSubtotal = Number(qAny.amount !== undefined && qAny.amount !== null && Number(qAny.amount) > 0 ? qAny.amount : calculatedSubtotal);
   const rawDiscount = 0;
   const rawAdditionalCharges = 0;
-  
+
   const applySubsidy = Boolean(qAny.applySubsidy);
   const rawSubsidyAmount = applySubsidy ? Number(qAny.subsidyAmount ?? sol?.subsidyAmount ?? 0) : 0;
   const subsidySchemeStr = applySubsidy ? String(qAny.subsidyScheme || sol?.subsidyScheme || "Govt. Scheme") : "";
@@ -373,8 +373,8 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     has_subsidy: applySubsidy && rawSubsidyAmount > 0,
     subsidy_scheme: subsidySchemeStr,
     subsidy_amount: applySubsidy && rawSubsidyAmount > 0 ? formatRupees(rawSubsidyAmount) : "",
-    subsidy_info_note: applySubsidy && rawSubsidyAmount > 0 
-      ? `Government Subsidy of ${formatRupees(rawSubsidyAmount)} under ${subsidySchemeStr} will be credited directly to the customer's bank account. Quotation Total remains ${formatRupees(rawTotalProjectCost)}.` 
+    subsidy_info_note: applySubsidy && rawSubsidyAmount > 0
+      ? `Government Subsidy of ${formatRupees(rawSubsidyAmount)} under ${subsidySchemeStr} will be credited directly to the customer's bank account. Quotation Total remains ${formatRupees(rawTotalProjectCost)}.`
       : "",
     taxable_amount: formatRupees(rawTaxableAmount),
     total_project_cost: formatRupees(rawTotalProjectCost),
@@ -648,6 +648,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
 
   // 7. Flatten all properties into single object for Docxtemplater context
   const flattened: Record<string, any> = {
+    category: categoryStr,
     ...customer,
     ...quotation,
     ...commercial,
@@ -744,7 +745,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     rate: commercial.rate_per_kw,
     project_code: quotation.project_code,
     project_name: quotation.project_name,
-    
+
     // Explicit Water Pump Aliases
     solar_camera_cost: technical.solar_camera_cost || "₹ 0",
     camera_cost: technical.solar_camera_cost || "₹ 0",
@@ -846,11 +847,15 @@ export function validateDocumentData(docData: DocumentData): DataValidationResul
     },
     {
       category: category,
+      variant: docData.technical?.variant || docData.flattened?.variant,
+      customerType: customer.customer_type,
       finalQuotedAmount: commercial.rawGrandTotal,
       systemSizeKw: parseFloat(String(docData.technical?.system_kw || docData.flattened?.system_kw || "0").replace(/[^0-9.]/g, "")) || 0,
       discount: 0,
       gstPercent: commercial.rawGstRate,
       additionalCharges: 0,
+      applySubsidy: commercial.apply_subsidy,
+      subsidyScheme: commercial.subsidy_scheme,
       subsidyAmount: commercial.rawSubsidyAmount,
       subtotal: commercial.rawSubtotal,
     }
@@ -859,7 +864,7 @@ export function validateDocumentData(docData: DocumentData): DataValidationResul
   if (!commValidation.isValid) {
     commValidation.discrepancies.forEach((d) => {
       errors.push(
-        `Commercial calculation mismatch in '${d.field}': Stored = ${formatRupees(d.stored)}, Expected = ${formatRupees(d.expected)}, Difference = ${formatRupees(d.difference)}`
+        `Quotation calculation mismatch in '${d.field}': Stored = ${formatRupees(d.stored)}, Expected = ${formatRupees(d.expected)}, Difference = ${formatRupees(d.difference)}`
       );
     });
   }
@@ -883,14 +888,14 @@ export function validateDocumentData(docData: DocumentData): DataValidationResul
   };
 }
 
-// ── Development Placeholder Logger ───────────────────────────────────────────
+//  Development Placeholder Logger 
 
 export function logPlaceholderMappings(docData: DocumentData): void {
   if (process.env.NODE_ENV === "test") return;
 
-  console.log(`\n════════════════════════════════════════════════════════════════`);
+
   console.log(`📋 [DOCX MAPPER LOG] Mapping context for '${docData.quotation.quotation_number}' [Category: ${docData.category}]`);
-  console.log(`════════════════════════════════════════════════════════════════`);
+
 
   console.log(`👤 [Customer Snapshot]:`);
   Object.entries(docData.customer).forEach(([k, v]) => console.log(`   • ${k}: "${v}"`));
@@ -920,5 +925,4 @@ export function logPlaceholderMappings(docData: DocumentData): void {
     console.log(`   [${t.index}] ${t.stage_name} | Duration: ${t.duration}`)
   );
 
-  console.log(`════════════════════════════════════════════════════════════════\n`);
 }

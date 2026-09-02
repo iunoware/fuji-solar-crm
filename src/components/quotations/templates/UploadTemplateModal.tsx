@@ -25,6 +25,7 @@ export default function UploadTemplateModal({
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("Solar System");
   const [variant, setVariant] = useState("On Grid");
+  const [customerType, setCustomerType] = useState<"Residential" | "Commercial">("Residential");
   const [productModel, setProductModel] = useState("");
   const [version, setVersion] = useState("V1");
   
@@ -95,6 +96,7 @@ export default function UploadTemplateModal({
     formData.append("name", name.trim());
     formData.append("category", category);
     formData.append("variant", category === "Solar System" ? variant : "N/A");
+    formData.append("customerType", customerType);
     formData.append("productModel", productModel.trim());
     formData.append("version", version);
     formData.append("description", description.trim());
@@ -220,11 +222,39 @@ export default function UploadTemplateModal({
                   <label className="font-bold text-slate-750">Template Name</label>
                   <input
                     type="text"
-                    placeholder="e.g. Residential 3-Phase PM Surya Ghar layout"
+                    placeholder="e.g. Commercial 3-Phase HT Solar Layout"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="px-3 py-2 border border-slate-200 rounded-xl outline-none text-slate-700 font-medium focus:ring-1 focus:ring-[#1d6fa4] transition"
                   />
+                </div>
+
+                <div className="flex flex-col gap-1 sm:col-span-2">
+                  <label className="font-bold text-slate-750">Quotation / Customer Type</label>
+                  <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+                    <button
+                      type="button"
+                      onClick={() => setCustomerType("Residential")}
+                      className={`py-2 px-3 rounded-lg font-bold text-xs transition cursor-pointer ${
+                        customerType === "Residential"
+                          ? "bg-white text-slate-900 shadow-xs border border-slate-200"
+                          : "text-slate-500 hover:text-slate-800"
+                      }`}
+                    >
+                      Residential Template
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCustomerType("Commercial")}
+                      className={`py-2 px-3 rounded-lg font-bold text-xs transition cursor-pointer ${
+                        customerType === "Commercial"
+                          ? "bg-[#1d6fa4] text-white shadow-xs"
+                          : "text-slate-500 hover:text-slate-800"
+                      }`}
+                    >
+                      Commercial Template
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex flex-col gap-1">

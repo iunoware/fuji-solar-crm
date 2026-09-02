@@ -1305,6 +1305,7 @@ model QuotationTemplate {
 
   category     QuotationCategory
   variant      SolarSystemVariant?
+  customerType CustomerType        @default(RESIDENTIAL)
   productModel String?             @db.VarChar(150)
 
   fileName String
@@ -1325,6 +1326,7 @@ model QuotationTemplate {
 
   @@index([category])
   @@index([variant])
+  @@index([customerType])
   @@index([productModel])
   @@index([uploadedById])
   @@map("quotation_templates")

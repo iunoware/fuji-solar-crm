@@ -535,175 +535,173 @@ export default function Sidebar() {
 
       {/* 3. THE SIDEBAR */}
       <aside
-        className={`overflow-y-auto scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden fixed top-0 bottom-0 left-0 bg-linear-to-b from-[#2c2c2c] to-[#111111] p-4.5 flex flex-col shrink-0 transition-all duration-300 ease-in-out overflow-x-hidden whitespace-nowrap z-9998 md:sticky md:h-screen ${
+        className={`fixed top-0 bottom-0 left-0 h-screen bg-linear-to-b from-[#2c2c2c] to-[#111111] p-4.5 flex flex-col shrink-0 transition-all duration-300 ease-in-out overflow-hidden whitespace-nowrap z-9998 md:relative md:top-auto md:bottom-auto md:left-auto md:z-auto ${
           isCollapsed
             ? "w-20 px-3 max-[768px]:-translate-x-full max-[768px]:w-64"
             : "w-64"
         }`}
       >
-        <div className="flex flex-col">
-          {/* Logo Section */}
-          <div
-            className={`flex items-center gap-3 mb-8 transition-all duration-300 ${
-              isCollapsed
-                ? "flex-col gap-4.5 items-center max-[768px]:flex-row max-[768px]:gap-3"
-                : ""
-            }`}
-          >
-            <div className="relative w-10.5 h-10.5 rounded-[10px] bg-white overflow-hidden shrink-0 flex items-center justify-center">
-              <Image
-                fill
-                src="/images/image.png"
-                alt="Fuji Solar Logo"
-                className="w-full h-full object-center object-cover"
-              />
-            </div>
-
-            <div
-              className={`logo-text ${isCollapsed ? "hidden max-[768px]:block" : "block"}`}
-            >
-              <h2 className="text-white text-xl font-bold m-0 leading-tight">
-                Fuji Solar
-              </h2>
-              <span className="text-[#8e9ab1] text-[11px] tracking-wider uppercase font-semibold">
-                CRM + ERP
-              </span>
-            </div>
-
-            {/* Close button on mobile, expand/collapse on desktop */}
-            <button
-              className={`menu-toggle text-white border-none rounded-[10px] bg-white/8 cursor-pointer flex items-center justify-center shrink-0 transition-all hover:bg-white/15 ${
-                isCollapsed
-                  ? "m-0 w-8 h-8 max-[768px]:ml-auto max-[768px]:w-8.5 max-[768px]:h-8.5"
-                  : "ml-auto w-8.5 h-8.5"
-              }`}
-              onClick={() => setIsCollapsed(!isCollapsed)}
-              title={
-                isCollapsed
-                  ? "Expand Sidebar"
-                  : isMobile
-                    ? "Close Sidebar"
-                    : "Collapse Sidebar"
-              }
-              aria-label={
-                isCollapsed
-                  ? "Expand Sidebar"
-                  : isMobile
-                    ? "Close Sidebar"
-                    : "Collapse Sidebar"
-              }
-            >
-              {isCollapsed ? (
-                <Menu size={20} />
-              ) : isMobile ? (
-                <X size={20} />
-              ) : (
-                <ChevronLeft size={20} />
-              )}
-            </button>
+        {/* Logo Section - Pinned at top */}
+        <div
+          className={`shrink-0 flex items-center gap-3 mb-6 transition-all duration-300 ${
+            isCollapsed
+              ? "flex-col gap-4.5 items-center max-[768px]:flex-row max-[768px]:gap-3"
+              : ""
+          }`}
+        >
+          <div className="relative w-10.5 h-10.5 rounded-[10px] bg-white overflow-hidden shrink-0 flex items-center justify-center">
+            <Image
+              fill
+              src="/images/image.png"
+              alt="Fuji Solar Logo"
+              className="w-full h-full object-center object-cover"
+            />
           </div>
 
-          {/* Navigation Section */}
-          <nav className="flex flex-col gap-1">
-            {sections.map((section, sectionIndex) => (
-              <div key={sectionIndex} className="flex flex-col">
-                {/* Section Header */}
-                {!isCollapsed && (
-                  <div className="text-[#8e9ab1] text-[10px] pt-5 font-bold tracking-widest uppercase mb-2 px-4 mt-5 first:mt-0">
-                    {section.title}
-                  </div>
-                )}
-                {isCollapsed && sectionIndex > 0 && (
-                  <div className="border-t border-white/5 my-3" />
-                )}
+          <div
+            className={`logo-text ${isCollapsed ? "hidden max-[768px]:block" : "block"}`}
+          >
+            <h2 className="text-white text-xl font-bold m-0 leading-tight">
+              Fuji Solar
+            </h2>
+            <span className="text-[#8e9ab1] text-[11px] tracking-wider uppercase font-semibold">
+              CRM + ERP
+            </span>
+          </div>
 
-                {/* Items */}
-                <div className="flex flex-col gap-1">
-                  {section.items.map((item, itemIndex) => {
-                    const isActive =
-                      item.link === "/"
-                        ? pathname === "/"
-                        : pathname.startsWith(item.link);
-
-                    const hasSubItems = item.subItems && item.subItems.length > 0;
-
-                    // Extensible link to notification count mapping
-                    const linkNotificationMap: Record<string, number> = {
-                      "/conversations": counts?.conversationUnread || 0,
-                    };
-                    const unreadCount = linkNotificationMap[item.link] || 0;
-
-                    return (
-                      <div key={itemIndex} className="flex flex-col gap-1">
-                        <Link
-                          href={item.link}
-                          onClick={handleLinkClick}
-                          className={`flex items-center gap-3 px-4 py-3.5 rounded-xl no-underline transition-all text-sm border-l-4 ${
-                            isActive && !hasSubItems
-                              ? "bg-[#3d3d3d] text-white border-[#e2231a] rounded-l-none rounded-r-xl"
-                              : "text-[#a8b1c2] border-transparent hover:bg-[#3d3d3d] hover:text-white"
-                          } ${isCollapsed ? "justify-center py-3.5 px-0" : ""}`}
-                        >
-                          <span title={item.title} className="relative">
-                            {item.icon}
-                            {isCollapsed && unreadCount > 0 && (
-                              <span className="absolute -top-1.5 -right-2 bg-red-600 text-white text-[9px] font-extrabold h-4 min-w-4 px-1 rounded-full flex items-center justify-center border border-[#2c2c2c] shadow-xs">
-                                {unreadCount > 99 ? "99+" : unreadCount}
-                              </span>
-                            )}
-                          </span>
-                          <span
-                            className={`flex-1 flex items-center justify-between min-w-0 ${
-                              isCollapsed
-                                ? "hidden max-[768px]:flex justify-center py-3.5 px-0"
-                                : "flex"
-                            }`}
-                          >
-                            <span className="truncate">{item.title}</span>
-                            {unreadCount > 0 && (
-                              <span className="bg-red-600 text-white text-[10px] font-bold h-4.5 min-w-4.5 px-1.5 rounded-full flex items-center justify-center shadow-xs ml-2 shrink-0">
-                                {unreadCount > 99 ? "99+" : unreadCount}
-                              </span>
-                            )}
-                          </span>
-                        </Link>
-
-                        {/* Sub-items rendering */}
-                        {hasSubItems && !isCollapsed && (
-                          <div className="flex flex-col gap-1 pl-9 mt-1 border-l border-white/5 ml-6">
-                            {item.subItems!.map((subItem, subIndex) => {
-                              const isSubActive =
-                                pathname === subItem.link ||
-                                pathname.startsWith(subItem.link + "/");
-                              return (
-                                <Link
-                                  key={subIndex}
-                                  href={subItem.link}
-                                  onClick={handleLinkClick}
-                                  className={`py-1.5 px-2 text-xs no-underline transition-all rounded-lg flex items-center gap-2 ${
-                                    isSubActive
-                                      ? "text-white bg-white/10 font-semibold"
-                                      : "text-[#a8b1c2] hover:text-white hover:bg-white/5"
-                                  }`}
-                                >
-                                  <span className="text-[10px] text-white/30">├─</span>
-                                  <span>{subItem.title}</span>
-                                </Link>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </nav>
+          {/* Close button on mobile, expand/collapse on desktop */}
+          <button
+            className={`menu-toggle text-white border-none rounded-[10px] bg-white/8 cursor-pointer flex items-center justify-center shrink-0 transition-all hover:bg-white/15 ${
+              isCollapsed
+                ? "m-0 w-8 h-8 max-[768px]:ml-auto max-[768px]:w-8.5 max-[768px]:h-8.5"
+                : "ml-auto w-8.5 h-8.5"
+            }`}
+            onClick={() => setIsCollapsed(!isCollapsed)}
+            title={
+              isCollapsed
+                ? "Expand Sidebar"
+                : isMobile
+                  ? "Close Sidebar"
+                  : "Collapse Sidebar"
+            }
+            aria-label={
+              isCollapsed
+                ? "Expand Sidebar"
+                : isMobile
+                  ? "Close Sidebar"
+                  : "Collapse Sidebar"
+            }
+          >
+            {isCollapsed ? (
+              <Menu size={20} />
+            ) : isMobile ? (
+              <X size={20} />
+            ) : (
+              <ChevronLeft size={20} />
+            )}
+          </button>
         </div>
 
-        {/* User Profile Section at Bottom */}
-        <div className="mt-10 flex flex-col gap-2 border-t border-white/5 pt-4">
+        {/* Navigation Section - Internally scrollable */}
+        <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden flex flex-col gap-1 pr-0.5">
+          {sections.map((section, sectionIndex) => (
+            <div key={sectionIndex} className="flex flex-col">
+              {/* Section Header */}
+              {!isCollapsed && (
+                <div className="text-[#8e9ab1] text-[10px] pt-5 font-bold tracking-widest uppercase mb-2 px-4 mt-5 first:mt-0">
+                  {section.title}
+                </div>
+              )}
+              {isCollapsed && sectionIndex > 0 && (
+                <div className="border-t border-white/5 my-3" />
+              )}
+
+              {/* Items */}
+              <div className="flex flex-col gap-1">
+                {section.items.map((item, itemIndex) => {
+                  const isActive =
+                    item.link === "/"
+                      ? pathname === "/"
+                      : pathname.startsWith(item.link);
+
+                  const hasSubItems = item.subItems && item.subItems.length > 0;
+
+                  // Extensible link to notification count mapping
+                  const linkNotificationMap: Record<string, number> = {
+                    "/conversations": counts?.conversationUnread || 0,
+                  };
+                  const unreadCount = linkNotificationMap[item.link] || 0;
+
+                  return (
+                    <div key={itemIndex} className="flex flex-col gap-1">
+                      <Link
+                        href={item.link}
+                        onClick={handleLinkClick}
+                        className={`flex items-center gap-3 px-4 py-3.5 rounded-xl no-underline transition-all text-sm border-l-4 ${
+                          isActive && !hasSubItems
+                            ? "bg-[#3d3d3d] text-white border-[#e2231a] rounded-l-none rounded-r-xl"
+                            : "text-[#a8b1c2] border-transparent hover:bg-[#3d3d3d] hover:text-white"
+                        } ${isCollapsed ? "justify-center py-3.5 px-0" : ""}`}
+                      >
+                        <span title={item.title} className="relative">
+                          {item.icon}
+                          {isCollapsed && unreadCount > 0 && (
+                            <span className="absolute -top-1.5 -right-2 bg-red-600 text-white text-[9px] font-extrabold h-4 min-w-4 px-1 rounded-full flex items-center justify-center border border-[#2c2c2c] shadow-xs">
+                              {unreadCount > 99 ? "99+" : unreadCount}
+                            </span>
+                          )}
+                        </span>
+                        <span
+                          className={`flex-1 flex items-center justify-between min-w-0 ${
+                            isCollapsed
+                              ? "hidden max-[768px]:flex justify-center py-3.5 px-0"
+                              : "flex"
+                          }`}
+                        >
+                          <span className="truncate">{item.title}</span>
+                          {unreadCount > 0 && (
+                            <span className="bg-red-600 text-white text-[10px] font-bold h-4.5 min-w-4.5 px-1.5 rounded-full flex items-center justify-center shadow-xs ml-2 shrink-0">
+                              {unreadCount > 99 ? "99+" : unreadCount}
+                            </span>
+                          )}
+                        </span>
+                      </Link>
+
+                      {/* Sub-items rendering */}
+                      {hasSubItems && !isCollapsed && (
+                        <div className="flex flex-col gap-1 pl-9 mt-1 border-l border-white/5 ml-6">
+                          {item.subItems!.map((subItem, subIndex) => {
+                            const isSubActive =
+                              pathname === subItem.link ||
+                              pathname.startsWith(subItem.link + "/");
+                            return (
+                              <Link
+                                key={subIndex}
+                                href={subItem.link}
+                                onClick={handleLinkClick}
+                                className={`py-1.5 px-2 text-xs no-underline transition-all rounded-lg flex items-center gap-2 ${
+                                  isSubActive
+                                    ? "text-white bg-white/10 font-semibold"
+                                    : "text-[#a8b1c2] hover:text-white hover:bg-white/5"
+                                }`}
+                              >
+                                <span className="text-[10px] text-white/30">├─</span>
+                                <span>{subItem.title}</span>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        {/* User Profile Section - Pinned at Bottom */}
+        <div className="shrink-0 mt-auto flex flex-col gap-2 border-t border-white/5 pt-4">
           <Link
             href="/profile"
             className={`flex items-center gap-3 bg-white/5 p-3 rounded-[10px] no-underline cursor-pointer border border-transparent transition-all ${
@@ -725,9 +723,6 @@ export default function Sidebar() {
               >
                 {currentUser?.name || "Loading..."}
               </h4>
-              {/* <span className="text-[11px] text-[#a8b1c2]">
-                {currentUser ? roleLabels[currentUser.role] : ""}
-              </span> */}
               <span className="truncate text-xs text-gray-400">
                 {currentUser
                   ? currentUser.city?.name

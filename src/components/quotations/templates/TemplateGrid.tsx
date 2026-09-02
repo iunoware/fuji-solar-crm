@@ -8,6 +8,7 @@ interface TemplateItem {
   name: string;
   category: string;
   variant: string;
+  customerType?: string;
   productModel?: string;
   version: string;
   status: "Active" | "Inactive";
@@ -104,6 +105,13 @@ export default function TemplateGrid({
               {temp.description || "Quotation document configuration layout schema."}
             </p>
             <div className="flex flex-wrap items-center gap-1.5 select-none">
+              <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-extrabold leading-none border ${
+                temp.customerType === "Commercial"
+                  ? "bg-purple-50 border-purple-200 text-purple-800"
+                  : "bg-sky-50 border-sky-200 text-sky-800"
+              }`}>
+                {temp.customerType || "Residential"}
+              </span>
               <span className={getCategoryBadge(temp.category)}>{temp.category}</span>
               {temp.category === "Solar System" && (
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-violet-50 border border-violet-100 text-violet-750 text-[10px] font-extrabold leading-none">

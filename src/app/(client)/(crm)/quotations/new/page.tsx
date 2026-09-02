@@ -60,6 +60,12 @@ interface Customer {
   address: string;
   pipelineStage: string;
   channelPartner: string;
+  ebNumber?: string;
+  customerType?: string;
+  companyName?: string;
+  gstNumber?: string;
+  contactPersonName?: string;
+  contactPersonDesignation?: string;
 }
 
 interface Template {
@@ -80,11 +86,16 @@ function CreateQuotationWizardInner() {
   const [sourceRevisionInfo, setSourceRevisionInfo] = useState<any>(null);
 
   // User session state
-  const [currentUser, setCurrentUser] = useState<any>({
-    role: "CITY_ADMIN",
-    name: "User",
-  });
-  const isSuperAdmin =
+  const [currentUser, setCurrentUser] = useState<{
+    id: string;
+    name: string;
+    email: string;
+    role: "SUPER_ADMIN" | "MANAGER" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
+    cityId: string | null;
+  } | null>(null);
+  const [isLoadingUser, setIsLoadingUser] = useState<boolean>(true);
+
+  const canGenerateDirectly =
     currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "MANAGER";
 
   // Stepper Active Step: 1 = Customer, 2 = Quotation Type, 3 = Product Details, 4 = Commercial Details, 5 = Review & Generate
@@ -454,6 +465,7 @@ function CreateQuotationWizardInner() {
   useEffect(() => {
     async function loadData() {
       try {
+        setIsLoadingUser(true);
         const [userRes, leadsRes, templatesRes] = await Promise.all([
           fetch("/api/auth/me"),
           fetch("/api/leads"),
@@ -462,9 +474,10 @@ function CreateQuotationWizardInner() {
 
         if (userRes.ok) {
           const userData = await userRes.json();
-          if (userData.user) {
-            setCurrentUser(userData.user);
-            setPreparedBy(userData.user.name || "");
+          const userObj = userData?.user || userData;
+          if (userObj && userObj.role) {
+            setCurrentUser(userObj);
+            setPreparedBy(userObj.name || "");
           }
         }
 
@@ -480,6 +493,12 @@ function CreateQuotationWizardInner() {
             address: c.address || "",
             pipelineStage: c.currentStage || "Lead",
             channelPartner: c.channelPartner?.name || "Direct",
+            ebNumber: c.ebNumber || "",
+            customerType: c.customerType || "RESIDENTIAL",
+            companyName: c.companyName || "",
+            gstNumber: c.gstNumber || "",
+            contactPersonName: c.contactPersonName || "",
+            contactPersonDesignation: c.contactPersonDesignation || "",
           }));
           setCustomers(list);
         }
@@ -490,6 +509,8 @@ function CreateQuotationWizardInner() {
         }
       } catch (err) {
         console.error("Failed to load wizard initial data:", err);
+      } finally {
+        setIsLoadingUser(false);
       }
     }
     loadData();
@@ -503,6 +524,7 @@ function CreateQuotationWizardInner() {
     setContactNumber(cust.phone || "");
     setEmail(cust.email || "");
     setCity(cust.city || "Chennai");
+    if (cust.ebNumber) setEbNumber(cust.ebNumber);
     if (cust.customerType) {
       const isComm =
         cust.customerType === "COMMERCIAL" ||
@@ -898,6 +920,7 @@ function CreateQuotationWizardInner() {
         address: newCustAddress.trim(),
         pipelineStage: "Lead",
         channelPartner: "Direct",
+        ebNumber: "",
       };
 
       setCustomers((prev) => [created, ...prev]);
@@ -1356,8 +1379,8 @@ function CreateQuotationWizardInner() {
       if (!res.ok)
         throw new Error(data.error || "Failed to process quotation.");
 
-      // If Super Admin clicks Generate DOCX, also trigger document compilation
-      if (isSuperAdmin && data.id) {
+      // If Super Admin / Manager clicks Generate DOCX, also trigger document compilation
+      if (canGenerateDirectly && data.id) {
         try {
           await fetch(`/api/quotations/${data.id}/generate-docx`, {
             method: "POST",
@@ -1417,7 +1440,7 @@ function CreateQuotationWizardInner() {
 
           <div className="flex items-center gap-2">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1d6fa4] bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-lg">
-              Role: {currentUser.role || "User"}
+              Role: {isLoadingUser ? "Loading..." : currentUser?.role || "User"}
             </span>
           </div>
         </div>
@@ -1543,7 +1566,7 @@ function CreateQuotationWizardInner() {
                   </p>
                 </div>
 
-                {isSuperAdmin && (
+                {canGenerateDirectly && (
                   <button
                     onClick={() => router.push("/leads")}
                     className="px-3.5 py-2 bg-[#1d6fa4] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm hover:bg-[#165680] transition cursor-pointer"
@@ -3839,6 +3862,9 @@ function CreateQuotationWizardInner() {
                           <User size={13} />
                           Section 1 — Customer Snapshot
                         </h4>
+                        <span className="px-2 py-0.5 bg-slate-200 text-slate-700 rounded text-[10px] font-extrabold uppercase">
+                          {customerType}
+                        </span>
                       </div>
                       <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-xs">
                         <div>
@@ -3859,7 +3885,7 @@ function CreateQuotationWizardInner() {
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Email
+                            Email Address
                           </span>
                           <span className="font-semibold text-slate-800">
                             {email || selectedCustomer?.email || "N/A"}
@@ -3883,20 +3909,58 @@ function CreateQuotationWizardInner() {
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Lead Source
+                            EB Consumer No.
+                          </span>
+                          <span className="font-bold text-sky-800 bg-sky-50 px-1.5 py-0.5 rounded border border-sky-200/60 inline-block w-fit">
+                            {ebNumber || "N/A"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 font-medium block text-[10.5px]">
+                            Lead Source / Stage
                           </span>
                           <span className="font-semibold text-slate-800">
                             {selectedCustomer?.pipelineStage || "Direct Lead"}
                           </span>
                         </div>
-                        <div>
-                          <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Channel Partner
-                          </span>
-                          <span className="font-semibold text-slate-800">
-                            {selectedCustomer?.channelPartner || "Direct"}
-                          </span>
-                        </div>
+
+                        {/* Commercial Customer Fields */}
+                        {customerType === "Commercial" && (
+                          <>
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                Company Name
+                              </span>
+                              <span className="font-bold text-slate-900">
+                                {companyName || "N/A"}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                GSTIN Number
+                              </span>
+                              <span className="font-semibold text-slate-800">
+                                {gstNumber || "N/A"}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                Contact Person
+                              </span>
+                              <span className="font-semibold text-slate-800">
+                                {contactPersonName || "N/A"}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                Designation
+                              </span>
+                              <span className="font-semibold text-slate-800">
+                                {contactPersonDesignation || "N/A"}
+                              </span>
+                            </div>
+                          </>
+                        )}
                       </div>
                     </div>
 
@@ -3991,7 +4055,7 @@ function CreateQuotationWizardInner() {
                             Prepared By
                           </span>
                           <span className="font-semibold text-slate-800">
-                            {preparedBy || currentUser.name}
+                            {preparedBy || currentUser?.name || "System"}
                           </span>
                         </div>
                         <div className="col-span-2">
@@ -4096,16 +4160,34 @@ function CreateQuotationWizardInner() {
                             </span>
                           </div>
                         )}
+                        {energyRatePerAnnum && (
+                          <div>
+                            <span className="text-slate-400 font-medium block text-[10.5px]">
+                              Energy Tariff Rate
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {formatRupees(energyRatePerAnnum)}
+                            </span>
+                          </div>
+                        )}
                         {forecastedPaybackMonths > 0 && (
                           <div>
                             <span className="text-slate-400 font-medium block text-[10.5px]">
                               Payback Period
                             </span>
                             <span className="font-semibold text-slate-800">
-                              {(forecastedPaybackMonths / 12).toFixed(1)} Years
+                              {(forecastedPaybackMonths / 12).toFixed(1)} Years ({forecastedPaybackMonths} Months)
                             </span>
                           </div>
                         )}
+                        <div>
+                          <span className="text-slate-400 font-medium block text-[10.5px]">
+                            Operational Plant Life
+                          </span>
+                          <span className="font-semibold text-slate-800">
+                            25 Years
+                          </span>
+                        </div>
                         {requiredSpace && (
                           <div>
                             <span className="text-slate-400 font-medium block text-[10.5px]">
@@ -4116,7 +4198,68 @@ function CreateQuotationWizardInner() {
                             </span>
                           </div>
                         )}
+                        {reference && (
+                          <div>
+                            <span className="text-slate-400 font-medium block text-[10.5px]">
+                              Assessment Reference
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {reference}
+                            </span>
+                          </div>
+                        )}
+                        {serialNumber && (
+                          <div>
+                            <span className="text-slate-400 font-medium block text-[10.5px]">
+                              Serial Number
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {serialNumber}
+                            </span>
+                          </div>
+                        )}
+                        {ebBillBeforeSolar && (
+                          <div>
+                            <span className="text-slate-400 font-medium block text-[10.5px]">
+                              EB Bill Before Solar
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {formatRupees(ebBillBeforeSolar)}
+                            </span>
+                          </div>
+                        )}
+                        {ebBillAfterSolar && (
+                          <div>
+                            <span className="text-slate-400 font-medium block text-[10.5px]">
+                              EB Bill After Solar
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {formatRupees(ebBillAfterSolar)}
+                            </span>
+                          </div>
+                        )}
+                        {governmentApproval && (
+                          <div>
+                            <span className="text-slate-400 font-medium block text-[10.5px]">
+                              Government Approval
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {governmentApproval}
+                            </span>
+                          </div>
+                        )}
+                        {civilWork && (
+                          <div>
+                            <span className="text-slate-400 font-medium block text-[10.5px]">
+                              Civil Scope
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {civilWork}
+                            </span>
+                          </div>
+                        )}
 
+                        {/* Off-Grid & Hybrid Battery Specification */}
                         {(variant === "Off Grid" || variant === "Hybrid") && (
                           <>
                             <div>
@@ -4137,12 +4280,78 @@ function CreateQuotationWizardInner() {
                             </div>
                             <div>
                               <span className="text-slate-400 font-medium block text-[10.5px]">
-                                Battery Qty
+                                Battery Quantity
                               </span>
                               <span className="font-bold text-slate-900">
                                 {batteryQuantity || 1} Nos
                               </span>
                             </div>
+                          </>
+                        )}
+
+                        {/* Commercial EB Sanction Upgrade Fields */}
+                        {(sanctionedLoad || ebSanctionUpgradeRequired) && (
+                          <>
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                Existing Sanctioned Load
+                              </span>
+                              <span className="font-bold text-slate-900">
+                                {sanctionedLoad ? `${sanctionedLoad} ${sanctionedLoadUnit}` : "N/A"}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                Export Configuration
+                              </span>
+                              <span className="font-semibold text-slate-800">
+                                {exportConfiguration || "Net Metering"}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                Zero Export Device
+                              </span>
+                              <span className="font-semibold text-slate-800">
+                                {zeroExportDevice || "N/A"}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                EB Upgrade Required
+                              </span>
+                              <span className="font-bold text-sky-800">
+                                {ebSanctionUpgradeRequired ? "Yes" : "No"}
+                              </span>
+                            </div>
+                            {ebSanctionUpgradeRequired && (
+                              <>
+                                <div>
+                                  <span className="text-slate-400 font-medium block text-[10.5px]">
+                                    Current / Target Load
+                                  </span>
+                                  <span className="font-semibold text-slate-800">
+                                    {currentEbSanctionedLoad} kW → {requiredEbSanctionedLoad} kW
+                                  </span>
+                                </div>
+                                <div>
+                                  <span className="text-slate-400 font-medium block text-[10.5px]">
+                                    Upgrade Processing Fee
+                                  </span>
+                                  <span className="font-semibold text-slate-800">
+                                    {formatRupees(sanctionLoadUpgradeFee)}
+                                  </span>
+                                </div>
+                                <div>
+                                  <span className="text-slate-400 font-medium block text-[10.5px]">
+                                    EB Billing Frequency
+                                  </span>
+                                  <span className="font-semibold text-slate-800">
+                                    {ebBillFrequency || "Monthly"}
+                                  </span>
+                                </div>
+                              </>
+                            )}
                           </>
                         )}
                       </div>
@@ -4177,13 +4386,20 @@ function CreateQuotationWizardInner() {
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Pump Description
+                            Daily Discharge Rate
                           </span>
                           <span className="font-semibold text-slate-800">
-                            {pumpCapacity} {pumpType}
+                            {dischargeLpd ? `${dischargeLpd} LPD` : "50,000 LPD"}
                           </span>
                         </div>
-
+                        <div>
+                          <span className="text-slate-400 font-medium block text-[10.5px]">
+                            Motor Rating
+                          </span>
+                          <span className="font-semibold text-slate-800">
+                            {motorRatingHp ? `${motorRatingHp} HP` : "5 HP"}
+                          </span>
+                        </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
                             PV Module Capacity
@@ -4194,10 +4410,18 @@ function CreateQuotationWizardInner() {
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Total Wp
+                            Controller Type
                           </span>
                           <span className="font-semibold text-slate-800">
-                            {pvModuleCapacity || "4860 Wp"}
+                            {controllerType || "MPPT Solar Controller"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 font-medium block text-[10.5px]">
+                            Phase Connection
+                          </span>
+                          <span className="font-semibold text-slate-800">
+                            {phaseConnection || "3 Phase"}
                           </span>
                         </div>
                         <div>
@@ -4212,10 +4436,10 @@ function CreateQuotationWizardInner() {
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            GI Structure Height
+                            GI Structure Height & Sets
                           </span>
                           <span className="font-semibold text-slate-800">
-                            {giStructureHeight || "3 Meters"}
+                            {giStructureHeight || "3-5 ft"} ({giStructureSets || 4} Sets)
                           </span>
                         </div>
 
@@ -4252,6 +4476,26 @@ function CreateQuotationWizardInner() {
                             {spaceRequired || "300 Sq. Ft."}
                           </span>
                         </div>
+                        {unitConsists && (
+                          <div className="col-span-2">
+                            <span className="text-slate-400 font-medium block text-[10.5px]">
+                              Unit Composition
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {unitConsists}
+                            </span>
+                          </div>
+                        )}
+                        {annexureText && (
+                          <div className="col-span-2">
+                            <span className="text-slate-400 font-medium block text-[10.5px]">
+                              Annexure Terms
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {annexureText}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -4260,7 +4504,7 @@ function CreateQuotationWizardInner() {
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Product Name
+                            Product / Collector Type
                           </span>
                           <span className="font-bold text-[#1d6fa4]">
                             {collectorType || "Solar Water Heater"}
@@ -4276,40 +4520,40 @@ function CreateQuotationWizardInner() {
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Unit Price
+                            Unit Price & Quantity
                           </span>
                           <span className="font-bold text-slate-800">
-                            {formatRupees(unitPrice)}
+                            {formatRupees(unitPrice)} × {quantity || 1} Nos
                           </span>
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Quantity
+                            Water Heater Assembly Type
                           </span>
-                          <span className="font-bold text-slate-800">
-                            {quantity || 1} Nos
+                          <span className="font-semibold text-slate-800">
+                            {waterHeaterType || "Cylindrical – Horizontally Assembled"}
                           </span>
                         </div>
 
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Inner Tank Material
+                            Inner Tank Material & Thickness
                           </span>
                           <span className="font-semibold text-slate-800">
-                            {innerTankMaterial || "SS-304"}
+                            {innerTankMaterial || "SS-304"} ({innerTankThickness || "1.2 mm"})
                           </span>
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Outer Tank Material
+                            Outer Tank Material & Finish
                           </span>
                           <span className="font-semibold text-slate-800">
-                            {outerTankMaterial || "Powder Coated GI"}
+                            {outerTankMaterial || "Powder Coated GI"} ({outerFinishColor || "Powder Coated"})
                           </span>
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Insulation
+                            Thermal Insulation
                           </span>
                           <span className="font-semibold text-slate-800">
                             {insulation || "PUF Insulation"}
@@ -4317,7 +4561,7 @@ function CreateQuotationWizardInner() {
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Stand Frame
+                            Stand Frame Material
                           </span>
                           <span className="font-semibold text-slate-800">
                             {standFrame || "Galvanized Steel"}
@@ -4326,11 +4570,10 @@ function CreateQuotationWizardInner() {
 
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Heating Coil
+                            Heating Coil & Rating
                           </span>
                           <span className="font-semibold text-slate-800">
-                            {heatingCoil || "Copper Element"} (
-                            {heatingCoilKw || 2} kW)
+                            {heatingCoil || "Copper Element"} ({heatingCoilKw || 2} kW)
                           </span>
                         </div>
                         <div>
@@ -4343,20 +4586,71 @@ function CreateQuotationWizardInner() {
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Delivery Time
+                            Tank Pressure Testing & Working
                           </span>
                           <span className="font-semibold text-slate-800">
-                            {deliveryTerms || "Immediate"}
+                            Tested {tankTesting || "1 Kg/Cm²"} (Working {workingPressure || "< 0.3 kg/Cm²"})
                           </span>
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Warranty
+                            Evacuated Glass Tubes
                           </span>
                           <span className="font-semibold text-slate-800">
-                            {warranty || "5 Years"}
+                            {numberOfTubes || "38 Nos."} ({tubeDimensions || "58 X 1800 mm"})
                           </span>
                         </div>
+
+                        <div>
+                          <span className="text-slate-400 font-medium block text-[10.5px]">
+                            Selective Coating & Glass
+                          </span>
+                          <span className="font-semibold text-slate-800">
+                            {selectiveCoating || "Graded AL-N"} ({glassTubeConstruction || "Borosilicate Concentric"})
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 font-medium block text-[10.5px]">
+                            Solar Absorbance / Emittance
+                          </span>
+                          <span className="font-semibold text-slate-800">
+                            Abs {solarAbsorbance || ">0.93"} / Emit {solarEmittance || "<0.06"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 font-medium block text-[10.5px]">
+                            Vacuum & Rated Pressure
+                          </span>
+                          <span className="font-semibold text-slate-800">
+                            Vac {vacuumPressure || "5x10-3 Pa"} (Rated {ratedPressure || "0.1 Mpa"})
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 font-medium block text-[10.5px]">
+                            Stagnation Temp & Tank Dia
+                          </span>
+                          <span className="font-semibold text-slate-800">
+                            {stagnationTemperature || "<300°C"} (Dia {tankDiameter || "480/520 mm"})
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 font-medium block text-[10.5px]">
+                            Space Required & Delivery
+                          </span>
+                          <span className="font-semibold text-slate-800">
+                            {spaceRequired || "13x7 Ft"} ({deliveryTerms || "Immediate"})
+                          </span>
+                        </div>
+                        {installationCharges > 0 && (
+                          <div>
+                            <span className="text-slate-400 font-medium block text-[10.5px]">
+                              Installation Charges
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {formatRupees(installationCharges)}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -4365,7 +4659,7 @@ function CreateQuotationWizardInner() {
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Product Name
+                            Luminaire / Product Name
                           </span>
                           <span className="font-bold text-[#1d6fa4]">
                             {luminaireType ||
@@ -4374,7 +4668,7 @@ function CreateQuotationWizardInner() {
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            LED Wattage
+                            LED Wattage & Lumens
                           </span>
                           <span className="font-bold text-slate-900">
                             {wattage
@@ -4392,7 +4686,7 @@ function CreateQuotationWizardInner() {
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Battery Specs
+                            Battery Specs & Life
                           </span>
                           <span className="font-semibold text-slate-800">
                             {batteryLife || "LiFePO4 12V 36Ah"}
@@ -4429,17 +4723,10 @@ function CreateQuotationWizardInner() {
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Quotation Total & Rate
+                            LED Lifespan
                           </span>
-                          <span className="font-bold text-slate-900">
-                            {formatRupees(finalQuotedAmount)} for{" "}
-                            {quantity || 1} Nos (Rate:{" "}
-                            {formatRupees(
-                              quantity > 0
-                                ? activeCommercial.subtotal / quantity
-                                : 0,
-                            )}{" "}
-                            ex-GST)
+                          <span className="font-semibold text-slate-800">
+                            {ledLife || "50,000 Hours"}
                           </span>
                         </div>
                       </div>
@@ -4626,12 +4913,46 @@ function CreateQuotationWizardInner() {
                     </div>
                   </div>
 
-                  {/* SECTION 7 — APPROVAL READINESS & REVIEW STATUS */}
+                  {/* SECTION 7 — SUMMARY WARRANTY & TERMS CARD */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-2">
+                    <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5 border-b border-slate-200/60 pb-2">
+                      <ShieldCheck size={14} />
+                      Section 7 — Warranty Clauses & Payment Milestone Terms
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                      <div>
+                        <span className="text-slate-400 font-medium block text-[10.5px]">
+                          PV Module Warranties
+                        </span>
+                        <span className="font-semibold text-slate-800">
+                          {moduleProductWarranty || "12 Years Product Warranty"}, {modulePerformanceWarranty || "25 Years Linear Performance Warranty"}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 font-medium block text-[10.5px]">
+                          Equipment & System Warranty
+                        </span>
+                        <span className="font-semibold text-slate-800">
+                          {inverterWarranty ? `Inverter: ${inverterWarranty}` : warranty || "5 Years Comprehensive System Warranty"}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 font-medium block text-[10.5px]">
+                          Payment Milestone Terms
+                        </span>
+                        <span className="font-semibold text-slate-800">
+                          {paymentTerms || "Standard Milestone Payments"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* SECTION 8 — APPROVAL READINESS & REVIEW STATUS */}
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
                     <div className="flex items-center justify-between border-b border-slate-200/60 pb-2.5">
                       <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5">
                         <ShieldCheck size={14} />
-                        Section 7 — Approval Readiness & Review Status
+                        Section 8 — Approval Readiness & Review Status
                       </h4>
                       <span className="px-2.5 py-1 bg-emerald-100 border border-emerald-300 text-emerald-800 rounded-full text-[10.5px] font-black flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
@@ -4688,7 +5009,7 @@ function CreateQuotationWizardInner() {
                       Back to Details
                     </button>
 
-                    {isSuperAdmin ? (
+                    {canGenerateDirectly ? (
                       <button
                         onClick={() => handleSubmitQuotation("Approved")}
                         disabled={isSubmitting}
