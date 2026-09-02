@@ -53,7 +53,7 @@ interface Reminder {
   cancelledAt: string | null;
   createdAt: string;
   createdBy: RefUser;
-  assignedTo: RefUser;
+  assignedTo: RefUser | null;
   completedBy: RefUser | null;
 }
 
@@ -1411,7 +1411,7 @@ function ActivityTab({
                   <p className="text-[11px] text-gray-400">
                     {titleCase(reminder.type)} &middot; Due{" "}
                     {formatDateTime(reminder.dueAt)} &middot; Assigned to{" "}
-                    {reminder.assignedTo.name}
+                    {reminder.assignedTo?.name || "Unassigned"}
                   </p>
                   {reminder.description && (
                     <p className="mt-0.5 text-[11px] text-gray-500">

@@ -103,12 +103,41 @@ export default function Users() {
   const [isActive, setIsActive] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
 
+  const [citySearch, setCitySearch] = useState("");
+  const [isCityDropdownOpen, setIsCityDropdownOpen] = useState(false);
+  const [isCreatingCity, setIsCreatingCity] = useState(false);
+
+  async function handleCreateCity() {
+    if (!citySearch.trim()) return;
+
+    setIsCreatingCity(true);
+    try {
+      const res = await axios.post<City>("/api/cities", {
+        name: citySearch.trim().toUpperCase(),
+      });
+
+      setCities((prev) =>
+        [...prev, res.data].sort((a, b) => a.name.localeCompare(b.name)),
+      );
+      setCityId(res.data.id);
+      setCitySearch(res.data.name);
+      setIsCityDropdownOpen(false);
+      toast.success(`City "${res.data.name}" created`);
+    } catch (error) {
+      toast.error(getAxiosErrorMessage(error, "Failed to create city"));
+    } finally {
+      setIsCreatingCity(false);
+    }
+  }
+
   function resetForm() {
     setName("");
     setEmail("");
     setPhone("");
     setRole("CITY_ADMIN");
     setCityId("");
+    setCitySearch("");
+    setIsCityDropdownOpen(false);
     setPassword("");
     setIsActive(true);
     setShowPassword(false);
@@ -512,6 +541,7 @@ export default function Users() {
                               setPhone(user.phone || "");
                               setRole(user.role);
                               setCityId(user.cityId || "");
+                              setCitySearch(user.city?.name || "");
                               setPassword("");
                               setIsActive(user.isActive);
                               setShowPassword(false);
@@ -581,6 +611,12 @@ export default function Users() {
           showPassword={showPassword}
           setShowPassword={setShowPassword}
           cities={cities}
+          citySearch={citySearch}
+          setCitySearch={setCitySearch}
+          isCityDropdownOpen={isCityDropdownOpen}
+          setIsCityDropdownOpen={setIsCityDropdownOpen}
+          isCreatingCity={isCreatingCity}
+          handleCreateCity={handleCreateCity}
           isSubmitting={isSubmitting}
           onClose={() => {
             setCreateModalOpen(false);
@@ -612,6 +648,12 @@ export default function Users() {
           showPassword={showPassword}
           setShowPassword={setShowPassword}
           cities={cities}
+          citySearch={citySearch}
+          setCitySearch={setCitySearch}
+          isCityDropdownOpen={isCityDropdownOpen}
+          setIsCityDropdownOpen={setIsCityDropdownOpen}
+          isCreatingCity={isCreatingCity}
+          handleCreateCity={handleCreateCity}
           isSubmitting={isSubmitting}
           onClose={() => {
             setEditModalOpen(false);
@@ -683,6 +725,12 @@ interface UserModalProps {
   setShowPassword: (value: boolean) => void;
   cities: City[];
   isSubmitting: boolean;
+  citySearch: string;
+  setCitySearch: (value: string) => void;
+  isCityDropdownOpen: boolean;
+  setIsCityDropdownOpen: (value: boolean) => void;
+  isCreatingCity: boolean;
+  handleCreateCity: () => void;
   onClose: () => void;
   onSubmit: () => void;
   passwordRequired: boolean;
@@ -709,6 +757,12 @@ function UserModal({
   setShowPassword,
   cities,
   isSubmitting,
+  citySearch,
+  setCitySearch,
+  isCityDropdownOpen,
+  setIsCityDropdownOpen,
+  isCreatingCity,
+  handleCreateCity,
   onClose,
   onSubmit,
   passwordRequired,
@@ -766,7 +820,7 @@ function UserModal({
             </select>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          {/* <div className="flex flex-col gap-1.5">
             <label className="text-xs font-semibold text-gray-700">City</label>
             <select
               value={cityId}
@@ -780,6 +834,79 @@ function UserModal({
                 </option>
               ))}
             </select>
+          </div> */}
+
+          <div className="flex flex-col gap-1 relative">
+            <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
+              City *
+            </label>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsCityDropdownOpen(!isCityDropdownOpen)}
+                className="w-full text-left px-3 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 flex items-center justify-between cursor-pointer focus:border-[#1d6fa4]"
+              >
+                {/* <span className={newCityId ? "" : "text-gray-400"}>
+                  {newCityId
+                    ? cities.find((c) => c.id === newCityId)?.name */}
+                <span className={cityId ? "" : "text-gray-400"}>
+                  {cityId
+                    ? cities.find((c) => c.id === cityId)?.name
+                    : "Select or create city"}
+                </span>
+                <span className="text-gray-400">▼</span>
+              </button>
+
+              {isCityDropdownOpen && (
+                <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 p-2 flex flex-col gap-2 max-h-52 overflow-y-auto">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Search or type a new city..."
+                    value={citySearch}
+                    onChange={(e) => setCitySearch(e.target.value)}
+                    className="w-full px-2 uppercase py-1.5 border border-gray-200 bg-white rounded-md text-xs outline-none focus:border-[#1d6fa4] text-gray-800 placeholder-gray-400"
+                  />
+                  <div className="flex flex-col max-h-40 overflow-y-auto divide-y divide-gray-50">
+                    {cities
+                      .filter((c) =>
+                        c.name.toLowerCase().includes(citySearch.toLowerCase()),
+                      )
+                      .map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => {
+                            // setNewCityId(c.id);
+                            setCityId(c.id);
+                            setCitySearch(c.name);
+                            setIsCityDropdownOpen(false);
+                          }}
+                          className="text-left px-2.5 py-2 text-xs text-gray-600 hover:bg-gray-50 cursor-pointer border-none bg-transparent"
+                        >
+                          {c.name}
+                        </button>
+                      ))}
+
+                    {citySearch.trim() &&
+                      !cities.some(
+                        (c) => c.name.toLowerCase() === citySearch.trim().toLowerCase(),
+                      ) && (
+                        <button
+                          type="button"
+                          onClick={handleCreateCity}
+                          disabled={isCreatingCity}
+                          className="text-left px-2.5 py-2 text-xs text-[#1d6fa4] font-semibold hover:bg-blue-50 cursor-pointer border-none bg-transparent disabled:opacity-50"
+                        >
+                          {isCreatingCity
+                            ? "Creating..."
+                            : `+ Add City "${citySearch.trim().toUpperCase()}"`}
+                        </button>
+                      )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
