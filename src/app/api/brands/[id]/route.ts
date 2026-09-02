@@ -16,7 +16,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
   // if (accessError) return accessError;
 
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN", "SITE_ENGINEER");
 
     const { id } = await params;
 
@@ -50,7 +50,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   // if (accessError) return accessError;
 
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const { id } = await params;
     const body = await request.json();
@@ -215,7 +215,7 @@ export async function DELETE(_request: NextRequest, { params }: RouteContext) {
   // if (accessError) return accessError;
 
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const { id } = await params;
 

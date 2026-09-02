@@ -5,7 +5,7 @@ import { assignDocuments } from "@/lib/documents/assignDocuments";
 export async function POST(request: Request) {
   try {
     // Require role (SUPER_ADMIN or CITY_ADMIN)
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const body = await request.json();
     const { customerId, documents, customDocuments } = body;

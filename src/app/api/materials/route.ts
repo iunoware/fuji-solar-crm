@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/auth-guard";
 
 export async function GET(request: NextRequest) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN", "SITE_ENGINEER");
 
     const { searchParams } = new URL(request.url);
 
@@ -82,7 +82,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const body = (await request.json()) as Record<string, unknown>;
 

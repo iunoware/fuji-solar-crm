@@ -6,6 +6,7 @@ import { requireRole } from "@/lib/auth-guard";
 
 const DISPLAY_ROLES = [
   UserRole.SUPER_ADMIN,
+  UserRole.MANAGER,
   UserRole.CITY_ADMIN,
   UserRole.SITE_ENGINEER,
   UserRole.SITE_ASSESSOR,
@@ -13,6 +14,7 @@ const DISPLAY_ROLES = [
 
 const MANAGED_ROLES = [
   UserRole.CITY_ADMIN,
+  UserRole.MANAGER,
   UserRole.SITE_ENGINEER,
   UserRole.SITE_ASSESSOR,
 ] as const;
@@ -101,7 +103,7 @@ function validatePhone(phone: string) {
 
 export async function GET(request: Request) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const { searchParams } = new URL(request.url);
 
@@ -190,7 +192,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const body = await request.json();
 

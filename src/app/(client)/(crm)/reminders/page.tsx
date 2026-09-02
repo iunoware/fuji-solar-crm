@@ -25,7 +25,7 @@ import {
 import { toast } from "sonner";
 import Link from "next/link";
 
-type UserRole = "SUPER_ADMIN" | "CITY_ADMIN" | "SITE_ENGINEER";
+type UserRole = "SUPER_ADMIN" | "MANAGER" | "CITY_ADMIN" | "SITE_ENGINEER";
 
 type ReminderType =
   | "CALL_BACK"
@@ -755,7 +755,7 @@ export default function RemindersPage() {
 
         setCurrentUser(user);
 
-        if (user?.role === "SUPER_ADMIN") {
+        if (user?.role === "SUPER_ADMIN" || user?.role === "MANAGER") {
           setActiveTab("all");
         }
       } else {
@@ -817,7 +817,11 @@ export default function RemindersPage() {
   }, [loadInitialData]);
 
   useEffect(() => {
-    if (currentUser?.role !== "SUPER_ADMIN" && activeTab === "all") {
+    if (
+      currentUser?.role !== "SUPER_ADMIN" &&
+      currentUser?.role !== "MANAGER" &&
+      activeTab === "all"
+    ) {
       setActiveTab("my");
     }
 
@@ -952,7 +956,8 @@ export default function RemindersPage() {
       //   (activeTab === "completed" && reminder.status === "COMPLETED");
       const matchesTab =
         activeTab === "all"
-          ? currentUser?.role === "SUPER_ADMIN" && reminder.status === "PENDING"
+          ? (currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "MANAGER") &&
+            reminder.status === "PENDING"
           : activeTab === "my"
             ? currentUser &&
               reminder.assignedToId === currentUser.id &&
@@ -1275,7 +1280,9 @@ export default function RemindersPage() {
   }
 
   const canCreateReminder =
-    currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "CITY_ADMIN";
+    currentUser?.role === "SUPER_ADMIN" ||
+    currentUser?.role === "MANAGER" ||
+    currentUser?.role === "CITY_ADMIN";
 
   const reminderTabs = [
     { value: "my", label: "My Reminders", count: tabCounts.my },
@@ -1291,7 +1298,7 @@ export default function RemindersPage() {
       ? [{ value: "cancelled", label: "Cancelled", count: tabCounts.cancelled }]
       : []),
 
-    ...(currentUser?.role === "SUPER_ADMIN"
+    ...(currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "MANAGER"
       ? [{ value: "all", label: "All Reminders", count: tabCounts.all }]
       : []),
   ];
@@ -1299,7 +1306,9 @@ export default function RemindersPage() {
   return (
     <div className="flex min-h-full flex-col gap-6 bg-gray-50 p-1 pb-10 pt-15 md:pt-4">
       <section className="flex flex-col gap-4">
-        {(currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "CITY_ADMIN") && (
+        {(currentUser?.role === "SUPER_ADMIN" ||
+          currentUser?.role === "MANAGER" ||
+          currentUser?.role === "CITY_ADMIN") && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <SummaryCard
               title="Due Today"

@@ -466,7 +466,7 @@ function uniqueErrorMessage(error: unknown) {
 
 export async function GET(request: Request) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const { searchParams } = new URL(request.url);
 
@@ -582,7 +582,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const body = readJsonObject(await request.json());
 

@@ -84,7 +84,7 @@ export function requireCity(user: CurrentUser) {
 }
 
 export function assertTaskCityAccess(user: CurrentUser, taskCityId: string) {
-  if (user.role === "SUPER_ADMIN") return;
+  if (user.role === "SUPER_ADMIN" || user.role === "MANAGER") return;
 
   if (!user.cityId || user.cityId !== taskCityId) {
     throw new TaskApiError(403, "You do not have access to this task");
@@ -92,7 +92,7 @@ export function assertTaskCityAccess(user: CurrentUser, taskCityId: string) {
 }
 
 export function getTaskWhereForUser(user: CurrentUser): Prisma.TaskWhereInput {
-  if (user.role === "SUPER_ADMIN") {
+  if (user.role === "SUPER_ADMIN" || user.role === "MANAGER") {
     return {
       deletedAt: null,
     };
@@ -217,12 +217,28 @@ export async function validateAssignee(params: {
   }
 
   if (currentUser.role === "SUPER_ADMIN") {
-    const allowedRoles: UserRole[] = ["CITY_ADMIN", "SITE_ENGINEER", "SITE_ASSESSOR"];
+    const allowedRoles: UserRole[] = [
+      "CITY_ADMIN",
+      "MANAGER",
+      "SITE_ENGINEER",
+      "SITE_ASSESSOR",
+    ];
 
     if (!allowedRoles.includes(assignee.role)) {
       throw new TaskApiError(
         403,
         "Super admin can assign tasks only to city admin, site engineer, or site assessor",
+      );
+    }
+  }
+
+  if (currentUser.role === "MANAGER") {
+    const allowedRoles: UserRole[] = ["CITY_ADMIN", "SITE_ENGINEER", "SITE_ASSESSOR"];
+
+    if (!allowedRoles.includes(assignee.role)) {
+      throw new TaskApiError(
+        403,
+        "Manager can assign tasks only to city admin, site engineer, or site assessor",
       );
     }
   }

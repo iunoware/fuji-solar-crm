@@ -78,6 +78,12 @@ export async function GET() {
 
     if (currentUser.role === "SUPER_ADMIN") {
       userWhere.role = {
+        in: ["CITY_ADMIN", "MANAGER", "SITE_ENGINEER", "SITE_ASSESSOR"],
+      };
+    }
+
+    if (currentUser.role === "MANAGER") {
+      userWhere.role = {
         in: ["CITY_ADMIN", "SITE_ENGINEER", "SITE_ASSESSOR"],
       };
     }

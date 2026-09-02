@@ -518,7 +518,10 @@ export default function Leads() {
       .then(async ([leadsRes, citiesData, profileData, partnersData]) => {
         if (profileData) {
           setCurrentUser(profileData);
-          if (profileData.role !== "SUPER_ADMIN") {
+          if (
+            profileData.role !== "SUPER_ADMIN" &&
+            profileData.role !== "MANAGER"
+          ) {
             router.replace("/dashboard");
             return;
           }
@@ -1576,6 +1579,7 @@ export default function Leads() {
                   </label>
                   <input
                     type="email"
+                    required
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
                     placeholder="e.g. name@example.com"
@@ -1626,6 +1630,7 @@ export default function Leads() {
                         <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 p-2 flex flex-col gap-2 max-h-52 overflow-y-auto">
                           <input
                             type="text"
+                            required
                             placeholder="Search or type a new city..."
                             value={citySearch}
                             onChange={(e) => setCitySearch(e.target.value)}
@@ -1733,6 +1738,7 @@ export default function Leads() {
                     </label>
                     <textarea
                       value={newAddress}
+                      required
                       onChange={(e) => setNewAddress(e.target.value)}
                       placeholder="e.g. 123 Street Address"
                       rows={2}
@@ -1744,7 +1750,7 @@ export default function Leads() {
                   <div className="flex flex-col gap-1 col-span-2">
                     <div className="flex items-center justify-between">
                       <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
-                        Billing Address (Optional)
+                        Billing Address
                       </label>
                       <label className="flex items-center gap-1.5 cursor-pointer">
                         <input
@@ -1764,6 +1770,7 @@ export default function Leads() {
                     </div>
                     <textarea
                       value={newBillingAddress}
+                      required
                       onChange={(e) => setNewBillingAddress(e.target.value)}
                       placeholder="e.g. Same or different billing address"
                       rows={2}

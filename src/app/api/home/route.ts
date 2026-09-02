@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // /* eslint-disable @typescript-eslint/no-explicit-any */
 // import { NextResponse } from "next/server";
 // import { requireRole } from "@/lib/auth-guard";
@@ -69,12 +70,13 @@ export async function GET() {
   try {
     const user = await requireRole(
       "SUPER_ADMIN",
+      "MANAGER",
       "CITY_ADMIN",
       "SITE_ENGINEER",
       "SITE_ASSESSOR",
     );
 
-    if (user.role === "SUPER_ADMIN") {
+    if (user.role === "SUPER_ADMIN" || user.role === "MANAGER") {
       return NextResponse.json(await getSuperAdminDashboardData(user));
     }
 

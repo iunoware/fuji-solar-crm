@@ -44,7 +44,11 @@ export async function GET(request: Request) {
       where.assignedToId = assignedToId;
     }
 
-    if (cityId && cityId !== "all" && currentUser.role === "SUPER_ADMIN") {
+    if (
+      cityId &&
+      cityId !== "all" &&
+      (currentUser.role === "SUPER_ADMIN" || currentUser.role === "MANAGER")
+    ) {
       where.cityId = cityId;
     }
 
@@ -115,7 +119,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const currentUser = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const currentUser = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
     const body = await request.json();
 
     const projectId = requiredString(body.projectId, "Project");

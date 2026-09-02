@@ -195,7 +195,11 @@ function authErrorResponse(error: unknown) {
 }
 
 function isAllowedInvoiceUser(role: UserRole) {
-  return role === UserRole.SUPER_ADMIN || role === UserRole.CITY_ADMIN;
+  return (
+    role === UserRole.SUPER_ADMIN ||
+    role === UserRole.MANAGER ||
+    role === UserRole.CITY_ADMIN
+  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -326,10 +330,7 @@ export async function PATCH(
 
     const cityId = invoice.project?.customer?.cityId ?? invoice.customer?.cityId;
 
-    if (
-      currentUser.role === UserRole.CITY_ADMIN &&
-      cityId !== currentUser.cityId
-    ) {
+    if (currentUser.role === UserRole.CITY_ADMIN && cityId !== currentUser.cityId) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
     const paidAmount = invoice.payments.reduce(

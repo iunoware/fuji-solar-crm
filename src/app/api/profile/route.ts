@@ -79,6 +79,7 @@ export async function GET() {
   try {
     const currentUser = await requireRole(
       "SUPER_ADMIN",
+      "MANAGER",
       "CITY_ADMIN",
       "SITE_ENGINEER",
       "SITE_ASSESSOR",
@@ -116,7 +117,7 @@ export async function GET() {
 
 export async function PATCH(request: Request) {
   try {
-    const currentUser = await requireRole("SUPER_ADMIN");
+    const currentUser = await requireRole("SUPER_ADMIN", "MANAGER", "MANAGER");
 
     const body = await request.json();
 

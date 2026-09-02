@@ -43,7 +43,7 @@ function formatDate(dateInput: Date | string): string {
 
 export async function GET(request: NextRequest) {
   try {
-    const currentUser = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const currentUser = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const searchParams = request.nextUrl.searchParams;
     const search = searchParams.get("search") || "";
