@@ -1646,9 +1646,13 @@ model WaterPumpQuotation {
   // Pump Details
   pumpCapacity     String?  @db.VarChar(100)
   pumpType         String?  @db.VarChar(100)
+  phaseConnection  String?  @db.VarChar(50)
   headInMeters     Decimal? @db.Decimal(10, 2)
   dischargeLpd     Decimal? @db.Decimal(12, 2)
   motorRatingHp    Decimal? @db.Decimal(10, 2)
+  panelWattage     Int?
+  panelQuantity    Int?
+  pumpQuantity     Int?     @default(1)
   pvModuleCapacity String?  @db.VarChar(100)
   controllerType   String?  @db.VarChar(100)
   plantCost        Decimal? @db.Decimal(12, 2)
@@ -1660,8 +1664,9 @@ model WaterPumpQuotation {
   // Unit Consists
   unitConsists String? @db.Text
 
-  // GI Structure Height
+  // GI Structure Height & Sets
   giStructureHeight String? @db.VarChar(100)
+  giStructureSets   Int?    @default(4)
 
   // Scope
   civilScope    String? @db.Text
@@ -1691,6 +1696,7 @@ model WaterHeaterQuotation {
   preparedBy    String? @db.VarChar(150)
 
   // Product Details
+  pvPanelType       String? @db.VarChar(100)
   capacityLpd       Int?
   collectorType     String? @db.VarChar(150)
   innerTankMaterial String? @db.VarChar(150)
@@ -1761,6 +1767,7 @@ model StreetLightQuotation {
   lumens         Int?
   wattage        Int?
   pvPanelWattage Int?
+  pvPanelType    String? @db.VarChar(100)
   poleHeight     String? @db.VarChar(100)
   autonomyDays   Int?
   luminaireType  String? @db.VarChar(150)

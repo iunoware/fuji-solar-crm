@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
@@ -19,13 +20,18 @@ function mapDbQuotationToFe(q: any) {
   const feCategory = rawCat.includes("HEATER")
     ? "Solar Water Heater"
     : rawCat.includes("PUMP")
-    ? "Solar Water Pump"
-    : rawCat.includes("LIGHT")
-    ? "Solar Street Light"
-    : "Solar System";
+      ? "Solar Water Pump"
+      : rawCat.includes("LIGHT")
+        ? "Solar Street Light"
+        : "Solar System";
 
   let feVariant = "—";
-  if (feCategory === "Solar System" && q.variant && q.variant !== "N/A" && q.variant !== "—") {
+  if (
+    feCategory === "Solar System" &&
+    q.variant &&
+    q.variant !== "N/A" &&
+    q.variant !== "—"
+  ) {
     const rawVar = String(q.variant).toUpperCase();
     if (rawVar.includes("OFF")) feVariant = "Off Grid";
     else if (rawVar.includes("HYBRID")) feVariant = "Hybrid";
@@ -43,29 +49,40 @@ function mapDbQuotationToFe(q: any) {
     city,
     ebNumber: sol.ebNumber || "",
     gstNumber: "",
-    quotationDate: q.issuedAt ? q.issuedAt.toISOString().split("T")[0] : q.createdAt.toISOString().split("T")[0],
+    quotationDate: q.issuedAt
+      ? q.issuedAt.toISOString().split("T")[0]
+      : q.createdAt.toISOString().split("T")[0],
     projectType: sol.projectType || "Residential",
     subsidyScheme: sol.subsidyScheme || "",
     category: feCategory,
     variant: feVariant,
     version: feVersion,
-    systemSizeKw: sol.systemCapacity ? Number(sol.systemCapacity) : Number(sol.systemSize || 0),
+    systemSizeKw: sol.systemCapacity
+      ? Number(sol.systemCapacity)
+      : Number(sol.systemSize || 0),
     panelBrand: sol.moduleTechnology || "",
     panelWattage: 0,
     panelQuantity: 0,
     inverterBrand: "",
     inverterModel: "",
     structureType: sol.mountingStructureTechnology || "",
-    batteryIncluded: (sol.batteryMake || sol.batteryQuantity) ? true : false,
+    batteryIncluded: sol.batteryMake || sol.batteryQuantity ? true : false,
     ratePerKw: sol.ratePerKw ? Number(sol.ratePerKw) : 0,
     discount: Number(q.discount || 0),
     gst: Number(q.gst || 0),
     totalAmount: Number(q.finalAmount || 0),
     paymentTerms: wp.paymentTerms || wh.paymentTerms || sl.paymentTerms || "",
     validity: sol.offerValidity || wh.offerValidity || sl.offerValidity || "",
-    annualGeneration: sol.forecastedSolarGeneration ? Number(sol.forecastedSolarGeneration) : 0,
-    monthlySavings: sol.ebBillBeforeSolar && sol.ebBillAfterSolar ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar) : 0,
-    paybackPeriod: sol.forecastedPaybackMonths ? Number(sol.forecastedPaybackMonths) / 12 : 0,
+    annualGeneration: sol.forecastedSolarGeneration
+      ? Number(sol.forecastedSolarGeneration)
+      : 0,
+    monthlySavings:
+      sol.ebBillBeforeSolar && sol.ebBillAfterSolar
+        ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar)
+        : 0,
+    paybackPeriod: sol.forecastedPaybackMonths
+      ? Number(sol.forecastedPaybackMonths) / 12
+      : 0,
     plantLife: 25,
     notes: q.notes || "",
     internalRemarks: q.internalRemarks || "",
@@ -93,10 +110,10 @@ function mapDbQuotationToFe(q: any) {
 
 export async function POST(
   request: Request,
-  props: { params: Promise<{ id: string }> }
+  props: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
     const { id } = await props.params;
 
     const source = await prisma.quotation.findFirst({
@@ -113,7 +130,10 @@ export async function POST(
     });
 
     if (!source) {
-      return NextResponse.json({ error: "Quotation to duplicate not found." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Quotation to duplicate not found." },
+        { status: 404 },
+      );
     }
 
     let attempts = 0;
@@ -154,7 +174,9 @@ export async function POST(
           const sl = source.streetLightQuotation;
 
           const nextVersion = (source.version || 1) + 1;
-          const isRevision = source.status === "REJECTED" || source.status === "CHANGES_REQUESTED";
+          const isRevision =
+            source.status === "REJECTED" ||
+            source.status === "CHANGES_REQUESTED";
 
           const duplicated = await tx.quotation.create({
             data: {
@@ -170,7 +192,9 @@ export async function POST(
               gst: source.gst,
               finalAmount: source.finalAmount,
               status: "DRAFT",
-              notes: source.notes ? `${isRevision ? "Revision" : "Duplicated"} from ${source.quotationNumber}. ${source.notes}` : `${isRevision ? "Revision" : "Duplicated"} from ${source.quotationNumber}.`,
+              notes: source.notes
+                ? `${isRevision ? "Revision" : "Duplicated"} from ${source.quotationNumber}. ${source.notes}`
+                : `${isRevision ? "Revision" : "Duplicated"} from ${source.quotationNumber}.`,
               internalRemarks: source.internalRemarks,
               createdById: user.id,
               issuedAt: new Date(),
@@ -190,7 +214,8 @@ export async function POST(
                     tariff: sol.tariff,
                     plantCapacity: sol.plantCapacity,
                     moduleTechnology: sol.moduleTechnology,
-                    mountingStructureTechnology: sol.mountingStructureTechnology,
+                    mountingStructureTechnology:
+                      sol.mountingStructureTechnology,
                     projectType: sol.projectType,
                     requiredSpace: sol.requiredSpace,
                     schemeType: sol.schemeType,
@@ -291,6 +316,7 @@ export async function POST(
                     lumens: sl.lumens,
                     wattage: sl.wattage,
                     pvPanelWattage: sl.pvPanelWattage,
+                    pvPanelType: (sl as any).pvPanelType || "Mono",
                     poleHeight: sl.poleHeight,
                     autonomyDays: sl.autonomyDays,
                     luminaireType: sl.luminaireType,
@@ -345,8 +371,8 @@ export async function POST(
               quotationId: duplicated.id,
               performedById: user.id,
               action: isRevision ? "Revision Created" : "Duplicated",
-              remarks: isRevision 
-                ? `Revision (V${nextVersion}) created from rejected quotation ${source.quotationNumber}` 
+              remarks: isRevision
+                ? `Revision (V${nextVersion}) created from rejected quotation ${source.quotationNumber}`
                 : `Quotation duplicated from source ${source.quotationNumber}`,
             },
           });
@@ -378,9 +404,14 @@ export async function POST(
       } catch (err: any) {
         attempts++;
         if (attempts >= maxAttempts) {
-          throw new Error("Could not generate unique quotation number for duplication: " + err.message);
+          throw new Error(
+            "Could not generate unique quotation number for duplication: " +
+              err.message,
+          );
         }
-        await new Promise((resolve) => setTimeout(resolve, Math.random() * 50 + 20));
+        await new Promise((resolve) =>
+          setTimeout(resolve, Math.random() * 50 + 20),
+        );
       }
     }
 
@@ -389,7 +420,7 @@ export async function POST(
     console.error("❌ Error duplicating quotation:", error);
     return NextResponse.json(
       { error: error?.message || "Failed to duplicate quotation" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

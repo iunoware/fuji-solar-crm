@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
@@ -6,10 +7,15 @@ import { promises as fs } from "fs";
 
 export async function GET(
   request: Request,
-  props: { params: Promise<{ id: string }> }
+  props: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    const user = await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ENGINEER",
+    );
     const { id } = await props.params;
 
     const quotation = await prisma.quotation.findFirst({
@@ -20,14 +26,24 @@ export async function GET(
     });
 
     if (!quotation) {
-      return NextResponse.json({ error: "Quotation not found." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Quotation not found." },
+        { status: 404 },
+      );
     }
 
-    const isCreatedBySuperAdmin = quotation.createdBy?.role === "SUPER_ADMIN";
-    if (user.role !== "SUPER_ADMIN" && quotation.status !== "APPROVED" && !isCreatedBySuperAdmin) {
+    const isCreatedBySuperAdmin =
+      String(quotation.createdBy?.role) === "SUPER_ADMIN" ||
+      String(quotation.createdBy?.role) === "MANAGER";
+    if (
+      String(user.role) !== "SUPER_ADMIN" &&
+      String(user.role) !== "MANAGER" &&
+      quotation.status !== "APPROVED" &&
+      !isCreatedBySuperAdmin
+    ) {
       return NextResponse.json(
         { error: "Quotation must be approved before download." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -38,7 +54,8 @@ export async function GET(
     const fileBuffer = await fs.readFile(result.outputPath);
     return new NextResponse(new Uint8Array(fileBuffer), {
       headers: {
-        "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "Content-Type":
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "Content-Disposition": `attachment; filename="${result.fileName}"`,
         "X-File-Path": result.filePath,
         "X-Template-Name": result.templateName,
@@ -48,7 +65,7 @@ export async function GET(
     console.error("❌ Error downloading quotation DOCX:", error);
     return NextResponse.json(
       { error: error?.message || "Failed to download quotation DOCX." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

@@ -147,7 +147,7 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
     title: "Street Light",
     description: "Light pole height, battery, panel wattage, and LED lumens",
     icon: Lightbulb,
-    keys: ["light_pole", "light_battery", "light_panel", "light_led_wattage", "light_backup"],
+    keys: ["light_pole", "light_battery", "light_panel", "light_panel_type", "light_panel_wattage", "light_led_wattage", "light_backup"],
     applicableTypes: ["Street Light"],
   },
   {

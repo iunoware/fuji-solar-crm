@@ -1,13 +1,14 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 
 export async function GET(
   request: Request,
-  props: { params: Promise<{ id: string }> }
+  props: { params: Promise<{ id: string }> },
 ) {
   try {
-    await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN", "SITE_ENGINEER");
     const { id } = await props.params;
 
     const quotation = await prisma.quotation.findUnique({
@@ -16,7 +17,10 @@ export async function GET(
     });
 
     if (!quotation) {
-      return NextResponse.json({ error: "Quotation not found." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Quotation not found." },
+        { status: 404 },
+      );
     }
 
     const documents = await prisma.quotationDocument.findMany({
@@ -29,7 +33,8 @@ export async function GET(
       orderBy: { version: "desc" },
     });
 
-    const currentDoc = documents.find((d) => d.isCurrent) || documents[0] || null;
+    const currentDoc =
+      documents.find((d) => d.isCurrent) || documents[0] || null;
 
     return NextResponse.json({
       quotationId: id,
@@ -68,7 +73,7 @@ export async function GET(
     console.error("❌ Error fetching quotation documents:", error);
     return NextResponse.json(
       { error: error?.message || "Failed to fetch document history." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

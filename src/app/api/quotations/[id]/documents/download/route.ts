@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
@@ -6,10 +7,15 @@ import path from "path";
 
 export async function GET(
   request: Request,
-  props: { params: Promise<{ id: string }> }
+  props: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN", "SITE_ENGINEER");
+    const user = await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ENGINEER",
+    );
     const { id } = await props.params;
 
     const { searchParams } = new URL(request.url);
@@ -35,41 +41,59 @@ export async function GET(
       });
 
       if (!quotation) {
-        return NextResponse.json({ error: "Quotation not found." }, { status: 404 });
+        return NextResponse.json(
+          { error: "Quotation not found." },
+          { status: 404 },
+        );
       }
 
       // If document not generated yet
       return NextResponse.json(
         { error: "No generated document is available for this quotation yet." },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
     // Phase 5 Permission Guard: Non-Super Admins can only download RELEASED documents
-    if (user.role !== "SUPER_ADMIN" && docRecord.status !== "RELEASED") {
+    if (
+      String(user.role) !== "SUPER_ADMIN" ||
+      (String(user.role) !== "MANAGER" && docRecord.status !== "RELEASED")
+    ) {
       return NextResponse.json(
         {
           error:
             "Access Denied: This document is under review and must be verified and released by Super Admin before downloading.",
         },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
     let absolutePath = path.join(process.cwd(), "public", docRecord.filePath);
-    let fileExists = await fs.access(absolutePath).then(() => true).catch(() => false);
+    let fileExists = await fs
+      .access(absolutePath)
+      .then(() => true)
+      .catch(() => false);
 
     if (!fileExists) {
       const { generateQuotationDocx } = await import("@/lib/docx-engine/merge");
-      const genResult = await generateQuotationDocx(id, docRecord.templateId || undefined, user.id);
+      const genResult = await generateQuotationDocx(
+        id,
+        docRecord.templateId || undefined,
+        user.id,
+      );
       absolutePath = genResult.outputPath;
-      fileExists = await fs.access(absolutePath).then(() => true).catch(() => false);
+      fileExists = await fs
+        .access(absolutePath)
+        .then(() => true)
+        .catch(() => false);
     }
 
     if (!fileExists) {
       return NextResponse.json(
-        { error: `The document file '${docRecord.fileName}' was not found on the server.` },
-        { status: 404 }
+        {
+          error: `The document file '${docRecord.fileName}' was not found on the server.`,
+        },
+        { status: 404 },
       );
     }
 
@@ -108,7 +132,7 @@ export async function GET(
     console.error("❌ Error downloading quotation document:", error);
     return NextResponse.json(
       { error: error?.message || "Failed to download document." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

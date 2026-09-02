@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -86,7 +87,8 @@ export default function QuotationsPage() {
 
   // User Role State
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const isSuperAdmin = currentUser?.role === "SUPER_ADMIN";
+  const isSuperAdmin =
+    currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "MANAGER";
 
   // Clear Generated Files Modal State
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
@@ -222,7 +224,8 @@ export default function QuotationsPage() {
     if (generatingPdfId) return;
 
     if (q.status !== "Approved" && q.status !== "Sent") {
-      let msg = "This quotation must be approved before the PDF can be downloaded.";
+      let msg =
+        "This quotation must be approved before the PDF can be downloaded.";
       if (q.status === "Draft") {
         msg =
           "This quotation must be submitted and approved before the PDF can be downloaded.";
@@ -232,7 +235,8 @@ export default function QuotationsPage() {
         q.status === "Rejected" ||
         (q.status as string) === "Changes Requested"
       ) {
-        msg = "This quotation was rejected. Create a revision and submit it again.";
+        msg =
+          "This quotation was rejected. Create a revision and submit it again.";
       }
       toast.error(msg);
       setActiveDropdownId(null);
@@ -243,7 +247,12 @@ export default function QuotationsPage() {
     setActiveDropdownId(null);
 
     try {
-      await downloadQuotationPdf(q.id, q.quotationNumber, q.customerName, q.status);
+      await downloadQuotationPdf(
+        q.id,
+        q.quotationNumber,
+        q.customerName,
+        q.status,
+      );
     } catch (err: any) {
       toast.error(err.message || "Failed to download PDF document.");
     } finally {
@@ -259,7 +268,8 @@ export default function QuotationsPage() {
       const matchSearch =
         q.quotationNumber.toLowerCase().includes(query) ||
         q.customerName.toLowerCase().includes(query) ||
-        (q.customerCompany && q.customerCompany.toLowerCase().includes(query)) ||
+        (q.customerCompany &&
+          q.customerCompany.toLowerCase().includes(query)) ||
         q.customerCity.toLowerCase().includes(query) ||
         q.customerMobile.includes(query) ||
         q.createdBy.toLowerCase().includes(query);
@@ -293,7 +303,9 @@ export default function QuotationsPage() {
     // 6. Quotation Number Input
     if (
       quotationNumberFilter.trim() &&
-      !q.quotationNumber.toLowerCase().includes(quotationNumberFilter.toLowerCase())
+      !q.quotationNumber
+        .toLowerCase()
+        .includes(quotationNumberFilter.toLowerCase())
     ) {
       return false;
     }
@@ -326,9 +338,13 @@ export default function QuotationsPage() {
   const sortedQuotations = [...filteredQuotations].sort((a, b) => {
     switch (sortByFilter) {
       case "newest":
-        return new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime();
+        return (
+          new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime()
+        );
       case "oldest":
-        return new Date(a.createdDate).getTime() - new Date(b.createdDate).getTime();
+        return (
+          new Date(a.createdDate).getTime() - new Date(b.createdDate).getTime()
+        );
       case "amount-desc":
         return b.totalAmount - a.totalAmount;
       case "amount-asc":
@@ -473,8 +489,8 @@ export default function QuotationsPage() {
                 Quotations
               </h1>
               <p className="mt-0.5 text-xs text-slate-500 m-0 leading-relaxed font-medium">
-                Create, manage, and track professional solar energy project quotations and
-                proposals for customers.
+                Create, manage, and track professional solar energy project
+                quotations and proposals for customers.
               </p>
             </div>
           </div>
@@ -486,7 +502,10 @@ export default function QuotationsPage() {
               disabled={isRefreshing}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-650 shadow-sm hover:bg-slate-50 hover:text-slate-900 active:scale-95 transition-all duration-150 cursor-pointer disabled:opacity-50"
             >
-              <RefreshCw size={13} className={isRefreshing ? "animate-spin" : ""} />
+              <RefreshCw
+                size={13}
+                className={isRefreshing ? "animate-spin" : ""}
+              />
               Refresh
             </button>
 
@@ -879,7 +898,9 @@ export default function QuotationsPage() {
                     onChange={(e) => setMinAmountFilter(e.target.value)}
                     className="w-1/2 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs outline-none bg-slate-50/30 focus:bg-white focus:border-[#1d6fa4] text-slate-700"
                   />
-                  <span className="text-slate-400 text-[10px] font-bold">to</span>
+                  <span className="text-slate-400 text-[10px] font-bold">
+                    to
+                  </span>
                   <input
                     type="number"
                     placeholder="Max"
@@ -902,7 +923,9 @@ export default function QuotationsPage() {
                     onChange={(e) => setStartDateFilter(e.target.value)}
                     className="w-1/2 px-2 py-1.5 border border-slate-200 rounded-lg text-xs outline-none bg-slate-50/30 focus:bg-white focus:border-[#1d6fa4] text-slate-700 text-[11px]"
                   />
-                  <span className="text-slate-400 text-[10px] font-bold">to</span>
+                  <span className="text-slate-400 text-[10px] font-bold">
+                    to
+                  </span>
                   <input
                     type="date"
                     value={endDateFilter}
@@ -1147,7 +1170,9 @@ export default function QuotationsPage() {
                             className="text-[#1d6fa4] hover:text-[#15537c] hover:underline decoration-transparent"
                             onClick={(e) => {
                               e.stopPropagation();
-                              toast.info("Viewing details for: " + q.quotationNumber);
+                              toast.info(
+                                "Viewing details for: " + q.quotationNumber,
+                              );
                             }}
                           >
                             {q.quotationNumber}
@@ -1194,7 +1219,8 @@ export default function QuotationsPage() {
                         <td className="py-3.5 px-5 text-center whitespace-nowrap">
                           <span className={getVersionBadge(q.version || "V1")}>
                             {q.version
-                              ? q.version.startsWith("V") || q.version.startsWith("v")
+                              ? q.version.startsWith("V") ||
+                                q.version.startsWith("v")
                                 ? q.version.toUpperCase()
                                 : `V${q.version}`
                               : "V1"}
@@ -1229,11 +1255,14 @@ export default function QuotationsPage() {
                         <td className="py-3.5 px-5 text-slate-500 font-medium whitespace-nowrap">
                           <div className="flex flex-col gap-0.5">
                             <span className="text-[11px] font-semibold text-slate-650">
-                              {new Date(q.createdDate).toLocaleDateString("en-US", {
-                                day: "numeric",
-                                month: "short",
-                                year: "numeric",
-                              })}
+                              {new Date(q.createdDate).toLocaleDateString(
+                                "en-US",
+                                {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                },
+                              )}
                             </span>
                             <span className="text-[9px] text-slate-400 font-medium uppercase">
                               Updated {q.lastUpdated?.split(" ")[1] || "10:00"}
@@ -1243,7 +1272,9 @@ export default function QuotationsPage() {
 
                         {/* Status */}
                         <td className="py-3.5 px-5 whitespace-nowrap">
-                          <span className={getStatusBadge(q.status)}>{q.status}</span>
+                          <span className={getStatusBadge(q.status)}>
+                            {q.status}
+                          </span>
                         </td>
 
                         {/* Actions Custom Dropdown */}
@@ -1256,10 +1287,14 @@ export default function QuotationsPage() {
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setActiveDropdownId(isDropdownOpen ? null : q.id);
+                                setActiveDropdownId(
+                                  isDropdownOpen ? null : q.id,
+                                );
                               }}
                               className={`p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer border-none bg-transparent ${
-                                isDropdownOpen ? "bg-slate-100 text-slate-700" : ""
+                                isDropdownOpen
+                                  ? "bg-slate-100 text-slate-700"
+                                  : ""
                               }`}
                               title="More actions"
                             >
@@ -1279,7 +1314,10 @@ export default function QuotationsPage() {
                                     }}
                                     className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer"
                                   >
-                                    <Eye size={13.5} className="text-[#1d6fa4]" />
+                                    <Eye
+                                      size={13.5}
+                                      className="text-[#1d6fa4]"
+                                    />
                                     View Details
                                   </button>
                                 </div>
@@ -1298,7 +1336,10 @@ export default function QuotationsPage() {
                                         className="animate-spin text-[#1d6fa4]"
                                       />
                                     ) : (
-                                      <Download size={13.5} className="text-slate-500" />
+                                      <Download
+                                        size={13.5}
+                                        className="text-slate-500"
+                                      />
                                     )}
                                     {generatingPdfId === q.id
                                       ? "Downloading..."
@@ -1316,7 +1357,10 @@ export default function QuotationsPage() {
                                     }}
                                     className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-red-600 hover:bg-red-50/50 transition-colors border-none bg-transparent cursor-pointer"
                                   >
-                                    <Trash2 size={13.5} className="text-red-500" />
+                                    <Trash2
+                                      size={13.5}
+                                      className="text-red-500"
+                                    />
                                     Delete
                                   </button>
                                 </div>
@@ -1338,7 +1382,11 @@ export default function QuotationsPage() {
                 <span className="font-extrabold text-slate-800">
                   {totalFilteredCount === 0 ? 0 : startIndex + 1}
                 </span>{" "}
-                to <span className="font-extrabold text-slate-800">{endIndex}</span> of{" "}
+                to{" "}
+                <span className="font-extrabold text-slate-800">
+                  {endIndex}
+                </span>{" "}
+                of{" "}
                 <span className="font-extrabold text-slate-800">
                   {totalFilteredCount}
                 </span>{" "}
@@ -1355,25 +1403,29 @@ export default function QuotationsPage() {
                   Previous
                 </button>
 
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setCurrentPage(p)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition border cursor-pointer active:scale-95 ${
-                      currentPage === p
-                        ? "bg-[#1d6fa4] border-[#1d6fa4] text-white shadow-sm"
-                        : "border-slate-200 bg-white hover:bg-slate-50 text-slate-650"
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ))}
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                  (p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setCurrentPage(p)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition border cursor-pointer active:scale-95 ${
+                        currentPage === p
+                          ? "bg-[#1d6fa4] border-[#1d6fa4] text-white shadow-sm"
+                          : "border-slate-200 bg-white hover:bg-slate-50 text-slate-650"
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ),
+                )}
 
                 <button
                   type="button"
                   disabled={currentPage === totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  onClick={() =>
+                    setCurrentPage((p) => Math.min(totalPages, p + 1))
+                  }
                   className="px-3.5 py-1.5 border border-slate-200 hover:bg-white text-slate-650 font-bold hover:text-slate-900 rounded-xl text-xs bg-[#f8fafc] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent shadow-sm transition active:scale-95"
                 >
                   Next
@@ -1419,8 +1471,12 @@ export default function QuotationsPage() {
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400 font-semibold text-[11px]">Status:</span>
-                <span className="font-bold text-slate-800">{deleteTarget.status}</span>
+                <span className="text-slate-400 font-semibold text-[11px]">
+                  Status:
+                </span>
+                <span className="font-bold text-slate-800">
+                  {deleteTarget.status}
+                </span>
               </div>
             </div>
 
@@ -1428,7 +1484,8 @@ export default function QuotationsPage() {
               <div className="bg-amber-50 border border-amber-200 text-amber-800 p-2.5 rounded-xl text-[11px] font-semibold flex items-center gap-1.5">
                 <AlertCircle size={14} className="text-amber-600 shrink-0" />
                 <span>
-                  Approved quotations are locked for compliance and cannot be deleted.
+                  Approved quotations are locked for compliance and cannot be
+                  deleted.
                 </span>
               </div>
             )}
