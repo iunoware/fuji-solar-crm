@@ -128,6 +128,8 @@ function mapDbQuotationToFe(q: any) {
     serialNumber: sol.serialNumber || "",
     governmentApproval: sol.governmentApproval || "",
     civilWork: sol.civilWork || "",
+    includingCivilWork: sol.includingCivilWork || "Yes",
+    nos: sol.nos || String(q.quantity || 1).padStart(2, "0"),
     energyRatePerAnnum: sol.energyRatePerAnnum
       ? Number(sol.energyRatePerAnnum)
       : null,
@@ -990,6 +992,8 @@ export async function PATCH(
                 : null,
               governmentApproval: body.governmentApproval || null,
               civilWork: body.civilWork || null,
+              includingCivilWork: body.includingCivilWork || "Yes",
+              nos: body.nos || (body.quantity ? String(body.quantity).padStart(2, "0") : "01"),
               systemSize:
                 body.systemSize || (systemKw ? String(systemKw) : null),
               quantity: body.quantity ? Number(body.quantity) : 1,
@@ -1093,6 +1097,12 @@ export async function PATCH(
               }),
               ...(body.civilWork !== undefined && {
                 civilWork: body.civilWork,
+              }),
+              ...(body.includingCivilWork !== undefined && {
+                includingCivilWork: body.includingCivilWork,
+              }),
+              ...(body.nos !== undefined && {
+                nos: body.nos,
               }),
               ...(body.systemSize !== undefined && {
                 systemSize: body.systemSize,

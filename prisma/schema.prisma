@@ -1591,10 +1591,12 @@ model SolarSystemQuotation {
   // Client Scope
   governmentApproval String? @db.Text
   civilWork          String? @db.Text
+  includingCivilWork String? @default("Yes") @db.VarChar(20)
 
   // Commercial
   systemSize        String?  @db.VarChar(100)
   quantity          Int?     @default(1)
+  nos               String?  @default("01") @db.VarChar(20)
   ratePerKw         Decimal? @db.Decimal(12, 2)
   gst               Decimal? @db.Decimal(12, 2)
   additionalCharges Decimal? @db.Decimal(12, 2)
