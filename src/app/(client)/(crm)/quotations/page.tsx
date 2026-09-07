@@ -433,7 +433,7 @@ export default function QuotationsPage() {
   // Helper styles for Status Badges
   const getStatusBadge = (status: Quotation["status"]) => {
     const base =
-      "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border select-none";
+      "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ";
     switch (status) {
       case "Draft":
         return `${base} bg-slate-50 text-slate-650 border-slate-250/50`;
@@ -725,7 +725,7 @@ export default function QuotationsPage() {
             <div className="flex flex-wrap items-center gap-3">
               {/* Status */}
               <div className="flex items-center gap-1.5 border border-slate-200 px-2.5 py-1.5 rounded-xl bg-slate-50/30">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider select-none">
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider ">
                   Status
                 </span>
                 <select
@@ -743,7 +743,7 @@ export default function QuotationsPage() {
 
               {/* Category */}
               <div className="flex items-center gap-1.5 border border-slate-200 px-2.5 py-1.5 rounded-xl bg-slate-50/30">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider select-none">
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider ">
                   Category
                 </span>
                 <select
@@ -761,7 +761,7 @@ export default function QuotationsPage() {
 
               {/* Created By */}
               <div className="flex items-center gap-1.5 border border-slate-200 px-2.5 py-1.5 rounded-xl bg-slate-50/30">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider select-none">
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider ">
                   Created By
                 </span>
                 <select
@@ -780,7 +780,7 @@ export default function QuotationsPage() {
 
               {/* Sort */}
               <div className="flex items-center gap-1.5 border border-slate-200 px-2.5 py-1.5 rounded-xl bg-slate-50/30">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider select-none">
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider ">
                   Sort
                 </span>
                 <select
@@ -1118,35 +1118,35 @@ export default function QuotationsPage() {
             <div className="overflow-x-auto w-full">
               <table className="w-full text-left border-collapse table-auto">
                 <thead>
-                  <tr className="bg-slate-50/70 border-b border-slate-200 text-slate-400 select-none">
-                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none">
+                  <tr className="bg-slate-50/70 border-b border-slate-200 text-slate-400 ">
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold ">
                       Quotation No
                     </th>
-                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none">
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold ">
                       Customer
                     </th>
-                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none">
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold ">
                       Category
                     </th>
-                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none">
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold ">
                       Variant
                     </th>
-                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none text-center">
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold  text-center">
                       Version
                     </th>
-                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none text-right">
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold  text-right">
                       Amount (₹)
                     </th>
-                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none">
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold ">
                       Created By
                     </th>
-                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none">
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold ">
                       Last Updated
                     </th>
-                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none">
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold ">
                       Status
                     </th>
-                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold select-none text-right">
+                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold  text-right">
                       Actions
                     </th>
                   </tr>
@@ -1286,7 +1286,9 @@ export default function QuotationsPage() {
                               setActiveDropdownId(isDropdownOpen ? null : q.id)
                             }
                             onClose={() => setActiveDropdownId(null)}
-                            onViewDetails={() => router.push(`/quotations/${q.id}`)}
+                            onViewDetails={() =>
+                              router.push(`/quotations/${q.id}`)
+                            }
                             onDownloadPdf={() => handleGeneratePdf(q)}
                             onDelete={() => setDeleteTarget(q)}
                             isGeneratingPdf={generatingPdfId === q.id}
@@ -1300,7 +1302,7 @@ export default function QuotationsPage() {
             </div>
 
             {/* Pagination Bar */}
-            <div className="bg-slate-50 border-t border-slate-200 rounded-b-xl px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-4 select-none">
+            <div className="bg-slate-50 border-t border-slate-200 rounded-b-xl px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-4 ">
               <span className="text-xs text-slate-500 font-semibold">
                 Showing{" "}
                 <span className="font-extrabold text-slate-800">
@@ -1471,7 +1473,9 @@ function QuotationActionMenu({
 }: QuotationActionMenuProps) {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(
+    null,
+  );
 
   const updatePosition = useCallback(() => {
     if (!buttonRef.current) return;
@@ -1537,7 +1541,9 @@ function QuotationActionMenu({
         <MoreVertical size={16} />
       </button>
 
-      {isOpen && coords && typeof window !== "undefined" &&
+      {isOpen &&
+        coords &&
+        typeof window !== "undefined" &&
         createPortal(
           <div
             ref={menuRef}
@@ -1576,7 +1582,10 @@ function QuotationActionMenu({
                 className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer disabled:opacity-50"
               >
                 {isGeneratingPdf ? (
-                  <RefreshCw size={13.5} className="animate-spin text-[#1d6fa4]" />
+                  <RefreshCw
+                    size={13.5}
+                    className="animate-spin text-[#1d6fa4]"
+                  />
                 ) : (
                   <Download size={13.5} className="text-slate-500" />
                 )}
@@ -1599,7 +1608,7 @@ function QuotationActionMenu({
               </button>
             </div>
           </div>,
-          document.body
+          document.body,
         )}
     </>
   );

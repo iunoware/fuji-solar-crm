@@ -86,6 +86,7 @@ export function numberToWordsIndian(amount: number): string {
 export interface CommercialCalculationInputs {
   category: "SOLAR_SYSTEM" | "SOLAR_WATER_PUMP" | "SOLAR_WATER_HEATER" | "SOLAR_STREET_LIGHT" | string;
   variant?: "ONGRID" | "OFFGRID" | "HYBRID" | string;
+  customerType?: string;
   systemSizeKw?: number;
   ratePerKw?: number;
   finalQuotedAmount?: number;

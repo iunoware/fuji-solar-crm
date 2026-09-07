@@ -221,6 +221,8 @@ export interface StreetLightData {
 
 export interface ComponentItemData {
   index: number;
+  s_no: string;
+  sNo: string;
   component_name: string;
   make: string;
   description: string;
@@ -422,6 +424,8 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
   const componentsList = Array.isArray(qAny.components) ? qAny.components : [];
   const components: ComponentItemData[] = componentsList.map((c: any, i: number) => ({
     index: i + 1,
+    s_no: String(i + 1),
+    sNo: String(i + 1),
     component_name: c.componentName || "",
     make: c.make || "—",
     description: c.description || "—",
@@ -708,9 +712,9 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     // Explicit Hybrid Quotation Aliases & Placeholders
     required_space: sol?.requiredSpace || "300 Sq. Ft.",
     space_required: sol?.requiredSpace || "300 Sq. Ft.",
-    scheme_type: sol?.schemeType || "Direct – Net Metering",
-    scheme_direct: sol?.schemeType || "Direct – Net Metering",
-    scheme: sol?.schemeType || "Direct – Net Metering",
+    scheme_type: sol?.schemeType || "Direct - Net Metering",
+    scheme_direct: sol?.schemeType || "Direct - Net Metering",
+    scheme: sol?.schemeType || "Direct - Net Metering",
     reference: sol?.reference || "",
     project_reference: sol?.reference || "",
     project_note: sol?.reference || "",
@@ -720,12 +724,30 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     civil_company: sol?.civilWork || "By FHEL",
     civil_work_company: sol?.civilWork || "By FHEL",
     civil_scope: sol?.civilWork || "By FHEL",
+    including_civil_work: sol?.includingCivilWork || "Yes",
+    includingCivilWork: sol?.includingCivilWork || "Yes",
     performance_warranty: sol?.modulePerformanceWarranty || "25 Years",
     solar_module_performance_warranty: sol?.modulePerformanceWarranty || "25 Years",
-    nos: String(qAny.quantity || 1),
-    nos_qty: String(qAny.quantity || 1),
-    commercial_nos: String(qAny.quantity || 1),
-    commercial_quantity: String(qAny.quantity || 1),
+    nos: sol?.nos || String(qAny.quantity || 1).padStart(2, "0"),
+    nos_qty: sol?.nos || String(qAny.quantity || 1).padStart(2, "0"),
+    commercial_nos: sol?.nos || String(qAny.quantity || 1).padStart(2, "0"),
+    commercial_quantity: sol?.nos || String(qAny.quantity || 1).padStart(2, "0"),
+
+    // Timeline Column Duration Placeholders for DOCX Timelines (6 Columns)
+    stage_1_duration: timelines[0]?.duration || "1 Day",
+    stage_2_duration: timelines[1]?.duration || "1 Day",
+    stage_3_duration: timelines[2]?.duration || "1 Day",
+    stage_4_duration: timelines[3]?.duration || "2 Days",
+    stage_5_duration: timelines[4]?.duration || "2 Days",
+    stage_6_duration: timelines[5]?.duration || "2 Days",
+
+    // Aliases for Stage Durations
+    stage_1_days: timelines[0]?.duration || "1 Day",
+    stage_2_days: timelines[1]?.duration || "1 Day",
+    stage_3_days: timelines[2]?.duration || "1 Day",
+    stage_4_days: timelines[3]?.duration || "2 Days",
+    stage_5_days: timelines[4]?.duration || "2 Days",
+    stage_6_days: timelines[5]?.duration || "2 Days",
 
     // Additional Aliases
     system_capacity: technical.system_kw || sol?.systemCapacity || "",

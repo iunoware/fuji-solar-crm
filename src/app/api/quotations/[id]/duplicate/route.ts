@@ -227,6 +227,8 @@ export async function POST(
                     ebBillAfterSolar: sol.ebBillAfterSolar,
                     governmentApproval: sol.governmentApproval,
                     civilWork: sol.civilWork,
+                    includingCivilWork: sol.includingCivilWork,
+                    nos: sol.nos,
                     systemSize: sol.systemSize,
                     quantity: sol.quantity,
                     ratePerKw: sol.ratePerKw,
