@@ -248,7 +248,7 @@ function CreateQuotationWizardInner() {
     useState("Galvanized HDG High Rise Structure");
   const [projectType, setProjectType] = useState("Residential Rooftop");
   const [requiredSpace, setRequiredSpace] = useState("450 Sq. Ft.");
-  const [schemeType, setSchemeType] = useState("Central Subsidy");
+  const [schemeType, setSchemeType] = useState("Direct - Net Metering");
   const [reference, setReference] = useState("Direct Inquiry");
   const [forecastedSolarGeneration, setForecastedSolarGeneration] =
     useState(7200);
@@ -262,6 +262,7 @@ function CreateQuotationWizardInner() {
   const [civilWork, setCivilWork] = useState(
     "Concrete footings and structure grouting included",
   );
+  const [includingCivilWork, setIncludingCivilWork] = useState("Yes");
   const [moduleProductWarranty, setModuleProductWarranty] = useState(
     "12 Years Product Warranty",
   );
@@ -366,6 +367,7 @@ function CreateQuotationWizardInner() {
   // Street Light Specs
   const [unitPrice, setUnitPrice] = useState(22000);
   const [quantity, setQuantity] = useState(1);
+  const [nos, setNos] = useState("01");
   const [lumens, setLumens] = useState(4500);
   const [wattage, setWattage] = useState(30);
   const [pvPanelWattage, setPvPanelWattage] = useState(75);
@@ -633,6 +635,14 @@ function CreateQuotationWizardInner() {
         if (q.serialNumber) setSerialNumber(q.serialNumber);
         if (q.governmentApproval) setGovernmentApproval(q.governmentApproval);
         if (q.civilWork) setCivilWork(q.civilWork);
+        if (q.includingCivilWork) setIncludingCivilWork(q.includingCivilWork);
+        if (q.nos) {
+          setNos(q.nos);
+          const parsed = parseInt(q.nos, 10);
+          if (!isNaN(parsed) && parsed > 0) setQuantity(parsed);
+        } else if (q.quantity) {
+          setNos(String(q.quantity).padStart(2, "0"));
+        }
         if (q.annualGeneration)
           setForecastedSolarGeneration(q.annualGeneration);
         if (q.energyRatePerAnnum)
@@ -841,7 +851,7 @@ function CreateQuotationWizardInner() {
           productModel &&
           t.productModel &&
           t.productModel.trim().toLowerCase() !==
-            productModel.trim().toLowerCase()
+          productModel.trim().toLowerCase()
         )
           return false;
         return true;
@@ -1217,24 +1227,26 @@ function CreateQuotationWizardInner() {
         customerType === "Commercial" ? null : Number(ebBillAfterSolar || 0),
       governmentApproval,
       civilWork,
+      includingCivilWork,
+      nos: nos || String(quantity).padStart(2, "0"),
       moduleProductWarranty,
       modulePerformanceWarranty,
       inverterWarranty,
-      preparedBy: preparedBy || currentUser.name,
+      preparedBy: preparedBy || currentUser?.name || "Fuji Solar Representative",
 
       // Battery Fields (NULL for On Grid, populated for Hybrid & Off Grid)
       ...(category === "Solar System" &&
-      (variant === "Off Grid" || variant === "Hybrid")
+        (variant === "Off Grid" || variant === "Hybrid")
         ? {
-            batteryMake,
-            batteryDescription,
-            batteryQuantity,
-          }
+          batteryMake,
+          batteryDescription,
+          batteryQuantity,
+        }
         : {
-            batteryMake: null,
-            batteryDescription: null,
-            batteryQuantity: null,
-          }),
+          batteryMake: null,
+          batteryDescription: null,
+          batteryQuantity: null,
+        }),
 
       // Water Pump Specs
       pumpCapacity,
@@ -1285,7 +1297,7 @@ function CreateQuotationWizardInner() {
       ratedPressure,
       stagnationTemperature,
       tankDiameter,
-      spaceRequired:
+      waterHeaterSpaceRequired:
         spaceRequired || "Length- 13 feet, width - 7 feet / 9 ft X 8 ft",
       deliveryTerms,
 
@@ -1304,29 +1316,29 @@ function CreateQuotationWizardInner() {
       luminaireType,
       batteryLife,
       ledLife,
-      warranty,
+      streetLightWarranty: warranty,
       transportAndInstallation,
 
       // Quotation Components (Supported for Solar System and Solar Water Pump)
       components:
         (category === "Solar System" || category === "Solar Water Pump") &&
-        componentsList.length > 0
+          componentsList.length > 0
           ? componentsList.map((c, i) => ({
-              componentName: c.componentName,
-              make: c.make || "",
-              description: c.description || "",
-              quantity: c.quantity || "1",
-              displayOrder: c.displayOrder || i + 1,
-            }))
+            componentName: c.componentName,
+            make: c.make || "",
+            description: c.description || "",
+            quantity: c.quantity || "1",
+            displayOrder: c.displayOrder || i + 1,
+          }))
           : [],
       // Quotation Timelines (Supported ONLY for Solar System)
       timelines:
         category === "Solar System" && timelinesList.length > 0
           ? timelinesList.map((t, i) => ({
-              stageName: t.stageName,
-              durationDays: Number(t.durationDays || 1),
-              displayOrder: t.displayOrder || i + 1,
-            }))
+            stageName: t.stageName,
+            durationDays: Number(t.durationDays || 1),
+            displayOrder: t.displayOrder || i + 1,
+          }))
           : [],
 
       parentQuotationId: sourceRevisionInfo?.id || null,
@@ -1385,7 +1397,7 @@ function CreateQuotationWizardInner() {
           await fetch(`/api/quotations/${data.id}/generate-docx`, {
             method: "POST",
           });
-        } catch (_docxErr) {}
+        } catch (_docxErr) { }
       }
 
       toast.success(
@@ -1518,22 +1530,20 @@ function CreateQuotationWizardInner() {
                     scrollToWizardTop();
                   }
                 }}
-                className={`flex items-center gap-2 text-xs font-bold transition select-none cursor-pointer ${
-                  isActive
-                    ? "text-[#1d6fa4]"
-                    : isPassed
-                      ? "text-slate-700 hover:text-[#1d6fa4]"
-                      : "text-slate-350 cursor-not-allowed"
-                }`}
+                className={`flex items-center gap-2 text-xs font-bold transition select-none cursor-pointer ${isActive
+                  ? "text-[#1d6fa4]"
+                  : isPassed
+                    ? "text-slate-700 hover:text-[#1d6fa4]"
+                    : "text-slate-350 cursor-not-allowed"
+                  }`}
               >
                 <div
-                  className={`h-7 w-7 rounded-lg flex items-center justify-center text-xs font-black border ${
-                    isActive
-                      ? "bg-[#1d6fa4] border-[#1d6fa4] text-white shadow-sm"
-                      : isPassed
-                        ? "bg-emerald-50 border-emerald-300 text-emerald-700"
-                        : "bg-slate-50 border-slate-200 text-slate-400"
-                  }`}
+                  className={`h-7 w-7 rounded-lg flex items-center justify-center text-xs font-black border ${isActive
+                    ? "bg-[#1d6fa4] border-[#1d6fa4] text-white shadow-sm"
+                    : isPassed
+                      ? "bg-emerald-50 border-emerald-300 text-emerald-700"
+                      : "bg-slate-50 border-slate-200 text-slate-400"
+                    }`}
                 >
                   {isPassed ? (
                     <Check size={14} className="stroke-3" />
@@ -1599,11 +1609,10 @@ function CreateQuotationWizardInner() {
                       <div
                         key={cust.id}
                         onClick={() => handleSelectCustomer(cust)}
-                        className={`p-3.5 rounded-xl border transition cursor-pointer flex flex-col gap-1 select-none ${
-                          isSelected
-                            ? "bg-sky-50/70 border-[#1d6fa4] ring-1 ring-[#1d6fa4]"
-                            : "bg-slate-50/50 border-slate-200 hover:border-slate-350 hover:bg-slate-50"
-                        }`}
+                        className={`p-3.5 rounded-xl border transition cursor-pointer flex flex-col gap-1 select-none ${isSelected
+                          ? "bg-sky-50/70 border-[#1d6fa4] ring-1 ring-[#1d6fa4]"
+                          : "bg-slate-50/50 border-slate-200 hover:border-slate-350 hover:bg-slate-50"
+                          }`}
                       >
                         <div className="flex items-center justify-between">
                           <span
@@ -1647,22 +1656,20 @@ function CreateQuotationWizardInner() {
                     <button
                       type="button"
                       onClick={() => handleCustomerTypeChange("Residential")}
-                      className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
-                        customerType === "Residential"
-                          ? "bg-[#1d6fa4] text-white shadow-xs"
-                          : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
-                      }`}
+                      className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${customerType === "Residential"
+                        ? "bg-[#1d6fa4] text-white shadow-xs"
+                        : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                        }`}
                     >
                       Residential
                     </button>
                     <button
                       type="button"
                       onClick={() => handleCustomerTypeChange("Commercial")}
-                      className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
-                        customerType === "Commercial"
-                          ? "bg-[#1d6fa4] text-white shadow-xs"
-                          : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
-                      }`}
+                      className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${customerType === "Commercial"
+                        ? "bg-[#1d6fa4] text-white shadow-xs"
+                        : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                        }`}
                     >
                       Commercial
                     </button>
@@ -1837,25 +1844,25 @@ function CreateQuotationWizardInner() {
                     },
                     ...(customerType === "Residential"
                       ? [
-                          {
-                            id: "Solar Water Pump",
-                            title: "Solar Water Pump",
-                            desc: "Submersible / Monoblock",
-                            icon: Droplet,
-                          },
-                          {
-                            id: "Solar Water Heater",
-                            title: "Solar Water Heater",
-                            desc: "ETC / FPC Solar Heaters",
-                            icon: Zap,
-                          },
-                          {
-                            id: "Solar Street Light",
-                            title: "Solar Street Light",
-                            desc: "All-in-One LED Poles",
-                            icon: Lightbulb,
-                          },
-                        ]
+                        {
+                          id: "Solar Water Pump",
+                          title: "Solar Water Pump",
+                          desc: "Submersible / Monoblock",
+                          icon: Droplet,
+                        },
+                        {
+                          id: "Solar Water Heater",
+                          title: "Solar Water Heater",
+                          desc: "ETC / FPC Solar Heaters",
+                          icon: Zap,
+                        },
+                        {
+                          id: "Solar Street Light",
+                          title: "Solar Street Light",
+                          desc: "All-in-One LED Poles",
+                          icon: Lightbulb,
+                        },
+                      ]
                       : []),
                   ].map((cat) => {
                     const Icon = cat.icon;
@@ -1864,11 +1871,10 @@ function CreateQuotationWizardInner() {
                       <div
                         key={cat.id}
                         onClick={() => setCategory(cat.id as any)}
-                        className={`p-4 rounded-xl border transition cursor-pointer flex flex-col gap-2 select-none ${
-                          isSelected
-                            ? "bg-sky-50/70 border-[#1d6fa4] ring-1 ring-[#1d6fa4]"
-                            : "bg-slate-50/40 border-slate-200 hover:border-slate-350"
-                        }`}
+                        className={`p-4 rounded-xl border transition cursor-pointer flex flex-col gap-2 select-none ${isSelected
+                          ? "bg-sky-50/70 border-[#1d6fa4] ring-1 ring-[#1d6fa4]"
+                          : "bg-slate-50/40 border-slate-200 hover:border-slate-350"
+                          }`}
                       >
                         <div
                           className={`h-8 w-8 rounded-lg flex items-center justify-center ${isSelected ? "bg-[#1d6fa4] text-white" : "bg-slate-100 text-slate-500"}`}
@@ -1902,12 +1908,12 @@ function CreateQuotationWizardInner() {
                       },
                       ...(customerType === "Residential"
                         ? [
-                            {
-                              id: "Off Grid",
-                              title: "Solar Power Plant — Off Grid",
-                              desc: "Battery backup storage plant",
-                            },
-                          ]
+                          {
+                            id: "Off Grid",
+                            title: "Solar Power Plant — Off Grid",
+                            desc: "Battery backup storage plant",
+                          },
+                        ]
                         : []),
                       {
                         id: "Hybrid",
@@ -1920,11 +1926,10 @@ function CreateQuotationWizardInner() {
                         <div
                           key={v.id}
                           onClick={() => setVariant(v.id as any)}
-                          className={`p-3.5 rounded-xl border transition cursor-pointer flex flex-col gap-1 select-none ${
-                            isSelected
-                              ? "bg-sky-50/70 border-[#1d6fa4] ring-1 ring-[#1d6fa4]"
-                              : "bg-slate-50/40 border-slate-200 hover:border-slate-350"
-                          }`}
+                          className={`p-3.5 rounded-xl border transition cursor-pointer flex flex-col gap-1 select-none ${isSelected
+                            ? "bg-sky-50/70 border-[#1d6fa4] ring-1 ring-[#1d6fa4]"
+                            : "bg-slate-50/40 border-slate-200 hover:border-slate-350"
+                            }`}
                         >
                           <span className="font-black text-xs text-slate-900">
                             {v.title}
@@ -2111,22 +2116,20 @@ function CreateQuotationWizardInner() {
                         <button
                           type="button"
                           onClick={() => setEbSanctionUpgradeRequired(false)}
-                          className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
-                            !ebSanctionUpgradeRequired
-                              ? "bg-slate-700 text-white shadow-xs"
-                              : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
-                          }`}
+                          className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${!ebSanctionUpgradeRequired
+                            ? "bg-slate-700 text-white shadow-xs"
+                            : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                            }`}
                         >
                           No
                         </button>
                         <button
                           type="button"
                           onClick={() => setEbSanctionUpgradeRequired(true)}
-                          className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
-                            ebSanctionUpgradeRequired
-                              ? "bg-[#1d6fa4] text-white shadow-xs"
-                              : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
-                          }`}
+                          className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${ebSanctionUpgradeRequired
+                            ? "bg-[#1d6fa4] text-white shadow-xs"
+                            : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                            }`}
                         >
                           Yes
                         </button>
@@ -2257,16 +2260,24 @@ function CreateQuotationWizardInner() {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] font-bold text-slate-700">
+                        <label className="text-[11px] font-bold text-slate-700 block mb-1">
                           Scheme / Direct
                         </label>
-                        <input
-                          type="text"
+                        <select
                           value={schemeType}
                           onChange={(e) => setSchemeType(e.target.value)}
-                          placeholder="e.g. Direct – Net Metering / PM Surya Ghar"
-                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                        />
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-bold text-slate-900 outline-none focus:ring-1 focus:ring-[#1d6fa4]"
+                        >
+                          <option value="Direct - Net Metering">Direct - Net Metering</option>
+                          <option value="PM Surya Ghar Muft Bijli Yojana">PM Surya Ghar Muft Bijli Yojana</option>
+                          <option value="Central Subsidy">Central Subsidy</option>
+                          <option value="State Subsidy">State Subsidy</option>
+                          <option value="Direct - Captive">Direct - Captive</option>
+                          {schemeType &&
+                            !["Direct - Net Metering", "PM Surya Ghar Muft Bijli Yojana", "Central Subsidy", "State Subsidy", "Direct - Captive"].includes(schemeType) && (
+                              <option value={schemeType}>{schemeType}</option>
+                            )}
+                        </select>
                       </div>
                       <div>
                         <label className="text-[11px] font-bold text-slate-700">
@@ -2571,6 +2582,19 @@ function CreateQuotationWizardInner() {
                           placeholder="e.g. By FHEL / Customer / ABC Constructions"
                           className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
                         />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                          Including Civil Work
+                        </label>
+                        <select
+                          value={includingCivilWork}
+                          onChange={(e) => setIncludingCivilWork(e.target.value)}
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-bold text-slate-900 outline-none focus:ring-1 focus:ring-[#1d6fa4]"
+                        >
+                          <option value="Yes">Yes</option>
+                          <option value="No">No</option>
+                        </select>
                       </div>
                     </div>
 
@@ -3402,15 +3426,20 @@ function CreateQuotationWizardInner() {
                     </div>
                     <div className="flex flex-col gap-1">
                       <label className="text-xs font-bold text-slate-700">
-                        Commercial Quantity / Nos. (8.0 Offer) *
+                        Nos. (Commercial Offer Quantity) *
                       </label>
                       <input
-                        type="number"
-                        min={1}
-                        value={quantity}
-                        onChange={(e) =>
-                          setQuantity(Math.max(1, parseInt(e.target.value, 10) || 1))
-                        }
+                        type="text"
+                        value={nos}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setNos(val);
+                          const parsed = parseInt(val, 10);
+                          if (!isNaN(parsed) && parsed > 0) {
+                            setQuantity(parsed);
+                          }
+                        }}
+                        placeholder="01"
                         className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-extrabold outline-none focus:ring-2 focus:ring-[#1d6fa4] bg-white text-slate-950"
                       />
                     </div>
@@ -4339,7 +4368,7 @@ function CreateQuotationWizardInner() {
                                     Upgrade Processing Fee
                                   </span>
                                   <span className="font-semibold text-slate-800">
-                                    {formatRupees(sanctionLoadUpgradeFee)}
+                                    {formatRupees(Number(sanctionLoadUpgradeFee || 0))}
                                   </span>
                                 </div>
                                 <div>
@@ -4540,7 +4569,7 @@ function CreateQuotationWizardInner() {
                             Inner Tank Material & Thickness
                           </span>
                           <span className="font-semibold text-slate-800">
-                            {innerTankMaterial || "SS-304"} ({innerTankThickness || "1.2 mm"})
+                            {innerTankMaterial || "SS-304"}
                           </span>
                         </div>
                         <div>
@@ -4641,16 +4670,6 @@ function CreateQuotationWizardInner() {
                             {spaceRequired || "13x7 Ft"} ({deliveryTerms || "Immediate"})
                           </span>
                         </div>
-                        {installationCharges > 0 && (
-                          <div>
-                            <span className="text-slate-400 font-medium block text-[10.5px]">
-                              Installation Charges
-                            </span>
-                            <span className="font-semibold text-slate-800">
-                              {formatRupees(installationCharges)}
-                            </span>
-                          </div>
-                        )}
                       </div>
                     )}
 
@@ -4871,43 +4890,20 @@ function CreateQuotationWizardInner() {
                     <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-2">
                       <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5 border-b border-slate-200/60 pb-2">
                         <Clock size={13} />
-                        Section 6 — Timeline Summary ({timelinesList.length})
+                        Section 6 — Timeline Summary (6 Columns)
                       </h4>
                       {timelinesList.length > 0 ? (
-                        <div className="overflow-x-auto">
-                          <table className="w-full text-left text-xs border-collapse">
-                            <thead>
-                              <tr className="border-b border-slate-200 text-slate-500 font-bold text-[10.5px]">
-                                <th className="py-1.5 px-1">#</th>
-                                <th className="py-1.5 px-1">Stage Name</th>
-                                <th className="py-1.5 px-1 text-right">
-                                  Duration
-                                </th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {timelinesList.map((t, i) => (
-                                <tr
-                                  key={i}
-                                  className="border-b border-slate-100 last:border-0 font-medium text-slate-800"
-                                >
-                                  <td className="py-1.5 px-1 font-bold text-slate-400">
-                                    {i + 1}
-                                  </td>
-                                  <td className="py-1.5 px-1 font-semibold">
-                                    {t.stageName}
-                                  </td>
-                                  <td className="py-1.5 px-1 text-right font-bold text-[#1d6fa4]">
-                                    {t.durationDays} Days
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-1">
+                          {timelinesList.slice(0, 6).map((t, i) => (
+                            <div key={i} className="bg-white border border-slate-200 p-2 rounded-lg text-center flex flex-col gap-0.5">
+                              <span className="text-[10px] font-black text-[#1d6fa4] uppercase">Column {i + 1}</span>
+                              <span className="text-xs font-black text-slate-800">{t.durationDays} {t.durationDays === 1 ? "Day" : "Days"}</span>
+                            </div>
+                          ))}
                         </div>
                       ) : (
                         <span className="text-slate-400 italic text-xs py-2">
-                          No timeline stages configured.
+                          No timeline values configured.
                         </span>
                       )}
                     </div>

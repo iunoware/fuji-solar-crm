@@ -124,7 +124,7 @@ export function validatePlaceholders(tags: string[], rawOccurrences: string[]): 
   const missing: string[] = [];
   Object.keys(PLACEHOLDER_REGISTRY).forEach((key) => {
     const item = PLACEHOLDER_REGISTRY[key];
-    if (item.category !== "dynamic" && !tags.includes(key)) {
+    if ((item.category as string) !== "dynamic" && !tags.includes(key)) {
       missing.push(key);
     }
   });

@@ -24,7 +24,9 @@ import {
   Info,
   Sparkles,
   ExternalLink,
-  Folder
+  Folder,
+  Zap,
+  Box
 } from "lucide-react";
 import { toast } from "sonner";
 import { PLACEHOLDER_REGISTRY, PlaceholderInfo } from "@/lib/docx-engine/registry";
@@ -193,24 +195,41 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
       "rate_per_kw",
       "unit_price",
       "quantity",
+      "commercial_nos",
       "payment_terms",
     ],
     applicableTypes: ["All", "Solar System", "Water Pump", "Water Heater", "Street Light"],
   },
   {
+    id: "civil_scope",
+    title: "Client & Civil Scope",
+    description: "Civil work scope description and including civil work selection",
+    icon: ShieldCheck,
+    keys: ["civil_work", "including_civil_work"],
+    applicableTypes: ["Solar System", "Water Pump"],
+  },
+  {
     id: "components",
     title: "Components",
-    description: "System technical component breakdown table loop ({#components})",
+    description: "System technical component breakdown table loop ({#components}) with auto-generated s_no",
     icon: Layers,
-    keys: ["components"],
+    keys: ["components", "s_no"],
     applicableTypes: ["Solar System", "Water Pump"],
   },
   {
     id: "timeline",
     title: "Timeline",
-    description: "Project execution timeline schedule table loop ({#timelines})",
+    description: "Individual stage duration placeholders for ONGRID quotation project milestones",
     icon: Clock,
-    keys: ["timelines"],
+    keys: [
+      "stage_1_duration",
+      "stage_2_duration",
+      "stage_3_duration",
+      "stage_4_duration",
+      "stage_5_duration",
+      "stage_6_duration",
+      "stage_7_duration",
+    ],
     applicableTypes: ["Solar System"],
   },
   {

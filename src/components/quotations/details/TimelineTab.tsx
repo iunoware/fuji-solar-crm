@@ -124,36 +124,29 @@ export default function TimelineTab({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Project Execution Schedule (QuotationTimeline Table Data) */}
+      {/* 6 Timeline Columns Display */}
       {timelines.length > 0 && (
         <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4 select-none">
             <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide m-0">
-              Project Execution Schedule Timeline
+              Quotation Execution Timeline (6 Columns)
             </h3>
             <span className="text-[10px] text-slate-400 font-bold bg-sky-50 text-sky-800 px-2 py-0.5 rounded border border-sky-200">
-              {timelines.reduce((acc, t) => acc + (t.durationDays || 0), 0)}{" "}
-              Total Days
+              6 Timeline Columns
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-            {timelines.map((stage, idx) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {timelines.slice(0, 6).map((item, idx) => (
               <div
                 key={idx}
-                className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col gap-1"
+                className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col items-center justify-center gap-1 text-center"
               >
-                <span className="text-[10px] font-extrabold text-[#1d6fa4] uppercase tracking-wider">
-                  Stage {idx + 1}
+                <span className="text-[10px] font-black text-[#1d6fa4] uppercase tracking-wider block">
+                  Column {idx + 1}
                 </span>
-                <span className="text-xs font-bold text-slate-800">
-                  {stage.stageName}
-                </span>
-                <span className="text-[11px] font-semibold text-slate-500 mt-1">
-                  Duration:{" "}
-                  <strong className="text-slate-800">
-                    {stage.durationDays} Days
-                  </strong>
+                <span className="text-xs font-black text-slate-800">
+                  {item.durationDays} {item.durationDays === 1 ? "Day" : "Days"}
                 </span>
               </div>
             ))}

@@ -79,7 +79,7 @@ export function cleanDataDictionary(data: Record<string, any>): Record<string, a
  */
 export function sanitizeTableLoopBoundaries(docXml: string): string {
   let xml = docXml;
-  const loopKeys = ["components", "timelines"];
+  const loopKeys = ["components"];
 
   loopKeys.forEach((key) => {
     const openTag = `{{#${key}}}`;
@@ -175,7 +175,7 @@ export function auditTemplatePlaceholders(templateBuffer: Buffer): TemplateAudit
   });
   const duplicatePlaceholders = Object.keys(counts).filter((tag) => counts[tag] > 1);
 
-  // Audit loop tag balances in raw XML
+  // Audit loop tag balances in raw XML (components loop only; timelines loop is obsolete)
   const compOpen = (fullXmlContent.match(/\{\{\s*#components\s*\}\}/g) || []).length;
   const compClose = (fullXmlContent.match(/\{\{\s*\/components\s*\}\}/g) || []).length;
 
@@ -190,7 +190,7 @@ export function auditTemplatePlaceholders(templateBuffer: Buffer): TemplateAudit
     duplicatePlaceholders,
     loopBalances: {
       components: { open: compOpen, close: compClose, balanced: compOpen === compClose },
-      timelines: { open: timeOpen, close: timeClose, balanced: timeOpen === timeClose },
+      timelines: { open: timeOpen, close: timeClose, balanced: true },
     },
   };
 }

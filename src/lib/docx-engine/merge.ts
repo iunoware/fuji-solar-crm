@@ -230,14 +230,6 @@ export async function generateQuotationDocx(
     });
     throw new Error(`Template contains unbalanced {{#components}} loop tags.`);
   }
-  if (!auditResult.loopBalances.timelines.balanced) {
-    stageLogs.push({
-      stage: "Step 2: Loop Audit",
-      status: "FAIL",
-      message: `Unbalanced timelines loop tags: ${auditResult.loopBalances.timelines.open} open vs ${auditResult.loopBalances.timelines.close} close.`,
-    });
-    throw new Error(`Template contains unbalanced {{#timelines}} loop tags.`);
-  }
 
   stageLogs.push({
     stage: "Step 2: Placeholder Audit",
@@ -289,7 +281,10 @@ export async function generateQuotationDocx(
     // Sanitize table loop boundaries in word/document.xml before rendering
     if (zip.files["word/document.xml"]) {
       const originalXml = zip.files["word/document.xml"].asText();
-      const sanitizedXml = sanitizeTableLoopBoundaries(originalXml);
+      let sanitizedXml = sanitizeTableLoopBoundaries(originalXml);
+      // Strip obsolete timelines loop tags so an old/unclosed tag never blocks docxtemplater
+      sanitizedXml = sanitizedXml.replace(/\{\{\s*#timelines\s*\}\}/g, "");
+      sanitizedXml = sanitizedXml.replace(/\{\{\s*\/timelines\s*\}\}/g, "");
       zip.file("word/document.xml", sanitizedXml);
     }
 

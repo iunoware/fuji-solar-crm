@@ -88,6 +88,8 @@ export const PLACEHOLDERS = {
     "serial_number",
     "government_approval",
     "civil_work",
+    "including_civil_work",
+    "nos",
     "energy_rate",
     "eb_bill_before_solar",
     "eb_bill_after_solar",
@@ -185,6 +187,8 @@ export const PLACEHOLDERS = {
     "rate_per_kw",
     "unit_price",
     "quantity",
+    "commercial_nos",
+    "nos",
     "payment_terms",
   ],
 
@@ -199,12 +203,21 @@ export const PLACEHOLDERS = {
   loops: [
     "components",
     "timelines",
+    "s_no",
   ],
 };
 
 // ── Detailed Placeholder Registry for UI Modals ────────────────────────────────
 
 export const PLACEHOLDER_REGISTRY: Record<string, PlaceholderMetadata> = {
+  // Timeline Stages (Individual Placeholders)
+  stage_1_duration: { key: "stage_1_duration", category: "system", description: "Stage 1 Duration (Registration With Advance)", exampleValue: "1 Day" },
+  stage_2_duration: { key: "stage_2_duration", category: "system", description: "Stage 2 Duration (Submission of Detailed Project Report)", exampleValue: "1 Day" },
+  stage_3_duration: { key: "stage_3_duration", category: "system", description: "Stage 3 Duration (Approval from TNEB)", exampleValue: "1 Day" },
+  stage_4_duration: { key: "stage_4_duration", category: "system", description: "Stage 4 Duration (Materials Delivery at Site)", exampleValue: "2 Days" },
+  stage_5_duration: { key: "stage_5_duration", category: "system", description: "Stage 5 Duration (Mechanical & Civil Installation)", exampleValue: "2 Days" },
+  stage_6_duration: { key: "stage_6_duration", category: "system", description: "Stage 6 Duration (Electrical Installation)", exampleValue: "2 Days" },
+  stage_7_duration: { key: "stage_7_duration", category: "system", description: "Stage 7 Duration (Commissioning, Testing, Certification & Handover)", exampleValue: "2 Days" },
   // Quotation
   quotation_number: { key: "quotation_number", category: "quotation", description: "Unique quotation code", exampleValue: "Q-2026-001" },
   quotation_date: { key: "quotation_date", category: "quotation", description: "Quotation date of issuance", exampleValue: "2026-08-07" },
@@ -278,6 +291,8 @@ export const PLACEHOLDER_REGISTRY: Record<string, PlaceholderMetadata> = {
   serial_number: { key: "serial_number", category: "system", description: "Serial code", exampleValue: "SN-2026-88" },
   government_approval: { key: "government_approval", category: "system", description: "Government sanction scope", exampleValue: "DISCOM Net-Metering sanction included" },
   civil_work: { key: "civil_work", category: "system", description: "Civil foundation scope", exampleValue: "Concrete footings included" },
+  including_civil_work: { key: "including_civil_work", category: "system", description: "Including civil work choice", exampleValue: "Yes" },
+  nos: { key: "nos", category: "commercial", description: "Commercial offer unit quantity", exampleValue: "01" },
   energy_rate: { key: "energy_rate", category: "system", description: "Energy tariff rate", exampleValue: "₹ 8.50" },
   eb_bill_before_solar: { key: "eb_bill_before_solar", category: "system", description: "Monthly bill before solar", exampleValue: "₹ 4,500" },
   eb_bill_after_solar: { key: "eb_bill_after_solar", category: "system", description: "Monthly bill after solar", exampleValue: "₹ 400" },
@@ -377,10 +392,11 @@ export const PLACEHOLDER_REGISTRY: Record<string, PlaceholderMetadata> = {
   rate_per_kw: { key: "rate_per_kw", category: "commercial", description: "Solar system pricing per KW", exampleValue: "₹ 58,000" },
   unit_price: { key: "unit_price", category: "commercial", description: "Unit price per system", exampleValue: "₹ 2,90,000" },
   quantity: { key: "quantity", category: "commercial", description: "Quantity of system units", exampleValue: "1" },
+  commercial_nos: { key: "commercial_nos", category: "commercial", description: "Nos. (Commercial Offer Quantity)", exampleValue: "01" },
   payment_terms: { key: "payment_terms", category: "commercial", description: "Payment milestone terms", exampleValue: "40% Advance, 50% Delivery, 10% Installation" },
 
   // Company
-  company_name: { key: "company_name", category: "company", description: "Company seller name", exampleValue: "Fuji Solar" },
+  seller_company_name: { key: "seller_company_name", category: "company", description: "Company seller name", exampleValue: "Fuji Solar" },
   company_phone: { key: "company_phone", category: "company", description: "Company contact phone", exampleValue: "+91 98765 43210" },
   company_email: { key: "company_email", category: "company", description: "Company support email", exampleValue: "info@fujisolar.com" },
   company_address: { key: "company_address", category: "company", description: "Company head office address", exampleValue: "Chennai, Tamil Nadu, India" },
@@ -388,5 +404,6 @@ export const PLACEHOLDER_REGISTRY: Record<string, PlaceholderMetadata> = {
 
   // Loops
   components: { key: "components", category: "loops", description: "System components list loop (#components)", exampleValue: "[ { component_name, make, description, quantity } ]" },
+  s_no: { key: "s_no", category: "loops", description: "Component S.No. (Generated loop item field available inside {#components})", exampleValue: "1" },
   timelines: { key: "timelines", category: "loops", description: "Project execution timeline loop (#timelines)", exampleValue: "[ { stage_name, duration_days } ]" },
 };
