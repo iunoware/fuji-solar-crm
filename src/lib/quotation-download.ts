@@ -1,4 +1,56 @@
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
+
+// Global Quotation PDF Download Reactive Store
+interface QuotationDownloadInfo {
+  quotationId: string;
+  quotationNumber: string;
+  customerName: string;
+}
+
+let isDownloadingPdf = false;
+let currentDownloadInfo: QuotationDownloadInfo | null = null;
+const stateListeners = new Set<() => void>();
+
+function notifyListeners() {
+  stateListeners.forEach((listener) => listener());
+}
+
+export function isQuotationPdfDownloading(): boolean {
+  return isDownloadingPdf;
+}
+
+export function getQuotationPdfDownloadInfo(): QuotationDownloadInfo | null {
+  return currentDownloadInfo;
+}
+
+export function subscribeQuotationDownloadState(listener: () => void): () => void {
+  stateListeners.add(listener);
+  return () => {
+    stateListeners.delete(listener);
+  };
+}
+
+/**
+ * Custom React hook to subscribe to full-screen quotation download state changes.
+ */
+export function useQuotationDownloadState() {
+  const [state, setState] = useState({
+    isDownloading: isDownloadingPdf,
+    info: currentDownloadInfo,
+  });
+
+  useEffect(() => {
+    return subscribeQuotationDownloadState(() => {
+      setState({
+        isDownloading: isDownloadingPdf,
+        info: currentDownloadInfo,
+      });
+    });
+  }, []);
+
+  return state;
+}
 
 /**
  * Shared helper to download a quotation PDF from the server.
@@ -14,6 +66,11 @@ export async function downloadQuotationPdf(
   customerName: string,
   status?: string
 ): Promise<boolean> {
+  // Prevent duplicate concurrent download requests
+  if (isDownloadingPdf) {
+    return false;
+  }
+
   if (status) {
     const s = String(status).toUpperCase();
     if (s !== "APPROVED" && s !== "SENT" && status !== "Approved" && status !== "Sent") {
@@ -29,6 +86,10 @@ export async function downloadQuotationPdf(
       return false;
     }
   }
+
+  isDownloadingPdf = true;
+  currentDownloadInfo = { quotationId, quotationNumber, customerName };
+  notifyListeners();
 
   try {
     const res = await fetch(`/api/quotations/${quotationId}/download-pdf`, {
@@ -69,5 +130,10 @@ export async function downloadQuotationPdf(
     console.error("PDF download helper error:", err);
     toast.error(err?.message || "Failed to download PDF.");
     return false;
+  } finally {
+    isDownloadingPdf = false;
+    currentDownloadInfo = null;
+    notifyListeners();
   }
 }
+

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { downloadQuotationPdf } from "@/lib/quotation-download";
 import ClearGeneratedFilesModal from "@/components/quotations/ClearGeneratedFilesModal";
+import QuotationDownloadOverlay from "@/components/quotations/QuotationDownloadOverlay";
 import {
   FileText,
   Search,
@@ -1444,6 +1445,8 @@ export default function QuotationsPage() {
         isOpen={isClearModalOpen}
         onClose={() => setIsClearModalOpen(false)}
       />
+      {/* Quotation PDF Full-Screen Download Loader */}
+      <QuotationDownloadOverlay />
     </div>
   );
 }
