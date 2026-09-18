@@ -232,7 +232,7 @@ export async function GET(request: Request, { params }: RouteParams) {
 export async function PATCH(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN");
 
     const existing = await prisma.customer.findUnique({ where: { id } });
 
@@ -468,7 +468,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 export async function DELETE(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN");
 
     const customer = await prisma.customer.findUnique({ where: { id } });
 
