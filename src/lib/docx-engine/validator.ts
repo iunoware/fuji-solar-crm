@@ -79,51 +79,73 @@ export function cleanDataDictionary(data: Record<string, any>): Record<string, a
  */
 export function sanitizeTableLoopBoundaries(docXml: string): string {
   let xml = docXml;
-  const loopKeys = ["components"];
 
-  loopKeys.forEach((key) => {
-    const openTag = `{{#${key}}}`;
-    const closeTag = `{{/${key}}}`;
+  // Find components table data row
+  const compIdx = xml.indexOf("component_name");
+  if (compIdx === -1) return xml;
 
-    const openIdx = xml.indexOf(openTag);
-    const closeIdx = xml.indexOf(closeTag);
+  const tblStart = xml.lastIndexOf("<w:tbl>", compIdx);
+  const tblEnd = xml.indexOf("</w:tbl>", compIdx);
 
-    if (openIdx === -1 || closeIdx === -1 || openIdx > closeIdx) {
-      return;
+  if (tblStart === -1 || tblEnd === -1) return xml;
+
+  // Check if {{#components}} and {{/components}} are already inside the same data row
+  const trStart = xml.lastIndexOf("<w:tr", compIdx);
+  const trEnd = xml.indexOf("</w:tr>", compIdx);
+
+  if (trStart !== -1 && trEnd !== -1 && trStart >= tblStart && trEnd <= tblEnd) {
+    const dataRowXml = xml.substring(trStart, trEnd + 7);
+    const cleanRowText = extractCleanWordText(dataRowXml);
+    if (/\{\{\s*#components\s*\}\}/.test(cleanRowText) && /\{\{\s*\/components\s*\}\}/.test(cleanRowText)) {
+      return xml;
     }
 
-    const openTrStart = xml.lastIndexOf("<w:tr", openIdx);
-    const openTrEnd = xml.indexOf("</w:tr>", openIdx) + 7;
+    // Safely remove misplaced components loop tags across document XML
+    xml = xml.replace(/\{\{\s*#components\s*\}\}/g, "");
+    xml = xml.replace(/\{\{\s*\/components\s*\}\}/g, "");
 
-    const closePStart = xml.lastIndexOf("<w:p", closeIdx);
-    const closePEnd = xml.indexOf("</w:p>", closeIdx) + 6;
+    // Re-find trStart and trEnd after stripping tags
+    const newCompIdx = xml.indexOf("component_name", tblStart);
+    const newTrStart = xml.lastIndexOf("<w:tr", newCompIdx);
+    const newTrEnd = xml.indexOf("</w:tr>", newCompIdx);
 
-    if (openTrStart !== -1 && openTrEnd !== -1 && closePStart !== -1 && closePEnd !== -1) {
-      const dataTrStart = xml.indexOf("<w:tr", openTrEnd);
-      const dataTrEnd = xml.indexOf("</w:tr>", dataTrStart);
+    if (newTrStart !== -1 && newTrEnd !== -1) {
+      let newDataRowXml = xml.substring(newTrStart, newTrEnd + 7);
 
-      if (dataTrStart !== -1 && dataTrEnd !== -1 && dataTrStart < closePStart) {
-        let dataRowXml = xml.substring(dataTrStart, dataTrEnd + 7);
+      // Prepend {{#components}} to the first <w:t> in the data row
+      newDataRowXml = newDataRowXml.replace(/(<w:t(?:\s[^>]*)?>)/, `$1{{#components}}`);
 
-        // Prepend openTag to first text node in data row
-        dataRowXml = dataRowXml.replace(/(<w:t(?:\s[^>]*)?>)/, `$1${openTag}`);
-
-        // Append closeTag to last text node in data row
-        const lastWt = dataRowXml.lastIndexOf("</w:t>");
-        if (lastWt !== -1) {
-          dataRowXml = dataRowXml.substring(0, lastWt) + `${closeTag}</w:t>` + dataRowXml.substring(lastWt + 6);
-        }
-
-        const part1 = xml.substring(0, openTrStart);
-        const part3 = xml.substring(dataTrEnd + 7, closePStart);
-        const part4 = xml.substring(closePEnd);
-
-        xml = part1 + dataRowXml + part3 + part4;
+      // Append {{/components}} to the last </w:t> in the data row
+      const lastWt = newDataRowXml.lastIndexOf("</w:t>");
+      if (lastWt !== -1) {
+        newDataRowXml =
+          newDataRowXml.substring(0, lastWt) +
+          `{{/components}}</w:t>` +
+          newDataRowXml.substring(lastWt + 6);
       }
+
+      xml = xml.substring(0, newTrStart) + newDataRowXml + xml.substring(newTrEnd + 7);
     }
-  });
+  }
 
   return xml;
+}
+
+/**
+ * Extracts visible document text from Word XML text nodes (<w:t>), ignoring <mc:Fallback> VML fallback blocks and XML attributes.
+ */
+export function extractCleanWordText(xmlContent: string): string {
+  // Strip legacy VML fallback blocks in alternate content
+  const noFallbackXml = xmlContent.replace(/<mc:Fallback[\s\S]*?<\/mc:Fallback>/g, "");
+  
+  // Extract all text inside <w:t> nodes
+  let text = "";
+  const wtRegex = /<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g;
+  let match;
+  while ((match = wtRegex.exec(noFallbackXml)) !== null) {
+    text += match[1];
+  }
+  return text;
 }
 
 /**
@@ -132,14 +154,14 @@ export function sanitizeTableLoopBoundaries(docXml: string): string {
 export function auditTemplatePlaceholders(templateBuffer: Buffer): TemplateAuditResult {
   const zip = new PizZip(templateBuffer);
   const rawOccurrences: string[] = [];
-  let fullXmlContent = "";
+  let extractedDocumentText = "";
 
   Object.keys(zip.files).forEach((filename) => {
     if (filename.startsWith("word/") && filename.endsWith(".xml")) {
       const content = zip.files[filename].asText();
-      fullXmlContent += content + "\n";
+      const cleanText = extractCleanWordText(content);
+      extractedDocumentText += cleanText + "\n";
       
-      const cleanText = content.replace(/<[^>]+>/g, "");
       const regex = /\{\{\s*([a-zA-Z0-9_\.\#\/\^]+)\s*\}\}/g;
       let match;
       
@@ -175,12 +197,12 @@ export function auditTemplatePlaceholders(templateBuffer: Buffer): TemplateAudit
   });
   const duplicatePlaceholders = Object.keys(counts).filter((tag) => counts[tag] > 1);
 
-  // Audit loop tag balances in raw XML (components loop only; timelines loop is obsolete)
-  const compOpen = (fullXmlContent.match(/\{\{\s*#components\s*\}\}/g) || []).length;
-  const compClose = (fullXmlContent.match(/\{\{\s*\/components\s*\}\}/g) || []).length;
+  // Audit loop tag balances in clean extracted text (components loop only; timelines loop is obsolete)
+  const compOpen = (extractedDocumentText.match(/\{\{\s*#components\s*\}\}/g) || []).length;
+  const compClose = (extractedDocumentText.match(/\{\{\s*\/components\s*\}\}/g) || []).length;
 
-  const timeOpen = (fullXmlContent.match(/\{\{\s*#timelines\s*\}\}/g) || []).length;
-  const timeClose = (fullXmlContent.match(/\{\{\s*\/timelines\s*\}\}/g) || []).length;
+  const timeOpen = (extractedDocumentText.match(/\{\{\s*#timelines\s*\}\}/g) || []).length;
+  const timeClose = (extractedDocumentText.match(/\{\{\s*\/timelines\s*\}\}/g) || []).length;
 
   return {
     placeholdersFound,
@@ -234,42 +256,66 @@ export function validateDocxBuffer(buffer: Buffer): DocxValidationReport {
 
   const docXml = zip.files["word/document.xml"].asText();
 
-  // Validate XML tags balance (<w:tbl>, <w:tr>, <w:tc>, <w:p>)
+  // Validate XML tags balance (<w:tbl>, <w:tr>, <w:tc>, <w:p>) across all word/*.xml parts
   const tagsToTrack = ["w:tbl", "w:tr", "w:tc", "w:p"];
   const tagBalances: Record<string, { open: number; close: number }> = {};
 
   for (const tag of tagsToTrack) {
-    const openRegex = new RegExp(`<${tag}[\\s>]`, "g");
-    const closeRegex = new RegExp(`</${tag}>`, "g");
-    const openCount = (docXml.match(openRegex) || []).length;
-    const closeCount = (docXml.match(closeRegex) || []).length;
-    tagBalances[tag] = { open: openCount, close: closeCount };
+    tagBalances[tag] = { open: 0, close: 0 };
   }
 
-  // Check for XML tag mismatches in main table structures
   let xmlWellFormed = true;
   let xmlErrorDetails: string | undefined;
   let xmlErrorLocation: string | undefined;
 
-  for (const tag of tagsToTrack) {
-    if (tagBalances[tag].open !== tagBalances[tag].close) {
-      xmlWellFormed = false;
-      xmlErrorDetails = `Unbalanced XML tag '<${tag}>': ${tagBalances[tag].open} open vs ${tagBalances[tag].close} close tags.`;
-      
-      const lastIndex = docXml.lastIndexOf(`<${tag}`);
-      if (lastIndex !== -1) {
-        xmlErrorLocation = docXml.substring(Math.max(0, lastIndex - 100), Math.min(docXml.length, lastIndex + 150));
+  // Collect all XML parts under word/ directory (document.xml, header*.xml, footer*.xml, etc.)
+  const wordXmlFiles = Object.keys(zip.files).filter(
+    (filename) => filename.startsWith("word/") && filename.endsWith(".xml")
+  );
+
+  for (const filename of wordXmlFiles) {
+    const xmlContent = zip.files[filename].asText();
+
+    for (const tag of tagsToTrack) {
+      // Matches open and self-closing tags: <tag ...>, <tag/>, <tag .../>
+      const openRegex = new RegExp(`<${tag}(?:[\\s/>][^>]*)?>`, "g");
+      const closeRegex = new RegExp(`</${tag}\\s*>`, "g");
+
+      const matches = xmlContent.match(openRegex) || [];
+      for (const m of matches) {
+        if (!m.endsWith("/>")) {
+          tagBalances[tag].open++;
+        }
       }
-      break;
+
+      const closeMatches = xmlContent.match(closeRegex) || [];
+      tagBalances[tag].close += closeMatches.length;
+    }
+
+    // Check for unescaped '&' character in document text nodes
+    if (xmlWellFormed) {
+      const rawUnescapedAmp = /&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)/g;
+      if (rawUnescapedAmp.test(xmlContent)) {
+        xmlWellFormed = false;
+        xmlErrorDetails = `Unescaped '&' character found in XML file '${filename}'.`;
+      }
     }
   }
 
-  // Check for unclosed tag brackets or raw unescaped XML entity characters
+  // Check for XML tag mismatches
   if (xmlWellFormed) {
-    const rawUnescapedAmp = /&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)/g;
-    if (rawUnescapedAmp.test(docXml)) {
-      xmlWellFormed = false;
-      xmlErrorDetails = "Unescaped '&' character found in document XML text node.";
+    for (const tag of tagsToTrack) {
+      if (tagBalances[tag].open !== tagBalances[tag].close) {
+        xmlWellFormed = false;
+        xmlErrorDetails = `Unbalanced XML tag '<${tag}>': ${tagBalances[tag].open} open vs ${tagBalances[tag].close} close tags.`;
+
+        const docXml = zip.files["word/document.xml"]?.asText() || "";
+        const lastIndex = docXml.lastIndexOf(`<${tag}`);
+        if (lastIndex !== -1) {
+          xmlErrorLocation = docXml.substring(Math.max(0, lastIndex - 100), Math.min(docXml.length, lastIndex + 150));
+        }
+        break;
+      }
     }
   }
 

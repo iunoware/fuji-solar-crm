@@ -9,6 +9,7 @@ interface DocumentDownloadCenterProps {
   customerName: string;
   currentUserRole: string;
   status?: string;
+  onDownload?: () => void;
 }
 
 export default function DocumentDownloadCenter({
@@ -16,11 +17,16 @@ export default function DocumentDownloadCenter({
   quotationNumber = "N/A",
   customerName,
   status = "Draft",
+  onDownload,
 }: DocumentDownloadCenterProps) {
   const isApprovedOrSent = status === "Approved" || status === "Sent";
 
   const handlePdfClick = async () => {
-    await downloadQuotationPdf(quotationId, quotationNumber, customerName, status);
+    if (onDownload) {
+      onDownload();
+    } else {
+      await downloadQuotationPdf(quotationId, quotationNumber, customerName, status);
+    }
   };
 
   const getStatusBadge = () => {
