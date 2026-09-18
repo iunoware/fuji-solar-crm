@@ -83,6 +83,7 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
     icon: FileText,
     keys: [
       "quotation_number",
+      "serial_number",
       "quotation_date",
       "validity",
       "validity_days",
@@ -537,7 +538,7 @@ export default function PlaceholderLibraryPage() {
     <div className="forced-light bg-[#f8fafc] text-slate-900 min-h-screen w-full flex flex-col font-sans pb-16">
       
       {/* ── 1. DOCUMENTATION HERO HEADER ───────────────────────────────── */}
-      <header className="border-b border-slate-200 bg-white px-6 py-6 shadow-xs shrink-0 select-none">
+      <header className="border-b border-slate-200 bg-white px-6 py-6 shadow-xs shrink-0">
         <div className="mx-auto max-w-7xl flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-start gap-4">
             <div className="h-12 w-12 rounded-2xl bg-sky-50 text-[#1d6fa4] border border-sky-100 flex items-center justify-center shadow-inner shrink-0">
@@ -610,7 +611,7 @@ export default function PlaceholderLibraryPage() {
       <main className="mx-auto max-w-7xl w-full px-6 mt-6 flex flex-col gap-6 flex-1">
         
         {/* ── STATISTICS CARDS BAR ──────────────────────────────────────── */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 select-none">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 ">
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col gap-1">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Total Placeholders</span>
             <div className="flex items-baseline justify-between">
@@ -667,7 +668,7 @@ export default function PlaceholderLibraryPage() {
           </div>
 
           {/* Quotation Type Category Filters */}
-          <div className="flex items-center gap-1.5 bg-slate-100 p-1.5 rounded-xl select-none overflow-x-auto">
+          <div className="flex items-center gap-1.5 bg-slate-100 p-1.5 rounded-xl  overflow-x-auto">
             {["All", "Solar System", "Water Pump", "Water Heater", "Street Light"].map((cat) => (
               <button
                 key={cat}
@@ -691,7 +692,7 @@ export default function PlaceholderLibraryPage() {
           {/* ── LEFT COLUMN (70%): PLACEHOLDER CATEGORY CARDS ───────────── */}
           <div className="lg:col-span-7 flex flex-col gap-4">
             {filteredSections.length === 0 ? (
-              <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center flex flex-col items-center justify-center gap-3 select-none shadow-xs">
+              <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center flex flex-col items-center justify-center gap-3 shadow-xs">
                 <div className="h-12 w-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400">
                   <Search size={22} className="stroke-[1.5]" />
                 </div>
@@ -702,7 +703,7 @@ export default function PlaceholderLibraryPage() {
               </div>
             ) : (
               filteredSections.map((section) => {
-                const IconComp = section.icon;
+                // const IconComp = section.icon;
                 const isExpanded = isSearching || expandedSections[section.id] !== false;
 
                 return (
@@ -710,7 +711,7 @@ export default function PlaceholderLibraryPage() {
                     {/* Category Header */}
                     <div
                       onClick={() => !isSearching && toggleSection(section.id)}
-                      className="p-4 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/80 transition"
+                      className="p-4 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between cursor-pointer  hover:bg-slate-100/80 transition"
                     >
                       <div className="flex items-center gap-3">
                         <div className="text-slate-400">
@@ -755,7 +756,7 @@ export default function PlaceholderLibraryPage() {
                             <div
                               key={key}
                               onClick={() => setSelectedTagKey(key)}
-                              className={`border rounded-2xl p-3.5 cursor-pointer transition flex flex-col justify-between gap-2.5 select-none ${
+                              className={`border rounded-2xl p-3.5 cursor-pointer transition flex flex-col justify-between gap-2.5  ${
                                 isSelected
                                   ? "bg-sky-50/70 border-[#1d6fa4] ring-2 ring-[#1d6fa4]/20 shadow-xs"
                                   : "bg-white border-slate-200/90 hover:border-slate-350 hover:bg-slate-50/40"
@@ -817,7 +818,7 @@ export default function PlaceholderLibraryPage() {
 
           {/* ── RIGHT COLUMN (30%): STICKY DOCUMENTATION INSPECTOR PANEL ──── */}
           <div className="lg:col-span-3 lg:sticky lg:top-6 flex flex-col gap-4">
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col gap-4 select-none">
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col gap-4 ">
               <div className="flex items-center gap-2 border-b border-slate-150 pb-3">
                 <Sparkles size={18} className="text-[#1d6fa4]" />
                 <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider m-0">
@@ -912,7 +913,7 @@ export default function PlaceholderLibraryPage() {
         </div>
 
         {/* ── 4. DEVELOPER NOTES & FORMATTING GUIDE SECTION ─────────────── */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs select-none mt-2">
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs  mt-2">
           <div className="flex items-center gap-2.5 border-b border-slate-200 pb-3 mb-4">
             <Code2 size={20} className="text-[#1d6fa4]" />
             <h3 className="text-sm font-black text-slate-950 m-0 uppercase tracking-wider">

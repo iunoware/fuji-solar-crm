@@ -28,8 +28,10 @@ export interface CustomerSnapshotData {
 
 export interface QuotationMasterData {
   quotation_number: string;
+  serial_number: string;
   quotation_date: string;
   validity: string;
+  validity_days: string;
   version: string;
   quotation_version: string;
   status: string;
@@ -224,6 +226,7 @@ export interface ComponentItemData {
   s_no: string;
   sNo: string;
   component_name: string;
+  components_name?: string;
   make: string;
   description: string;
   quantity: string;
@@ -322,10 +325,15 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
 
   const quotationVerStr = qAny.version ? `V${qAny.version}` : "V1";
 
+  const validityVal = qAny.validity || qAny.offerValidity || sol?.offerValidity || whAny?.offerValidity || slAny?.offerValidity || "15 Days";
+  const serialNumberVal = String(qAny.serialNumber || sol?.serialNumber || wpAny?.serialNumber || whAny?.serialNumber || slAny?.serialNumber || "").trim();
+
   const quotation: QuotationMasterData = {
     quotation_number: qAny.quotationNumber || "",
+    serial_number: serialNumberVal,
     quotation_date: quotationDateStr,
-    validity: qAny.validity || sol?.offerValidity || whAny?.offerValidity || slAny?.offerValidity || "15 Days",
+    validity: validityVal,
+    validity_days: validityVal,
     version: quotationVerStr,
     quotation_version: quotationVerStr,
     status: dbStatusToFeStatus(qAny.status || "DRAFT"),
@@ -356,8 +364,9 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
   const rawDiscount = 0;
   const rawAdditionalCharges = 0;
 
-  const applySubsidy = Boolean(qAny.applySubsidy);
-  const rawSubsidyAmount = applySubsidy ? Number(qAny.subsidyAmount ?? sol?.subsidyAmount ?? 0) : 0;
+  const rawSubsidyNum = Number(qAny.subsidyAmount || sol?.subsidyAmount || 0);
+  const applySubsidy = Boolean(qAny.applySubsidy || (qAny.applySubsidy === undefined && rawSubsidyNum > 0));
+  const rawSubsidyAmount = applySubsidy ? rawSubsidyNum : 0;
   const subsidySchemeStr = applySubsidy ? String(qAny.subsidyScheme || sol?.subsidyScheme || "Govt. Scheme") : "";
 
   const rawTaxableAmount = rawSubtotal;
@@ -427,6 +436,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     s_no: String(i + 1),
     sNo: String(i + 1),
     component_name: c.componentName || "",
+    components_name: c.componentName || "",
     make: c.make || "—",
     description: c.description || "—",
     quantity: String(c.quantity || "1"),
@@ -661,10 +671,12 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     components,
     timelines,
 
-    // Issue 1: Quotation Version
+    // Issue 1: Quotation Version & Validity
     quotation_version: quotationVerStr,
     version: quotationVerStr,
     ver: quotationVerStr,
+    validity_days: quotation.validity_days || quotation.validity,
+    serial_number: quotation.serial_number,
 
     // Issue 2: Module Technology
     module_technology: sol?.moduleTechnology || panelCompObj?.make || panelCompObj?.description || "",

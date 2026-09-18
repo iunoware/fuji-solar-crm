@@ -15,6 +15,7 @@ export interface PlaceholderMetadata {
 export const PLACEHOLDERS = {
   quotation: [
     "quotation_number",
+    "serial_number",
     "quotation_date",
     "quotation_version",
     "validity_days",
@@ -220,6 +221,7 @@ export const PLACEHOLDER_REGISTRY: Record<string, PlaceholderMetadata> = {
   stage_7_duration: { key: "stage_7_duration", category: "system", description: "Stage 7 Duration (Commissioning, Testing, Certification & Handover)", exampleValue: "2 Days" },
   // Quotation
   quotation_number: { key: "quotation_number", category: "quotation", description: "Unique quotation code", exampleValue: "Q-2026-001" },
+  serial_number: { key: "serial_number", category: "quotation", description: "Manually entered quotation serial number", exampleValue: "286-1" },
   quotation_date: { key: "quotation_date", category: "quotation", description: "Quotation date of issuance", exampleValue: "2026-08-07" },
   quotation_version: { key: "quotation_version", category: "quotation", description: "Document revision version", exampleValue: "V1" },
   validity_days: { key: "validity_days", category: "quotation", description: "Offer validity period in days", exampleValue: "15 Days" },

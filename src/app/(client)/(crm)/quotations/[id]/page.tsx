@@ -19,6 +19,7 @@ import TemplateSelectionDialog from "@/components/quotations/details/generate-do
 import DocumentDownloadCenter from "@/components/quotations/details/DocumentDownloadCenter";
 import RejectModal from "@/components/quotations/approval/RejectModal";
 import RevisionHistoryCard from "@/components/quotations/details/RevisionHistoryCard";
+import QuotationDownloadOverlay from "@/components/quotations/QuotationDownloadOverlay";
 
 import { downloadQuotationPdf } from "@/lib/quotation-download";
 
@@ -220,13 +221,12 @@ export default function ViewQuotationPage() {
 
   const handlePdfDownload = async () => {
     if (!quotation) return;
-    toast.loading("Generating PDF download...", { id: "pdf-gen" });
     const success = await downloadQuotationPdf(
       quotation.id,
       quotation.quotationNumber || quotation.id,
       quotation.customerName,
+      quotation.status,
     );
-    toast.dismiss("pdf-gen");
     if (success) {
       toast.success("PDF Downloaded Successfully");
       loadQuotation();
@@ -425,6 +425,7 @@ export default function ViewQuotationPage() {
           customerName={quotation.customerName}
           currentUserRole={currentUser.role}
           status={quotation.status}
+          onDownload={handlePdfDownload}
         />
 
         {/* Workspace Columns Area */}
@@ -522,6 +523,9 @@ export default function ViewQuotationPage() {
         customerName={quotation.customerName}
         onSuccess={handleGenerateSuccess}
       />
+
+      {/* Quotation PDF Full-Screen Download Loader */}
+      <QuotationDownloadOverlay />
     </div>
   );
 }

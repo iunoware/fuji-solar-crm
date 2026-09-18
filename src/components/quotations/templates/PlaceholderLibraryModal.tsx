@@ -82,6 +82,7 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
     icon: FileText,
     keys: [
       "quotation_number",
+      "serial_number",
       "quotation_date",
       "validity",
       "validity_days",
