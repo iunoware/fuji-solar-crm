@@ -6,6 +6,8 @@ import { PdfService } from "@/lib/pdf/PdfService";
 import { promises as fs } from "fs";
 import path from "path";
 
+export const runtime = "nodejs";
+
 export async function GET(
   request: Request,
   props: { params: Promise<{ id: string }> },

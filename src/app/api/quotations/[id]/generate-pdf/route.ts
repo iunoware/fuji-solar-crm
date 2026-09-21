@@ -4,6 +4,8 @@ import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 import { PdfService } from "@/lib/pdf/PdfService";
 
+export const runtime = "nodejs";
+
 export async function POST(
   request: Request,
   props: { params: Promise<{ id: string }> },
