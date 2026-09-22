@@ -324,13 +324,12 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     (qAny.status === "APPROVED" ? "Super Admin" : "Pending Approval");
 
   const quotationVerStr = qAny.version ? `V${qAny.version}` : "V1";
-
   const validityVal = qAny.validity || qAny.offerValidity || sol?.offerValidity || whAny?.offerValidity || slAny?.offerValidity || "15 Days";
-  const serialNumberVal = String(qAny.serialNumber || sol?.serialNumber || wpAny?.serialNumber || whAny?.serialNumber || slAny?.serialNumber || "").trim();
+  const serialNumberVal = String(qAny.serialNumber || sol?.serialNumber || wpAny?.serialNumber || whAny?.serialNumber || slAny?.serialNumber || qAny.quotationNumber || "").trim();
 
   const quotation: QuotationMasterData = {
     quotation_number: qAny.quotationNumber || "",
-    serial_number: serialNumberVal,
+    serial_number: serialNumberVal || qAny.quotationNumber || "",
     quotation_date: quotationDateStr,
     validity: validityVal,
     validity_days: validityVal,
@@ -497,7 +496,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       required_space: sol?.requiredSpace || "",
       scheme_type: sol?.schemeType || "",
       reference: sol?.reference || "",
-      serial_number: sol?.serialNumber || "N/A",
+      serial_number: sol?.serialNumber || qAny.quotationNumber || "N/A",
       government_approval: sol?.governmentApproval || "",
       civil_work: sol?.civilWork || "",
       energy_rate: sol?.energyRatePerAnnum ? formatRupees(Number(sol.energyRatePerAnnum)) : "",
@@ -722,24 +721,24 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     battery_warranty: (sol?.batteryMake || sol?.batteryQuantity || batteryCompObj) ? (sol?.batteryDescription || "Included") : "N/A (On-Grid)",
 
     // Explicit Hybrid Quotation Aliases & Placeholders
-    required_space: sol?.requiredSpace || "300 Sq. Ft.",
-    space_required: sol?.requiredSpace || "300 Sq. Ft.",
-    scheme_type: sol?.schemeType || "Direct - Net Metering",
-    scheme_direct: sol?.schemeType || "Direct - Net Metering",
-    scheme: sol?.schemeType || "Direct - Net Metering",
+    required_space: sol?.requiredSpace ?? "",
+    space_required: sol?.requiredSpace ?? "",
+    scheme_type: sol?.schemeType ?? "",
+    scheme_direct: sol?.schemeType ?? "",
+    scheme: sol?.schemeType ?? "",
     reference: sol?.reference || "",
     project_reference: sol?.reference || "",
     project_note: sol?.reference || "",
     summary_note: sol?.reference || "",
-    civil_work: sol?.civilWork || "By FHEL",
-    civil_work_by: sol?.civilWork || "By FHEL",
-    civil_company: sol?.civilWork || "By FHEL",
-    civil_work_company: sol?.civilWork || "By FHEL",
-    civil_scope: sol?.civilWork || "By FHEL",
-    including_civil_work: sol?.includingCivilWork || "Yes",
-    includingCivilWork: sol?.includingCivilWork || "Yes",
-    performance_warranty: sol?.modulePerformanceWarranty || "25 Years",
-    solar_module_performance_warranty: sol?.modulePerformanceWarranty || "25 Years",
+    civil_work: sol?.civilWork ?? "",
+    civil_work_by: sol?.civilWork ?? "",
+    civil_company: sol?.civilWork ?? "",
+    civil_work_company: sol?.civilWork ?? "",
+    civil_scope: sol?.civilWork ?? "",
+    including_civil_work: sol?.includingCivilWork ?? "",
+    includingCivilWork: sol?.includingCivilWork ?? "",
+    performance_warranty: sol?.modulePerformanceWarranty ?? "",
+    solar_module_performance_warranty: sol?.modulePerformanceWarranty ?? "",
     nos: sol?.nos || String(qAny.quantity || 1).padStart(2, "0"),
     nos_qty: sol?.nos || String(qAny.quantity || 1).padStart(2, "0"),
     commercial_nos: sol?.nos || String(qAny.quantity || 1).padStart(2, "0"),

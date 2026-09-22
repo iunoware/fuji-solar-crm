@@ -126,7 +126,7 @@ export default function TemplateSelectionDialog({
       link.href = url;
 
       const disposition = res.headers.get("content-disposition");
-      let fileName = `${quotationNumber ?? quotationId}-${customerName.replace(/\s+/g, "-")}.docx`;
+      let fileName = `${quotationNumber ?? quotationId}-${(customerName || "Customer").replace(/\s+/g, "-")}.docx`;
       if (disposition) {
         const m = disposition.match(/filename="?([^"]+)"?/);
         if (m) fileName = m[1];

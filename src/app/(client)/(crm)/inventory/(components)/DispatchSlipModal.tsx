@@ -66,20 +66,24 @@ export default function DispatchSlipModal({
   const customerPhone =
     slipData.customerPhone || slipData.project?.customer?.phone || "";
   const siteAddress =
-    slipData.deliveryAddress ||
-    slipData.project?.customer?.address ||
-    "—";
+    slipData.deliveryAddress || slipData.project?.customer?.address || "—";
 
-  const formattedDate = new Date(slipData.issuedAt).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  const formattedDate = new Date(slipData.issuedAt).toLocaleDateString(
+    "en-IN",
+    {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    },
+  );
 
-  const formattedTime = new Date(slipData.issuedAt).toLocaleTimeString("en-IN", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const formattedTime = new Date(slipData.issuedAt).toLocaleTimeString(
+    "en-IN",
+    {
+      hour: "2-digit",
+      minute: "2-digit",
+    },
+  );
 
   const handlePrint = () => {
     const printContent = printRef.current;
@@ -338,18 +342,26 @@ export default function DispatchSlipModal({
                     <h1 className="brand-h1 text-xl font-black text-black tracking-tight m-0">
                       FUJI HI-TECH ECO LAB
                     </h1>
-                    <h2 className="brand-h2 text-base font-extrabold text-[#A32D2D] m-0">
+                    {/* <h2 className="brand-h2 text-base font-extrabold text-[#A32D2D] m-0">
                       FUJI SOLAR
-                    </h2>
+                    </h2> */}
                     <div className="brand-sub text-[11px] font-bold text-slate-800 mt-0.5">
-                      Solar Products, UPS-Inverter, Servo Stabilizer & CVT
+                      (Solar Products, UPS-Inverter, Servo Stabilizer & CVT)
                     </div>
                     <div className="brand-address text-[10px] text-slate-600">
-                      HQ: Madurai | Ph: +91 98421 23456 | Email: dispatch@fujisolar.in
+                      HQ: 47, Bharathiyar 7th Street, S.S. Colony, Madurai - 625
+                      016.
+                    </div>
+                    <div className="brand-address text-[10px] text-slate-600">
+                      Email: info@fujisolar.in | Website: fujisolar.in
+                    </div>
+                    <div className="brand-address text-[10px] text-slate-600">
+                      GSTIN : 33AAZPG8624M1Z0 | Ph: +91 98421 05949 | 0452
+                      4240857.
                     </div>
                   </td>
                   <td className="memo-box text-right align-top">
-                    <div className="memo-title text-xs font-black uppercase tracking-wider border border-black px-3 py-1 bg-slate-100 inline-block mb-1">
+                    <div className="memo-title text-xs text-black font-black uppercase tracking-wider border border-black px-3 py-1 bg-slate-100 inline-block mb-1">
                       INTERNAL MEMO
                     </div>
                     <div className="memo-meta text-xs font-bold leading-tight">
@@ -458,7 +470,7 @@ export default function DispatchSlipModal({
                 </tr>
                 <tr className="bg-slate-100 text-black border-b border-black">
                   <th className="border border-black p-1 text-center w-18 font-extrabold">
-                    ISSUE
+                    ISSUE <span className="font-normal">(quantity / kg)</span>
                   </th>
                   <th className="border border-black p-1 text-center w-18 font-extrabold">
                     RETURN
@@ -544,7 +556,8 @@ export default function DispatchSlipModal({
                     DRIVER:
                   </span>
                   <span className="font-bold text-black">
-                    {slipData.deliveryPersonName} ({slipData.deliveryPersonPhone})
+                    {slipData.deliveryPersonName} (
+                    {slipData.deliveryPersonPhone})
                   </span>
                 </div>
                 <div>
@@ -573,10 +586,10 @@ export default function DispatchSlipModal({
             <div className="signature-grid grid grid-cols-4 gap-3 mt-10 pt-2">
               <div className="sig-cell border-t border-black pt-1.5 text-center">
                 <div className="sig-title font-extrabold text-xs text-black">
-                  Received By
+                  Prepared By
                 </div>
                 <div className="sig-subtitle text-[10px] text-slate-600">
-                  Site Receiver Signature
+                  {slipData.issuedByName || "Warehouse Manager"}
                 </div>
               </div>
               <div className="sig-cell border-t border-black pt-1.5 text-center">
@@ -589,10 +602,11 @@ export default function DispatchSlipModal({
               </div>
               <div className="sig-cell border-t border-black pt-1.5 text-center">
                 <div className="sig-title font-extrabold text-xs text-black">
-                  Authorized By
+                  Party signature
                 </div>
                 <div className="sig-subtitle text-[10px] text-slate-600">
-                  {slipData.issuedByName || "Warehouse Manager"}
+                  Person at site
+                  {/* {slipData.issuedByName || "Warehouse Manager"} */}
                 </div>
               </div>
               <div className="sig-cell border-t border-black pt-1.5 text-center">
@@ -606,7 +620,8 @@ export default function DispatchSlipModal({
             </div>
 
             <div className="doc-footer text-center text-[9px] text-slate-500 border-t border-slate-300 mt-4 pt-1">
-              Official Physical Material Dispatch Slip — Fuji Solar / Fuji Hi-Tech Eco Lab Internal Document
+              Official Physical Material Dispatch Slip — Fuji Solar / Fuji
+              Hi-Tech Eco Lab Internal Document
             </div>
           </div>
         </div>
@@ -614,7 +629,8 @@ export default function DispatchSlipModal({
         {/* MODAL FOOTER */}
         <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
           <span className="text-xs text-slate-500 font-medium">
-            Print physical copy to hand to delivery driver upon material dispatch.
+            Print physical copy to hand to delivery driver upon material
+            dispatch.
           </span>
           <div className="flex gap-2">
             <button

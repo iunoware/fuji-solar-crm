@@ -37,7 +37,17 @@ export default function CommentsTab({ comments, onAddComment }: CommentsTabProps
   };
 
   const getInitials = (name: string) => {
-    return name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
+    if (!name || typeof name !== "string") return "U";
+    return (
+      name
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2) || "U"
+    );
   };
 
   const getAvatarBg = (role: string) => {

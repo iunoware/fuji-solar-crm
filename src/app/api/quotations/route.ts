@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
@@ -13,14 +14,31 @@ import {
 } from "@/lib/quotation-utils";
 import { CommercialCalculationService } from "@/lib/commercial-engine";
 import { ensureProjectForApprovedQuotation } from "@/lib/project-service";
+import { generateNextQuotationNumber } from "@/lib/quotation-number";
 
 function mapDbQuotationToFe(q: any) {
-  const customerName = q.customerName || q.customer?.name || "N/A";
-  const mobileNumber = q.customerPhone || q.customer?.phone || "N/A";
-  const email = q.customerEmail || q.customer?.email || "";
+  const hasSnapshot = Boolean(
+    q.customerName ||
+      q.customerPhone ||
+      (q.customerEmail !== undefined && q.customerEmail !== null) ||
+      q.customerAddress ||
+      q.customerCity,
+  );
+  const customerName =
+    q.customerName || (hasSnapshot ? "" : q.customer?.name) || "N/A";
+  const mobileNumber =
+    q.customerPhone || (hasSnapshot ? "" : q.customer?.phone) || "N/A";
+  const email =
+    (q.customerEmail !== undefined && q.customerEmail !== null
+      ? q.customerEmail
+      : (hasSnapshot ? "" : q.customer?.email)) || "";
   const address =
-    q.customerAddress || q.installationAddress || q.customer?.address || "";
-  const city = q.customerCity || q.customer?.city?.name || "N/A";
+    q.customerAddress ||
+    q.installationAddress ||
+    (hasSnapshot ? "" : q.customer?.address) ||
+    "";
+  const city =
+    q.customerCity || (hasSnapshot ? "" : q.customer?.city?.name) || "";
 
   const sol = q.solarSystemQuotation || {};
   const wp = q.waterPumpQuotation || {};
@@ -607,29 +625,23 @@ export async function POST(request: Request) {
     while (attempts < maxAttempts) {
       try {
         result = await prisma.$transaction(async (tx) => {
-          const currentYear = new Date().getFullYear();
-          const prefix = `Q-${currentYear}-`;
+          const parentQuotationId = body.parentQuotationId || null;
+          let quotationNumber = "";
+          let calculatedVersion = 1;
 
-          const latest = await tx.quotation.findFirst({
-            where: { quotationNumber: { startsWith: prefix } },
-            orderBy: { quotationNumber: "desc" },
-          });
-
-          let nextNumberStr = "001";
-          if (latest) {
-            const parts = latest.quotationNumber.split("-");
-            const lastNum = parseInt(parts[2], 10);
-            if (!isNaN(lastNum)) {
-              nextNumberStr = String(lastNum + 1).padStart(3, "0");
+          if (parentQuotationId) {
+            const parentQuo = await tx.quotation.findFirst({
+              where: { id: parentQuotationId },
+              select: { id: true, version: true, quotationNumber: true },
+            });
+            if (parentQuo) {
+              calculatedVersion = (parentQuo.version || 1) + 1;
+              quotationNumber = parentQuo.quotationNumber;
             }
           }
-          const quotationNumber = `${prefix}${nextNumberStr}`;
 
-          const duplicateCheck = await tx.quotation.findFirst({
-            where: { quotationNumber },
-          });
-          if (duplicateCheck) {
-            throw new Error("Duplicate number found");
+          if (!quotationNumber) {
+            quotationNumber = await generateNextQuotationNumber(tx);
           }
 
           // Map Category Enum
@@ -783,18 +795,6 @@ export async function POST(request: Request) {
           const isLocked = statusValue === "APPROVED";
           const lockedAt = statusValue === "APPROVED" ? new Date() : null;
 
-          let calculatedVersion = 1;
-          const parentQuotationId = body.parentQuotationId || null;
-          if (parentQuotationId) {
-            const parentQuo = await tx.quotation.findFirst({
-              where: { id: parentQuotationId },
-              select: { id: true, version: true },
-            });
-            if (parentQuo) {
-              calculatedVersion = (parentQuo.version || 1) + 1;
-            }
-          }
-
           const newQuo = await tx.quotation.create({
             data: {
               quotationNumber,
@@ -819,7 +819,12 @@ export async function POST(request: Request) {
                 body.customerName || body.submittedTo || customer.name,
               customerPhone:
                 body.contactNumber || body.customerPhone || customer.phone,
-              customerEmail: body.email || body.customerEmail || customer.email,
+              customerEmail:
+                body.email !== undefined && body.email !== null
+                  ? (body.email.trim() || null)
+                  : body.customerEmail !== undefined && body.customerEmail !== null
+                    ? (body.customerEmail.trim() || null)
+                    : customer.email || null,
               customerAddress:
                 body.address || body.customerAddress || customer.address,
               installationAddress:
@@ -954,18 +959,31 @@ export async function POST(request: Request) {
                             (parseFloat(String(body.paybackPeriod)) || 0) * 12,
                           )
                         : null,
-                    plantLife: body.plantLife ? Number(body.plantLife) : 25,
+                    plantLife:
+                      body.plantLife !== undefined &&
+                      body.plantLife !== null &&
+                      body.plantLife !== ""
+                        ? Number(body.plantLife)
+                        : null,
                     monthlySavings: body.monthlySavings
                       ? parseFloat(String(body.monthlySavings))
                       : null,
                     ebBillBeforeSolar:
-                      parseFloat(String(body.ebBillBeforeSolar || "")) || null,
+                      body.ebBillBeforeSolar !== undefined &&
+                      body.ebBillBeforeSolar !== null &&
+                      body.ebBillBeforeSolar !== ""
+                        ? parseFloat(String(body.ebBillBeforeSolar))
+                        : null,
                     ebBillAfterSolar:
-                      parseFloat(String(body.ebBillAfterSolar || "")) || null,
-                    governmentApproval: body.governmentApproval || null,
-                    civilWork: body.civilWork || null,
-                    includingCivilWork: body.includingCivilWork || "Yes",
-                    nos: body.nos || (body.quantity ? String(body.quantity).padStart(2, "0") : "01"),
+                      body.ebBillAfterSolar !== undefined &&
+                      body.ebBillAfterSolar !== null &&
+                      body.ebBillAfterSolar !== ""
+                        ? parseFloat(String(body.ebBillAfterSolar))
+                        : null,
+                    governmentApproval: body.governmentApproval !== undefined ? body.governmentApproval : null,
+                    civilWork: body.civilWork !== undefined ? body.civilWork : null,
+                    includingCivilWork: body.includingCivilWork !== undefined ? body.includingCivilWork : null,
+                    nos: body.nos !== undefined ? body.nos : (body.quantity ? String(body.quantity).padStart(2, "0") : null),
                     systemSize:
                       body.systemSize || (systemKw ? String(systemKw) : null),
                     quantity: body.quantity ? Number(body.quantity) : 1,

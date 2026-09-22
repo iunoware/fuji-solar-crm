@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Layers, Info, CheckCircle2, Plus, Trash2 } from "lucide-react";
+import { STANDARD_QUOTATION_DEFAULTS } from "@/lib/quotation-defaults";
 
 export interface QuotationComponentItem {
   id?: string;
@@ -35,7 +36,7 @@ interface QuotationComponentsEditorProps {
 }
 
 /**
- * Generate default component rows for each Category and Variant according to Phase 2 spec
+ * Generate default component rows for each Category and Variant according to standard defaults
  */
 export function getDefaultComponents(
   category: string,
@@ -60,72 +61,41 @@ export function getDefaultComponents(
   if (category === "Solar System") {
     const isHybridOrOffGrid = variant === "Off Grid" || variant === "Hybrid";
 
-    const baseComponents: QuotationComponentItem[] = [
-      {
-        componentName: "Solar PV Modules",
-        make: params.panelBrand || "Waaree / Adani",
-        description: `${params.panelWattage || 540}W Mono PERC Half-Cut`,
-        quantity: `${String(params.panelQuantity || 9).padStart(2, "0")}`,
-        displayOrder: 1,
-      },
-      {
-        componentName: "Solar Inverter",
-        make: params.inverterBrand || "Growatt / Solis",
-        description: `Grid-Tied String Inverter ${params.inverterModel || ""}`.trim(),
-        quantity: "01",
-        displayOrder: 2,
-      },
-    ];
+    const baseComponents: QuotationComponentItem[] = STANDARD_QUOTATION_DEFAULTS.components.map((c) => {
+      let make = c.make;
+      let description = c.description;
+      let quantity = c.quantity;
+
+      if (c.componentName === "Solar PV Modules") {
+        make = params.panelBrand || c.make;
+        description = params.panelWattage ? `${params.panelWattage} wp` : c.description;
+        quantity = params.panelQuantity ? String(params.panelQuantity).padStart(2, "0") : c.quantity;
+      } else if (c.componentName === "Solar Inverter") {
+        make = params.inverterBrand || c.make;
+        description = params.inverterModel || c.description;
+      } else if (c.componentName === "Structures") {
+        make = params.structureType || c.make;
+        quantity = params.systemCapacity || c.quantity;
+      }
+
+      return {
+        componentName: c.componentName,
+        make,
+        description,
+        quantity,
+        displayOrder: c.displayOrder,
+      };
+    });
 
     if (isHybridOrOffGrid) {
       baseComponents.push({
         componentName: "Lithium Battery",
         make: params.batteryMake || "Exide / Luminous",
         description: params.batteryDescription || "48V 150Ah LFP Storage Pack",
-        quantity: `${String(params.batteryQuantity || 1).padStart(2, "0")}`,
-        displayOrder: 3,
+        quantity: params.batteryQuantity ? String(params.batteryQuantity).padStart(2, "0") : "01",
+        displayOrder: baseComponents.length + 1,
       });
     }
-
-    const nextOrder = baseComponents.length + 1;
-
-    baseComponents.push(
-      {
-        componentName: "DC/AC Cables",
-        make: "Siechem / Polycab",
-        description: "4 sq.mm Solar DC Cable & 3-Core AC Armoured Cable",
-        quantity: "As need",
-        displayOrder: nextOrder,
-      },
-      {
-        componentName: "AC/DC Boxes",
-        make: "Hensel / Standard IP65",
-        description: "IP65 Enclosure with SPD & MCB Protection",
-        quantity: "1 Set",
-        displayOrder: nextOrder + 1,
-      },
-      {
-        componentName: "Structures",
-        make: "Galvanized HDG",
-        description: params.structureType || "HDG Steel High Rise Roof Mount",
-        quantity: params.systemCapacity || "5 kw",
-        displayOrder: nextOrder + 2,
-      },
-      {
-        componentName: "Earth Kit",
-        make: "Ashlok / Maintenance-Free",
-        description: "Chemical Gel Earthing Electrode with Compound",
-        quantity: "2",
-        displayOrder: nextOrder + 3,
-      },
-      {
-        componentName: "Lightning Arrestor",
-        make: "ESI / ESE Type",
-        description: "Early Streamer Emission (ESE) Lightning Protection Rod",
-        quantity: "1",
-        displayOrder: nextOrder + 4,
-      }
-    );
 
     return baseComponents;
   }
