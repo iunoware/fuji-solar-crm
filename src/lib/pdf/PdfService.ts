@@ -5,10 +5,7 @@ import { PdfMetadata, PdfConversionOptions } from "./PdfMetadata";
 import { PdfStorage, StorageLocation } from "./PdfStorage";
 import { promises as fs } from "fs";
 import path from "path";
-import { execFile } from "child_process";
-import { promisify } from "util";
-
-const execFileAsync = promisify(execFile);
+import { convertDocxToPdf } from "@/lib/docx-engine/convertDocxToPdf";
 
 export interface IPdfService {
   generateQuotationPdf(
@@ -92,24 +89,8 @@ export class PdfService implements IPdfService {
     // Ensure output PDF directory exists
     await fs.mkdir(PdfStorage.getBaseDir(), { recursive: true });
 
-    // 4. Convert merged DOCX directly to PDF using Word COM PowerShell Script
-    const scriptPath = path.join(process.cwd(), "src", "lib", "docx-engine", "convertDocxToPdf.ps1");
-
-    try {
-      await execFileAsync("powershell", [
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-        scriptPath,
-        "-docxPath",
-        absoluteDocxPath,
-        "-pdfPath",
-        storage.absolutePath,
-      ]);
-    } catch (err: any) {
-      console.error("❌ Word COM PDF conversion error:", err);
-      throw new Error(`Failed to convert generated DOCX template to PDF: ${err?.message || err}`);
-    }
+    // 4. Convert merged DOCX to PDF using platform-native converter (Windows: Word COM, Linux: LibreOffice)
+    await convertDocxToPdf(absoluteDocxPath, storage.absolutePath);
 
     // 5. Read generated PDF buffer from disk
     const pdfBuffer = await fs.readFile(storage.absolutePath);
