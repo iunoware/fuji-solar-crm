@@ -1,5 +1,8 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { prisma } from "@/db/prisma";
 import { LeadSource, CampaignStatus, PipelineStage } from "@prisma/client";
+
+export const AD_SOURCES: LeadSource[] = ["FACEBOOK", "INSTAGRAM", "WHATSAPP"];
 
 export const CONVERTED_STAGES: PipelineStage[] = [
   "QUOTATION_APPROVED",
@@ -8,7 +11,7 @@ export const CONVERTED_STAGES: PipelineStage[] = [
   "INSTALLATION_IN_PROGRESS",
   "INSTALLATION_COMPLETED",
   "RECONCILIATION_PENDING",
-  "SERVICE_MAINTENANCE"
+  "SERVICE_MAINTENANCE",
 ];
 
 export interface GetCampaignsInput {
@@ -23,7 +26,12 @@ export interface GetCampaignsInput {
 }
 
 // Helper to construct Date filter ranges for Campaigns
-function getDateRangeFilter(month?: string, year?: string, dateFrom?: string, dateTo?: string) {
+function getDateRangeFilter(
+  month?: string,
+  year?: string,
+  dateFrom?: string,
+  dateTo?: string,
+) {
   const where: any = {};
 
   if (dateFrom || dateTo) {
@@ -36,11 +44,21 @@ function getDateRangeFilter(month?: string, year?: string, dateFrom?: string, da
     }
   } else if (month || year) {
     const activeYear = year && year !== "All" ? parseInt(year) : new Date().getFullYear();
-    
+
     if (month && month !== "All") {
       const monthNames = [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December"
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
       ];
       const monthIndex = monthNames.indexOf(month);
       if (monthIndex !== -1) {
@@ -59,7 +77,12 @@ function getDateRangeFilter(month?: string, year?: string, dateFrom?: string, da
 }
 
 // Helper to construct Date filter ranges for Customer (using createdAt)
-function getCustomerDateRangeFilter(month?: string, year?: string, dateFrom?: string, dateTo?: string) {
+function getCustomerDateRangeFilter(
+  month?: string,
+  year?: string,
+  dateFrom?: string,
+  dateTo?: string,
+) {
   const where: any = {};
 
   if (dateFrom || dateTo) {
@@ -72,11 +95,21 @@ function getCustomerDateRangeFilter(month?: string, year?: string, dateFrom?: st
     }
   } else if (month || year) {
     const activeYear = year && year !== "All" ? parseInt(year) : new Date().getFullYear();
-    
+
     if (month && month !== "All") {
       const monthNames = [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December"
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
       ];
       const monthIndex = monthNames.indexOf(month);
       if (monthIndex !== -1) {
@@ -103,7 +136,7 @@ export async function getMarketingCampaigns(input: GetCampaignsInput) {
   if (search) {
     whereClause.OR = [
       { name: { contains: search, mode: "insensitive" } },
-      { notes: { contains: search, mode: "insensitive" } }
+      { notes: { contains: search, mode: "insensitive" } },
     ];
   }
 
@@ -118,8 +151,12 @@ export async function getMarketingCampaigns(input: GetCampaignsInput) {
   }
 
   // Source filter
+  // if (source && source !== "All") {
+  //   whereClause.source = source as LeadSource;
+  // }
+
   if (source && source !== "All") {
-    whereClause.source = source as LeadSource;
+    whereClause.source = source === "ADS" ? { in: AD_SOURCES } : (source as LeadSource);
   }
 
   // Date range/month/year filter
@@ -134,19 +171,19 @@ export async function getMarketingCampaigns(input: GetCampaignsInput) {
       city: {
         select: {
           id: true,
-          name: true
-        }
+          name: true,
+        },
       },
       createdBy: {
         select: {
           id: true,
-          name: true
-        }
-      }
+          name: true,
+        },
+      },
     },
     orderBy: {
-      startDate: "desc"
-    }
+      startDate: "desc",
+    },
   });
 
   return campaigns;
@@ -170,14 +207,14 @@ export async function getCampaignPerformanceStats(campaigns: any[]) {
       startDate: camp.startDate.toISOString().split("T")[0],
       endDate: camp.endDate ? camp.endDate.toISOString().split("T")[0] : null,
       notes: camp.notes || "",
-      createdBy: camp.createdBy?.name || "System"
+      createdBy: camp.createdBy?.name || "System",
     };
   });
 }
 
 export async function getMarketingAnalytics(input: GetCampaignsInput) {
   console.log("[Marketing Service] Computing dynamic aggregated dashboard analytics");
-  
+
   const { source, cityId, month, year, dateFrom, dateTo } = input;
 
   // 1. Fetch campaigns matching the filters
@@ -188,20 +225,28 @@ export async function getMarketingAnalytics(input: GetCampaignsInput) {
 
   // 2. Query customers (leads) matching the filters (Month, Year, Date Range, Source, City)
   // Count customers where source is one of the paid marketing sources.
-  const paidSources: LeadSource[] = ["FACEBOOK", "INSTAGRAM", "INDIAMART", "JUSTDIAL"];
+  // const paidSources: LeadSource[] = ["FACEBOOK", "INSTAGRAM", "INDIAMART", "JUSTDIAL"];
+
+  // const customerWhereClause: any = {};
+
+  // if (source && source !== "All") {
+  //   const selectedSource = source as LeadSource;
+  //   if (paidSources.includes(selectedSource)) {
+  //     customerWhereClause.source = selectedSource;
+  //   } else {
+  //     // Non-paid source explicitly selected yields 0 marketing leads
+  //     customerWhereClause.source = "NONE";
+  //   }
+  // } else {
+  //   customerWhereClause.source = { in: paidSources };
+  // }
 
   const customerWhereClause: any = {};
 
   if (source && source !== "All") {
-    const selectedSource = source as LeadSource;
-    if (paidSources.includes(selectedSource)) {
-      customerWhereClause.source = selectedSource;
-    } else {
-      // Non-paid source explicitly selected yields 0 marketing leads
-      customerWhereClause.source = "NONE";
-    }
+    customerWhereClause.source = source === "ADS" ? { in: AD_SOURCES } : "NONE";
   } else {
-    customerWhereClause.source = { in: paidSources };
+    customerWhereClause.source = { in: AD_SOURCES };
   }
 
   if (cityId && cityId !== "All") {
@@ -218,33 +263,48 @@ export async function getMarketingAnalytics(input: GetCampaignsInput) {
   // Converted Leads = Marketing Leads whose currentStage is QUOTATION_APPROVED or any stage after it.
   const [totalLeads, totalConversions] = await Promise.all([
     prisma.customer.count({
-      where: customerWhereClause
+      where: customerWhereClause,
     }),
     prisma.customer.count({
       where: {
         ...customerWhereClause,
-        currentStage: { in: CONVERTED_STAGES }
-      }
-    })
+        currentStage: { in: CONVERTED_STAGES },
+      },
+    }),
   ]);
 
   // 4. Calculate Rate and Averages
-  const conversionRate = totalLeads > 0 ? Math.round((totalConversions / totalLeads) * 1000) / 10 : 0;
+  const conversionRate =
+    totalLeads > 0 ? Math.round((totalConversions / totalLeads) * 1000) / 10 : 0;
   const cpl = totalLeads > 0 ? Math.round(totalSpend / totalLeads) : 0;
   const cpa = totalConversions > 0 ? Math.round(totalSpend / totalConversions) : 0;
-  const averageSpend = campaigns.length > 0 ? Math.round(totalSpend / campaigns.length) : 0;
+  const averageSpend =
+    campaigns.length > 0 ? Math.round(totalSpend / campaigns.length) : 0;
 
   // 5. Monthly spend groupings
   const monthlySpendMap = new Map<number, number>();
-  campaigns.forEach(camp => {
+  campaigns.forEach((camp) => {
     const m = new Date(camp.startDate).getMonth(); // 0-11
     monthlySpendMap.set(m, (monthlySpendMap.get(m) || 0) + Number(camp.amount));
   });
 
-  const monthShortNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const monthShortNames = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
   const monthlySpend = monthShortNames.map((name, idx) => ({
     month: name,
-    spend: monthlySpendMap.get(idx) || 0
+    spend: monthlySpendMap.get(idx) || 0,
   }));
 
   // 6. Group leads & conversions by month of creation (filtered)
@@ -252,14 +312,14 @@ export async function getMarketingAnalytics(input: GetCampaignsInput) {
     where: customerWhereClause,
     select: {
       createdAt: true,
-      currentStage: true
-    }
+      currentStage: true,
+    },
   });
 
   const monthlyLeadsMap = new Map<number, number>();
   const monthlyConversionsMap = new Map<number, number>();
 
-  matchedCustomers.forEach(cust => {
+  matchedCustomers.forEach((cust) => {
     const m = new Date(cust.createdAt).getMonth(); // 0-11
     monthlyLeadsMap.set(m, (monthlyLeadsMap.get(m) || 0) + 1);
     if (CONVERTED_STAGES.includes(cust.currentStage)) {
@@ -270,7 +330,7 @@ export async function getMarketingAnalytics(input: GetCampaignsInput) {
   const monthlyLeadsAndConversions = monthShortNames.map((name, idx) => ({
     month: name,
     leads: monthlyLeadsMap.get(idx) || 0,
-    conversions: monthlyConversionsMap.get(idx) || 0
+    conversions: monthlyConversionsMap.get(idx) || 0,
   }));
 
   // 7. Group leads & conversions by source
@@ -279,29 +339,29 @@ export async function getMarketingAnalytics(input: GetCampaignsInput) {
       by: ["source"],
       where: customerWhereClause,
       _count: {
-        id: true
-      }
+        id: true,
+      },
     }),
     prisma.customer.groupBy({
       by: ["source"],
       where: {
         ...customerWhereClause,
-        currentStage: { in: CONVERTED_STAGES }
+        currentStage: { in: CONVERTED_STAGES },
       },
       _count: {
-        id: true
-      }
-    })
+        id: true,
+      },
+    }),
   ]);
 
-  const leadsBySource = leadsGroup.map(g => ({
+  const leadsBySource = leadsGroup.map((g) => ({
     source: g.source,
-    count: (g._count as any)?.id ?? 0
+    count: (g._count as any)?.id ?? 0,
   }));
 
-  const conversionsBySource = conversionsGroup.map(g => ({
+  const conversionsBySource = conversionsGroup.map((g) => ({
     source: g.source,
-    count: (g._count as any)?.id ?? 0
+    count: (g._count as any)?.id ?? 0,
   }));
 
   // 8. Get formatted display campaigns
@@ -319,6 +379,6 @@ export async function getMarketingAnalytics(input: GetCampaignsInput) {
     leadsBySource,
     conversionsBySource,
     monthlyLeadsAndConversions,
-    campaignsList
+    campaignsList,
   };
 }
