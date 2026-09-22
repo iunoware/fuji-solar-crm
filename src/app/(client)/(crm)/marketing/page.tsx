@@ -236,6 +236,14 @@ export default function MarketingPage() {
     availableLeadSources.length,
   ]);
 
+  const adLeadSources = useMemo(
+    () =>
+      availableLeadSources.filter((item) =>
+        ["FACEBOOK", "INSTAGRAM", "WHATSAPP"].includes(item.value),
+      ),
+    [availableLeadSources],
+  );
+
   // Dynamic Lookup Maps
   const sourceMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -576,7 +584,7 @@ export default function MarketingPage() {
       </header>
 
       {/* MAIN CONTAINER */}
-      <main className="flex-1 p-6 lg:p-8 space-y-6 overflow-y-auto max-w-7xl w-full mx-auto pb-20">
+      <main className="flex-1 p-6 lg:p-8 space-y-6 overflow-y-auto w-full mx-auto pb-20">
         {/* FILTER BAR PANEL */}
         <section className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4">
@@ -647,10 +655,8 @@ export default function MarketingPage() {
             </div>
 
             {/* Lead Source Filter - Dynamic */}
-            <div className="flex flex-col">
-              <label className="text-xs font-semibold text-gray-500 mb-1.5">
-                Source
-              </label>
+            {/* <div className="flex flex-col">
+              <label className="text-xs font-semibold text-gray-500 mb-1.5">Source</label>
               <select
                 value={selectedSource}
                 onChange={(e) => setSelectedSource(e.target.value)}
@@ -662,6 +668,20 @@ export default function MarketingPage() {
                     {item.label}
                   </option>
                 ))}
+              </select>
+            </div> */}
+
+            <div className="flex flex-col">
+              <label className="text-xs font-semibold text-gray-500 mb-1.5">
+                Source
+              </label>
+              <select
+                value={selectedSource}
+                onChange={(e) => setSelectedSource(e.target.value)}
+                className="bg-white border border-gray-200 rounded-xl px-3 text-sm font-medium text-gray-700 focus:outline-none focus:border-[#1d6fa4] cursor-pointer h-10"
+              >
+                <option value="All">All Sources</option>
+                <option value="ADS">Meta Ads</option>
               </select>
             </div>
 
@@ -1513,17 +1533,25 @@ export default function MarketingPage() {
                     <label className="text-[10px] font-bold text-gray-455 uppercase tracking-wider">
                       Lead Source *
                     </label>
-                    <select
+                    {/* <select
                       value={leadSource}
                       onChange={(e) => setLeadSource(e.target.value)}
                       className="bg-white border border-gray-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-gray-700 focus:outline-none focus:border-[#1d6fa4] cursor-pointer shadow-sm h-10"
                     >
-                      {availableLeadSources.map((item) => (
-                        <option key={item.value} value={item.value}>
-                          {item.label}
-                        </option>
-                      ))}
-                    </select>
+
+                      <option value="Meta Ads">Meta Ads</option>
+                      <option value="others">Others</option>
+                    </select> */}
+                    <input
+                      type="text"
+                      // required
+                      // min={1}
+                      value={"Meta ads"}
+                      readOnly
+                      // onChange={(e) => setAmount(e.target.value)}
+                      // placeholder="e.g. 25000"
+                      className="w-full bg-[#f8fafc] border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold text-gray-700 focus:outline-0 h-10"
+                    />
                   </div>
 
                   <div className="flex flex-col gap-1.5">

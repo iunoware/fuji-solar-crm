@@ -558,9 +558,7 @@ export default function Sidebar() {
           <div
             className={`logo-text ${isCollapsed ? "hidden max-[768px]:block" : "block"}`}
           >
-            <h2 className="text-white text-xl font-bold m-0 leading-tight">
-              Fuji Solar
-            </h2>
+            <h2 className="text-white text-xl font-bold m-0 leading-tight">Fuji Solar</h2>
             <span className="text-[#8e9ab1] text-[11px] tracking-wider uppercase font-semibold">
               CRM + ERP
             </span>
@@ -616,9 +614,7 @@ export default function Sidebar() {
               <div className="flex flex-col gap-1">
                 {section.items.map((item, itemIndex) => {
                   const isActive =
-                    item.link === "/"
-                      ? pathname === "/"
-                      : pathname.startsWith(item.link);
+                    item.link === "/" ? pathname === "/" : pathname.startsWith(item.link);
 
                   const hasSubItems = item.subItems && item.subItems.length > 0;
 

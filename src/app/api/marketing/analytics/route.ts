@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth-guard";
 import { getMarketingAnalytics } from "@/lib/marketing/marketing-service";
