@@ -16,7 +16,7 @@ export async function GET() {
         email,
       },
       update: {
-        name: "Super Admin",
+        name: "D.D. Rajesvaran",
         passwordHash,
         role: "SUPER_ADMIN",
         cityId: null,

@@ -1,8 +1,12 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/current-user";
 import { requireRole } from "@/lib/auth-guard";
 import { prisma } from "@/db/prisma";
-import { getMarketingCampaigns, getCampaignPerformanceStats } from "@/lib/marketing/marketing-service";
+import {
+  getMarketingCampaigns,
+  getCampaignPerformanceStats,
+} from "@/lib/marketing/marketing-service";
 import { LeadSource, CampaignStatus } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +22,12 @@ export async function GET(request: Request) {
     const cityId = searchParams.get("cityId") || undefined;
     const source = searchParams.get("source") || undefined;
 
-    console.log(`[Campaigns API] Listing campaigns with query:`, { search, status, cityId, source });
+    console.log(`[Campaigns API] Listing campaigns with query:`, {
+      search,
+      status,
+      cityId,
+      source,
+    });
 
     const rawCampaigns = await getMarketingCampaigns({ search, status, cityId, source });
     const campaignsList = await getCampaignPerformanceStats(rawCampaigns);
@@ -32,7 +41,10 @@ export async function GET(request: Request) {
     if (error.message === "FORBIDDEN") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-    return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Internal Server Error" },
+      { status: 500 },
+    );
   }
 }
 
@@ -41,7 +53,7 @@ export async function POST(request: Request) {
     // Require role SUPER_ADMIN or CITY_ADMIN
     await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
     const user = await getCurrentUser();
-    
+
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -55,11 +67,22 @@ export async function POST(request: Request) {
     }
 
     if (!source || !Object.values(LeadSource).includes(source as LeadSource)) {
-      return NextResponse.json({ error: "A valid Lead Source is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "A valid Lead Source is required" },
+        { status: 400 },
+      );
     }
 
-    if (amount === undefined || amount === null || isNaN(Number(amount)) || Number(amount) <= 0) {
-      return NextResponse.json({ error: "Amount must be a positive number greater than 0" }, { status: 400 });
+    if (
+      amount === undefined ||
+      amount === null ||
+      isNaN(Number(amount)) ||
+      Number(amount) <= 0
+    ) {
+      return NextResponse.json(
+        { error: "Amount must be a positive number greater than 0" },
+        { status: 400 },
+      );
     }
 
     if (!startDate) {
@@ -68,11 +91,14 @@ export async function POST(request: Request) {
 
     const startDateTime = new Date(startDate);
     let endDateTime: Date | null = null;
-    
+
     if (endDate) {
       endDateTime = new Date(endDate);
       if (endDateTime < startDateTime) {
-        return NextResponse.json({ error: "End Date cannot be before Start Date" }, { status: 400 });
+        return NextResponse.json(
+          { error: "End Date cannot be before Start Date" },
+          { status: 400 },
+        );
       }
     }
 
@@ -81,7 +107,9 @@ export async function POST(request: Request) {
       resolvedCityId = cityId;
     }
 
-    console.log(`[Campaigns API] Creating marketing campaign "${name}" for source ${source} in city ${cityId}`);
+    console.log(
+      `[Campaigns API] Creating marketing campaign "${name}" for source ${source} in city ${cityId}`,
+    );
 
     const newCampaign = await prisma.marketingCampaign.create({
       data: {
@@ -93,22 +121,22 @@ export async function POST(request: Request) {
         endDate: endDateTime,
         notes: notes ? notes.trim() : null,
         status: status ? (status as CampaignStatus) : CampaignStatus.ACTIVE,
-        createdById: user.id
+        createdById: user.id,
       },
       include: {
         city: {
           select: {
             id: true,
-            name: true
-          }
+            name: true,
+          },
         },
         createdBy: {
           select: {
             id: true,
-            name: true
-          }
-        }
-      }
+            name: true,
+          },
+        },
+      },
     });
 
     const [annotatedCampaign] = await getCampaignPerformanceStats([newCampaign]);
@@ -122,6 +150,9 @@ export async function POST(request: Request) {
     if (error.message === "FORBIDDEN") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-    return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Internal Server Error" },
+      { status: 500 },
+    );
   }
 }
