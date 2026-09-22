@@ -1579,7 +1579,6 @@ export default function Leads() {
                   </label>
                   <input
                     type="email"
-                    required
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
                     placeholder="e.g. name@example.com"
@@ -1738,7 +1737,6 @@ export default function Leads() {
                     </label>
                     <textarea
                       value={newAddress}
-                      required
                       onChange={(e) => setNewAddress(e.target.value)}
                       placeholder="e.g. 123 Street Address"
                       rows={2}
@@ -1770,7 +1768,6 @@ export default function Leads() {
                     </div>
                     <textarea
                       value={newBillingAddress}
-                      required
                       onChange={(e) => setNewBillingAddress(e.target.value)}
                       placeholder="e.g. Same or different billing address"
                       rows={2}

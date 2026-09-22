@@ -119,7 +119,7 @@ export async function GET(
       },
     });
   } catch (error: any) {
-    console.error("❌ Error downloading PDF quotation:", error);
+    console.error(" Error downloading PDF quotation:", error);
     return NextResponse.json(
       { error: error?.message || "Failed to download PDF document." },
       { status: 500 },

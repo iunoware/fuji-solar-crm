@@ -4,12 +4,31 @@ import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 import { PipelineStage } from "@prisma/client";
 import { dbStatusToFeStatus, dbRoleToFeRole } from "@/lib/quotation-utils";
+import { generateNextQuotationNumber } from "@/lib/quotation-number";
 
 function mapDbQuotationToFe(q: any) {
-  const customerName = q.customer?.name || "N/A";
-  const mobileNumber = q.customer?.phone || "N/A";
-  const address = q.customer?.address || "";
-  const city = q.customer?.city?.name || "Chennai";
+  const hasSnapshot = Boolean(
+    q.customerName ||
+      q.customerPhone ||
+      (q.customerEmail !== undefined && q.customerEmail !== null) ||
+      q.customerAddress ||
+      q.customerCity,
+  );
+  const customerName =
+    q.customerName || (hasSnapshot ? "" : q.customer?.name) || "N/A";
+  const mobileNumber =
+    q.customerPhone || (hasSnapshot ? "" : q.customer?.phone) || "N/A";
+  const email =
+    (q.customerEmail !== undefined && q.customerEmail !== null
+      ? q.customerEmail
+      : (hasSnapshot ? "" : q.customer?.email)) || "";
+  const address =
+    q.customerAddress ||
+    q.installationAddress ||
+    (hasSnapshot ? "" : q.customer?.address) ||
+    "";
+  const city =
+    q.customerCity || (hasSnapshot ? "" : q.customer?.city?.name) || "";
 
   const sol = q.solarSystemQuotation || {};
   const wp = q.waterPumpQuotation || {};
@@ -143,40 +162,25 @@ export async function POST(
     while (attempts < maxAttempts) {
       try {
         result = await prisma.$transaction(async (tx) => {
-          const currentYear = new Date().getFullYear();
-          const prefix = `Q-${currentYear}-`;
+          const isRevision =
+            source.status === "REJECTED" ||
+            source.status === "CHANGES_REQUESTED";
 
-          const latest = await tx.quotation.findFirst({
-            where: { quotationNumber: { startsWith: prefix } },
-            orderBy: { quotationNumber: "desc" },
-          });
+          let quotationNumber = "";
+          let nextVersion = 1;
 
-          let nextNumberStr = "001";
-          if (latest) {
-            const parts = latest.quotationNumber.split("-");
-            const lastNum = parseInt(parts[2], 10);
-            if (!isNaN(lastNum)) {
-              nextNumberStr = String(lastNum + 1).padStart(3, "0");
-            }
-          }
-          const quotationNumber = `${prefix}${nextNumberStr}`;
-
-          const duplicateCheck = await tx.quotation.findFirst({
-            where: { quotationNumber },
-          });
-          if (duplicateCheck) {
-            throw new Error("Duplicate number found");
+          if (isRevision) {
+            quotationNumber = source.quotationNumber;
+            nextVersion = (source.version || 1) + 1;
+          } else {
+            quotationNumber = await generateNextQuotationNumber(tx);
+            nextVersion = 1;
           }
 
           const sol = source.solarSystemQuotation;
           const wp = source.waterPumpQuotation;
           const wh = source.waterHeaterQuotation;
           const sl = source.streetLightQuotation;
-
-          const nextVersion = (source.version || 1) + 1;
-          const isRevision =
-            source.status === "REJECTED" ||
-            source.status === "CHANGES_REQUESTED";
 
           const duplicated = await tx.quotation.create({
             data: {

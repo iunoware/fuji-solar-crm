@@ -76,7 +76,7 @@ export default function OverviewTab({ quotation }: OverviewTabProps) {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="h-8 w-8 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-500 text-[11px] font-bold">
-                  {((quotation as any).companyName || quotation.customerName).split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0,2)}
+                  {(((quotation as any).companyName || quotation.customerName || "Customer").trim().split(/\s+/).filter(Boolean).map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)) || "CU"}
                 </div>
                 <div className="flex flex-col">
                   <span className="font-extrabold text-slate-800 text-sm leading-tight">
@@ -125,8 +125,8 @@ export default function OverviewTab({ quotation }: OverviewTabProps) {
               </div>
               <div className="flex flex-col gap-0.5">
                 <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Email</span>
-                <span className="font-semibold text-slate-850 mt-1 flex items-center gap-1 truncate" title={quotation.email || "client@fujisolar.com"}>
-                  <Mail size={10} /> {quotation.email || "client@fujisolar.com"}
+                <span className="font-semibold text-slate-850 mt-1 flex items-center gap-1 truncate" title={quotation.email || "Not provided"}>
+                  <Mail size={10} /> {quotation.email || "Not provided"}
                 </span>
               </div>
               <div className="flex flex-col gap-0.5">

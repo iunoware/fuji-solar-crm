@@ -162,15 +162,15 @@ export default function ApprovalDrawer({
                   </div>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-[9.5px] uppercase font-bold text-slate-400 leading-none">Phone</span>
-                    <span className="font-semibold text-slate-800 mt-1">{item.mobileNumber || "+91 98765 43210"}</span>
+                    <span className="font-semibold text-slate-800 mt-1">{item.mobileNumber || "Not provided"}</span>
                   </div>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-[9.5px] uppercase font-bold text-slate-400 leading-none">City</span>
-                    <span className="font-semibold text-slate-800 mt-1">{item.city}</span>
+                    <span className="font-semibold text-slate-800 mt-1">{item.city || "Not provided"}</span>
                   </div>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-[9.5px] uppercase font-bold text-slate-400 leading-none">Email</span>
-                    <span className="font-semibold text-slate-800 mt-1 truncate">{item.email || "client@fujisolar.com"}</span>
+                    <span className="font-semibold text-slate-800 mt-1 truncate">{item.email || "Not provided"}</span>
                   </div>
                 </div>
               </div>

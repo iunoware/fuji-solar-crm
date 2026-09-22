@@ -113,7 +113,7 @@ export async function downloadQuotationPdf(
 
     // Determine filename from content disposition headers or construct fallback
     const contentDisposition = res.headers.get("content-disposition");
-    let fileName = `Q-${quotationNumber}-${customerName.replace(/\s+/g, "-")}.pdf`;
+    let fileName = `Q-${quotationNumber || "Quotation"}-${(customerName || "Customer").replace(/\s+/g, "-")}.pdf`;
     if (contentDisposition) {
       const match = contentDisposition.match(/filename="?([^"]+)"?/);
       if (match) fileName = match[1];

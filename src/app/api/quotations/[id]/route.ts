@@ -13,12 +13,28 @@ import { ensureProjectForApprovedQuotation } from "@/lib/project-service";
 
 function mapDbQuotationToFe(q: any) {
   // Historical Customer Snapshot (Primary Single Source of Truth)
-  const customerName = q.customerName || q.customer?.name || "N/A";
-  const mobileNumber = q.customerPhone || q.customer?.phone || "N/A";
-  const email = q.customerEmail || q.customer?.email || "";
+  const hasSnapshot = Boolean(
+    q.customerName ||
+      q.customerPhone ||
+      (q.customerEmail !== undefined && q.customerEmail !== null) ||
+      q.customerAddress ||
+      q.customerCity,
+  );
+  const customerName =
+    q.customerName || (hasSnapshot ? "" : q.customer?.name) || "N/A";
+  const mobileNumber =
+    q.customerPhone || (hasSnapshot ? "" : q.customer?.phone) || "N/A";
+  const email =
+    (q.customerEmail !== undefined && q.customerEmail !== null
+      ? q.customerEmail
+      : (hasSnapshot ? "" : q.customer?.email)) || "";
   const address =
-    q.customerAddress || q.installationAddress || q.customer?.address || "";
-  const city = q.customerCity || q.customer?.city?.name || "Chennai";
+    q.customerAddress ||
+    q.installationAddress ||
+    (hasSnapshot ? "" : q.customer?.address) ||
+    "";
+  const city =
+    q.customerCity || (hasSnapshot ? "" : q.customer?.city?.name) || "";
 
   const sol = q.solarSystemQuotation || {};
   const wp = q.waterPumpQuotation || {};
