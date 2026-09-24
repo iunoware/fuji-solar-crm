@@ -20,13 +20,8 @@ export async function GET(request: Request) {
       "SITE_ASSESSOR",
     );
 
-    if (user.role === "SUPER_ADMIN" || user.role === "MANAGER") {
+    if (user.role === "SUPER_ADMIN" || user.role === "MANAGER" || user.role === "CITY_ADMIN") {
       const data = await getSuperAdminDashboardData(user, range, startDate, endDate);
-      return NextResponse.json(data);
-    }
-
-    if (user.role === "CITY_ADMIN") {
-      const data = await getCityAdminDashboardData(user, range, startDate, endDate);
       return NextResponse.json(data);
     }
 

@@ -3,11 +3,6 @@ import { serialize } from "./common";
 import { UserRole } from "@prisma/client";
 
 export async function getCityAdminDashboardData(user: any) {
-  const cityId = user.cityId;
-  if (!cityId) {
-    throw new Error("No city assigned to the logged-in City Admin user");
-  }
-
   const [
     leads,
     projects,
@@ -19,10 +14,9 @@ export async function getCityAdminDashboardData(user: any) {
     channelPartners,
     payments,
   ] = await Promise.all([
-    // 1. Leads (only in City Admin's city)
+    // 1. Leads (all active cities for City Admin)
     prisma.customer.findMany({
       where: {
-        cityId,
         deletedAt: null,
       },
       include: {
@@ -38,10 +32,9 @@ export async function getCityAdminDashboardData(user: any) {
       orderBy: { createdAt: "desc" },
     }),
 
-    // 2. Projects (only in City Admin's city)
+    // 2. Projects (all active cities for City Admin)
     prisma.project.findMany({
       where: {
-        customer: { cityId },
         deletedAt: null,
       },
       include: {
@@ -85,11 +78,10 @@ export async function getCityAdminDashboardData(user: any) {
       orderBy: { createdAt: "desc" },
     }),
 
-    // 3. Site Engineers (assigned to the same city)
+    // 3. Site Engineers (all active site engineers)
     prisma.user.findMany({
       where: {
         role: UserRole.SITE_ENGINEER,
-        cityId,
         isActive: true,
         deletedAt: null,
       },
@@ -103,11 +95,8 @@ export async function getCityAdminDashboardData(user: any) {
       orderBy: { name: "asc" },
     }),
 
-    // 4. Conversations (only conversations for customers in this city, or unassigned ones)
+    // 4. Conversations
     prisma.conversation.findMany({
-      where: {
-        OR: [{ customerId: null }, { customer: { cityId } }],
-      },
       orderBy: { lastMessageAt: "desc" },
     }),
 
@@ -117,15 +106,10 @@ export async function getCityAdminDashboardData(user: any) {
       orderBy: { name: "asc" },
     }),
 
-    // 6. Reminders (allTasks - filtered by City Admin's city or direct assignment)
+    // 6. Reminders (all tasks)
     prisma.reminder.findMany({
       where: {
         deletedAt: null,
-        OR: [
-          { cityId },
-          { customer: { cityId } },
-          { project: { customer: { cityId } } },
-        ],
       },
       include: {
         customer: { select: { id: true, name: true, phone: true } },
@@ -134,13 +118,8 @@ export async function getCityAdminDashboardData(user: any) {
       orderBy: { dueAt: "asc" },
     }),
 
-    // 7. PaymentsData - Invoices (only in this city)
+    // 7. PaymentsData - Invoices
     prisma.invoice.findMany({
-      where: {
-        project: {
-          customer: { cityId },
-        },
-      },
       include: {
         project: {
           include: {
@@ -158,7 +137,6 @@ export async function getCityAdminDashboardData(user: any) {
     prisma.channelPartner.findMany({
       include: {
         customers: {
-          where: { cityId },
           include: {
             projects: {
               include: {
@@ -173,15 +151,8 @@ export async function getCityAdminDashboardData(user: any) {
       orderBy: { name: "asc" },
     }),
 
-    // 9. PaymentsData - Payments (only in this city)
+    // 9. PaymentsData - Payments
     prisma.payment.findMany({
-      where: {
-        invoice: {
-          project: {
-            customer: { cityId },
-          },
-        },
-      },
       include: {
         invoice: {
           include: {

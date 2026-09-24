@@ -37,10 +37,6 @@ export async function POST(request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
 
-    // CITY_ADMIN can only create reminders for leads in their city
-    if (user.role === "CITY_ADMIN" && customer.cityId !== user.cityId) {
-      return NextResponse.json({ error: "Lead not found" }, { status: 404 });
-    }
 
     const reminder = await prisma.reminder.create({
       data: {
@@ -82,10 +78,6 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
 
-    // CITY_ADMIN can only update reminders for leads in their city
-    if (user.role === "CITY_ADMIN" && customer.cityId !== user.cityId) {
-      return NextResponse.json({ error: "Lead not found" }, { status: 404 });
-    }
 
     const existingReminder = await prisma.reminder.findUnique({
       where: { id: reminderId },

@@ -27,24 +27,10 @@ function getUserWhere(currentUser: {
 
   if (
     currentUser.role === UserRole.SUPER_ADMIN ||
-    currentUser.role === UserRole.MANAGER
+    currentUser.role === UserRole.MANAGER ||
+    currentUser.role === UserRole.CITY_ADMIN
   ) {
     return baseWhere;
-  }
-
-  if (currentUser.role === UserRole.CITY_ADMIN) {
-    return {
-      ...baseWhere,
-      OR: [
-        {
-          id: currentUser.id,
-        },
-        {
-          role: UserRole.SITE_ENGINEER,
-          cityId: currentUser.cityId ?? NO_UUID,
-        },
-      ],
-    };
   }
 
   return {
@@ -57,7 +43,11 @@ function getCityWhere(currentUser: {
   role: UserRole;
   cityId?: string | null;
 }): Prisma.CityWhereInput {
-  if (currentUser.role === UserRole.SUPER_ADMIN) {
+  if (
+    currentUser.role === UserRole.SUPER_ADMIN ||
+    currentUser.role === UserRole.MANAGER ||
+    currentUser.role === UserRole.CITY_ADMIN
+  ) {
     return {
       isActive: true,
     };
@@ -78,15 +68,12 @@ function getCustomerWhere(currentUser: {
     deletedAt: null,
   };
 
-  if (currentUser.role === UserRole.SUPER_ADMIN) {
+  if (
+    currentUser.role === UserRole.SUPER_ADMIN ||
+    currentUser.role === UserRole.MANAGER ||
+    currentUser.role === UserRole.CITY_ADMIN
+  ) {
     return baseWhere;
-  }
-
-  if (currentUser.role === UserRole.CITY_ADMIN) {
-    return {
-      ...baseWhere,
-      cityId: currentUser.cityId ?? NO_UUID,
-    };
   }
 
   return {
@@ -104,17 +91,12 @@ function getProjectWhere(currentUser: {
     deletedAt: null,
   };
 
-  if (currentUser.role === UserRole.SUPER_ADMIN) {
+  if (
+    currentUser.role === UserRole.SUPER_ADMIN ||
+    currentUser.role === UserRole.MANAGER ||
+    currentUser.role === UserRole.CITY_ADMIN
+  ) {
     return baseWhere;
-  }
-
-  if (currentUser.role === UserRole.CITY_ADMIN) {
-    return {
-      ...baseWhere,
-      customer: {
-        cityId: currentUser.cityId ?? NO_UUID,
-      },
-    };
   }
 
   return {

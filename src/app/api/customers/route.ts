@@ -14,7 +14,6 @@ export async function GET() {
     const customers = await prisma.customer.findMany({
       where: {
         deletedAt: null,
-        ...(currentUser.role === "CITY_ADMIN" && { cityId: currentUser.cityId ?? undefined }),
       },
 
       select: {

@@ -26,11 +26,8 @@ export async function POST(request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
 
-    // CITY_ADMIN and SITE_ENGINEER can only remark on leads in their city
-    if (
-      (user.role === "CITY_ADMIN" || user.role === "SITE_ENGINEER") &&
-      customer.cityId !== user.cityId
-    ) {
+    // SITE_ENGINEER can only remark on leads in their city
+    if (user.role === "SITE_ENGINEER" && customer.cityId !== user.cityId) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
 

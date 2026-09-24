@@ -110,27 +110,9 @@ export default function DashboardPage() {
     );
   }
 
-  if (profile?.role === "SUPER_ADMIN" || profile?.role === "MANAGER") {
+  if (profile?.role === "SUPER_ADMIN" || profile?.role === "MANAGER" || profile?.role === "CITY_ADMIN") {
     return (
       <SuperAdminDashboard
-        data={dashboardData}
-        dateRange={dateRange}
-        setDateRange={setDateRange}
-        tempStartDate={tempStartDate}
-        tempEndDate={tempEndDate}
-        setTempStartDate={setTempStartDate}
-        setTempEndDate={setTempEndDate}
-        onApplyFilter={handleApplyFilter}
-        onResetFilter={handleResetFilter}
-        onRefresh={() => fetchDashboardData(dateRange, startDate, endDate)}
-        isFetching={isLoading}
-      />
-    );
-  }
-
-  if (profile?.role === "CITY_ADMIN") {
-    return (
-      <CityAdminDashboard
         data={dashboardData}
         dateRange={dateRange}
         setDateRange={setDateRange}

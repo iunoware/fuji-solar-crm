@@ -13,9 +13,6 @@ export async function GET() {
       prisma.city.findMany({
         where: {
           isActive: true,
-          ...(currentUser.role === "CITY_ADMIN" && currentUser.cityId
-            ? { id: currentUser.cityId }
-            : {}),
         },
         select: {
           id: true,
@@ -31,9 +28,6 @@ export async function GET() {
           role: {
             in: [UserRole.CITY_ADMIN, UserRole.SITE_ASSESSOR, UserRole.SITE_ENGINEER],
           },
-          ...(currentUser.role === "CITY_ADMIN" && currentUser.cityId
-            ? { cityId: currentUser.cityId }
-            : {}),
         },
         select: {
           id: true,

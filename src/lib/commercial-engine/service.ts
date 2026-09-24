@@ -9,12 +9,13 @@
 // Helper: Format Rupee Currency
 export function formatRupees(amount: number): string {
   const safe = isNaN(amount) || amount === null || amount === undefined ? 0 : amount;
+  const rounded = Math.round(safe);
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
-    minimumFractionDigits: Number.isInteger(safe) ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(safe);
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(rounded);
 }
 
 // Helper: Convert Number to Indian Rupee Words
@@ -81,7 +82,7 @@ export function numberToWordsIndian(amount: number): string {
   return `Rupees ${words.trim()} Only`;
 }
 
-// ── Interfaces ────────────────────────────────────────────────────────────────
+// ── Interfaces 
 
 export interface CommercialCalculationInputs {
   category: "SOLAR_SYSTEM" | "SOLAR_WATER_PUMP" | "SOLAR_WATER_HEATER" | "SOLAR_STREET_LIGHT" | string;
@@ -162,7 +163,7 @@ export class CommercialCalculationService {
 
     const applySubsidy = Boolean(inputs.applySubsidy);
     const subsidyScheme = applySubsidy ? String(inputs.subsidyScheme || "") : "";
-    const subsidyAmount = applySubsidy ? Math.max(0, inputs.subsidyAmount || 0) : 0;
+    const subsidyAmount = applySubsidy ? Math.round(Math.max(0, inputs.subsidyAmount || 0)) : 0;
 
     const kw = Math.max(0, inputs.systemSizeKw || 0);
     const qty = Math.max(1, inputs.quantity || 1);
@@ -203,15 +204,15 @@ export class CommercialCalculationService {
     }
 
     // 2. Reverse GST-Inclusive Calculations:
-    // Base Amount (Taxable Amount) = Final Quoted Amount / (1 + GST% / 100)
+    // Base Amount (Taxable Amount) = Math.round(Final Quoted Amount / (1 + GST% / 100))
     // GST Amount = Final Quoted Amount - Base Amount
     const gstRateDecimal = gstRate / 100;
     let subtotal = grandTotal;
     let gstAmount = 0;
 
     if (grandTotal > 0 && gstRateDecimal > 0) {
-      subtotal = Number((grandTotal / (1 + gstRateDecimal)).toFixed(2));
-      gstAmount = Number((grandTotal - subtotal).toFixed(2));
+      subtotal = Math.round(grandTotal / (1 + gstRateDecimal));
+      gstAmount = grandTotal - subtotal;
     }
 
     const taxableSubtotal = subtotal;
@@ -219,7 +220,7 @@ export class CommercialCalculationService {
     const totalProjectCost = grandTotal;
 
     // Rate Per KW (Ex-Tax) = Amount Excluding GST / System Size
-    const ratePerKw = kw > 0 ? Number((subtotal / kw).toFixed(2)) : 0;
+    const ratePerKw = kw > 0 ? Math.round(subtotal / kw) : 0;
 
     const amountInWords = numberToWordsIndian(grandTotal);
 

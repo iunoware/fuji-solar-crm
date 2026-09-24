@@ -204,6 +204,7 @@ function mapDbQuotationToFe(q: any) {
     heatingCoil: wh.heatingCoil || "",
     heatingCoilKw: wh.heatingCoilKw ? Number(wh.heatingCoilKw) : null,
     deliveryTerms: wh.deliveryTerms || "",
+    spaceOccupied: wh.spaceOccupied || "",
 
     // Street Light Specifications
     lumens: sl.lumens ? Number(sl.lumens) : null,
@@ -213,6 +214,7 @@ function mapDbQuotationToFe(q: any) {
     poleHeight: sl.poleHeight || "",
     autonomyDays: sl.autonomyDays ? Number(sl.autonomyDays) : null,
     luminaireType: sl.luminaireType || "",
+    batterySpecs: sl.batterySpecs || "",
     batteryLife: sl.batteryLife || "",
     ledLife: sl.ledLife || "",
     transportAndInstallation: sl.transportAndInstallation || "",
@@ -1343,6 +1345,7 @@ export async function PATCH(
               stagnationTemperature: body.stagnationTemperature || null,
               tankDiameter: body.tankDiameter || null,
               spaceRequired: body.spaceRequired || null,
+              spaceOccupied: body.spaceOccupied || null,
               paymentTerms: body.paymentTerms || null,
               deliveryTerms: body.deliveryTerms || null,
               warranty: body.warranty || null,
@@ -1435,6 +1438,9 @@ export async function PATCH(
               ...(body.spaceRequired !== undefined && {
                 spaceRequired: body.spaceRequired,
               }),
+              ...(body.spaceOccupied !== undefined && {
+                spaceOccupied: body.spaceOccupied,
+              }),
               ...(body.paymentTerms !== undefined && {
                 paymentTerms: body.paymentTerms,
               }),
@@ -1473,6 +1479,7 @@ export async function PATCH(
               luminaireType: body.luminaireType || null,
               paymentTerms: body.paymentTerms || null,
               warranty: body.warranty || null,
+              batterySpecs: body.batterySpecs || null,
               batteryLife: body.batteryLife || null,
               ledLife: body.ledLife || null,
               transportAndInstallation: body.transportAndInstallation || null,
@@ -1528,6 +1535,9 @@ export async function PATCH(
                 paymentTerms: body.paymentTerms,
               }),
               ...(body.warranty !== undefined && { warranty: body.warranty }),
+              ...(body.batterySpecs !== undefined && {
+                batterySpecs: body.batterySpecs,
+              }),
               ...(body.batteryLife !== undefined && {
                 batteryLife: body.batteryLife,
               }),

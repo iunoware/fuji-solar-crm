@@ -30,6 +30,7 @@ type ProfileUser = {
 
 const roleLabels: Record<ProfileUser["role"], string> = {
   SUPER_ADMIN: "Super Admin",
+  MANAGER: "Manager",
   CITY_ADMIN: "City Admin",
   SITE_ENGINEER: "Site Engineer",
   SITE_ASSESSOR: "Site Assessor",

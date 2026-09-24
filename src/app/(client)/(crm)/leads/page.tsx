@@ -256,57 +256,11 @@ function checkClientPermission(
 ) {
   if (!currentUser) return { allowed: false, reason: "Loading profile..." };
 
-  if (currentUser.role === "SUPER_ADMIN" || currentUser.role === "MANAGER") {
-    return { allowed: true };
-  }
-
-  if (currentUser.role === "CITY_ADMIN") {
-    if (currentUser.cityId && customer.cityId !== currentUser.cityId) {
-      return {
-        allowed: false,
-        reason: "You can only manage customers in your assigned city.",
-      };
-    }
-
-    const isSalesperson = customer.assignedUserId === currentUser.id;
-    if (isSalesperson) {
-      const allowedSalesStages = [
-        "LEAD_REGISTRATION",
-        "QUALIFIED",
-        "SITE_VISIT_SCHEDULED",
-        "SITE_VISIT_COMPLETED",
-        "QUOTATION_DRAFTED",
-        "LOST",
-      ];
-
-      if (!allowedSalesStages.includes(fromStage)) {
-        return {
-          allowed: false,
-          reason: "Sales Team can only manage leads up to Quotation Drafted.",
-        };
-      }
-
-      const allowedToStages = [
-        "LEAD_REGISTRATION",
-        "QUALIFIED",
-        "SITE_VISIT_SCHEDULED",
-        "SITE_VISIT_COMPLETED",
-        "QUOTATION_DRAFTED",
-        "QUOTATION_APPROVED",
-        "LOST",
-      ];
-
-      if (!allowedToStages.includes(toStage)) {
-        return {
-          allowed: false,
-          reason:
-            "Sales Team can only transition up to Quotation Approved or Lost.",
-        };
-      }
-
-      return { allowed: true };
-    }
-
+  if (
+    currentUser.role === "SUPER_ADMIN" ||
+    currentUser.role === "MANAGER" ||
+    currentUser.role === "CITY_ADMIN"
+  ) {
     return { allowed: true };
   }
 
@@ -422,7 +376,7 @@ export default function Leads() {
 
   // Search and select tabs
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedStatusTab, setSelectedStatusTab] = useState<string>("new");
+  const [selectedStatusTab, setSelectedStatusTab] = useState<string>("all");
   const [selectedLeadIds, setSelectedLeadIds] = useState<Set<string>>(
     new Set(),
   );
@@ -520,7 +474,8 @@ export default function Leads() {
           setCurrentUser(profileData);
           if (
             profileData.role !== "SUPER_ADMIN" &&
-            profileData.role !== "MANAGER"
+            profileData.role !== "MANAGER" &&
+            profileData.role !== "CITY_ADMIN"
           ) {
             router.replace("/dashboard");
             return;

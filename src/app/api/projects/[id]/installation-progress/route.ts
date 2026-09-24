@@ -98,13 +98,6 @@ export async function GET(
     }
 
     if (
-      currentUser.role === "CITY_ADMIN" &&
-      project.customer.cityId !== currentUser.cityId
-    ) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-
-    if (
       currentUser.role === "SITE_ENGINEER" &&
       project.assignedEngineerId !== currentUser.id
     ) {
