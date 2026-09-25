@@ -1742,6 +1742,7 @@ model WaterHeaterQuotation {
   stagnationTemperature String? @db.VarChar(100)
   tankDiameter          String? @db.VarChar(100)
   spaceRequired         String? @db.VarChar(255)
+  spaceOccupied         String? @db.VarChar(255)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1779,6 +1780,7 @@ model StreetLightQuotation {
   // Payment & Warranty & Specs
   paymentTerms             String? @db.Text
   warranty                 String? @db.VarChar(255)
+  batterySpecs             String? @db.VarChar(150)
   batteryLife              String? @db.VarChar(100)
   ledLife                  String? @db.VarChar(100)
   transportAndInstallation String? @db.Text

@@ -206,6 +206,7 @@ function mapDbQuotationToFe(q: any) {
     heatingCoil: wh.heatingCoil || "",
     heatingCoilKw: wh.heatingCoilKw ? Number(wh.heatingCoilKw) : null,
     deliveryTerms: wh.deliveryTerms || "",
+    spaceOccupied: wh.spaceOccupied || "",
 
     // Street Light Specifications
     lumens: sl.lumens ? Number(sl.lumens) : null,
@@ -215,6 +216,7 @@ function mapDbQuotationToFe(q: any) {
     poleHeight: sl.poleHeight || "",
     autonomyDays: sl.autonomyDays ? Number(sl.autonomyDays) : null,
     luminaireType: sl.luminaireType || "",
+    batterySpecs: sl.batterySpecs || "",
     batteryLife: sl.batteryLife || "",
     ledLife: sl.ledLife || "",
     transportAndInstallation: sl.transportAndInstallation || "",
@@ -1106,6 +1108,7 @@ export async function POST(request: Request) {
                     stagnationTemperature: body.stagnationTemperature || null,
                     tankDiameter: body.tankDiameter || null,
                     spaceRequired: body.spaceRequired || null,
+                    spaceOccupied: body.spaceOccupied || null,
                   },
                 },
               }),
@@ -1136,6 +1139,7 @@ export async function POST(request: Request) {
                     luminaireType: body.luminaireType || null,
                     paymentTerms: body.paymentTerms || null,
                     warranty: body.warranty || null,
+                    batterySpecs: body.batterySpecs || null,
                     batteryLife: body.batteryLife || null,
                     ledLife: body.ledLife || null,
                     transportAndInstallation:

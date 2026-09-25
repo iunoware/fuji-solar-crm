@@ -55,56 +55,11 @@ function checkTransitionPermission(
   fromStage: PipelineStage,
   toStage: PipelineStage,
 ) {
-  if (user.role === UserRole.SUPER_ADMIN) {
-    return { allowed: true };
-  }
-
-  if (user.role === UserRole.CITY_ADMIN) {
-    if (user.cityId && customer.cityId !== user.cityId) {
-      return {
-        allowed: false,
-        reason: "You can only manage customers in your assigned city.",
-      };
-    }
-
-    const isSalesperson = customer.assignedUserId === user.id;
-    if (isSalesperson) {
-      const allowedSalesStages: PipelineStage[] = [
-        PipelineStage.LEAD_REGISTRATION,
-        PipelineStage.QUALIFIED,
-        PipelineStage.SITE_VISIT_SCHEDULED,
-        PipelineStage.SITE_VISIT_COMPLETED,
-        PipelineStage.QUOTATION_DRAFTED,
-        PipelineStage.LOST,
-      ];
-
-      if (!allowedSalesStages.includes(fromStage)) {
-        return {
-          allowed: false,
-          reason: "Sales Team can only manage leads up to Quotation Drafted.",
-        };
-      }
-
-      const allowedToStages: PipelineStage[] = [
-        PipelineStage.LEAD_REGISTRATION,
-        PipelineStage.QUALIFIED,
-        PipelineStage.SITE_VISIT_SCHEDULED,
-        PipelineStage.SITE_VISIT_COMPLETED,
-        PipelineStage.QUOTATION_DRAFTED,
-        PipelineStage.QUOTATION_APPROVED,
-        PipelineStage.LOST,
-      ];
-
-      if (!allowedToStages.includes(toStage)) {
-        return {
-          allowed: false,
-          reason: "Sales Team can only transition up to Quotation Approved or Lost.",
-        };
-      }
-
-      return { allowed: true };
-    }
-
+  if (
+    user.role === UserRole.SUPER_ADMIN ||
+    user.role === UserRole.MANAGER ||
+    user.role === UserRole.CITY_ADMIN
+  ) {
     return { allowed: true };
   }
 
@@ -208,10 +163,6 @@ export async function GET(request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
 
-    // CITY_ADMIN cannot access leads outside their city
-    if (user.role === "CITY_ADMIN" && customer.cityId !== user.cityId) {
-      return NextResponse.json({ error: "Lead not found" }, { status: 404 }); // 404 not 403, to avoid leaking existence
-    }
 
     const mappedCustomer = {
       ...customer,
@@ -232,16 +183,11 @@ export async function GET(request: Request, { params }: RouteParams) {
 export async function PATCH(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = await requireRole("SUPER_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const existing = await prisma.customer.findUnique({ where: { id } });
 
     if (!existing || existing.deletedAt) {
-      return NextResponse.json({ error: "Lead not found" }, { status: 404 });
-    }
-
-    // CITY_ADMIN cannot modify leads outside their city
-    if (user.role === "CITY_ADMIN" && existing.cityId !== user.cityId) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
 
@@ -468,16 +414,11 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 export async function DELETE(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = await requireRole("SUPER_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const customer = await prisma.customer.findUnique({ where: { id } });
 
     if (!customer) {
-      return NextResponse.json({ error: "Lead not found" }, { status: 404 });
-    }
-
-    // CITY_ADMIN cannot delete leads outside their city
-    if (user.role === "CITY_ADMIN" && customer.cityId !== user.cityId) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
 

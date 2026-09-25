@@ -95,33 +95,8 @@ function getScopedReminderWhere(user: {
     deletedAt: null,
   };
 
-  if (user.role === "SUPER_ADMIN" || user.role === "MANAGER") {
+  if (user.role === "SUPER_ADMIN" || user.role === "MANAGER" || user.role === "CITY_ADMIN") {
     return baseWhere;
-  }
-
-  if (user.role === "CITY_ADMIN") {
-    if (!user.cityId) {
-      return {
-        ...baseWhere,
-        id: "__NO_CITY_ACCESS__",
-      };
-    }
-
-    return {
-      ...baseWhere,
-      OR: [
-        { cityId: user.cityId },
-        { assignedTo: { cityId: user.cityId } },
-        { customer: { cityId: user.cityId } },
-        {
-          project: {
-            customer: {
-              cityId: user.cityId,
-            },
-          },
-        },
-      ],
-    };
   }
 
   return {
@@ -160,24 +135,7 @@ async function validateAssignedUser(params: {
     };
   }
 
-  if (params.currentUser.role === UserRole.CITY_ADMIN) {
-    const isSelf = assignedUser.id === params.currentUser.id;
-    const isSameCitySiteEngineer =
-      assignedUser.role === UserRole.SITE_ENGINEER &&
-      assignedUser.cityId === params.currentUser.cityId;
 
-    if (!isSelf && !isSameCitySiteEngineer) {
-      return {
-        error: NextResponse.json(
-          {
-            error:
-              "City admin can assign reminders only to self or same-city site engineers",
-          },
-          { status: 403 },
-        ),
-      };
-    }
-  }
 
   if (params.currentUser.role === UserRole.SITE_ENGINEER) {
     return {
@@ -219,17 +177,7 @@ async function validateCustomerAccess(params: {
     };
   }
 
-  if (
-    params.currentUser.role === "CITY_ADMIN" &&
-    customer.cityId !== params.currentUser.cityId
-  ) {
-    return {
-      error: NextResponse.json(
-        { error: "You cannot create reminder for another city customer" },
-        { status: 403 },
-      ),
-    };
-  }
+
 
   if (
     params.currentUser.role === "SITE_ENGINEER" &&
@@ -280,17 +228,7 @@ async function validateProjectAccess(params: {
     };
   }
 
-  if (
-    params.currentUser.role === "CITY_ADMIN" &&
-    project.customer.cityId !== params.currentUser.cityId
-  ) {
-    return {
-      error: NextResponse.json(
-        { error: "You cannot create reminder for another city project" },
-        { status: 403 },
-      ),
-    };
-  }
+
 
   if (
     params.currentUser.role === "SITE_ENGINEER" &&
@@ -316,13 +254,7 @@ export async function GET() {
       deletedAt: null,
     };
 
-    if (currentUser.role === UserRole.CITY_ADMIN) {
-      where.OR = [
-        { cityId: currentUser.cityId },
-        { assignedToId: currentUser.id },
-        { createdById: currentUser.id },
-      ];
-    }
+
 
     if (currentUser.role === UserRole.SITE_ENGINEER) {
       where.assignedToId = currentUser.id;
@@ -417,16 +349,7 @@ export async function POST(request: Request) {
       assignedUserResult.assignedUser.cityId ??
       null;
 
-    if (
-      currentUser.role === "CITY_ADMIN" &&
-      finalCityId &&
-      finalCityId !== currentUser.cityId
-    ) {
-      return NextResponse.json(
-        { error: "You cannot create reminder for another city" },
-        { status: 403 },
-      );
-    }
+
 
     if (
       currentUser.role === "SITE_ENGINEER" &&

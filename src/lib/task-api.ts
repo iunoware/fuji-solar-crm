@@ -84,7 +84,7 @@ export function requireCity(user: CurrentUser) {
 }
 
 export function assertTaskCityAccess(user: CurrentUser, taskCityId: string) {
-  if (user.role === "SUPER_ADMIN" || user.role === "MANAGER") return;
+  if (user.role === "SUPER_ADMIN" || user.role === "MANAGER" || user.role === "CITY_ADMIN") return;
 
   if (!user.cityId || user.cityId !== taskCityId) {
     throw new TaskApiError(403, "You do not have access to this task");
@@ -92,16 +92,9 @@ export function assertTaskCityAccess(user: CurrentUser, taskCityId: string) {
 }
 
 export function getTaskWhereForUser(user: CurrentUser): Prisma.TaskWhereInput {
-  if (user.role === "SUPER_ADMIN" || user.role === "MANAGER") {
+  if (user.role === "SUPER_ADMIN" || user.role === "MANAGER" || user.role === "CITY_ADMIN") {
     return {
       deletedAt: null,
-    };
-  }
-
-  if (user.role === "CITY_ADMIN") {
-    return {
-      deletedAt: null,
-      cityId: requireCity(user),
     };
   }
 
@@ -182,12 +175,6 @@ export async function getProjectForTask(projectId: string, user: CurrentUser) {
     throw new TaskApiError(404, "Project not found");
   }
 
-  const projectCityId = project.customer.cityId;
-
-  if (user.role === "CITY_ADMIN" && user.cityId !== projectCityId) {
-    throw new TaskApiError(403, "You cannot assign tasks for another city");
-  }
-
   return project;
 }
 
@@ -251,10 +238,6 @@ export async function validateAssignee(params: {
         403,
         "City admin can assign tasks only to site engineer or site assessor",
       );
-    }
-
-    if (!currentUser.cityId || assignee.cityId !== currentUser.cityId) {
-      throw new TaskApiError(403, "City admin can assign tasks only within their city");
     }
   }
 
