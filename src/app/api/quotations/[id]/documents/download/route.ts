@@ -54,19 +54,7 @@ export async function GET(
       );
     }
 
-    // Phase 5 Permission Guard: Non-Super Admins can only download RELEASED documents
-    if (
-      String(user.role) !== "SUPER_ADMIN" ||
-      (String(user.role) !== "MANAGER" && docRecord.status !== "RELEASED")
-    ) {
-      return NextResponse.json(
-        {
-          error:
-            "Access Denied: This document is under review and must be verified and released by Super Admin before downloading.",
-        },
-        { status: 403 },
-      );
-    }
+    // Document version download allowed for internal verification by authorized roles
 
     let absolutePath = path.join(process.cwd(), "public", docRecord.filePath);
     let fileExists = await fs

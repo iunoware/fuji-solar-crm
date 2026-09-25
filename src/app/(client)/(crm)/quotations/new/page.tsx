@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { formatQuotationDate } from "@/lib/quotation-utils";
+
 import {
   useState,
   useEffect,
@@ -649,6 +651,12 @@ function CreateQuotationWizardInner() {
         if (q.plantLife) setPlantLife(Number(q.plantLife));
         if (q.monthlySavings)
           setMonthlySavingsAfterSolar(Number(q.monthlySavings));
+        if (q.ebBillBeforeSolar !== undefined && q.ebBillBeforeSolar !== null)
+          setEbBillBeforeSolar(Number(q.ebBillBeforeSolar));
+        if (q.ebBillAfterSolar !== undefined && q.ebBillAfterSolar !== null) {
+          setEbBillAfterSolar(Number(q.ebBillAfterSolar));
+          if (!q.monthlySavings) setMonthlySavingsAfterSolar(Number(q.ebBillAfterSolar));
+        }
         if (q.energyRate) setEnergyRatePerAnnum(Number(q.energyRate));
         if (q.ebSanctionUpgradeRequired !== undefined)
           setEbSanctionUpgradeRequired(Boolean(q.ebSanctionUpgradeRequired));
@@ -897,28 +905,66 @@ function CreateQuotationWizardInner() {
             : "ONGRID"
         : null;
 
-    // Filter active template
-    const match =
-      templates.find((t) => {
-        if (t.status !== "Active") return false;
-        if (t.category !== dbCategory) return false;
-        if (dbVariant && t.variant && t.variant !== dbVariant) return false;
-        if (
-          productModel &&
-          t.productModel &&
-          t.productModel.trim().toLowerCase() !==
-            productModel.trim().toLowerCase()
-        )
-          return false;
-        return true;
-      }) ||
-      templates.find(
-        (t) => t.category === dbCategory && t.status === "Active",
-      ) ||
-      templates.find((t) => t.status === "Active");
+    const targetCustomerType = customerType === "Commercial" ? "Commercial" : "Residential";
+
+    const isCategoryMatch = (tCat: string, tDbCat?: string) => {
+      const normCat = (tCat || "").toLowerCase();
+      const normDbCat = (tDbCat || "").toUpperCase();
+      return (
+        normCat === category.toLowerCase() ||
+        normDbCat === dbCategory ||
+        (dbCategory === "SOLAR_SYSTEM" && normCat.includes("system")) ||
+        (dbCategory === "SOLAR_WATER_PUMP" && normCat.includes("pump")) ||
+        (dbCategory === "SOLAR_WATER_HEATER" && normCat.includes("heater")) ||
+        (dbCategory === "SOLAR_STREET_LIGHT" && normCat.includes("light"))
+      );
+    };
+
+    const isVariantMatch = (tVar: string, tDbVar?: string) => {
+      if (dbCategory !== "SOLAR_SYSTEM") return true;
+      const normVar = (tVar || "").toLowerCase();
+      const normDbVar = (tDbVar || "").toUpperCase();
+      if (dbVariant === "OFFGRID") return normVar.includes("off") || normDbVar === "OFFGRID";
+      if (dbVariant === "HYBRID") return normVar.includes("hybrid") || normDbVar === "HYBRID";
+      return normVar.includes("on") || normDbVar === "ONGRID";
+    };
+
+    const isCustomerTypeMatch = (tCustType?: string) => {
+      if (!tCustType) return true;
+      return tCustType.toLowerCase() === targetCustomerType.toLowerCase();
+    };
+
+    const activeTemplatesForCategory = templates.filter(
+      (t) => t.status === "Active" && isCategoryMatch(t.category, (t as any).dbCategory)
+    );
+
+    // 1. Strict match: Category + Variant + CustomerType + ProductModel
+    let match = activeTemplatesForCategory.find(
+      (t) =>
+        isVariantMatch(t.variant || "", (t as any).dbVariant) &&
+        isCustomerTypeMatch((t as any).customerType) &&
+        (!productModel || !t.productModel || t.productModel.trim().toLowerCase() === productModel.trim().toLowerCase())
+    );
+
+    // 2. Category + Variant + CustomerType
+    if (!match) {
+      match = activeTemplatesForCategory.find(
+        (t) => isVariantMatch(t.variant || "", (t as any).dbVariant) && isCustomerTypeMatch((t as any).customerType)
+      );
+    }
+
+    // 3. Category + Variant
+    if (!match) {
+      match = activeTemplatesForCategory.find((t) => isVariantMatch(t.variant || "", (t as any).dbVariant));
+    }
+
+    // 4. Any active template strictly within the same Category
+    if (!match) {
+      match = activeTemplatesForCategory[0];
+    }
 
     setMatchedTemplate(match || null);
-  }, [category, variant, productModel, templates]);
+  }, [category, variant, customerType, productModel, templates]);
 
   // Adjust Product Model choices and Pricing when Category/Variant changes
   useEffect(() => {
@@ -1114,7 +1160,7 @@ function CreateQuotationWizardInner() {
             Number(forecastedSolarGeneration) <= 0
           ) {
             toast.error(
-              "Please enter Forecasted Solar Generation per Annum (kWh).",
+              "Please enter Forecasted Solar Generation per Annum (units).",
             );
             return;
           }
@@ -1237,7 +1283,7 @@ function CreateQuotationWizardInner() {
       productModel,
       templateId: matchedTemplate?.id || null,
 
-      quotationDate: new Date().toISOString().split("T")[0],
+      quotationDate: formatQuotationDate(new Date()),
       offerValidity,
       validity: offerValidity,
 
@@ -1299,16 +1345,14 @@ function CreateQuotationWizardInner() {
             ? Number(ebBillBeforeSolar) - Number(ebBillAfterSolar)
             : 0,
       ebBillBeforeSolar:
-        customerType === "Commercial"
-          ? null
-          : ebBillBeforeSolar !== ""
-            ? Number(ebBillBeforeSolar)
-            : null,
+        ebBillBeforeSolar !== "" && ebBillBeforeSolar !== null && ebBillBeforeSolar !== undefined
+          ? Number(ebBillBeforeSolar)
+          : null,
       ebBillAfterSolar:
-        customerType === "Commercial"
-          ? null
-          : ebBillAfterSolar !== ""
-            ? Number(ebBillAfterSolar)
+        ebBillAfterSolar !== "" && ebBillAfterSolar !== null && ebBillAfterSolar !== undefined
+          ? Number(ebBillAfterSolar)
+          : customerType === "Commercial" && monthlySavingsAfterSolar !== "" && monthlySavingsAfterSolar !== null && monthlySavingsAfterSolar !== undefined
+            ? Number(monthlySavingsAfterSolar)
             : null,
       governmentApproval,
       civilWork,
@@ -2493,7 +2537,7 @@ function CreateQuotationWizardInner() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
                         <div>
                           <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
-                            Forecasted Solar Generation per Annum (kWh){" "}
+                            Forecasted Solar Generation per Annum (units){" "}
                             <span className="text-red-500">*</span>
                           </label>
                           <input
@@ -2589,7 +2633,7 @@ function CreateQuotationWizardInner() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                         <div>
                           <label className="text-[11px] font-bold text-slate-700">
-                            Annual Solar Generation (kWh)
+                            Annual Solar Generation (units)
                           </label>
                           <input
                             type="number"
@@ -4280,7 +4324,7 @@ function CreateQuotationWizardInner() {
                             Quotation Date
                           </span>
                           <span className="font-semibold text-slate-800">
-                            {new Date().toISOString().split("T")[0]}
+                            {formatQuotationDate(new Date())}
                           </span>
                         </div>
                         <div>
@@ -4404,7 +4448,7 @@ function CreateQuotationWizardInner() {
                           <span className="font-semibold text-slate-800">
                             {renderVal(
                               forecastedSolarGeneration
-                                ? `${forecastedSolarGeneration} kWh/Yr`
+                                ? `${forecastedSolarGeneration} units`
                                 : null,
                             )}
                           </span>

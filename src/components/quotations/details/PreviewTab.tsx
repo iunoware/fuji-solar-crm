@@ -13,6 +13,7 @@ import {
   Sun
 } from "lucide-react";
 import { toast } from "sonner";
+import { formatQuotationDate } from "@/lib/quotation-utils";
 
 interface PreviewTabProps {
   quotation: {
@@ -175,7 +176,7 @@ export default function PreviewTab({ quotation, onDownload }: PreviewTabProps) {
                 </div>
                 <div className="text-right">
                   <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Proposal Metadata</span>
-                  <span className="text-slate-500 font-medium block mt-0.5">Date: {quotation.quotationDate}</span>
+                  <span className="text-slate-500 font-medium block mt-0.5">Date: {formatQuotationDate(quotation.quotationDate)}</span>
                   <span className="text-slate-550 font-semibold block">Validity: {quotation.validity}</span>
                 </div>
               </div>

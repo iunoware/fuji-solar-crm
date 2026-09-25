@@ -12,6 +12,8 @@ import {
   DollarSign
 } from "lucide-react";
 
+import { formatQuotationDate } from "@/lib/quotation-utils";
+
 interface OverviewTabProps {
   quotation: {
     customerName: string;
@@ -172,7 +174,7 @@ export default function OverviewTab({ quotation }: OverviewTabProps) {
             <div className="flex flex-col gap-0.5">
               <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Quotation Date</span>
               <span className="font-semibold text-slate-850 mt-1 flex items-center gap-1">
-                <Calendar size={10} /> {quotation.quotationDate}
+                <Calendar size={10} /> {formatQuotationDate(quotation.quotationDate)}
               </span>
             </div>
             <div className="flex flex-col gap-0.5">

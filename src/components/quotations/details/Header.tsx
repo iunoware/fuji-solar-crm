@@ -18,7 +18,6 @@ interface HeaderProps {
 
 export default function Header({ quotation, onPdfClick }: HeaderProps) {
   const qNo = quotation.quotationNumber || quotation.id;
-  const canDownloadPdf = quotation.status === "Approved" || quotation.status === "Sent";
 
   const getStatusBadgeClass = (status: string) => {
     const base =
@@ -95,7 +94,7 @@ export default function Header({ quotation, onPdfClick }: HeaderProps) {
           {/* Edit — Draft status only */}
           {quotation.status === "Draft" && (
             <Link
-              href={`/quotations/${quotation.id}/edit`}
+              href={`/quotations/new?edit=${quotation.id}`}
               className="inline-flex items-center gap-1.5 px-3 py-2 border border-slate-200 bg-white hover:bg-slate-50 hover:text-slate-900 rounded-xl font-bold text-xs text-slate-650 transition active:scale-95 shadow-sm cursor-pointer"
             >
               <Edit size={13} />
@@ -103,17 +102,15 @@ export default function Header({ quotation, onPdfClick }: HeaderProps) {
             </Link>
           )}
 
-          {/* Download PDF — Approved/Sent status only */}
-          {canDownloadPdf && (
-            <button
-              type="button"
-              onClick={onPdfClick}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-md hover:shadow-lg"
-            >
-              <Download size={13} />
-              Download PDF
-            </button>
-          )}
+          {/* Generate / Download PDF — Available in all states for verification */}
+          <button
+            type="button"
+            onClick={onPdfClick}
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-md hover:shadow-lg"
+          >
+            <Download size={13} />
+            Generate / View PDF
+          </button>
         </div>
       </div>
     </div>

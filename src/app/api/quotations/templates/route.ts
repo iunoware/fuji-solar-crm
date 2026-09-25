@@ -6,6 +6,22 @@ import path from "path";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
+function dbCategoryToFeCategory(dbCat: string): string {
+  const c = String(dbCat || "").trim().toUpperCase();
+  if (c.includes("HEATER")) return "Solar Water Heater";
+  if (c.includes("PUMP")) return "Solar Water Pump";
+  if (c.includes("LIGHT")) return "Solar Street Light";
+  return "Solar System";
+}
+
+function dbVariantToFeVariant(dbVar: string | null): string {
+  if (!dbVar) return "N/A";
+  const v = String(dbVar).trim().toUpperCase();
+  if (v.includes("OFF")) return "Off Grid";
+  if (v.includes("HYBRID")) return "Hybrid";
+  return "On Grid";
+}
+
 function feCategoryToDbCategory(category: string): any {
   const c = String(category || "Solar System").trim().toUpperCase();
   if (c.includes("HEATER")) return "SOLAR_WATER_HEATER";
@@ -45,8 +61,10 @@ export async function GET(_request: Request) {
     const formatted = templates.map((t) => ({
       id: t.id,
       name: t.name,
-      category: t.category,
-      variant: t.variant,
+      category: dbCategoryToFeCategory(t.category),
+      variant: dbVariantToFeVariant(t.variant),
+      dbCategory: t.category,
+      dbVariant: t.variant,
       customerType: t.customerType === "COMMERCIAL" ? "Commercial" : "Residential",
       productModel: t.productModel || null,
       version: `v${t.version}`,
@@ -180,8 +198,10 @@ export async function POST(request: Request) {
     const formatted = {
       id: created.id,
       name: created.name,
-      category: created.category,
-      variant: created.variant,
+      category: dbCategoryToFeCategory(created.category),
+      variant: dbVariantToFeVariant(created.variant),
+      dbCategory: created.category,
+      dbVariant: created.variant,
       customerType: created.customerType === "COMMERCIAL" ? "Commercial" : "Residential",
       productModel: created.productModel,
       version: `v${created.version}`,

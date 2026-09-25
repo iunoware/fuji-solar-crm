@@ -222,26 +222,6 @@ export default function QuotationsPage() {
   const handleGeneratePdf = async (q: Quotation) => {
     if (generatingPdfId) return;
 
-    if (q.status !== "Approved" && q.status !== "Sent") {
-      let msg =
-        "This quotation must be approved before the PDF can be downloaded.";
-      if (q.status === "Draft") {
-        msg =
-          "This quotation must be submitted and approved before the PDF can be downloaded.";
-      } else if (q.status === "Pending Approval") {
-        msg = "Waiting for Super Admin approval.";
-      } else if (
-        q.status === "Rejected" ||
-        (q.status as string) === "Changes Requested"
-      ) {
-        msg =
-          "This quotation was rejected. Create a revision and submit it again.";
-      }
-      toast.error(msg);
-      setActiveDropdownId(null);
-      return;
-    }
-
     setGeneratingPdfId(q.id);
     setActiveDropdownId(null);
 
