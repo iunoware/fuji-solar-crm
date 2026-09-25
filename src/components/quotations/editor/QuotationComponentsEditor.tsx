@@ -149,8 +149,8 @@ export default function QuotationComponentsEditor({
   pvModuleCapacity,
   giStructureHeight,
 }: QuotationComponentsEditorProps) {
-  // If category is Water Heater or Street Light, generic components table is not used
-  const isSupported = category === "Solar System" || category === "Solar Water Pump";
+  // Generic components table is used ONLY for Solar System (Rooftop). Disabled for Solar Water Pump, Water Heater, Street Light.
+  const isSupported = category === "Solar System";
 
   // Auto-initialize components if empty
   useEffect(() => {
@@ -176,12 +176,7 @@ export default function QuotationComponentsEditor({
   }, [category, variant, isSupported]);
 
   if (!isSupported) {
-    return (
-      <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs font-semibold text-slate-500 flex items-center gap-2 select-none">
-        <Info size={16} className="text-slate-400" />
-        <span>Generic components table is bypassed for {category} (uses dedicated product parameters).</span>
-      </div>
-    );
+    return null;
   }
 
   const handleFieldChange = (

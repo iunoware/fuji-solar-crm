@@ -100,9 +100,9 @@ export async function generateQuotationDocx(
     throw new Error(`No product-specific technical specification record found for category '${quotation.category}'.`);
   }
 
-  // Pre-Generation Validation 4: Components Check (For Solar System & Solar Water Pump)
-  const isSolarOrPump = categoryStr.includes("SOLAR_SYSTEM") || categoryStr.includes("Solar System") || categoryStr.includes("WATER_PUMP") || categoryStr.includes("Solar Water Pump");
-  if (isSolarOrPump && quotation.components.length === 0) {
+  // Pre-Generation Validation 4: Components Check (For Solar System ONLY)
+  const isSolarSystemOnly = categoryStr.includes("SOLAR_SYSTEM") || (categoryStr.includes("Solar System") && !categoryStr.includes("Water"));
+  if (isSolarSystemOnly && quotation.components.length === 0) {
     stageLogs.push({ stage: "Components Check", status: "FAIL", message: "Components table empty." });
     throw new Error(`Quotation requires system components specification table before generating document.`);
   }
