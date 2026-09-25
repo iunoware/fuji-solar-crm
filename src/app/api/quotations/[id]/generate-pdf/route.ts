@@ -26,23 +26,7 @@ export async function POST(
       );
     }
 
-    if (quotation.status !== "APPROVED" && quotation.status !== "SENT") {
-      let message =
-        "This quotation must be approved before the PDF can be downloaded.";
-      if (quotation.status === "DRAFT") {
-        message =
-          "This quotation must be submitted and approved before the PDF can be downloaded.";
-      } else if (quotation.status === "PENDING_APPROVAL") {
-        message = "Waiting for Super Admin approval.";
-      } else if (
-        quotation.status === "REJECTED" ||
-        quotation.status === "CHANGES_REQUESTED"
-      ) {
-        message =
-          "This quotation was rejected. Create a revision and submit it again.";
-      }
-      return NextResponse.json({ error: message }, { status: 403 });
-    }
+    // Pre-approval PDF generation allowed for internal verification without approving quotation
 
     const pdfService = new PdfService();
     const result = await pdfService.generateQuotationPdf(id, user.id);

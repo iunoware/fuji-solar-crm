@@ -7,6 +7,8 @@ import {
   dbStatusToFeStatus,
   feStatusToDbStatus,
   dbRoleToFeRole,
+  formatQuotationDate,
+  parseQuotationDateInput,
 } from "@/lib/quotation-utils";
 import { CommercialCalculationService } from "@/lib/commercial-engine";
 import { ensureProjectForApprovedQuotation } from "@/lib/project-service";
@@ -109,11 +111,7 @@ function mapDbQuotationToFe(q: any) {
     contactPersonDesignation:
       q.contactPersonDesignation || q.customer?.contactPersonDesignation || "",
     ebNumber: sol.ebNumber || "",
-    quotationDate: q.issuedAt
-      ? new Date(q.issuedAt).toISOString().split("T")[0]
-      : q.createdAt
-        ? new Date(q.createdAt).toISOString().split("T")[0]
-        : "",
+    quotationDate: formatQuotationDate(q.issuedAt || q.createdAt),
     projectType: sol.projectType || "Residential",
     subsidyScheme: q.applySubsidy
       ? q.subsidyScheme || sol.subsidyScheme || ""
@@ -125,8 +123,8 @@ function mapDbQuotationToFe(q: any) {
       ? Number(sol.systemCapacity)
       : Number(sol.systemSize || 0),
     panelBrand,
-    panelWattage,
-    panelQuantity,
+    panelWattage: feCategory === "Solar Water Pump" && wp.panelWattage !== undefined && wp.panelWattage !== null ? Number(wp.panelWattage) : panelWattage,
+    panelQuantity: feCategory === "Solar Water Pump" && wp.panelQuantity !== undefined && wp.panelQuantity !== null ? Number(wp.panelQuantity) : panelQuantity,
     inverterBrand,
     inverterModel,
     structureType: sol.mountingStructureTechnology || "",
@@ -154,7 +152,9 @@ function mapDbQuotationToFe(q: any) {
       : null,
     ebBillAfterSolar: sol.ebBillAfterSolar
       ? Number(sol.ebBillAfterSolar)
-      : null,
+      : sol.monthlySavings
+        ? Number(sol.monthlySavings)
+        : null,
     moduleProductWarranty: sol.moduleProductWarranty || "",
     modulePerformanceWarranty: sol.modulePerformanceWarranty || "",
     inverterWarranty: sol.inverterWarranty || "",
@@ -181,6 +181,9 @@ function mapDbQuotationToFe(q: any) {
     headInMeters: wp.headInMeters ? Number(wp.headInMeters) : null,
     dischargeLpd: wp.dischargeLpd ? Number(wp.dischargeLpd) : null,
     motorRatingHp: wp.motorRatingHp ? Number(wp.motorRatingHp) : null,
+    pumpQuantity: wp.pumpQuantity ? Number(wp.pumpQuantity) : 1,
+    phaseConnection: wp.phaseConnection || "3 Phase",
+    giStructureSets: wp.giStructureSets ? Number(wp.giStructureSets) : 4,
     pvModuleCapacity: wp.pvModuleCapacity || "",
     controllerType: wp.controllerType || "",
     plantCost: wp.plantCost ? Number(wp.plantCost) : Number(q.amount || 0),
@@ -272,20 +275,14 @@ function mapDbQuotationToFe(q: any) {
     template: q.templateId ? "Uploaded Template" : "Standard Template",
     createdBy: q.createdBy?.name || "System",
     createdRole: q.createdBy ? dbRoleToFeRole(q.createdBy.role) : "System",
-    createdDate: q.createdAt
-      ? new Date(q.createdAt).toISOString().split("T")[0]
-      : "",
+    createdDate: formatQuotationDate(q.createdAt),
     status: dbStatusToFeStatus(q.status),
     documentStatus: q.documentStatus || "NOT_GENERATED",
     approvedBy: q.approvedBy?.name || "",
-    approvedDate: q.approvedAt
-      ? new Date(q.approvedAt).toISOString().split("T")[0]
-      : "",
+    approvedDate: formatQuotationDate(q.approvedAt),
     approvalNotes: q.approvalNotes || "",
     rejectedBy: q.rejectedBy?.name || "",
-    rejectedDate: q.rejectedAt
-      ? new Date(q.rejectedAt).toISOString().split("T")[0]
-      : "",
+    rejectedDate: formatQuotationDate(q.rejectedAt),
     rejectionReason: q.rejectionReason || q.approvalNotes || "",
     parentQuotationId: q.parentQuotationId || null,
     parentQuotationNumber: q.parentQuotation?.quotationNumber || null,
@@ -522,7 +519,7 @@ export async function PATCH(
     if (hasFieldEdits) {
       if (existing.status === "APPROVED") {
         if (
-          String(user.role) !== "SUPER_ADMIN" ||
+          String(user.role) !== "SUPER_ADMIN" &&
           String(user.role) !== "MANAGER"
         ) {
           return NextResponse.json(
@@ -550,8 +547,8 @@ export async function PATCH(
         );
       }
       if (
-        (existing.status === "PENDING_APPROVAL" &&
-          String(user.role) !== "SUPER_ADMIN") ||
+        existing.status === "PENDING_APPROVAL" &&
+        String(user.role) !== "SUPER_ADMIN" &&
         String(user.role) !== "MANAGER"
       ) {
         return NextResponse.json(
@@ -601,22 +598,31 @@ export async function PATCH(
       const requestedDbStatus = feStatusToDbStatus(body.status);
 
       if (requestedDbStatus !== existing.status) {
-        if (existing.status === "APPROVED") {
+        if (existing.status === "APPROVED" && requestedDbStatus !== "SENT") {
           return NextResponse.json(
             {
-              error: "Approved quotations cannot be changed to another status.",
+              error: "Approved quotations can only be marked as Sent to Customer.",
             },
             { status: 400 },
           );
         }
 
-        if (requestedDbStatus === "APPROVED") {
+        if (requestedDbStatus === "SENT") {
+          if (existing.status !== "APPROVED" && existing.status !== "SENT") {
+            return NextResponse.json(
+              { error: "Quotation must be approved before sending to customer." },
+              { status: 403 },
+            );
+          }
+          nextStatus = "SENT";
+          actionLabel = "Sent to Customer";
+        } else if (requestedDbStatus === "APPROVED") {
           if (
-            String(user.role) !== "SUPER_ADMIN" ||
+            String(user.role) !== "SUPER_ADMIN" &&
             String(user.role) !== "MANAGER"
           ) {
             return NextResponse.json(
-              { error: "Only Super Admins can approve quotations." },
+              { error: "Only Super Admins and Managers can approve quotations." },
               { status: 403 },
             );
           }
@@ -640,15 +646,18 @@ export async function PATCH(
           requestedDbStatus === "CHANGES_REQUESTED"
         ) {
           if (
-            String(user.role) !== "SUPER_ADMIN" ||
+            String(user.role) !== "SUPER_ADMIN" &&
             String(user.role) !== "MANAGER"
           ) {
             return NextResponse.json(
-              { error: "Only Super Admins can reject quotations." },
+              { error: "Only Super Admins and Managers can reject quotations." },
               { status: 403 },
             );
           }
-          if (existing.status !== "PENDING_APPROVAL") {
+          if (
+            existing.status !== "PENDING_APPROVAL" &&
+            existing.status !== "DRAFT"
+          ) {
             return NextResponse.json(
               { error: "Only quotations pending approval can be rejected." },
               { status: 400 },
@@ -732,7 +741,7 @@ export async function PATCH(
         notes: body.notes !== undefined ? body.notes : undefined,
         internalRemarks:
           body.internalRemarks !== undefined ? body.internalRemarks : undefined,
-        issuedAt: body.quotationDate ? new Date(body.quotationDate) : undefined,
+        issuedAt: body.quotationDate ? parseQuotationDateInput(body.quotationDate) : undefined,
       };
 
       // Backend Commercial Validation
@@ -1282,6 +1291,21 @@ export async function PATCH(
               }),
               ...(body.controllerType !== undefined && {
                 controllerType: body.controllerType,
+              }),
+              ...(body.panelWattage !== undefined && {
+                panelWattage: Number(body.panelWattage),
+              }),
+              ...(body.panelQuantity !== undefined && {
+                panelQuantity: Number(body.panelQuantity),
+              }),
+              ...(body.pumpQuantity !== undefined && {
+                pumpQuantity: Number(body.pumpQuantity),
+              }),
+              ...(body.phaseConnection !== undefined && {
+                phaseConnection: body.phaseConnection,
+              }),
+              ...(body.giStructureSets !== undefined && {
+                giStructureSets: Number(body.giStructureSets),
               }),
               ...(plantCostVal > 0 && { plantCost: plantCostVal }),
               ...(cameraCostVal >= 0 && { solarCameraCost: cameraCostVal }),

@@ -102,14 +102,10 @@ export default function DocumentDownloadCenter({
           <button
             type="button"
             onClick={handlePdfClick}
-            className={`inline-flex items-center gap-2 px-4.5 py-2.5 rounded-xl text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs ${
-              isApprovedOrSent
-                ? "bg-[#1d6fa4] text-white hover:bg-[#15537c]"
-                : "bg-slate-100 text-slate-500 border border-slate-200 cursor-pointer"
-            }`}
+            className="inline-flex items-center gap-2 px-4.5 py-2.5 rounded-xl text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs bg-[#1d6fa4] text-white hover:bg-[#15537c]"
           >
             <Download size={14} />
-            Download Proposal PDF
+            Generate / Download Proposal PDF
           </button>
         </div>
       </div>

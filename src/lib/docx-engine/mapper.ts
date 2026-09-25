@@ -6,7 +6,7 @@
  */
 
 import { numberToWordsIndian, formatRupees, CommercialCalculationService } from "@/lib/commercial-engine";
-import { dbStatusToFeStatus } from "@/lib/quotation-utils";
+import { dbStatusToFeStatus, formatQuotationDate } from "@/lib/quotation-utils";
 
 // ── Strongly Typed Document Data Interfaces ───────────────────────────────────
 
@@ -307,11 +307,9 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
   };
 
   // 2. Quotation Master Information
-  const quotationDateStr = qAny.issuedAt
-    ? new Date(qAny.issuedAt).toISOString().split("T")[0]
-    : qAny.createdAt
-      ? new Date(qAny.createdAt).toISOString().split("T")[0]
-      : new Date().toISOString().split("T")[0];
+  const quotationDateStr =
+    formatQuotationDate(qAny.issuedAt || qAny.createdAt) ||
+    formatQuotationDate(new Date());
 
   const sol = qAny.solarSystemQuotation;
   const wp = qAny.waterPumpQuotation;
@@ -492,7 +490,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       battery_make: sol?.batteryMake || batteryComp?.make || "N/A",
       battery_description: sol?.batteryDescription || batteryComp?.description || "N/A",
       battery_quantity: sol?.batteryQuantity ? String(sol.batteryQuantity) : batteryComp?.quantity || "0",
-      annual_generation: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration} kWh` : "",
+      annual_generation: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration}` : "",
       monthly_savings:
         sol?.ebBillBeforeSolar && sol?.ebBillAfterSolar
           ? formatRupees(Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar))
@@ -512,7 +510,15 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       civil_work: sol?.civilWork || "",
       energy_rate: sol?.energyRatePerAnnum ? formatRupees(Number(sol.energyRatePerAnnum)) : "",
       eb_bill_before_solar: sol?.ebBillBeforeSolar ? formatRupees(Number(sol.ebBillBeforeSolar)) : "",
-      eb_bill_after_solar: sol?.ebBillAfterSolar ? formatRupees(Number(sol.ebBillAfterSolar)) : "",
+      eb_bill_after_solar: sol?.ebBillAfterSolar
+        ? formatRupees(Number(sol.ebBillAfterSolar))
+        : sol?.monthlySavings
+          ? formatRupees(Number(sol.monthlySavings))
+          : qAny.monthlySavings
+            ? formatRupees(Number(qAny.monthlySavings))
+            : qAny.ebBillAfterSolar
+              ? formatRupees(Number(qAny.ebBillAfterSolar))
+              : "",
       module_product_warranty: sol?.moduleProductWarranty || "",
       module_performance_warranty: sol?.modulePerformanceWarranty || "",
       inverter_warranty: sol?.inverterWarranty || "",
@@ -714,16 +720,16 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     module_technology: sol?.moduleTechnology || panelCompObj?.make || panelCompObj?.description || "",
 
     // Issue 3: Derived Component Summary Section
-    solar_panel_make: panelCompObj?.make || sol?.moduleTechnology || "",
-    solar_panel_brand: panelCompObj?.make || sol?.moduleTechnology || "",
-    solar_panel_description: panelCompObj?.description || "",
-    solar_panel_quantity: panelCompObj?.quantity ? String(panelCompObj.quantity) : "",
+    solar_panel_make: technical.solar_panel_make || panelCompObj?.make || sol?.moduleTechnology || "",
+    solar_panel_brand: technical.solar_panel_brand || panelCompObj?.make || sol?.moduleTechnology || "",
+    solar_panel_description: technical.solar_panel_description || panelCompObj?.description || "",
+    solar_panel_quantity: technical.solar_panel_quantity || (panelCompObj?.quantity ? String(panelCompObj.quantity) : ""),
 
-    panel_make: panelCompObj?.make || sol?.moduleTechnology || "",
-    panel_brand: panelCompObj?.make || sol?.moduleTechnology || "",
-    panel_description: panelCompObj?.description || "",
-    panel_wattage: panelCompObj?.description || "",
-    panel_quantity: panelCompObj?.quantity ? String(panelCompObj.quantity) : "",
+    panel_make: technical.panel_make || panelCompObj?.make || sol?.moduleTechnology || "",
+    panel_brand: technical.panel_brand || panelCompObj?.make || sol?.moduleTechnology || "",
+    panel_description: technical.panel_description || panelCompObj?.description || "",
+    panel_wattage: technical.panel_wattage || panelCompObj?.description || "",
+    panel_quantity: technical.panel_quantity || (panelCompObj?.quantity ? String(panelCompObj.quantity) : ""),
 
     inverter_make: inverterCompObj?.make || "",
     inverter_brand: inverterCompObj?.make || "",
@@ -739,11 +745,11 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     mounting_structure: sol?.mountingStructureTechnology || structCompObj?.description || structCompObj?.make || "",
     structure_type: sol?.mountingStructureTechnology || structCompObj?.description || structCompObj?.make || "",
     structure: sol?.mountingStructureTechnology || structCompObj?.description || structCompObj?.make || "",
-    forecasted_generation: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration} kWh` : "",
-    forecasted_solar_generation: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration} kWh` : "",
-    annual_generation: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration} kWh` : "",
-    annual_yield: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration} kWh` : "",
-    estimated_generation: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration} kWh` : "",
+    forecasted_generation: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration}` : "",
+    forecasted_solar_generation: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration}` : "",
+    annual_generation: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration} ` : "",
+    annual_yield: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration} ` : "",
+    estimated_generation: sol?.forecastedSolarGeneration ? `${sol.forecastedSolarGeneration} ` : "",
     energy_rate_per_annum: sol?.energyRatePerAnnum ? formatRupees(Number(sol.energyRatePerAnnum)) : "",
     energy_rate: sol?.energyRatePerAnnum ? formatRupees(Number(sol.energyRatePerAnnum)) : "",
     forecasted_payback_months: sol?.forecastedPaybackMonths ? `${sol.forecastedPaybackMonths} Months (${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years)` : "",
@@ -751,6 +757,22 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     payback_period: sol?.forecastedPaybackMonths ? `${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years` : "",
     payback_years: sol?.forecastedPaybackMonths ? `${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years` : "",
     payback: sol?.forecastedPaybackMonths ? `${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years` : "",
+    eb_bill_after_solar:
+      technical.eb_bill_after_solar ||
+      (sol?.ebBillAfterSolar ? formatRupees(Number(sol.ebBillAfterSolar)) : "") ||
+      (sol?.monthlySavings ? formatRupees(Number(sol.monthlySavings)) : "") ||
+      (qAny.monthlySavings ? formatRupees(Number(qAny.monthlySavings)) : "") ||
+      (qAny.ebBillAfterSolar ? formatRupees(Number(qAny.ebBillAfterSolar)) : ""),
+    forecasted_eb_savings_after_solar:
+      technical.eb_bill_after_solar ||
+      (sol?.ebBillAfterSolar ? formatRupees(Number(sol.ebBillAfterSolar)) : "") ||
+      (sol?.monthlySavings ? formatRupees(Number(sol.monthlySavings)) : "") ||
+      (qAny.monthlySavings ? formatRupees(Number(qAny.monthlySavings)) : ""),
+    eb_savings_after_solar:
+      technical.eb_bill_after_solar ||
+      (sol?.ebBillAfterSolar ? formatRupees(Number(sol.ebBillAfterSolar)) : "") ||
+      (sol?.monthlySavings ? formatRupees(Number(sol.monthlySavings)) : "") ||
+      (qAny.monthlySavings ? formatRupees(Number(qAny.monthlySavings)) : ""),
     battery_warranty: (sol?.batteryMake || sol?.batteryQuantity || batteryCompObj) ? (sol?.batteryDescription || "Included") : "N/A (On-Grid)",
     battery_specs: technical.battery_specs || sol?.batteryDescription || slAny?.batterySpecs || qAny.batterySpecs || "",
     battery_life: technical.battery_life || slAny?.batteryLife || qAny.batteryLife || "",
@@ -816,25 +838,11 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     project_code: quotation.project_code,
     project_name: quotation.project_name,
 
-    // Explicit Water Pump Aliases
+    // Explicit Water Pump Fallback Aliases
     solar_camera_cost: technical.solar_camera_cost || "₹ 0",
     camera_cost: technical.solar_camera_cost || "₹ 0",
     camera_amount: technical.solar_camera_cost || "₹ 0",
     plant_cost: technical.plant_cost || commercial.subtotal,
-    pump_head: technical.pump_head || technical.head_in_meters,
-    head: technical.head || technical.head_in_meters,
-    head_m: technical.head_m || technical.head_in_meters,
-    total_wp: technical.total_wp || technical.pv_module_capacity,
-    total_capacity_wp: technical.total_capacity_wp || technical.pv_module_capacity,
-    total_installed_capacity: technical.total_installed_capacity || technical.pv_module_capacity,
-    pump_description: technical.pump_description || technical.pump_type,
-    pump_details: technical.pump_details || technical.pump_type,
-    pump_spec: technical.pump_spec || technical.pump_type,
-    civil_plumbing_scope: technical.civil_plumbing_scope || technical.civil_scope,
-    civil_and_plumbing_scope: technical.civil_and_plumbing_scope || technical.civil_scope,
-    pump_drive_warranty: technical.pump_drive_warranty || technical.pump_warranty,
-    drive_warranty: technical.drive_warranty || technical.pump_warranty,
-    controller_warranty: technical.controller_warranty || technical.pump_warranty,
   };
 
   if (categoryStr.includes("PUMP")) {
