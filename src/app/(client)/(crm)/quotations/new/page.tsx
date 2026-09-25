@@ -92,11 +92,11 @@ function CreateQuotationWizardInner() {
     name: string;
     email: string;
     role:
-    | "SUPER_ADMIN"
-    | "MANAGER"
-    | "CITY_ADMIN"
-    | "SITE_ENGINEER"
-    | "SITE_ASSESSOR";
+      | "SUPER_ADMIN"
+      | "MANAGER"
+      | "CITY_ADMIN"
+      | "SITE_ENGINEER"
+      | "SITE_ASSESSOR";
     cityId: string | null;
   } | null>(null);
   const [isLoadingUser, setIsLoadingUser] = useState<boolean>(true);
@@ -387,6 +387,7 @@ function CreateQuotationWizardInner() {
   const [stagnationTemperature, setStagnationTemperature] =
     useState("< 300 Deg.C.");
   const [tankDiameter, setTankDiameter] = useState("480 mm. / 520 mm");
+  const [spaceOccupied, setSpaceOccupied] = useState("6 ft × 4 ft");
   const [enableBackupHeater, setEnableBackupHeater] = useState<boolean>(true);
 
   // Street Light Specs
@@ -402,7 +403,8 @@ function CreateQuotationWizardInner() {
   const [luminaireType, setLuminaireType] = useState(
     "All-in-One Integrated Solar Street Light",
   );
-  const [batteryLife, setBatteryLife] = useState("5 Years (LiFePO4)");
+  const [batterySpecs, setBatterySpecs] = useState("LiFePO4 - 3.2V / 50Ah");
+  const [batteryLife, setBatteryLife] = useState("8 - 12 Years");
   const [ledLife, setLedLife] = useState("50,000 Hours");
   const [transportAndInstallation, setTransportAndInstallation] = useState(
     "Transport and pole installation included",
@@ -414,7 +416,7 @@ function CreateQuotationWizardInner() {
   );
   const [warranty, setWarranty] = useState("5 Years System Warranty");
 
-  // ── STEP 4: Commercial Details States ──────────────────────────────────────
+  // ── STEP 4: Commercial Details States
   const [finalQuotedAmount, setFinalQuotedAmount] = useState<number>(
     STANDARD_QUOTATION_DEFAULTS.finalQuotedAmount,
   );
@@ -756,6 +758,8 @@ function CreateQuotationWizardInner() {
         if (q.stagnationTemperature)
           setStagnationTemperature(q.stagnationTemperature);
         if (q.tankDiameter) setTankDiameter(q.tankDiameter);
+        if (q.spaceOccupied || q.waterHeaterQuotation?.spaceOccupied)
+          setSpaceOccupied(q.spaceOccupied || q.waterHeaterQuotation?.spaceOccupied);
 
         // Street Light Specs
         if (q.lumens) setLumens(Number(q.lumens));
@@ -765,6 +769,7 @@ function CreateQuotationWizardInner() {
         if (q.poleHeight) setPoleHeight(q.poleHeight);
         if (q.autonomyDays) setAutonomyDays(Number(q.autonomyDays));
         if (q.luminaireType) setLuminaireType(q.luminaireType);
+        if (q.batterySpecs) setBatterySpecs(q.batterySpecs);
         if (q.batteryLife) setBatteryLife(q.batteryLife);
         if (q.ledLife) setLedLife(q.ledLife);
         if (q.transportAndInstallation)
@@ -900,7 +905,7 @@ function CreateQuotationWizardInner() {
           productModel &&
           t.productModel &&
           t.productModel.trim().toLowerCase() !==
-          productModel.trim().toLowerCase()
+            productModel.trim().toLowerCase()
         )
           return false;
         return true;
@@ -1315,17 +1320,17 @@ function CreateQuotationWizardInner() {
 
       // Battery Fields (NULL for On Grid, populated for Hybrid & Off Grid)
       ...(category === "Solar System" &&
-        (variant === "Off Grid" || variant === "Hybrid")
+      (variant === "Off Grid" || variant === "Hybrid")
         ? {
-          batteryMake,
-          batteryDescription,
-          batteryQuantity,
-        }
+            batteryMake,
+            batteryDescription,
+            batteryQuantity,
+          }
         : {
-          batteryMake: null,
-          batteryDescription: null,
-          batteryQuantity: null,
-        }),
+            batteryMake: null,
+            batteryDescription: null,
+            batteryQuantity: null,
+          }),
 
       // Water Pump Specs
       pumpCapacity,
@@ -1376,6 +1381,7 @@ function CreateQuotationWizardInner() {
       ratedPressure,
       stagnationTemperature,
       tankDiameter,
+      spaceOccupied,
       waterHeaterSpaceRequired:
         spaceRequired || "Length- 13 feet, width - 7 feet / 9 ft X 8 ft",
       deliveryTerms,
@@ -1393,6 +1399,7 @@ function CreateQuotationWizardInner() {
       poleHeight,
       autonomyDays,
       luminaireType,
+      batterySpecs,
       batteryLife,
       ledLife,
       streetLightWarranty: warranty,
@@ -1401,23 +1408,23 @@ function CreateQuotationWizardInner() {
       // Quotation Components (Supported for Solar System and Solar Water Pump)
       components:
         (category === "Solar System" || category === "Solar Water Pump") &&
-          componentsList.length > 0
+        componentsList.length > 0
           ? componentsList.map((c, i) => ({
-            componentName: c.componentName,
-            make: c.make || "",
-            description: c.description || "",
-            quantity: c.quantity || "1",
-            displayOrder: c.displayOrder || i + 1,
-          }))
+              componentName: c.componentName,
+              make: c.make || "",
+              description: c.description || "",
+              quantity: c.quantity || "1",
+              displayOrder: c.displayOrder || i + 1,
+            }))
           : [],
       // Quotation Timelines (Supported ONLY for Solar System)
       timelines:
         category === "Solar System" && timelinesList.length > 0
           ? timelinesList.map((t, i) => ({
-            stageName: t.stageName,
-            durationDays: Number(t.durationDays || 1),
-            displayOrder: t.displayOrder || i + 1,
-          }))
+              stageName: t.stageName,
+              durationDays: Number(t.durationDays || 1),
+              displayOrder: t.displayOrder || i + 1,
+            }))
           : [],
 
       parentQuotationId: sourceRevisionInfo?.id || null,
@@ -1476,7 +1483,7 @@ function CreateQuotationWizardInner() {
           await fetch(`/api/quotations/${data.id}/generate-docx`, {
             method: "POST",
           });
-        } catch (_docxErr) { }
+        } catch (_docxErr) {}
       }
 
       toast.success(
@@ -1609,20 +1616,22 @@ function CreateQuotationWizardInner() {
                     scrollToWizardTop();
                   }
                 }}
-                className={`flex items-center gap-2 text-xs font-bold transition select-none cursor-pointer ${isActive
+                className={`flex items-center gap-2 text-xs font-bold transition select-none cursor-pointer ${
+                  isActive
                     ? "text-[#1d6fa4]"
                     : isPassed
                       ? "text-slate-700 hover:text-[#1d6fa4]"
                       : "text-slate-350 cursor-not-allowed"
-                  }`}
+                }`}
               >
                 <div
-                  className={`h-7 w-7 rounded-lg flex items-center justify-center text-xs font-black border ${isActive
+                  className={`h-7 w-7 rounded-lg flex items-center justify-center text-xs font-black border ${
+                    isActive
                       ? "bg-[#1d6fa4] border-[#1d6fa4] text-white shadow-sm"
                       : isPassed
                         ? "bg-emerald-50 border-emerald-300 text-emerald-700"
                         : "bg-slate-50 border-slate-200 text-slate-400"
-                    }`}
+                  }`}
                 >
                   {isPassed ? (
                     <Check size={14} className="stroke-3" />
@@ -1688,10 +1697,11 @@ function CreateQuotationWizardInner() {
                       <div
                         key={cust.id}
                         onClick={() => handleSelectCustomer(cust)}
-                        className={`p-3.5 rounded-xl border transition cursor-pointer flex flex-col gap-1 select-none ${isSelected
+                        className={`p-3.5 rounded-xl border transition cursor-pointer flex flex-col gap-1 select-none ${
+                          isSelected
                             ? "bg-sky-50/70 border-[#1d6fa4] ring-1 ring-[#1d6fa4]"
                             : "bg-slate-50/50 border-slate-200 hover:border-slate-350 hover:bg-slate-50"
-                          }`}
+                        }`}
                       >
                         <div className="flex items-center justify-between">
                           <span
@@ -1735,20 +1745,22 @@ function CreateQuotationWizardInner() {
                     <button
                       type="button"
                       onClick={() => handleCustomerTypeChange("Residential")}
-                      className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${customerType === "Residential"
+                      className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
+                        customerType === "Residential"
                           ? "bg-[#1d6fa4] text-white shadow-xs"
                           : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
-                        }`}
+                      }`}
                     >
                       Residential
                     </button>
                     <button
                       type="button"
                       onClick={() => handleCustomerTypeChange("Commercial")}
-                      className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${customerType === "Commercial"
+                      className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
+                        customerType === "Commercial"
                           ? "bg-[#1d6fa4] text-white shadow-xs"
                           : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
-                        }`}
+                      }`}
                     >
                       Commercial
                     </button>
@@ -1826,7 +1838,10 @@ function CreateQuotationWizardInner() {
                       Quotation Number
                     </label>
                     <div className="px-3 py-2 border border-slate-200 bg-slate-50 text-slate-600 rounded-xl text-xs font-bold flex items-center justify-between min-h-[38px]">
-                      <span>{sourceRevisionInfo?.quotationNumber || "Generated on creation"}</span>
+                      <span>
+                        {sourceRevisionInfo?.quotationNumber ||
+                          "Generated on creation"}
+                      </span>
                       <span className="text-[10px] font-semibold text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded">
                         Automatic
                       </span>
@@ -1936,25 +1951,25 @@ function CreateQuotationWizardInner() {
                     },
                     ...(customerType === "Residential"
                       ? [
-                        {
-                          id: "Solar Water Pump",
-                          title: "Solar Water Pump",
-                          desc: "Submersible / Monoblock",
-                          icon: Droplet,
-                        },
-                        {
-                          id: "Solar Water Heater",
-                          title: "Solar Water Heater",
-                          desc: "ETC / FPC Solar Heaters",
-                          icon: Zap,
-                        },
-                        {
-                          id: "Solar Street Light",
-                          title: "Solar Street Light",
-                          desc: "All-in-One LED Poles",
-                          icon: Lightbulb,
-                        },
-                      ]
+                          {
+                            id: "Solar Water Pump",
+                            title: "Solar Water Pump",
+                            desc: "Submersible / Monoblock",
+                            icon: Droplet,
+                          },
+                          {
+                            id: "Solar Water Heater",
+                            title: "Solar Water Heater",
+                            desc: "ETC / FPC Solar Heaters",
+                            icon: Zap,
+                          },
+                          {
+                            id: "Solar Street Light",
+                            title: "Solar Street Light",
+                            desc: "All-in-One LED Poles",
+                            icon: Lightbulb,
+                          },
+                        ]
                       : []),
                   ].map((cat) => {
                     const Icon = cat.icon;
@@ -1963,10 +1978,11 @@ function CreateQuotationWizardInner() {
                       <div
                         key={cat.id}
                         onClick={() => setCategory(cat.id as any)}
-                        className={`p-4 rounded-xl border transition cursor-pointer flex flex-col gap-2 select-none ${isSelected
+                        className={`p-4 rounded-xl border transition cursor-pointer flex flex-col gap-2 select-none ${
+                          isSelected
                             ? "bg-sky-50/70 border-[#1d6fa4] ring-1 ring-[#1d6fa4]"
                             : "bg-slate-50/40 border-slate-200 hover:border-slate-350"
-                          }`}
+                        }`}
                       >
                         <div
                           className={`h-8 w-8 rounded-lg flex items-center justify-center ${isSelected ? "bg-[#1d6fa4] text-white" : "bg-slate-100 text-slate-500"}`}
@@ -2000,12 +2016,12 @@ function CreateQuotationWizardInner() {
                       },
                       ...(customerType === "Residential"
                         ? [
-                          {
-                            id: "Off Grid",
-                            title: "Solar Power Plant — Off Grid",
-                            desc: "Battery backup storage plant",
-                          },
-                        ]
+                            {
+                              id: "Off Grid",
+                              title: "Solar Power Plant — Off Grid",
+                              desc: "Battery backup storage plant",
+                            },
+                          ]
                         : []),
                       {
                         id: "Hybrid",
@@ -2018,10 +2034,11 @@ function CreateQuotationWizardInner() {
                         <div
                           key={v.id}
                           onClick={() => setVariant(v.id as any)}
-                          className={`p-3.5 rounded-xl border transition cursor-pointer flex flex-col gap-1 select-none ${isSelected
+                          className={`p-3.5 rounded-xl border transition cursor-pointer flex flex-col gap-1 select-none ${
+                            isSelected
                               ? "bg-sky-50/70 border-[#1d6fa4] ring-1 ring-[#1d6fa4]"
                               : "bg-slate-50/40 border-slate-200 hover:border-slate-350"
-                            }`}
+                          }`}
                         >
                           <span className="font-black text-xs text-slate-900">
                             {v.title}
@@ -2208,20 +2225,22 @@ function CreateQuotationWizardInner() {
                         <button
                           type="button"
                           onClick={() => setEbSanctionUpgradeRequired(false)}
-                          className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${!ebSanctionUpgradeRequired
+                          className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
+                            !ebSanctionUpgradeRequired
                               ? "bg-slate-700 text-white shadow-xs"
                               : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
-                            }`}
+                          }`}
                         >
                           No
                         </button>
                         <button
                           type="button"
                           onClick={() => setEbSanctionUpgradeRequired(true)}
-                          className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${ebSanctionUpgradeRequired
+                          className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
+                            ebSanctionUpgradeRequired
                               ? "bg-[#1d6fa4] text-white shadow-xs"
                               : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
-                            }`}
+                          }`}
                         >
                           Yes
                         </button>
@@ -2408,7 +2427,8 @@ function CreateQuotationWizardInner() {
                   </div>
 
                   {/* BATTERY / BACKUP SYSTEM (ONLY for Off Grid & Hybrid) */}
-                  {(variant === "Off Grid" || variant === "Hybrid") && (
+                  {/* {(variant === "Off Grid" || variant === "Hybrid") && ( */}
+                  {variant === "Off Grid" && (
                     <div className="bg-amber-50/50 border border-amber-250 rounded-xl p-4 flex flex-col gap-3">
                       <h4 className="text-xs font-black text-amber-900 uppercase tracking-wider m-0 flex items-center gap-1.5">
                         <BatteryCharging size={14} className="text-amber-700" />{" "}
@@ -3364,7 +3384,7 @@ function CreateQuotationWizardInner() {
                 </div>
               )}
 
-              {/* ── Solar Street Light Specific Form ──────────────────────── */}
+              {/* ── Solar Street Light Specific Form  */}
               {category === "Solar Street Light" && (
                 <div className="bg-slate-50/60 border border-slate-200 rounded-xl p-4 flex flex-col gap-4">
                   <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider m-0">
@@ -3448,13 +3468,25 @@ function CreateQuotationWizardInner() {
                     </div>
                     <div>
                       <label className="text-[11px] font-bold text-slate-700">
-                        Battery Specs / Life
+                        Battery Specs
+                      </label>
+                      <input
+                        type="text"
+                        value={batterySpecs}
+                        onChange={(e) => setBatterySpecs(e.target.value)}
+                        placeholder="e.g. LiFePO4 - 3.2V / 50Ah"
+                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Battery Life
                       </label>
                       <input
                         type="text"
                         value={batteryLife}
                         onChange={(e) => setBatteryLife(e.target.value)}
-                        placeholder="e.g. LiFePO4 12V 36Ah / 5 Years"
+                        placeholder="e.g. 8 - 12 Years"
                         className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
                       />
                     </div>
@@ -3486,7 +3518,7 @@ function CreateQuotationWizardInner() {
                 </div>
               )}
 
-              {/* ── Quotation Components Editor (Phase 2) ─────────────────── */}
+              {/* ── Quotation Components Editor (Phase 2)  */}
               <QuotationComponentsEditor
                 category={category}
                 variant={variant}
@@ -3508,7 +3540,7 @@ function CreateQuotationWizardInner() {
                 giStructureHeight={giStructureHeight}
               />
 
-              {/* ── Quotation Timeline Editor (Phase 3) ────────────────────── */}
+              {/* ── Quotation Timeline Editor (Phase 3) */}
               <QuotationTimelineEditor
                 category={category}
                 variant={variant}
@@ -3684,7 +3716,7 @@ function CreateQuotationWizardInner() {
                         type="text"
                         value={formatRupees(
                           quantity > 0
-                            ? activeCommercial.subtotal / quantity
+                            ? Math.round(activeCommercial.subtotal / quantity)
                             : 0,
                         )}
                         readOnly
@@ -4047,7 +4079,8 @@ function CreateQuotationWizardInner() {
                             Quotation Number
                           </span>
                           <span className="font-bold text-[#1d6fa4]">
-                            {sourceRevisionInfo?.quotationNumber || "Generated on creation"}
+                            {sourceRevisionInfo?.quotationNumber ||
+                              "Generated on creation"}
                           </span>
                         </div>
                         <div>
@@ -4566,8 +4599,8 @@ function CreateQuotationWizardInner() {
                                 {renderVal(
                                   sanctionLoadUpgradeFee
                                     ? formatRupees(
-                                      Number(sanctionLoadUpgradeFee),
-                                    )
+                                        Number(sanctionLoadUpgradeFee),
+                                      )
                                     : null,
                                 )}
                               </span>
@@ -4931,7 +4964,7 @@ function CreateQuotationWizardInner() {
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Space Required & Delivery
+                            Space Occupancy & Delivery
                           </span>
                           <span className="font-semibold text-slate-800">
                             {renderVal(spaceRequired)} (
@@ -4985,7 +5018,15 @@ function CreateQuotationWizardInner() {
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Battery Specs & Life
+                            Battery Specs
+                          </span>
+                          <span className="font-semibold text-slate-800">
+                            {renderVal(batterySpecs)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 font-medium block text-[10.5px]">
+                            Battery Life
                           </span>
                           <span className="font-semibold text-slate-800">
                             {renderVal(batteryLife)}

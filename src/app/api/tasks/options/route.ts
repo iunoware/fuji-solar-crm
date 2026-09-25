@@ -57,23 +57,9 @@ export async function GET() {
     };
 
     if (currentUser.role === "CITY_ADMIN") {
-      if (!currentUser.cityId) {
-        return NextResponse.json(
-          { error: "City admin must be assigned to a city" },
-          { status: 400 },
-        );
-      }
-
-      projectWhere.customer = {
-        deletedAt: null,
-        cityId: currentUser.cityId,
-      };
-
       userWhere.role = {
         in: ["SITE_ENGINEER", "SITE_ASSESSOR"],
       };
-      userWhere.cityId = currentUser.cityId;
-      cityWhere.id = currentUser.cityId;
     }
 
     if (currentUser.role === "SUPER_ADMIN") {

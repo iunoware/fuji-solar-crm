@@ -169,13 +169,11 @@ function canAccessReminder(params: {
 }) {
   const { reminder, currentUser } = params;
 
-  if (currentUser.role === UserRole.SUPER_ADMIN) return true;
-
-  if (currentUser.role === UserRole.CITY_ADMIN) {
-    return (
-      reminder.assignedToId === currentUser.id || reminder.createdById === currentUser.id
-    );
-  }
+  if (
+    currentUser.role === UserRole.SUPER_ADMIN ||
+    currentUser.role === UserRole.MANAGER ||
+    currentUser.role === UserRole.CITY_ADMIN
+  ) return true;
 
   return reminder.assignedToId === currentUser.id;
 }
@@ -221,24 +219,7 @@ async function validateAssignedUser(params: {
   //     ),
   //   };
   // }
-  if (params.currentUser.role === UserRole.CITY_ADMIN) {
-    const isSelf = assignedUser.id === params.currentUser.id;
-    const isSameCitySiteEngineer =
-      assignedUser.role === UserRole.SITE_ENGINEER &&
-      assignedUser.cityId === params.currentUser.cityId;
 
-    if (!isSelf && !isSameCitySiteEngineer) {
-      return {
-        error: NextResponse.json(
-          {
-            error:
-              "City admin can assign reminders only to self or same-city site engineers",
-          },
-          { status: 403 },
-        ),
-      };
-    }
-  }
 
   if (
     params.currentUser.role === "SITE_ENGINEER" &&
@@ -283,17 +264,7 @@ async function validateCustomerAccess(params: {
     };
   }
 
-  if (
-    params.currentUser.role === "CITY_ADMIN" &&
-    customer.cityId !== params.currentUser.cityId
-  ) {
-    return {
-      error: NextResponse.json(
-        { error: "You cannot use another city customer" },
-        { status: 403 },
-      ),
-    };
-  }
+
 
   if (
     params.currentUser.role === "SITE_ENGINEER" &&
@@ -344,17 +315,7 @@ async function validateProjectAccess(params: {
     };
   }
 
-  if (
-    params.currentUser.role === "CITY_ADMIN" &&
-    project.customer.cityId !== params.currentUser.cityId
-  ) {
-    return {
-      error: NextResponse.json(
-        { error: "You cannot use another city project" },
-        { status: 403 },
-      ),
-    };
-  }
+
 
   if (
     params.currentUser.role === "SITE_ENGINEER" &&
@@ -595,13 +556,7 @@ export async function PATCH(
       finalCityId = getOptionalString(body.cityId) ?? null;
     }
 
-    if (
-      currentUser.role === "CITY_ADMIN" &&
-      finalCityId &&
-      finalCityId !== currentUser.cityId
-    ) {
-      return NextResponse.json({ error: "You cannot use another city" }, { status: 403 });
-    }
+
 
     if (
       currentUser.role === "SITE_ENGINEER" &&

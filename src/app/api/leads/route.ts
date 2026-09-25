@@ -28,7 +28,6 @@ export async function GET() {
     const customers = await prisma.customer.findMany({
       where: {
         deletedAt: null,
-        ...(user.role === "CITY_ADMIN" && { cityId: user.cityId ?? undefined }),
         OR: [
           {
             currentStage: {
@@ -101,7 +100,6 @@ export async function GET() {
             PipelineStage.SERVICE_MAINTENANCE,
           ],
         },
-        ...(user.role === "CITY_ADMIN" && { cityId: user.cityId ?? undefined }),
       },
       include: {
         projects: { select: { systemKw: true } },
@@ -133,7 +131,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const user = await requireRole("SUPER_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const body = await request.json();
     const {
@@ -150,14 +148,6 @@ export async function POST(request: Request) {
       ebNumber,
       broughtByAgentName,
     } = body;
-
-    // CITY_ADMIN cannot create leads outside their city
-    if (user.role === "CITY_ADMIN" && cityId !== user.cityId) {
-      return NextResponse.json(
-        { error: "You can only create leads in your assigned city" },
-        { status: 403 },
-      );
-    }
 
     if (!name?.trim())
       return NextResponse.json({ error: "Name is required" }, { status: 400 });
@@ -188,23 +178,6 @@ export async function POST(request: Request) {
     }
 
     const stage = mapLegacyStageToDbStage(currentStage);
-
-    if (user.role === "CITY_ADMIN" && finalAssignedUserId === user.id) {
-      const allowedSalesStages: PipelineStage[] = [
-        PipelineStage.LEAD_REGISTRATION,
-        PipelineStage.QUALIFIED,
-        PipelineStage.SITE_VISIT_SCHEDULED,
-        PipelineStage.SITE_VISIT_COMPLETED,
-        PipelineStage.QUOTATION_DRAFTED,
-        PipelineStage.LOST,
-      ];
-      if (!allowedSalesStages.includes(stage)) {
-        return NextResponse.json(
-          { error: "Sales Team can only create leads up to Quotation Drafted." },
-          { status: 403 },
-        );
-      }
-    }
 
     const lead = await prisma.customer.create({
       data: {

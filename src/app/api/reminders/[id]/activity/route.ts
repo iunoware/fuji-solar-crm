@@ -51,15 +51,6 @@ export async function GET(
     }
 
     if (
-      currentUser.role === UserRole.CITY_ADMIN &&
-      reminder.cityId !== currentUser.cityId &&
-      reminder.createdById !== currentUser.id &&
-      reminder.assignedToId !== currentUser.id
-    ) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-
-    if (
       currentUser.role === UserRole.SITE_ENGINEER &&
       reminder.createdById !== currentUser.id &&
       reminder.assignedToId !== currentUser.id

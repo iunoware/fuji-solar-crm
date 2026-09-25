@@ -15,17 +15,11 @@ function checkTransitionPermission(user: any, customer: any, toStage?: PipelineS
     return { allowed: true };
   }
 
-  if (user.role === UserRole.SUPER_ADMIN) {
-    return { allowed: true };
-  }
-
-  if (user.role === UserRole.CITY_ADMIN) {
-    if (user.cityId && customer.cityId !== user.cityId) {
-      return {
-        allowed: false,
-        reason: "You can only manage customers in your assigned city.",
-      };
-    }
+  if (
+    user.role === UserRole.SUPER_ADMIN ||
+    user.role === UserRole.MANAGER ||
+    user.role === UserRole.CITY_ADMIN
+  ) {
     return { allowed: true };
   }
 
@@ -49,16 +43,16 @@ export async function GET() {
     const customers = await prisma.customer.findMany({
       where: {
         deletedAt: null,
-        // ...(user.role === UserRole.CITY_ADMIN && { cityId: user.cityId ?? undefined }),
-        ...((user.role === UserRole.CITY_ADMIN ||
-          user.role === UserRole.SITE_ENGINEER ||
+        ...((user.role === UserRole.SITE_ENGINEER ||
           user.role === UserRole.SITE_ASSESSOR) &&
         user.cityId
           ? { cityId: user.cityId }
           : {}),
-        ...(user.role !== UserRole.SUPER_ADMIN && {
-          currentStage: { not: PipelineStage.LEAD_REGISTRATION },
-        }),
+        ...(user.role !== UserRole.SUPER_ADMIN &&
+          user.role !== UserRole.MANAGER &&
+          user.role !== UserRole.CITY_ADMIN && {
+            currentStage: { not: PipelineStage.LEAD_REGISTRATION },
+          }),
       },
       include: {
         city: true,
@@ -176,6 +170,7 @@ export async function PATCH(request: Request) {
   try {
     const user = await requireRole(
       "SUPER_ADMIN",
+      "MANAGER",
       "CITY_ADMIN",
       "SITE_ENGINEER",
       "SITE_ASSESSOR",
@@ -297,6 +292,8 @@ export async function PATCH(request: Request) {
 
     if (
       user.role !== UserRole.SUPER_ADMIN &&
+      user.role !== UserRole.MANAGER &&
+      user.role !== UserRole.CITY_ADMIN &&
       (fromStage === PipelineStage.LEAD_REGISTRATION ||
         toStage === PipelineStage.LEAD_REGISTRATION)
     ) {

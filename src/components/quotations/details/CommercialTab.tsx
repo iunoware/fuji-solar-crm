@@ -37,7 +37,7 @@ export default function CommercialTab({ quotation }: CommercialTabProps) {
   const grandTotalAmt = Number(quotation.finalAmount ?? quotation.grandTotal ?? quotation.totalAmount ?? 0);
   const taxPercent = Number(quotation.gst || 0);
   const gstDecimal = taxPercent / 100;
-  const calcSubtotal = (grandTotalAmt > 0 && gstDecimal > 0) ? grandTotalAmt / (1 + gstDecimal) : grandTotalAmt;
+  const calcSubtotal = (grandTotalAmt > 0 && gstDecimal > 0) ? Math.round(grandTotalAmt / (1 + gstDecimal)) : grandTotalAmt;
   const calcGst = grandTotalAmt - calcSubtotal;
 
   const subtotalAmt = Number(quotation.subtotal || quotation.amount || calcSubtotal);

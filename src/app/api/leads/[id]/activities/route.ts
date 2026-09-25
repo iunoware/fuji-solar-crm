@@ -26,10 +26,6 @@ export async function GET(request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
 
-    // CITY_ADMIN cannot access lead activities outside their city
-    if (user.role === "CITY_ADMIN" && lead.cityId !== user.cityId) {
-      return NextResponse.json({ error: "Lead not found" }, { status: 404 });
-    }
 
     const activities = await prisma.leadActivity.findMany({
       where: { leadId: id },

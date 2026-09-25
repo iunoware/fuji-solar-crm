@@ -3380,8 +3380,7 @@ export default function CustomersPage() {
                           onChange={(e) =>
                             setEditForm((prev) => ({ ...prev, cityId: e.target.value }))
                           }
-                          disabled={currentUser?.role === "CITY_ADMIN"}
-                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4] disabled:bg-gray-100"
+                          className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
                         >
                           {(editOptions?.cities || cities).map((c) => (
                             <option key={c.id} value={c.id}>

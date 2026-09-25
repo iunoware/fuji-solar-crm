@@ -328,11 +328,6 @@ export async function PATCH(
       return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
     }
 
-    const cityId = invoice.project?.customer?.cityId ?? invoice.customer?.cityId;
-
-    if (currentUser.role === UserRole.CITY_ADMIN && cityId !== currentUser.cityId) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
     const paidAmount = invoice.payments.reduce(
       (total, payment) => total + toNumber(payment.amount),
       0,

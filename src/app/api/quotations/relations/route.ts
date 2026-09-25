@@ -4,12 +4,11 @@ import { requireRole } from "@/lib/auth-guard";
 
 export async function GET() {
   try {
-    const user = await requireRole("SUPER_ADMIN", "CITY_ADMIN");
+    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
 
     const customers = await prisma.customer.findMany({
       where: {
         deletedAt: null,
-        ...(user.role === "CITY_ADMIN" && { cityId: user.cityId ?? undefined }),
       },
       select: {
         id: true,
@@ -24,7 +23,6 @@ export async function GET() {
     const projects = await prisma.project.findMany({
       where: {
         deletedAt: null,
-        ...(user.role === "CITY_ADMIN" && { customer: { cityId: user.cityId ?? undefined } }),
       },
       select: {
         id: true,

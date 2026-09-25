@@ -31,13 +31,6 @@ export async function POST(request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "City is required" }, { status: 400 });
     }
 
-    // CITY_ADMIN cannot create leads outside their city
-    if (user.role === "CITY_ADMIN" && cityId !== user.cityId) {
-      return NextResponse.json(
-        { error: "You can only create leads in your assigned city" },
-        { status: 403 },
-      );
-    }
 
     const assignedUserId = user.id;
 

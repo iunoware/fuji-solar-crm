@@ -60,9 +60,6 @@ export async function GET(request: NextRequest) {
 
     const whereClause: Prisma.CustomerWhereInput = {
       deletedAt: null,
-      ...(currentUser.role === "CITY_ADMIN" && {
-        cityId: currentUser.cityId ?? undefined,
-      }),
     };
 
     // 1. Search Query

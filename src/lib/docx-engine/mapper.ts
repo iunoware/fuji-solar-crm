@@ -203,6 +203,8 @@ export interface WaterHeaterData {
   stagnation_temperature: string;
   tank_diameter: string;
   space_required: string;
+  space_occupied?: string;
+  space_occupancy?: string;
 }
 
 export interface StreetLightData {
@@ -215,6 +217,7 @@ export interface StreetLightData {
   light_backup: string;
   lumens: string;
   luminaire_type: string;
+  battery_specs?: string;
   battery_life: string;
   led_life: string;
   light_warranty?: string;
@@ -270,7 +273,7 @@ export interface DataValidationResult {
   warnings: string[];
 }
 
-// ── Centralized Builder Function ──────────────────────────────────────────────
+// ── Centralized Builder Function 
 
 export function buildDocumentData(quotationRecord: any): DocumentData {
   const qAny = quotationRecord || {};
@@ -354,9 +357,9 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
   const rawGstRate = Number(qAny.gst || 0);
   const gstRateDecimal = rawGstRate / 100;
   const calculatedSubtotal = (rawGrandTotal > 0 && gstRateDecimal > 0)
-    ? Number((rawGrandTotal / (1 + gstRateDecimal)).toFixed(2))
+    ? Math.round(rawGrandTotal / (1 + gstRateDecimal))
     : rawGrandTotal;
-  const calculatedGstAmount = Number((rawGrandTotal - calculatedSubtotal).toFixed(2));
+  const calculatedGstAmount = rawGrandTotal - calculatedSubtotal;
 
   const rawGstAmount = Number(qAny.gstAmount !== undefined && qAny.gstAmount !== null && Number(qAny.gstAmount) > 0 ? qAny.gstAmount : calculatedGstAmount);
   const rawSubtotal = Number(qAny.amount !== undefined && qAny.amount !== null && Number(qAny.amount) > 0 ? qAny.amount : calculatedSubtotal);
@@ -393,9 +396,9 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     grand_total: formatRupees(rawGrandTotal),
     amount_in_words: qAny.amountInWords || numberToWordsIndian(rawGrandTotal),
     rate_per_kw: ratePerKwNum > 0 ? formatRupees(ratePerKwNum) : "₹ 0",
-    rate: formatRupees(Number((rawSubtotal / Math.max(1, Number(qAny.quantity || 1))).toFixed(2))),
-    unit_rate: formatRupees(Number((rawSubtotal / Math.max(1, Number(qAny.quantity || 1))).toFixed(2))),
-    unit_gst: formatRupees(Number((rawGstAmount / Math.max(1, Number(qAny.quantity || 1))).toFixed(2))),
+    rate: formatRupees(Math.round(rawSubtotal / Math.max(1, Number(qAny.quantity || 1)))),
+    unit_rate: formatRupees(Math.round(rawSubtotal / Math.max(1, Number(qAny.quantity || 1)))),
+    unit_gst: formatRupees(Math.round(rawGstAmount / Math.max(1, Number(qAny.quantity || 1)))),
     unit_price: formatRupees(Number(qAny.unitPrice || 0)),
     quantity: String(qAny.quantity || 1),
     payment_terms:
@@ -620,12 +623,15 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       rated_pressure: whAny?.ratedPressure || "0.1 Mpa. (1.kg / Cm²)",
       stagnation_temperature: whAny?.stagnationTemperature || "< 300 Deg.C.",
       tank_diameter: whAny?.tankDiameter || "480 mm. / 520 mm",
-      space_required: whAny?.spaceRequired || qAny.spaceRequired || "Length- 13 feet, width - 7 feet",
+      space_required: whAny?.spaceRequired || whAny?.spaceOccupancy || qAny.spaceRequired || "Length- 13 feet, width - 7 feet",
+      space_occupied: whAny?.spaceOccupied || whAny?.spaceRequired || whAny?.spaceOccupancy || qAny.spaceRequired || "Length- 13 feet, width - 7 feet",
+      space_occupancy: whAny?.spaceOccupancy || whAny?.spaceRequired || whAny?.spaceOccupied || qAny.spaceRequired || "Length- 13 feet, width - 7 feet",
     };
     Object.assign(technical, whData);
   } else if (categoryStr.includes("STREET_LIGHT") || categoryStr.includes("STREET LIGHT")) {
     const slPole = slAny?.poleHeight || qAny.poleHeight || "6m Octagonal GI Pole";
-    const slBattery = slAny?.batteryLife || qAny.batteryLife || "LiFePO4 12V 36Ah";
+    const slBatterySpecs = slAny?.batterySpecs || qAny.batterySpecs || (slAny?.batteryLife && !slAny?.batteryLife.includes("Year") && !slAny?.batteryLife.includes("Yrs") ? slAny.batteryLife : "LiFePO4 - 3.2V / 50Ah");
+    const slBatteryLife = slAny?.batteryLife || qAny.batteryLife || "8 - 12 Years";
     const slPv = slAny?.pvPanelWattage || qAny.pvPanelWattage;
     const slPvType = slAny?.pvPanelType || qAny.pvPanelType || "Mono";
     const slWattage = slAny?.wattage || qAny.wattage;
@@ -637,7 +643,9 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
 
     const slData: StreetLightData = {
       light_pole: slPole,
-      light_battery: slBattery,
+      light_battery: slBatterySpecs,
+      battery_specs: slBatterySpecs,
+      battery_life: slBatteryLife,
       light_panel: slPv ? `${slPv}W Solar Panel - ${slPvType}` : "30W Solar Panel - Mono",
       light_panel_type: slPvType,
       light_panel_wattage: slPv ? `${slPv}W` : "30W",
@@ -645,7 +653,6 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       light_backup: slAutonomy ? `${slAutonomy} Days Autonomy` : "3 Days Autonomy",
       lumens: slLumens ? `${slLumens} Lumens` : "3600 Lumens",
       luminaire_type: slLuminaire,
-      battery_life: slBattery,
       led_life: slLedLife,
       light_warranty: slAny?.warranty || qAny.warranty || "5 Years Comprehensive System Warranty",
       transport_and_installation: slTransport,
@@ -719,10 +726,14 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     payback_years: sol?.forecastedPaybackMonths ? `${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years` : "",
     payback: sol?.forecastedPaybackMonths ? `${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years` : "",
     battery_warranty: (sol?.batteryMake || sol?.batteryQuantity || batteryCompObj) ? (sol?.batteryDescription || "Included") : "N/A (On-Grid)",
+    battery_specs: technical.battery_specs || sol?.batteryDescription || slAny?.batterySpecs || qAny.batterySpecs || "",
+    battery_life: technical.battery_life || slAny?.batteryLife || qAny.batteryLife || "",
 
     // Explicit Hybrid Quotation Aliases & Placeholders
-    required_space: sol?.requiredSpace ?? "",
-    space_required: sol?.requiredSpace ?? "",
+    required_space: technical.space_required || sol?.requiredSpace || whAny?.spaceRequired || qAny.spaceRequired || "",
+    space_required: technical.space_required || sol?.requiredSpace || whAny?.spaceRequired || qAny.spaceRequired || "",
+    space_occupancy: technical.space_occupancy || whAny?.spaceOccupancy || whAny?.spaceRequired || qAny.spaceRequired || "",
+    space_occupied: technical.space_occupied || whAny?.spaceOccupied || whAny?.spaceRequired || qAny.spaceRequired || "",
     scheme_type: sol?.schemeType ?? "",
     scheme_direct: sol?.schemeType ?? "",
     scheme: sol?.schemeType ?? "",

@@ -466,10 +466,6 @@ export default function TasksPage() {
     ) {
       setActiveTab("my");
     }
-
-    if (currentUser.role === "CITY_ADMIN" && activeTab === "all") {
-      setActiveTab("team");
-    }
   }, [currentUser, activeTab]);
 
   const summary = useMemo(() => {
@@ -540,7 +536,7 @@ export default function TasksPage() {
       ? [{ value: "cancelled", label: "Cancelled", count: tabCounts.cancelled }]
       : []),
 
-    ...(currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "MANAGER"
+    ...(currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "MANAGER" || currentUser?.role === "CITY_ADMIN"
       ? [{ value: "all", label: "All Tasks", count: tabCounts.all }]
       : []),
   ] as Array<{ value: TaskTab; label: string; count: number }>;
@@ -554,7 +550,7 @@ export default function TasksPage() {
 
       const matchesTab =
         activeTab === "all"
-          ? (currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "MANAGER") &&
+          ? (currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "MANAGER" || currentUser?.role === "CITY_ADMIN") &&
             task.status === "PENDING"
           : activeTab === "my"
             ? currentUser &&

@@ -588,16 +588,6 @@ export async function GET(request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Customer not found" }, { status: 404 });
     }
 
-    if (
-      currentUser.role === "CITY_ADMIN" &&
-      currentUser.cityId &&
-      customer.cityId !== currentUser.cityId
-    ) {
-      return NextResponse.json(
-        { error: "Customer not found or unauthorized" },
-        { status: 403 },
-      );
-    }
 
     return NextResponse.json(serialize(customer));
   } catch (error: any) {
@@ -634,17 +624,6 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Customer not found" }, { status: 404 });
     }
 
-    // RBAC: CITY_ADMIN cannot modify customers outside their assigned city
-    if (
-      currentUser.role === "CITY_ADMIN" &&
-      currentUser.cityId &&
-      existing.cityId !== currentUser.cityId
-    ) {
-      return NextResponse.json(
-        { error: "Customer not found or unauthorized" },
-        { status: 403 },
-      );
-    }
 
     const body = await request.json();
     const {
@@ -884,17 +863,6 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
     // 13. City ID
     if (cityId !== undefined && cityId !== existing.cityId) {
-      // CITY_ADMIN cannot change city to outside their city
-      if (
-        currentUser.role === "CITY_ADMIN" &&
-        currentUser.cityId &&
-        cityId !== currentUser.cityId
-      ) {
-        return NextResponse.json(
-          { error: "You cannot assign a customer outside your permitted city" },
-          { status: 403 },
-        );
-      }
       const validCity = await prisma.city.findUnique({ where: { id: cityId } });
       if (!validCity || !validCity.isActive) {
         return NextResponse.json(

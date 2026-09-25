@@ -273,6 +273,11 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
               <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Overall Warranty</span>
               <span className="font-bold text-sky-700 mt-1">{quotation.heaterWarranty || "5 Years Brand Warranty"}</span>
             </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Space Occupied</span>
+              <span className="font-semibold text-slate-800 mt-1">{(quotation as any).spaceOccupied || (quotation as any).waterHeaterQuotation?.spaceOccupied || "N/A"}</span>
+            </div>
           </div>
         </div>
       )}
@@ -360,8 +365,13 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
             </div>
 
             <div className="flex flex-col gap-0.5">
-              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Lithium Battery cell</span>
-              <span className="font-bold text-slate-850 mt-1">{quotation.lightBattery || "LiFePO4 12V 36Ah"}</span>
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Battery Specs</span>
+              <span className="font-bold text-slate-850 mt-1">{(quotation as any).batterySpecs || quotation.lightBattery || "LiFePO4 - 3.2V / 50Ah"}</span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Battery Life</span>
+              <span className="font-bold text-slate-850 mt-1">{(quotation as any).batteryLife || "8 - 12 Years"}</span>
             </div>
 
             <div className="flex flex-col gap-0.5">

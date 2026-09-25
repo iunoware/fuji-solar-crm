@@ -58,7 +58,12 @@ type CurrentUser = {
   id: string;
   name: string;
   email: string;
-  role: "SUPER_ADMIN" | "MANAGER" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
+  role:
+    | "SUPER_ADMIN"
+    | "MANAGER"
+    | "CITY_ADMIN"
+    | "SITE_ENGINEER"
+    | "SITE_ASSESSOR";
   cityId: string | null;
   city: {
     id: string;
@@ -230,16 +235,21 @@ export default function Sidebar() {
           title: "Dashboard",
           icon: <Grid size={18} className="shrink-0" />,
         },
+        {
+          link: "/customers",
+          title: "Customers",
+          icon: <User size={18} className="shrink-0" />,
+        },
       ],
     },
     {
       title: "CRM & SALES",
       items: [
-        // {
-        //   link: "/leads",
-        //   title: "Leads",
-        //   icon: <Users size={18} className="shrink-0" />,
-        // },
+        {
+          link: "/leads",
+          title: "Leads",
+          icon: <Users size={18} className="shrink-0" />,
+        },
         {
           link: "/marketing",
           title: "Marketing",
@@ -517,8 +527,9 @@ export default function Sidebar() {
     <section>
       {/* 1. MOBILE FLOATING BUTTON - ALWAYS RENDERED, Tailwind media classes control visibility */}
       <button
-        className={`fixed top-3.5 left-4 z-9999 bg-white text-[#e2231a] border border-[#e5e7eb] rounded-lg p-2 cursor-pointer shadow-md items-center justify-center hidden max-[768px]:flex ${!isCollapsed ? "max-[768px]:hidden!" : ""
-          }`}
+        className={`fixed top-3.5 left-4 z-9999 bg-white text-[#e2231a] border border-[#e5e7eb] rounded-lg p-2 cursor-pointer shadow-md items-center justify-center hidden max-[768px]:flex ${
+          !isCollapsed ? "max-[768px]:hidden!" : ""
+        }`}
         onClick={() => setIsCollapsed(false)}
       >
         <Menu size={24} />
@@ -534,17 +545,19 @@ export default function Sidebar() {
 
       {/* 3. THE SIDEBAR */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 h-screen bg-linear-to-b from-[#2c2c2c] to-[#111111] p-4.5 flex flex-col shrink-0 transition-all duration-300 ease-in-out overflow-hidden whitespace-nowrap z-9998 md:relative md:top-auto md:bottom-auto md:left-auto md:z-auto ${isCollapsed
+        className={`fixed top-0 bottom-0 left-0 h-screen bg-linear-to-b from-[#2c2c2c] to-[#111111] p-4.5 flex flex-col shrink-0 transition-all duration-300 ease-in-out overflow-hidden whitespace-nowrap z-9998 md:relative md:top-auto md:bottom-auto md:left-auto md:z-auto ${
+          isCollapsed
             ? "w-20 px-3 max-[768px]:-translate-x-full max-[768px]:w-64"
             : "w-64"
-          }`}
+        }`}
       >
         {/* Logo Section - Pinned at top */}
         <div
-          className={`shrink-0 flex items-center gap-3 mb-6 transition-all duration-300 ${isCollapsed
+          className={`shrink-0 flex items-center gap-3 mb-6 transition-all duration-300 ${
+            isCollapsed
               ? "flex-col gap-4.5 items-center max-[768px]:flex-row max-[768px]:gap-3"
               : ""
-            }`}
+          }`}
         >
           <div className="relative w-10.5 h-10.5 rounded-[10px] bg-white overflow-hidden shrink-0 flex items-center justify-center">
             <Image
@@ -558,7 +571,9 @@ export default function Sidebar() {
           <div
             className={`logo-text ${isCollapsed ? "hidden max-[768px]:block" : "block"}`}
           >
-            <h2 className="text-white text-xl font-bold m-0 leading-tight">Fuji Solar</h2>
+            <h2 className="text-white text-xl font-bold m-0 leading-tight">
+              Fuji Solar
+            </h2>
             <span className="text-[#8e9ab1] text-[11px] tracking-wider uppercase font-semibold">
               CRM + ERP
             </span>
@@ -566,10 +581,11 @@ export default function Sidebar() {
 
           {/* Close button on mobile, expand/collapse on desktop */}
           <button
-            className={`menu-toggle text-white border-none rounded-[10px] bg-white/8 cursor-pointer flex items-center justify-center shrink-0 transition-all hover:bg-white/15 ${isCollapsed
+            className={`menu-toggle text-white border-none rounded-[10px] bg-white/8 cursor-pointer flex items-center justify-center shrink-0 transition-all hover:bg-white/15 ${
+              isCollapsed
                 ? "m-0 w-8 h-8 max-[768px]:ml-auto max-[768px]:w-8.5 max-[768px]:h-8.5"
                 : "ml-auto w-8.5 h-8.5"
-              }`}
+            }`}
             onClick={() => setIsCollapsed(!isCollapsed)}
             title={
               isCollapsed
@@ -614,7 +630,9 @@ export default function Sidebar() {
               <div className="flex flex-col gap-1">
                 {section.items.map((item, itemIndex) => {
                   const isActive =
-                    item.link === "/" ? pathname === "/" : pathname.startsWith(item.link);
+                    item.link === "/"
+                      ? pathname === "/"
+                      : pathname.startsWith(item.link);
 
                   const hasSubItems = item.subItems && item.subItems.length > 0;
 
@@ -629,10 +647,11 @@ export default function Sidebar() {
                       <Link
                         href={item.link}
                         onClick={handleLinkClick}
-                        className={`flex items-center gap-3 px-4 py-3.5 rounded-xl no-underline transition-all text-sm border-l-4 ${isActive && !hasSubItems
+                        className={`flex items-center gap-3 px-4 py-3.5 rounded-xl no-underline transition-all text-sm border-l-4 ${
+                          isActive && !hasSubItems
                             ? "bg-[#3d3d3d] text-white border-[#e2231a] rounded-l-none rounded-r-xl"
                             : "text-[#a8b1c2] border-transparent hover:bg-[#3d3d3d] hover:text-white"
-                          } ${isCollapsed ? "justify-center py-3.5 px-0" : ""}`}
+                        } ${isCollapsed ? "justify-center py-3.5 px-0" : ""}`}
                       >
                         <span title={item.title} className="relative">
                           {item.icon}
@@ -643,10 +662,11 @@ export default function Sidebar() {
                           )}
                         </span>
                         <span
-                          className={`flex-1 flex items-center justify-between min-w-0 ${isCollapsed
+                          className={`flex-1 flex items-center justify-between min-w-0 ${
+                            isCollapsed
                               ? "hidden max-[768px]:flex justify-center py-3.5 px-0"
                               : "flex"
-                            }`}
+                          }`}
                         >
                           <span className="truncate">{item.title}</span>
                           {unreadCount > 0 && (
@@ -669,12 +689,15 @@ export default function Sidebar() {
                                 key={subIndex}
                                 href={subItem.link}
                                 onClick={handleLinkClick}
-                                className={`py-1.5 px-2 text-xs no-underline transition-all rounded-lg flex items-center gap-2 ${isSubActive
+                                className={`py-1.5 px-2 text-xs no-underline transition-all rounded-lg flex items-center gap-2 ${
+                                  isSubActive
                                     ? "text-white bg-white/10 font-semibold"
                                     : "text-[#a8b1c2] hover:text-white hover:bg-white/5"
-                                  }`}
+                                }`}
                               >
-                                <span className="text-[10px] text-white/30">├─</span>
+                                <span className="text-[10px] text-white/30">
+                                  ├─
+                                </span>
                                 <span>{subItem.title}</span>
                               </Link>
                             );
@@ -693,10 +716,11 @@ export default function Sidebar() {
         <div className="shrink-0 mt-auto flex flex-col gap-2 border-t border-white/5 pt-4">
           <Link
             href="/profile"
-            className={`flex items-center gap-3 bg-white/5 p-3 rounded-[10px] no-underline cursor-pointer border border-transparent transition-all ${isCollapsed
+            className={`flex items-center gap-3 bg-white/5 p-3 rounded-[10px] no-underline cursor-pointer border border-transparent transition-all ${
+              isCollapsed
                 ? "p-0 py-3 justify-center max-[768px]:p-3 max-[768px]:justify-start"
                 : ""
-              }`}
+            }`}
             onClick={handleLinkClick}
           >
             <div className="relative w-7 h-7 grid place-items-center bg-gray-50 rounded-full shrink-0">
