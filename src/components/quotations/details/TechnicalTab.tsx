@@ -299,6 +299,13 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
             </div>
 
             <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Pump Head / Height</span>
+              <span className="font-bold text-slate-800 mt-1">
+                {(quotation as any).pumpHead || "550 ft"}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
               <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Solar Panels (Wp × Qty)</span>
               <span className="font-bold text-slate-850 mt-1">
                 {(quotation as any).panelWattage && (quotation as any).panelQuantity

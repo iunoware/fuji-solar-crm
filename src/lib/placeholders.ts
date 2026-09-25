@@ -100,10 +100,14 @@ export const PLACEHOLDERS = {
     "submitted_to",
     // Solar Water Pump
     "pump_capacity",
+    "pump_head",
+    "pump_title",
     "pump_type",
     "head_in_meters",
     "discharge_lpd",
     "motor_rating_hp",
+    "solar_panel_rating",
+    "total_panel_capacity",
     "pv_module_capacity",
     "controller_type",
     "phase_connection",
@@ -307,6 +311,10 @@ export const PLACEHOLDER_REGISTRY: Record<string, PlaceholderMetadata> = {
 
   // Water Pump
   pump_capacity: { key: "pump_capacity", category: "system", description: "Pump rating", exampleValue: "5 HP" },
+  pump_head: { key: "pump_head", category: "system", description: "Water pump head / depth height", exampleValue: "550 ft" },
+  pump_title: { key: "pump_title", category: "system", description: "Combined Pump capacity and head title", exampleValue: "5 HP (550 ft.)" },
+  solar_panel_rating: { key: "solar_panel_rating", category: "system", description: "Individual solar panel wattage rating", exampleValue: "615 Wp" },
+  total_panel_capacity: { key: "total_panel_capacity", category: "system", description: "Total solar panel capacity", exampleValue: "5535 Wp" },
   pump_type: { key: "pump_type", category: "system", description: "Pump type", exampleValue: "Submersible Pump" },
   head_in_meters: { key: "head_in_meters", category: "system", description: "Total head in meters", exampleValue: "80 M" },
   discharge_lpd: { key: "discharge_lpd", category: "system", description: "Daily discharge rate", exampleValue: "50,000 LPD" },
