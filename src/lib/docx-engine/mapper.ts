@@ -171,6 +171,14 @@ export interface WaterPumpData {
   gi_structure_sets?: string;
   time_required: string;
   space_required: string;
+  pump_title?: string;
+  pump_capacity_and_head?: string;
+  solar_panel_rating?: string;
+  panel_rating?: string;
+  individual_panel_rating?: string;
+  panel_wp?: string;
+  solar_panel_quantity?: string;
+  total_panel_capacity?: string;
 }
 
 export interface WaterHeaterData {
@@ -523,38 +531,58 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
   } else if (categoryStr.includes("WATER_PUMP") || categoryStr.includes("WATER PUMP")) {
     const wpCapacity = wpAny?.pumpCapacity || qAny.pumpCapacity || "5 HP";
     const wpType = wpAny?.pumpType || qAny.pumpType || "Submersible Pump";
-    const wpHead = wpAny?.headInMeters || qAny.headInMeters;
+    const wpHeadVal = wpAny?.pumpHead || qAny.pumpHead || (wpAny?.headInMeters ? `${wpAny.headInMeters} M` : "550 ft");
     const wpDischarge = wpAny?.dischargeLpd || qAny.dischargeLpd;
     const wpMotor = wpAny?.motorRatingHp || qAny.motorRatingHp;
-    const wpPv = wpAny?.pvModuleCapacity || qAny.pvModuleCapacity || "4860 Wp";
+    const wpPanelWattage = wpAny?.panelWattage || qAny.panelWattage || 615;
+    const wpPanelQty = wpAny?.panelQuantity || qAny.panelQuantity || 9;
+    const calcPvCapacity = `${wpPanelWattage * wpPanelQty} Wp`;
+    const wpPv = wpAny?.pvModuleCapacity || qAny.pvModuleCapacity || calcPvCapacity;
     const wpCtrl = wpAny?.controllerType || qAny.controllerType || "MPPT Solar Controller";
     const wpWarranty = wpAny?.warranty || qAny.warranty || "3 Years";
 
     const cameraCostVal = wpAny?.solarCameraCost ? Number(wpAny.solarCameraCost) : (qAny.solarCameraCost ? Number(qAny.solarCameraCost) : 0);
     const cameraCostFormatted = cameraCostVal > 0 ? formatRupees(cameraCostVal) : "₹ 0";
-    const headStr = wpHead ? `${wpHead} M` : "80 M";
     const civilStr = wpAny?.civilScope || qAny.civilScope || "Civil Foundation Included";
     const plumbingStr = wpAny?.plumbingScope || qAny.plumbingScope || "Plumbing and HD Delivery Pipes Included";
     const combinedScope = `${civilStr}. ${plumbingStr}.`;
-    const pumpDesc = `${wpCapacity} ${wpType}`;
+
+    // Dynamic pump title / description using Pump Capacity + Pump Head / Height (Requirement 2)
+    const pumpTitle = wpHeadVal ? `${wpCapacity} (${wpHeadVal})` : wpCapacity;
+    const pumpDesc = `${pumpTitle} ${wpType}`;
 
     const wpData: WaterPumpData = {
       pump_capacity: wpCapacity,
+      pump_head: wpHeadVal,
+      head_in_meters: wpHeadVal,
+      head: wpHeadVal,
+      head_m: wpHeadVal,
+      pump_title: pumpTitle,
+      pump_capacity_and_head: pumpTitle,
       pump_type: wpType,
       pump_description: pumpDesc,
       pump_details: pumpDesc,
-      pump_spec: pumpDesc,
-      head_in_meters: headStr,
-      pump_head: headStr,
-      head: headStr,
-      head_m: headStr,
+      pump_spec: pumpTitle,
       discharge_lpd: wpDischarge ? `${wpDischarge} LPD` : "50,000 LPD",
-      motor_rating_hp: wpMotor ? `${wpMotor} HP` : "5 HP",
+      motor_rating_hp: wpMotor ? `${wpMotor} HP` : wpCapacity,
+      
+      // Separate placeholders for Individual Rating, Panel Quantity, and Total Panel Capacity (Requirement 3)
+      solar_panel_rating: `${wpPanelWattage} Wp`,
+      panel_rating: `${wpPanelWattage} Wp`,
+      panel_wattage: `${wpPanelWattage} Wp`,
+      individual_panel_rating: `${wpPanelWattage} Wp`,
+      panel_wp: `${wpPanelWattage} Wp`,
+      
+      panel_quantity: `${wpPanelQty} Nos.`,
+      solar_panel_quantity: `${wpPanelQty} Nos.`,
+      
       pv_module_capacity: wpPv,
+      total_panel_capacity: wpPv,
       total_installed_capacity_wp: wpPv,
       total_wp: wpPv,
       total_capacity_wp: wpPv,
       total_installed_capacity: wpPv,
+
       controller_type: wpCtrl,
       pump_warranty: wpWarranty,
       pump_drive_warranty: wpWarranty,
@@ -574,8 +602,6 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       civil_plumbing_scope: combinedScope,
       civil_and_plumbing_scope: combinedScope,
       phase_connection: wpAny?.phaseConnection || "3 Phase",
-      panel_wattage: wpAny?.panelWattage ? `${wpAny.panelWattage} Wp` : "615 Wp",
-      panel_quantity: wpAny?.panelQuantity ? `${wpAny.panelQuantity} Nos.` : "9 Nos.",
       pump_quantity: wpAny?.pumpQuantity ? `${wpAny.pumpQuantity} No.` : "1 No.",
       time_required: wpAny?.timeRequired || qAny.timeRequired || "3–5 Days from Receipt of advance",
       space_required: wpAny?.spaceRequired || qAny.spaceRequired || "300 Sq. Ft.",
@@ -914,10 +940,9 @@ export function validateDocumentData(docData: DocumentData): DataValidationResul
   }
 
   // 4. Relational Component & Timeline Checks
-  const isSolar = category.includes("SOLAR_SYSTEM") || category.includes("SOLAR SYSTEM");
-  const isPump = category.includes("WATER_PUMP") || category.includes("WATER PUMP");
+  const isSolar = (category.includes("SOLAR_SYSTEM") || category.includes("SOLAR SYSTEM")) && !category.includes("WATER") && !category.includes("PUMP");
 
-  if ((isSolar || isPump) && docData.components.length === 0) {
+  if (isSolar && docData.components.length === 0) {
     errors.push(`Quotation category '${category}' requires at least one relational component row.`);
   }
 

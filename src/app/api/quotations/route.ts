@@ -178,6 +178,7 @@ function mapDbQuotationToFe(q: any) {
 
     // Water Pump Specifications
     pumpCapacity: wp.pumpCapacity || "",
+    pumpHead: wp.pumpHead || "",
     pumpType: wp.pumpType || "",
     headInMeters: wp.headInMeters ? Number(wp.headInMeters) : null,
     dischargeLpd: wp.dischargeLpd ? Number(wp.dischargeLpd) : null,
@@ -1032,6 +1033,7 @@ export async function POST(request: Request) {
                     contactNumber: body.contactNumber || customer.phone,
                     preparedBy: body.preparedBy || user.name,
                     pumpCapacity: body.pumpCapacity || null,
+                    pumpHead: body.pumpHead || null,
                     pumpType: body.pumpType || null,
                     phaseConnection: body.phaseConnection || null,
                     headInMeters: body.headInMeters

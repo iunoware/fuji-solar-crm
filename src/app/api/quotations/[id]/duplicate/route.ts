@@ -260,6 +260,7 @@ export async function POST(
                     contactNumber: wp.contactNumber,
                     preparedBy: user.name,
                     pumpCapacity: wp.pumpCapacity,
+                    pumpHead: wp.pumpHead,
                     pumpType: wp.pumpType,
                     headInMeters: wp.headInMeters,
                     dischargeLpd: wp.dischargeLpd,

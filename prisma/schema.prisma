@@ -1649,6 +1649,7 @@ model WaterPumpQuotation {
 
   // Pump Details
   pumpCapacity     String?  @db.VarChar(100)
+  pumpHead         String?  @db.VarChar(100)
   pumpType         String?  @db.VarChar(100)
   phaseConnection  String?  @db.VarChar(50)
   headInMeters     Decimal? @db.Decimal(10, 2)

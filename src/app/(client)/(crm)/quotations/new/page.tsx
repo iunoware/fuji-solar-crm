@@ -310,6 +310,7 @@ function CreateQuotationWizardInner() {
 
   // Water Pump Specs
   const [pumpCapacity, setPumpCapacity] = useState("5 HP");
+  const [pumpHead, setPumpHead] = useState("550 ft");
   const [pumpType, setPumpType] = useState("3 PH Solar Water Pumping");
   const [phaseConnection, setPhaseConnection] = useState("3 Phase");
   const [headInMeters, setHeadInMeters] = useState(80);
@@ -713,6 +714,7 @@ function CreateQuotationWizardInner() {
 
         // Water Pump Specs
         if (q.pumpCapacity) setPumpCapacity(q.pumpCapacity);
+        if (q.pumpHead) setPumpHead(q.pumpHead);
         if (q.pumpType) setPumpType(q.pumpType);
         if (q.headInMeters) setHeadInMeters(Number(q.headInMeters));
         if (q.dischargeLpd) setDischargeLpd(Number(q.dischargeLpd));
@@ -1334,6 +1336,7 @@ function CreateQuotationWizardInner() {
 
       // Water Pump Specs
       pumpCapacity,
+      pumpHead,
       pumpType,
       phaseConnection,
       headInMeters,
@@ -2802,6 +2805,18 @@ function CreateQuotationWizardInner() {
                     </div>
                     <div>
                       <label className="text-[11px] font-bold text-slate-700">
+                        Pump Head / Height
+                      </label>
+                      <input
+                        type="text"
+                        value={pumpHead}
+                        onChange={(e) => setPumpHead(e.target.value)}
+                        placeholder="e.g. 550 ft"
+                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700">
                         Phase Connection
                       </label>
                       <select
@@ -3519,26 +3534,28 @@ function CreateQuotationWizardInner() {
               )}
 
               {/* ── Quotation Components Editor (Phase 2)  */}
-              <QuotationComponentsEditor
-                category={category}
-                variant={variant}
-                components={componentsList}
-                onChange={(updated) => setComponentsList(updated)}
-                panelBrand={moduleTechnology}
-                panelWattage={540}
-                panelQuantity={10}
-                inverterBrand="Growatt / Solis"
-                inverterModel="MIN 5000TL-X"
-                structureType={mountingStructureTechnology}
-                batteryMake={batteryMake}
-                batteryDescription={batteryDescription}
-                batteryQuantity={batteryQuantity}
-                systemCapacity={systemCapacity}
-                pumpCapacity={pumpCapacity}
-                pumpType={pumpType}
-                pvModuleCapacity={pvModuleCapacity}
-                giStructureHeight={giStructureHeight}
-              />
+              {category === "Solar System" && (
+                <QuotationComponentsEditor
+                  category={category}
+                  variant={variant}
+                  components={componentsList}
+                  onChange={(updated) => setComponentsList(updated)}
+                  panelBrand={moduleTechnology}
+                  panelWattage={540}
+                  panelQuantity={10}
+                  inverterBrand="Growatt / Solis"
+                  inverterModel="MIN 5000TL-X"
+                  structureType={mountingStructureTechnology}
+                  batteryMake={batteryMake}
+                  batteryDescription={batteryDescription}
+                  batteryQuantity={batteryQuantity}
+                  systemCapacity={systemCapacity}
+                  pumpCapacity={pumpCapacity}
+                  pumpType={pumpType}
+                  pvModuleCapacity={pvModuleCapacity}
+                  giStructureHeight={giStructureHeight}
+                />
+              )}
 
               {/* ── Quotation Timeline Editor (Phase 3) */}
               <QuotationTimelineEditor
@@ -4623,22 +4640,18 @@ function CreateQuotationWizardInner() {
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Pump Capacity
+                            Pump Capacity & HP
                           </span>
                           <span className="font-bold text-[#1d6fa4]">
-                            {renderVal(
-                              pumpCapacity ? `${pumpCapacity} HP` : null,
-                            )}
+                            {renderVal(pumpCapacity)}
                           </span>
                         </div>
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Pump Head
+                            Pump Head / Height
                           </span>
                           <span className="font-semibold text-slate-800">
-                            {renderVal(
-                              headInMeters ? `${headInMeters} M` : null,
-                            )}
+                            {renderVal(pumpHead)}
                           </span>
                         </div>
                         <div>
