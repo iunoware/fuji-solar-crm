@@ -50,6 +50,7 @@ import QuotationTimelineEditor, {
 import {
   numberToWordsIndian,
   formatRupees,
+  formatEnergyRate,
   CommercialCalculationService,
 } from "@/lib/commercial-engine";
 import { STANDARD_QUOTATION_DEFAULTS } from "@/lib/quotation-defaults";
@@ -284,7 +285,7 @@ function CreateQuotationWizardInner() {
     STANDARD_QUOTATION_DEFAULTS.ebBillAfterSolar,
   );
   const [governmentApproval, setGovernmentApproval] = useState(
-    "DISCOM Net-Metering sanction included",
+    "DISCOM Net-Metering Approval",
   );
   const [civilWork, setCivilWork] = useState(
     "Concrete footings and structure grouting included",
@@ -655,7 +656,8 @@ function CreateQuotationWizardInner() {
           setEbBillBeforeSolar(Number(q.ebBillBeforeSolar));
         if (q.ebBillAfterSolar !== undefined && q.ebBillAfterSolar !== null) {
           setEbBillAfterSolar(Number(q.ebBillAfterSolar));
-          if (!q.monthlySavings) setMonthlySavingsAfterSolar(Number(q.ebBillAfterSolar));
+          if (!q.monthlySavings)
+            setMonthlySavingsAfterSolar(Number(q.ebBillAfterSolar));
         }
         if (q.energyRate) setEnergyRatePerAnnum(Number(q.energyRate));
         if (q.ebSanctionUpgradeRequired !== undefined)
@@ -769,7 +771,9 @@ function CreateQuotationWizardInner() {
           setStagnationTemperature(q.stagnationTemperature);
         if (q.tankDiameter) setTankDiameter(q.tankDiameter);
         if (q.spaceOccupied || q.waterHeaterQuotation?.spaceOccupied)
-          setSpaceOccupied(q.spaceOccupied || q.waterHeaterQuotation?.spaceOccupied);
+          setSpaceOccupied(
+            q.spaceOccupied || q.waterHeaterQuotation?.spaceOccupied,
+          );
 
         // Street Light Specs
         if (q.lumens) setLumens(Number(q.lumens));
@@ -905,7 +909,8 @@ function CreateQuotationWizardInner() {
             : "ONGRID"
         : null;
 
-    const targetCustomerType = customerType === "Commercial" ? "Commercial" : "Residential";
+    const targetCustomerType =
+      customerType === "Commercial" ? "Commercial" : "Residential";
 
     const isCategoryMatch = (tCat: string, tDbCat?: string) => {
       const normCat = (tCat || "").toLowerCase();
@@ -924,8 +929,10 @@ function CreateQuotationWizardInner() {
       if (dbCategory !== "SOLAR_SYSTEM") return true;
       const normVar = (tVar || "").toLowerCase();
       const normDbVar = (tDbVar || "").toUpperCase();
-      if (dbVariant === "OFFGRID") return normVar.includes("off") || normDbVar === "OFFGRID";
-      if (dbVariant === "HYBRID") return normVar.includes("hybrid") || normDbVar === "HYBRID";
+      if (dbVariant === "OFFGRID")
+        return normVar.includes("off") || normDbVar === "OFFGRID";
+      if (dbVariant === "HYBRID")
+        return normVar.includes("hybrid") || normDbVar === "HYBRID";
       return normVar.includes("on") || normDbVar === "ONGRID";
     };
 
@@ -935,7 +942,9 @@ function CreateQuotationWizardInner() {
     };
 
     const activeTemplatesForCategory = templates.filter(
-      (t) => t.status === "Active" && isCategoryMatch(t.category, (t as any).dbCategory)
+      (t) =>
+        t.status === "Active" &&
+        isCategoryMatch(t.category, (t as any).dbCategory),
     );
 
     // 1. Strict match: Category + Variant + CustomerType + ProductModel
@@ -943,19 +952,26 @@ function CreateQuotationWizardInner() {
       (t) =>
         isVariantMatch(t.variant || "", (t as any).dbVariant) &&
         isCustomerTypeMatch((t as any).customerType) &&
-        (!productModel || !t.productModel || t.productModel.trim().toLowerCase() === productModel.trim().toLowerCase())
+        (!productModel ||
+          !t.productModel ||
+          t.productModel.trim().toLowerCase() ===
+            productModel.trim().toLowerCase()),
     );
 
     // 2. Category + Variant + CustomerType
     if (!match) {
       match = activeTemplatesForCategory.find(
-        (t) => isVariantMatch(t.variant || "", (t as any).dbVariant) && isCustomerTypeMatch((t as any).customerType)
+        (t) =>
+          isVariantMatch(t.variant || "", (t as any).dbVariant) &&
+          isCustomerTypeMatch((t as any).customerType),
       );
     }
 
     // 3. Category + Variant
     if (!match) {
-      match = activeTemplatesForCategory.find((t) => isVariantMatch(t.variant || "", (t as any).dbVariant));
+      match = activeTemplatesForCategory.find((t) =>
+        isVariantMatch(t.variant || "", (t as any).dbVariant),
+      );
     }
 
     // 4. Any active template strictly within the same Category
@@ -1068,19 +1084,15 @@ function CreateQuotationWizardInner() {
         toast.error("Installation Address is required.");
         return;
       }
+      if (gstNumber.trim() && gstNumber.trim().length !== 15) {
+        toast.error("GSTIN must be exactly 15 characters.");
+        return;
+      }
       if (customerType === "Commercial") {
         if (!companyName.trim()) {
           toast.error(
             "Please enter Company / Business Name for Commercial customer.",
           );
-          return;
-        }
-        if (!gstNumber.trim()) {
-          toast.error("Please enter GSTIN for Commercial customer.");
-          return;
-        }
-        if (gstNumber.trim().length !== 15) {
-          toast.error("GSTIN must be exactly 15 characters.");
           return;
         }
         if (!contactPersonName.trim()) {
@@ -1241,7 +1253,7 @@ function CreateQuotationWizardInner() {
       customerId: selectedCustomerId,
       customerType,
       companyName: customerType === "Commercial" ? companyName : "",
-      gstNumber: customerType === "Commercial" ? gstNumber : "",
+      gstNumber: gstNumber ? gstNumber.trim().toUpperCase() : "",
       contactPersonName: customerType === "Commercial" ? contactPersonName : "",
       contactPersonDesignation:
         customerType === "Commercial" ? contactPersonDesignation : "",
@@ -1345,13 +1357,20 @@ function CreateQuotationWizardInner() {
             ? Number(ebBillBeforeSolar) - Number(ebBillAfterSolar)
             : 0,
       ebBillBeforeSolar:
-        ebBillBeforeSolar !== "" && ebBillBeforeSolar !== null && ebBillBeforeSolar !== undefined
+        ebBillBeforeSolar !== "" &&
+        ebBillBeforeSolar !== null &&
+        ebBillBeforeSolar !== undefined
           ? Number(ebBillBeforeSolar)
           : null,
       ebBillAfterSolar:
-        ebBillAfterSolar !== "" && ebBillAfterSolar !== null && ebBillAfterSolar !== undefined
+        ebBillAfterSolar !== "" &&
+        ebBillAfterSolar !== null &&
+        ebBillAfterSolar !== undefined
           ? Number(ebBillAfterSolar)
-          : customerType === "Commercial" && monthlySavingsAfterSolar !== "" && monthlySavingsAfterSolar !== null && monthlySavingsAfterSolar !== undefined
+          : customerType === "Commercial" &&
+              monthlySavingsAfterSolar !== "" &&
+              monthlySavingsAfterSolar !== null &&
+              monthlySavingsAfterSolar !== undefined
             ? Number(monthlySavingsAfterSolar)
             : null,
       governmentApproval,
@@ -1833,8 +1852,7 @@ function CreateQuotationWizardInner() {
 
                     <div className="flex flex-col gap-1">
                       <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
-                        GSTIN (15-Character){" "}
-                        <span className="text-red-500">*</span>
+                        GSTIN (Optional)
                       </label>
                       <input
                         type="text"
@@ -1946,6 +1964,24 @@ function CreateQuotationWizardInner() {
                       className="px-3 py-2 border border-slate-200 bg-white rounded-xl text-xs font-semibold outline-none focus:ring-1 focus:ring-[#1d6fa4]"
                     />
                   </div>
+
+                  {customerType !== "Commercial" && (
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                        GSTIN (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={15}
+                        value={gstNumber}
+                        onChange={(e) =>
+                          setGstNumber(e.target.value.toUpperCase())
+                        }
+                        placeholder="e.g. 33AAAAA0000A1Z5"
+                        className="px-3 py-2 border border-slate-200 bg-white rounded-xl text-xs font-mono font-bold uppercase outline-none focus:ring-1 focus:ring-[#1d6fa4]"
+                      />
+                    </div>
+                  )}
 
                   <div className="flex flex-col gap-1 sm:col-span-2">
                     <label className="text-[11px] font-bold text-slate-700">
@@ -2565,7 +2601,9 @@ function CreateQuotationWizardInner() {
                             value={energyRatePerAnnum}
                             onChange={(e) =>
                               setEnergyRatePerAnnum(
-                                parseFloat(e.target.value) || 0,
+                                e.target.value !== ""
+                                  ? parseFloat(e.target.value)
+                                  : "",
                               )
                             }
                             placeholder="10.27"
@@ -2657,7 +2695,9 @@ function CreateQuotationWizardInner() {
                             value={energyRatePerAnnum}
                             onChange={(e) =>
                               setEnergyRatePerAnnum(
-                                parseFloat(e.target.value) || 0,
+                                e.target.value !== ""
+                                  ? parseFloat(e.target.value)
+                                  : "",
                               )
                             }
                             placeholder="8.50"
@@ -2698,8 +2738,9 @@ function CreateQuotationWizardInner() {
                         </div>
                         <div>
                           <label className="text-[11px] font-bold text-slate-700">
-                            EB Bill Before Solar (₹/
-                            {ebBillFrequency === "Bi-Monthly" ? "bi-mo" : "mo"})
+                            {/* EB Bill Before Solar (₹/
+                            {ebBillFrequency === "Bi-Monthly" ? "bi-mo" : "mo"}) */}
+                            EB Bill Before Solar (per bill)
                           </label>
                           <input
                             type="number"
@@ -2714,8 +2755,9 @@ function CreateQuotationWizardInner() {
                         </div>
                         <div>
                           <label className="text-[11px] font-bold text-slate-700">
-                            Forecasted EB Bill After Solar (₹/
-                            {ebBillFrequency === "Bi-Monthly" ? "bi-mo" : "mo"})
+                            {/* Forecasted EB Bill After Solar (₹/
+                            {ebBillFrequency === "Bi-Monthly" ? "bi-mo" : "mo"}) */}
+                            Forecasted EB Bill After Solar (per bill)
                           </label>
                           <input
                             type="number"
@@ -2736,7 +2778,7 @@ function CreateQuotationWizardInner() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="bg-slate-50/60 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
                       <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider m-0">
-                        Client & Civil Scope
+                        Client Scope
                       </h4>
                       <div>
                         <label className="text-[11px] font-bold text-slate-700">
@@ -4231,6 +4273,16 @@ function CreateQuotationWizardInner() {
                             </div>
                           </>
                         )}
+                        {customerType !== "Commercial" && gstNumber.trim() && (
+                          <div>
+                            <span className="text-slate-400 font-medium block text-[10.5px]">
+                              GSTIN Number
+                            </span>
+                            <span className="font-semibold text-slate-800 font-mono">
+                              {renderVal(gstNumber)}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -4459,8 +4511,10 @@ function CreateQuotationWizardInner() {
                           </span>
                           <span className="font-semibold text-slate-800">
                             {renderVal(
-                              energyRatePerAnnum
-                                ? formatRupees(energyRatePerAnnum)
+                              energyRatePerAnnum !== "" &&
+                                energyRatePerAnnum !== null &&
+                                energyRatePerAnnum !== undefined
+                                ? formatEnergyRate(energyRatePerAnnum)
                                 : null,
                             )}
                           </span>

@@ -67,7 +67,7 @@ function mapDbQuotationToFe(q: any) {
     address,
     city,
     ebNumber: sol.ebNumber || "",
-    gstNumber: "",
+    gstNumber: q.gstNumber || q.customer?.gstNumber || "",
     quotationDate: formatQuotationDate(q.issuedAt || q.createdAt),
     projectType: sol.projectType || "Residential",
     subsidyScheme: sol.subsidyScheme || "",
