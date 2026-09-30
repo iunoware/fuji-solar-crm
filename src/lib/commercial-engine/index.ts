@@ -10,12 +10,14 @@ import {
   CommercialFieldDiscrepancy,
   CommercialValidationResult,
   formatRupees,
+  formatEnergyRate,
   numberToWordsIndian,
 } from "./service";
 
 export {
   CommercialCalculationService,
   formatRupees,
+  formatEnergyRate,
   numberToWordsIndian,
 };
 

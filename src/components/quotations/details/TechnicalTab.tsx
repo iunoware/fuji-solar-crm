@@ -10,6 +10,7 @@ import {
   Sun,
   ShieldAlert
 } from "lucide-react";
+import { formatEnergyRate } from "@/lib/commercial-engine";
 
 interface TechnicalTabProps {
   quotation: {
@@ -174,10 +175,10 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
                 <span className="font-extrabold text-emerald-700 text-sm mt-1">{quotation.annualGeneration ? `${Number(quotation.annualGeneration).toLocaleString("en-IN")} kWh` : "N/A"}</span>
               </div>
 
-              {(quotation as any).energyRate > 0 && (
+              {((quotation as any).energyRate > 0 || (quotation as any).energyRatePerAnnum > 0) && (
                 <div className="flex flex-col gap-0.5">
                   <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Energy Rate for Generation</span>
-                  <span className="font-extrabold text-slate-900 text-xs mt-1">₹{Number((quotation as any).energyRate).toFixed(2)} / Unit</span>
+                  <span className="font-extrabold text-slate-900 text-xs mt-1">{formatEnergyRate((quotation as any).energyRatePerAnnum || (quotation as any).energyRate)} / Unit</span>
                 </div>
               )}
 
