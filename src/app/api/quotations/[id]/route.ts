@@ -17,10 +17,10 @@ function mapDbQuotationToFe(q: any) {
   // Historical Customer Snapshot (Primary Single Source of Truth)
   const hasSnapshot = Boolean(
     q.customerName ||
-      q.customerPhone ||
-      (q.customerEmail !== undefined && q.customerEmail !== null) ||
-      q.customerAddress ||
-      q.customerCity,
+    q.customerPhone ||
+    (q.customerEmail !== undefined && q.customerEmail !== null) ||
+    q.customerAddress ||
+    q.customerCity,
   );
   const customerName =
     q.customerName || (hasSnapshot ? "" : q.customer?.name) || "N/A";
@@ -29,7 +29,9 @@ function mapDbQuotationToFe(q: any) {
   const email =
     (q.customerEmail !== undefined && q.customerEmail !== null
       ? q.customerEmail
-      : (hasSnapshot ? "" : q.customer?.email)) || "";
+      : hasSnapshot
+        ? ""
+        : q.customer?.email) || "";
   const address =
     q.customerAddress ||
     q.installationAddress ||
@@ -123,8 +125,18 @@ function mapDbQuotationToFe(q: any) {
       ? Number(sol.systemCapacity)
       : Number(sol.systemSize || 0),
     panelBrand,
-    panelWattage: feCategory === "Solar Water Pump" && wp.panelWattage !== undefined && wp.panelWattage !== null ? Number(wp.panelWattage) : panelWattage,
-    panelQuantity: feCategory === "Solar Water Pump" && wp.panelQuantity !== undefined && wp.panelQuantity !== null ? Number(wp.panelQuantity) : panelQuantity,
+    panelWattage:
+      feCategory === "Solar Water Pump" &&
+      wp.panelWattage !== undefined &&
+      wp.panelWattage !== null
+        ? Number(wp.panelWattage)
+        : panelWattage,
+    panelQuantity:
+      feCategory === "Solar Water Pump" &&
+      wp.panelQuantity !== undefined &&
+      wp.panelQuantity !== null
+        ? Number(wp.panelQuantity)
+        : panelQuantity,
     inverterBrand,
     inverterModel,
     structureType: sol.mountingStructureTechnology || "",
@@ -601,7 +613,8 @@ export async function PATCH(
         if (existing.status === "APPROVED" && requestedDbStatus !== "SENT") {
           return NextResponse.json(
             {
-              error: "Approved quotations can only be marked as Sent to Customer.",
+              error:
+                "Approved quotations can only be marked as Sent to Customer.",
             },
             { status: 400 },
           );
@@ -610,7 +623,9 @@ export async function PATCH(
         if (requestedDbStatus === "SENT") {
           if (existing.status !== "APPROVED" && existing.status !== "SENT") {
             return NextResponse.json(
-              { error: "Quotation must be approved before sending to customer." },
+              {
+                error: "Quotation must be approved before sending to customer.",
+              },
               { status: 403 },
             );
           }
@@ -622,7 +637,9 @@ export async function PATCH(
             String(user.role) !== "MANAGER"
           ) {
             return NextResponse.json(
-              { error: "Only Super Admins and Managers can approve quotations." },
+              {
+                error: "Only Super Admins and Managers can approve quotations.",
+              },
               { status: 403 },
             );
           }
@@ -650,7 +667,9 @@ export async function PATCH(
             String(user.role) !== "MANAGER"
           ) {
             return NextResponse.json(
-              { error: "Only Super Admins and Managers can reject quotations." },
+              {
+                error: "Only Super Admins and Managers can reject quotations.",
+              },
               { status: 403 },
             );
           }
@@ -741,7 +760,9 @@ export async function PATCH(
         notes: body.notes !== undefined ? body.notes : undefined,
         internalRemarks:
           body.internalRemarks !== undefined ? body.internalRemarks : undefined,
-        issuedAt: body.quotationDate ? parseQuotationDateInput(body.quotationDate) : undefined,
+        issuedAt: body.quotationDate
+          ? parseQuotationDateInput(body.quotationDate)
+          : undefined,
       };
 
       // Backend Commercial Validation
@@ -1021,7 +1042,9 @@ export async function PATCH(
               governmentApproval: body.governmentApproval || null,
               civilWork: body.civilWork || null,
               includingCivilWork: body.includingCivilWork || "Yes",
-              nos: body.nos || (body.quantity ? String(body.quantity).padStart(2, "0") : "01"),
+              nos:
+                body.nos ||
+                (body.quantity ? String(body.quantity).padStart(2, "0") : "01"),
               systemSize:
                 body.systemSize || (systemKw ? String(systemKw) : null),
               quantity: body.quantity ? Number(body.quantity) : 1,
@@ -1241,8 +1264,12 @@ export async function PATCH(
               motorRatingHp: body.motorRatingHp
                 ? Number(body.motorRatingHp)
                 : null,
-              panelWattage: body.panelWattage ? Number(body.panelWattage) : null,
-              panelQuantity: body.panelQuantity ? Number(body.panelQuantity) : null,
+              panelWattage: body.panelWattage
+                ? Number(body.panelWattage)
+                : null,
+              panelQuantity: body.panelQuantity
+                ? Number(body.panelQuantity)
+                : null,
               pumpQuantity: body.pumpQuantity ? Number(body.pumpQuantity) : 1,
               pvModuleCapacity: body.pvModuleCapacity || null,
               controllerType: body.controllerType || null,
@@ -1251,7 +1278,9 @@ export async function PATCH(
               annexureText: body.annexureText || null,
               unitConsists: body.unitConsists || null,
               giStructureHeight: body.giStructureHeight || null,
-              giStructureSets: body.giStructureSets ? Number(body.giStructureSets) : 4,
+              giStructureSets: body.giStructureSets
+                ? Number(body.giStructureSets)
+                : 4,
               civilScope: body.civilScope || null,
               plumbingScope: body.plumbingScope || null,
               paymentTerms: body.paymentTerms || null,
@@ -1758,12 +1787,12 @@ export async function DELETE(
       );
     }
 
-    if (existing.status === "APPROVED") {
-      return NextResponse.json(
-        { error: "Approved quotations cannot be deleted." },
-        { status: 403 },
-      );
-    }
+    // if (existing.status === "APPROVED") {
+    //   return NextResponse.json(
+    //     { error: "Approved quotations cannot be deleted." },
+    //     { status: 403 },
+    //   );
+    // }
 
     await prisma.$transaction(async (tx) => {
       await tx.quotation.update({
