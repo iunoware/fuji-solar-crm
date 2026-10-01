@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 // import { useRouter } from "next/navigation";
-import { Loader2, Plus, Search, X, Edit, Trash2 } from "lucide-react";
+import { Download, Loader2, Plus, Search, X, Edit, Trash2 } from "lucide-react";
 // import { getCurrentUser } from "@/lib/current-user";
 import { toast } from "sonner";
 import axios from "axios";
@@ -104,6 +104,52 @@ export default function Materials() {
   const [categoryId, setCategoryId] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+
+  const handleExportMaterials = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    try {
+      const params = new URLSearchParams({
+        search: searchQuery.trim(),
+        status: statusFilter,
+        categoryId: categoryFilter,
+        brandId: brandFilter,
+      });
+
+      const response = await fetch(`/api/materials/export?${params.toString()}`, {
+        method: "GET",
+      });
+
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(payload?.error || "Failed to download material data");
+      }
+
+      const blob = await response.blob();
+      const disposition = response.headers.get("Content-Disposition");
+      const fileNameMatch = disposition?.match(/filename="?([^"]+)"?/i);
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const fileName = fileNameMatch?.[1] ?? `FUJI-SOLAR-Materials-${todayStr}.xlsx`;
+
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(downloadUrl);
+
+      toast.success("Material data downloaded successfully");
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to download material data");
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   useEffect(() => {
     async function loadMaterials() {
@@ -479,6 +525,25 @@ export default function Materials() {
                 </button>
               )}
             </div>
+
+            {/* Download / Export */}
+            <button
+              onClick={() => void handleExportMaterials()}
+              disabled={isExporting}
+              className="border border-gray-200 bg-white hover:bg-gray-50 disabled:bg-gray-100 text-gray-700 text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0"
+            >
+              {isExporting ? (
+                <>
+                  <Loader2 size={14} className="animate-spin text-[#1d6fa4]" />
+                  <span>Downloading...</span>
+                </>
+              ) : (
+                <>
+                  <Download size={14} className="text-gray-600" />
+                  <span>Download / Export</span>
+                </>
+              )}
+            </button>
 
             {/* Add button */}
             <button
