@@ -67,6 +67,7 @@ export interface CommercialData {
   subsidy_info_note: string;
   taxable_amount: string;
   total_project_cost: string;
+  effective_investment: string;
   net_investment: string;
   final_amount: string;
   grand_total: string;
@@ -105,6 +106,9 @@ export interface SolarSystemData {
   battery_description: string;
   battery_quantity: string;
   annual_generation: string;
+  annual_savings: string;
+  life_savings: string;
+  effective_investment: string;
   monthly_savings: string;
   payback_period: string;
   plant_life: string;
@@ -129,6 +133,11 @@ export interface SolarSystemData {
   export_configuration?: string;
   zero_export_device?: string;
   eb_sanction_upgrade_required?: string;
+  ac_cable_yes_no?: string;
+  govt_approval_yes_no?: string;
+  civil_work_yes_no?: string;
+  wifi_yes_or_no?: string;
+  unloading_yes_no?: string;
   current_eb_sanctioned_load?: string;
   required_eb_sanctioned_load?: string;
   sanction_load_upgrade_fee?: string;
@@ -438,6 +447,32 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
   const rawTotalProjectCost = rawGrandTotal;
   const ratePerKwNum = Number(qAny.ratePerKw || sol?.ratePerKw || 0);
 
+  const rawKwForRoi = sol?.systemCapacity
+    ? parseFloat(String(sol.systemCapacity).replace(/[^0-9.]/g, ""))
+    : sol?.systemSize
+      ? parseFloat(String(sol.systemSize).replace(/[^0-9.]/g, ""))
+      : 0;
+  const rawEnergyRateForRoi = sol?.energyRatePerAnnum
+    ? Number(sol.energyRatePerAnnum)
+    : qAny.energyRate
+      ? Number(qAny.energyRate)
+      : 8.5;
+
+  const acCableVal = Boolean(sol?.acCableScope ?? sol?.acCable) ? "By FHEL" : "";
+  const govtApprovalVal = Boolean(sol?.govtApprovalScope ?? (typeof sol?.govtApproval === "boolean" ? sol.govtApproval : false)) ? "By FHEL" : "";
+  const civilWorkVal = Boolean(sol?.civilWorkScope ?? (typeof sol?.civilWork === "boolean" ? sol.civilWork : false)) ? "By FHEL" : "";
+  const wifiVal = Boolean(sol?.wifiScope ?? sol?.wifi) ? "By FHEL" : "";
+  const unloadingVal = Boolean(sol?.unloadingScope ?? sol?.unloading) ? "By FHEL" : "";
+
+  const roiCalculated = CommercialCalculationService.calculateRoi({
+    systemSizeKw: rawKwForRoi,
+    energyRate: rawEnergyRateForRoi,
+    finalQuotedAmount: rawGrandTotal,
+    amountBeforeGST: rawSubtotal,
+    applySubsidy: applySubsidy,
+    subsidyAmount: rawSubsidyAmount,
+  });
+
   const commercial: CommercialData = {
     subtotal: formatRupees(rawSubtotal),
     amount: formatRupees(rawSubtotal),
@@ -458,6 +493,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
         : "",
     taxable_amount: formatRupees(rawTaxableAmount),
     total_project_cost: formatRupees(rawTotalProjectCost),
+    effective_investment: roiCalculated.formatted.effectiveInvestment,
     net_investment: formatRupees(rawGrandTotal),
     final_amount: formatRupees(rawGrandTotal),
     grand_total: formatRupees(rawGrandTotal),
@@ -584,18 +620,19 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       battery_quantity: sol?.batteryQuantity
         ? String(sol.batteryQuantity)
         : batteryComp?.quantity || "0",
-      annual_generation: sol?.forecastedSolarGeneration
-        ? `${sol.forecastedSolarGeneration}`
-        : "",
+      annual_generation: roiCalculated.formatted.annualSolarGeneration,
+      annual_savings: roiCalculated.formatted.annualSavings,
+      life_savings: roiCalculated.formatted.lifeSavings,
+      effective_investment: roiCalculated.formatted.effectiveInvestment,
       monthly_savings:
         sol?.ebBillBeforeSolar && sol?.ebBillAfterSolar
           ? formatRupees(
               Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar),
             )
-          : "",
+          : roiCalculated.formatted.annualSavings,
       payback_period: sol?.forecastedPaybackMonths
-        ? `${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years`
-        : "",
+        ? `${sol.forecastedPaybackMonths} Months`
+        : roiCalculated.formatted.paybackPeriod,
       plant_life: "25 Years",
       eb_number: sol?.ebNumber || "N/A",
       tariff: sol?.tariff || "",
@@ -606,6 +643,11 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       serial_number: sol?.serialNumber || qAny.quotationNumber || "N/A",
       government_approval: sol?.governmentApproval || "",
       civil_work: sol?.civilWork || "",
+      ac_cable_yes_no: acCableVal,
+      govt_approval_yes_no: govtApprovalVal,
+      civil_work_yes_no: civilWorkVal,
+      wifi_yes_or_no: wifiVal,
+      unloading_yes_no: unloadingVal,
       energy_rate: sol?.energyRatePerAnnum
         ? formatEnergyRate(sol.energyRatePerAnnum)
         : "",
@@ -1000,42 +1042,31 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       structCompObj?.description ||
       structCompObj?.make ||
       "",
-    forecasted_generation: sol?.forecastedSolarGeneration
-      ? `${sol.forecastedSolarGeneration}`
-      : "",
-    forecasted_solar_generation: sol?.forecastedSolarGeneration
-      ? `${sol.forecastedSolarGeneration}`
-      : "",
-    annual_generation: sol?.forecastedSolarGeneration
-      ? `${sol.forecastedSolarGeneration} `
-      : "",
-    annual_yield: sol?.forecastedSolarGeneration
-      ? `${sol.forecastedSolarGeneration} `
-      : "",
-    estimated_generation: sol?.forecastedSolarGeneration
-      ? `${sol.forecastedSolarGeneration} `
-      : "",
-    energy_rate_per_annum: sol?.energyRatePerAnnum
-      ? formatEnergyRate(sol.energyRatePerAnnum)
-      : "",
-    energy_rate: sol?.energyRatePerAnnum
-      ? formatEnergyRate(sol.energyRatePerAnnum)
-      : "",
+    forecasted_generation: roiCalculated.formatted.annualSolarGeneration,
+    forecasted_solar_generation: roiCalculated.formatted.annualSolarGeneration,
+    annual_generation: roiCalculated.formatted.annualSolarGeneration,
+    annual_yield: roiCalculated.formatted.annualSolarGeneration,
+    estimated_generation: roiCalculated.formatted.annualSolarGeneration,
+    energy_rate_per_annum: roiCalculated.formatted.energyRate,
+    energy_rate: roiCalculated.formatted.energyRate,
+    annual_savings: roiCalculated.formatted.annualSavings,
+    life_savings: roiCalculated.formatted.lifeSavings,
+    effective_investment: roiCalculated.formatted.effectiveInvestment,
     forecasted_payback_months: sol?.forecastedPaybackMonths
       ? `${sol.forecastedPaybackMonths} Months`
-      : "",
+      : roiCalculated.formatted.paybackPeriod,
     forecasted_payback: sol?.forecastedPaybackMonths
-      ? `${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years`
-      : "",
+      ? `${sol.forecastedPaybackMonths} Months`
+      : roiCalculated.formatted.paybackPeriod,
     payback_period: sol?.forecastedPaybackMonths
-      ? `${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years`
-      : "",
+      ? `${sol.forecastedPaybackMonths} Months`
+      : roiCalculated.formatted.paybackPeriod,
     payback_years: sol?.forecastedPaybackMonths
-      ? `${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years`
-      : "",
+      ? `${sol.forecastedPaybackMonths} Months`
+      : roiCalculated.formatted.paybackPeriod,
     payback: sol?.forecastedPaybackMonths
-      ? `${(Number(sol.forecastedPaybackMonths) / 12).toFixed(1)} Years`
-      : "",
+      ? `${sol.forecastedPaybackMonths} Months`
+      : roiCalculated.formatted.paybackPeriod,
     eb_bill_after_solar:
       technical.eb_bill_after_solar ||
       (sol?.ebBillAfterSolar
@@ -1112,6 +1143,11 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     civil_scope: sol?.civilWork ?? "",
     including_civil_work: sol?.includingCivilWork ?? "",
     includingCivilWork: sol?.includingCivilWork ?? "",
+    ac_cable_yes_no: acCableVal,
+    govt_approval_yes_no: govtApprovalVal,
+    civil_work_yes_no: civilWorkVal,
+    wifi_yes_or_no: wifiVal,
+    unloading_yes_no: unloadingVal,
     performance_warranty: sol?.modulePerformanceWarranty ?? "",
     solar_module_performance_warranty: sol?.modulePerformanceWarranty ?? "",
     nos: sol?.nos || String(qAny.quantity || 1).padStart(2, "0"),

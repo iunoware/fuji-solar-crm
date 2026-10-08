@@ -284,6 +284,12 @@ function CreateQuotationWizardInner() {
   const [ebBillAfterSolar, setEbBillAfterSolar] = useState<number | "">(
     STANDARD_QUOTATION_DEFAULTS.ebBillAfterSolar,
   );
+  const [acCableScope, setAcCableScope] = useState<boolean>(false);
+  const [govtApprovalScope, setGovtApprovalScope] = useState<boolean>(false);
+  const [civilWorkScope, setCivilWorkScope] = useState<boolean>(false);
+  const [wifiScope, setWifiScope] = useState<boolean>(false);
+  const [unloadingScope, setUnloadingScope] = useState<boolean>(false);
+
   const [governmentApproval, setGovernmentApproval] = useState(
     "DISCOM Net-Metering Approval",
   );
@@ -492,6 +498,36 @@ function CreateQuotationWizardInner() {
     subsidyAmount,
   ]);
 
+  // ── Real-Time ROI & Savings Projections Calculation Engine ──────────────────
+  const activeRoi = useMemo(() => {
+    const kw = parseFloat(String(systemCapacity).replace(/[^0-9.]/g, "")) || 0;
+    const rate =
+      energyRatePerAnnum !== "" &&
+      energyRatePerAnnum !== null &&
+      energyRatePerAnnum !== undefined
+        ? Number(energyRatePerAnnum)
+        : 8.5;
+    const amountBeforeGST = activeCommercial.subtotal;
+    const finalQuotedAmount = activeCommercial.grandTotal;
+    const subsidy = applySubsidy ? subsidyAmount : 0;
+
+    return CommercialCalculationService.calculateRoi({
+      systemSizeKw: kw,
+      energyRate: rate,
+      finalQuotedAmount: finalQuotedAmount,
+      amountBeforeGST: amountBeforeGST,
+      applySubsidy: applySubsidy,
+      subsidyAmount: subsidy,
+    });
+  }, [
+    systemCapacity,
+    energyRatePerAnnum,
+    activeCommercial.subtotal,
+    activeCommercial.grandTotal,
+    applySubsidy,
+    subsidyAmount,
+  ]);
+
   // ── STEP 3: Quotation Components & Timelines List State ────────────────────
   const [componentsList, setComponentsList] = useState<
     QuotationComponentItem[]
@@ -687,6 +723,21 @@ function CreateQuotationWizardInner() {
           setRequiredSpace(q.requiredSpace ?? "");
         if (q.schemeType !== undefined) setSchemeType(q.schemeType ?? "");
         if (q.reference !== undefined) setReference(q.reference ?? "");
+
+        if (q.acCableScope !== undefined) setAcCableScope(Boolean(q.acCableScope));
+        else if (q.acCable !== undefined && typeof q.acCable === "boolean") setAcCableScope(Boolean(q.acCable));
+
+        if (q.govtApprovalScope !== undefined) setGovtApprovalScope(Boolean(q.govtApprovalScope));
+        else if (q.govtApproval !== undefined && typeof q.govtApproval === "boolean") setGovtApprovalScope(Boolean(q.govtApproval));
+
+        if (q.civilWorkScope !== undefined) setCivilWorkScope(Boolean(q.civilWorkScope));
+        else if (q.civilWork !== undefined && typeof q.civilWork === "boolean") setCivilWorkScope(Boolean(q.civilWork));
+
+        if (q.wifiScope !== undefined) setWifiScope(Boolean(q.wifiScope));
+        else if (q.wifi !== undefined && typeof q.wifi === "boolean") setWifiScope(Boolean(q.wifi));
+
+        if (q.unloadingScope !== undefined) setUnloadingScope(Boolean(q.unloadingScope));
+        else if (q.unloading !== undefined && typeof q.unloading === "boolean") setUnloadingScope(Boolean(q.unloading));
 
         if (q.governmentApproval !== undefined)
           setGovernmentApproval(q.governmentApproval ?? "");
@@ -1167,43 +1218,6 @@ function CreateQuotationWizardInner() {
           }
         }
         if (customerType === "Commercial") {
-          if (
-            !forecastedSolarGeneration ||
-            Number(forecastedSolarGeneration) <= 0
-          ) {
-            toast.error(
-              "Please enter Forecasted Solar Generation per Annum (units).",
-            );
-            return;
-          }
-          if (!energyRatePerAnnum || Number(energyRatePerAnnum) <= 0) {
-            toast.error(
-              "Please enter Energy Rate for Generation per Annum (₹/Unit).",
-            );
-            return;
-          }
-          if (
-            !forecastedPaybackMonths ||
-            Number(forecastedPaybackMonths) <= 0
-          ) {
-            toast.error("Please enter Forecasted Payback (Months).");
-            return;
-          }
-          if (!plantLife || Number(plantLife) <= 0) {
-            toast.error("Please enter Forecasted Plant Life (Years).");
-            return;
-          }
-          if (
-            monthlySavingsAfterSolar === "" ||
-            monthlySavingsAfterSolar === null ||
-            isNaN(Number(monthlySavingsAfterSolar)) ||
-            Number(monthlySavingsAfterSolar) < 0
-          ) {
-            toast.error(
-              "Please enter Forecasted EB Savings After Solar per Bill (Monthly).",
-            );
-            return;
-          }
           if (!exportConfiguration) {
             toast.error("Please select Export Configuration.");
             return;
@@ -1333,19 +1347,14 @@ function CreateQuotationWizardInner() {
       requiredSpace,
       schemeType,
       reference,
-      forecastedSolarGeneration:
-        forecastedSolarGeneration !== ""
-          ? Number(forecastedSolarGeneration)
-          : null,
-      energyRatePerAnnum:
-        energyRatePerAnnum !== "" ? Number(energyRatePerAnnum) : null,
-      energyRate: energyRatePerAnnum !== "" ? Number(energyRatePerAnnum) : null,
-      forecastedPaybackMonths:
-        forecastedPaybackMonths !== "" ? Number(forecastedPaybackMonths) : null,
-      paybackPeriod:
-        forecastedPaybackMonths !== ""
-          ? Number(forecastedPaybackMonths) / 12
-          : null,
+      forecastedSolarGeneration: activeRoi.annualSolarGeneration,
+      energyRatePerAnnum: activeRoi.energyRate,
+      energyRate: activeRoi.energyRate,
+      forecastedPaybackMonths: activeRoi.paybackMonths,
+      paybackPeriod: activeRoi.paybackMonths,
+      annualSavings: activeRoi.annualSavings,
+      lifeSavings: activeRoi.lifeSavings,
+      effectiveInvestment: activeRoi.effectiveInvestment,
       plantLife:
         plantLife !== "" && plantLife !== null && plantLife !== undefined
           ? Number(plantLife)
@@ -1373,6 +1382,15 @@ function CreateQuotationWizardInner() {
               monthlySavingsAfterSolar !== undefined
             ? Number(monthlySavingsAfterSolar)
             : null,
+      acCableScope,
+      acCable: acCableScope,
+      govtApprovalScope,
+      govtApproval: govtApprovalScope,
+      civilWorkScope,
+      wifiScope,
+      wifi: wifiScope,
+      unloadingScope,
+      unloading: unloadingScope,
       governmentApproval,
       civilWork,
       includingCivilWork,
@@ -2563,262 +2581,167 @@ function CreateQuotationWizardInner() {
                     </div>
                   )}
 
-                  {/* ROI & Projections */}
-                  <div className="bg-slate-50/60 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
-                    <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider m-0">
-                      ROI & Savings Projections
-                    </h4>
-                    {customerType === "Commercial" ? (
-                      /* Commercial ROI 5-Field Layout */
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-                        <div>
-                          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
-                            Forecasted Solar Generation per Annum (units){" "}
-                            <span className="text-red-500">*</span>
-                          </label>
-                          <input
-                            type="number"
-                            min="1"
-                            value={forecastedSolarGeneration}
-                            onChange={(e) =>
-                              setForecastedSolarGeneration(
-                                parseFloat(e.target.value) || 0,
-                              )
-                            }
-                            placeholder="73000"
-                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
-                            Energy Rate for Generation per Annum (₹/Unit){" "}
-                            <span className="text-red-500">*</span>
-                          </label>
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={energyRatePerAnnum}
-                            onChange={(e) =>
-                              setEnergyRatePerAnnum(
-                                e.target.value !== ""
-                                  ? parseFloat(e.target.value)
-                                  : "",
-                              )
-                            }
-                            placeholder="10.27"
-                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
-                            Forecasted Payback (Months){" "}
-                            <span className="text-red-500">*</span>
-                          </label>
-                          <input
-                            type="number"
-                            min="1"
-                            value={forecastedPaybackMonths}
-                            onChange={(e) =>
-                              setForecastedPaybackMonths(
-                                parseInt(e.target.value, 10) || 0,
-                              )
-                            }
-                            placeholder="54"
-                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
-                            Forecasted Plant Life (Years){" "}
-                            <span className="text-red-500">*</span>
-                          </label>
-                          <input
-                            type="number"
-                            min="1"
-                            max="50"
-                            value={plantLife}
-                            onChange={(e) =>
-                              setPlantLife(parseInt(e.target.value, 10) || 20)
-                            }
-                            placeholder="20"
-                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
-                            Forecasted EB Savings After Solar per Bill (Monthly)
-                            (₹) <span className="text-red-500">*</span>
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            value={monthlySavingsAfterSolar}
-                            onChange={(e) =>
-                              setMonthlySavingsAfterSolar(
-                                e.target.value
-                                  ? parseFloat(e.target.value)
-                                  : "",
-                              )
-                            }
-                            placeholder="55000"
-                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                          />
-                        </div>
-                      </div>
-                    ) : (
-                      /* Residential ROI 6-Field Layout with Energy Rate & EB Bill Frequency */
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                        <div>
-                          <label className="text-[11px] font-bold text-slate-700">
-                            Annual Solar Generation (units)
-                          </label>
-                          <input
-                            type="number"
-                            value={forecastedSolarGeneration}
-                            onChange={(e) =>
-                              setForecastedSolarGeneration(
-                                parseFloat(e.target.value) || 0,
-                              )
-                            }
-                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] font-bold text-slate-700">
-                            Energy Rate per Annum (₹/Unit)
-                          </label>
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={energyRatePerAnnum}
-                            onChange={(e) =>
-                              setEnergyRatePerAnnum(
-                                e.target.value !== ""
-                                  ? parseFloat(e.target.value)
-                                  : "",
-                              )
-                            }
-                            placeholder="8.50"
-                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] font-bold text-slate-700">
-                            Forecasted Payback (Months)
-                          </label>
-                          <input
-                            type="number"
-                            value={forecastedPaybackMonths}
-                            onChange={(e) =>
-                              setForecastedPaybackMonths(
-                                parseInt(e.target.value, 10) || 0,
-                              )
-                            }
-                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] font-bold text-slate-700">
-                            EB Bill Frequency
-                          </label>
-                          <select
-                            value={ebBillFrequency}
-                            onChange={(e) =>
-                              setEbBillFrequency(
-                                e.target.value as "Monthly" | "Bi-Monthly",
-                              )
-                            }
-                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold outline-none cursor-pointer"
-                          >
-                            <option value="Monthly">Monthly</option>
-                            <option value="Bi-Monthly">Bi-Monthly</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className="text-[11px] font-bold text-slate-700">
-                            {/* EB Bill Before Solar (₹/
-                            {ebBillFrequency === "Bi-Monthly" ? "bi-mo" : "mo"}) */}
-                            EB Bill Before Solar (per bill)
-                          </label>
-                          <input
-                            type="number"
-                            value={ebBillBeforeSolar}
-                            onChange={(e) =>
-                              setEbBillBeforeSolar(
-                                parseFloat(e.target.value) || 0,
-                              )
-                            }
-                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] font-bold text-slate-700">
-                            {/* Forecasted EB Bill After Solar (₹/
-                            {ebBillFrequency === "Bi-Monthly" ? "bi-mo" : "mo"}) */}
-                            Forecasted EB Bill After Solar (per bill)
-                          </label>
-                          <input
-                            type="number"
-                            value={ebBillAfterSolar}
-                            onChange={(e) =>
-                              setEbBillAfterSolar(
-                                parseFloat(e.target.value) || 0,
-                              )
-                            }
-                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
                   {/* Client Scope & Warranties */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="bg-slate-50/60 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
                       <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider m-0">
-                        Client Scope
+                        CLIENT SCOPE OF WORK
                       </h4>
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-700">
-                          Government Approval Scope
-                        </label>
-                        <input
-                          type="text"
-                          value={governmentApproval}
-                          onChange={(e) =>
-                            setGovernmentApproval(e.target.value)
-                          }
-                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-700">
-                          Civil Work By / Civil Work Company
-                        </label>
-                        <input
-                          type="text"
-                          value={civilWork}
-                          onChange={(e) => setCivilWork(e.target.value)}
-                          placeholder="e.g. By FHEL / Customer / ABC Constructions"
-                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                          Including Civil Work
-                        </label>
-                        <select
-                          value={includingCivilWork}
-                          onChange={(e) =>
-                            setIncludingCivilWork(e.target.value)
-                          }
-                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-bold text-slate-900 outline-none focus:ring-1 focus:ring-[#1d6fa4]"
-                        >
-                          <option value="Yes">Yes</option>
-                          <option value="No">No</option>
-                        </select>
+                      <div className="flex flex-col gap-2.5">
+                        {/* 1. AC Cables */}
+                        <div className="flex items-center justify-between gap-3 p-2 bg-white rounded-lg border border-slate-200/80">
+                          <span className="text-[11.5px] font-bold text-slate-700">
+                            1. AC Cables from Power Room to Inverter Location
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setAcCableScope(true)}
+                              className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
+                                acCableScope
+                                  ? "bg-[#1d6fa4] text-white shadow-xs"
+                                  : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                              }`}
+                            >
+                              Yes
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setAcCableScope(false)}
+                              className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
+                                !acCableScope
+                                  ? "bg-slate-700 text-white shadow-xs"
+                                  : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                              }`}
+                            >
+                              No
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* 2. Government Approval */}
+                        <div className="flex items-center justify-between gap-3 p-2 bg-white rounded-lg border border-slate-200/80">
+                          <span className="text-[11.5px] font-bold text-slate-700">
+                            2. Any other Government Approval / Clearance if Required
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setGovtApprovalScope(true)}
+                              className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
+                                govtApprovalScope
+                                  ? "bg-[#1d6fa4] text-white shadow-xs"
+                                  : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                              }`}
+                            >
+                              Yes
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setGovtApprovalScope(false)}
+                              className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
+                                !govtApprovalScope
+                                  ? "bg-slate-700 text-white shadow-xs"
+                                  : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                              }`}
+                            >
+                              No
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* 3. Civil Works */}
+                        <div className="flex items-center justify-between gap-3 p-2 bg-white rounded-lg border border-slate-200/80">
+                          <span className="text-[11.5px] font-bold text-slate-700">
+                            3. Any Civil Works
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setCivilWorkScope(true)}
+                              className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
+                                civilWorkScope
+                                  ? "bg-[#1d6fa4] text-white shadow-xs"
+                                  : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                              }`}
+                            >
+                              Yes
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setCivilWorkScope(false)}
+                              className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
+                                !civilWorkScope
+                                  ? "bg-slate-700 text-white shadow-xs"
+                                  : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                              }`}
+                            >
+                              No
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* 4. Wi-Fi Provisions */}
+                        <div className="flex items-center justify-between gap-3 p-2 bg-white rounded-lg border border-slate-200/80">
+                          <span className="text-[11.5px] font-bold text-slate-700">
+                            4. Wi-Fi Provisions near Inverter
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setWifiScope(true)}
+                              className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
+                                wifiScope
+                                  ? "bg-[#1d6fa4] text-white shadow-xs"
+                                  : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                              }`}
+                            >
+                              Yes
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setWifiScope(false)}
+                              className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
+                                !wifiScope
+                                  ? "bg-slate-700 text-white shadow-xs"
+                                  : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                              }`}
+                            >
+                              No
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* 5. Unloading & Space Allocation */}
+                        <div className="flex items-center justify-between gap-3 p-2 bg-white rounded-lg border border-slate-200/80">
+                          <span className="text-[11.5px] font-bold text-slate-700">
+                            5. Unloading &amp; Space Allocation
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setUnloadingScope(true)}
+                              className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
+                                unloadingScope
+                                  ? "bg-[#1d6fa4] text-white shadow-xs"
+                                  : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                              }`}
+                            >
+                              Yes
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setUnloadingScope(false)}
+                              className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
+                                !unloadingScope
+                                  ? "bg-slate-700 text-white shadow-xs"
+                                  : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                              }`}
+                            >
+                              No
+                            </button>
+                          </div>
+                        </div>
                       </div>
                     </div>
 
@@ -4010,8 +3933,8 @@ function CreateQuotationWizardInner() {
                     </span>
                   </label>
                   <span className="text-[10.5px] text-slate-500 font-medium">
-                    (Informational benefit credited directly to customer's bank
-                    account)
+                    (Informational benefit credited directly to customer&apos;s
+                    bank account)
                   </span>
                 </div>
 
@@ -4049,6 +3972,138 @@ function CreateQuotationWizardInner() {
                   </div>
                 )}
               </div>
+
+              {/* ROI & SAVINGS PROJECTIONS (STEP 4) */}
+              {category === "Solar System" && (
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
+                  <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
+                    <div>
+                      <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider m-0">
+                        ROI & Savings Projections
+                      </h4>
+                      <p className="text-[11px] text-slate-500 font-medium m-0">
+                        Financial return on investment calculated from system
+                        capacity and commercial terms.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                    {/* Annual Solar Generation (Calculated / Read-Only) */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Annual Solar Generation
+                      </label>
+                      <input
+                        type="text"
+                        value={activeRoi.formatted.annualSolarGeneration}
+                        readOnly
+                        className="px-3 py-2 border border-slate-200 bg-slate-100/80 rounded-xl text-xs font-black text-slate-900 outline-none select-none"
+                      />
+                    </div>
+
+                    {/* Energy Rate per Unit (Agent Input / Editable) */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Energy Rate per Unit (₹/Unit) *
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={energyRatePerAnnum}
+                        onChange={(e) =>
+                          setEnergyRatePerAnnum(
+                            e.target.value !== ""
+                              ? parseFloat(e.target.value)
+                              : "",
+                          )
+                        }
+                        placeholder="8.50"
+                        className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-extrabold outline-none focus:ring-2 focus:ring-[#1d6fa4] bg-white text-slate-950"
+                      />
+                    </div>
+
+                    {/* Estimated Annual Savings (Calculated / Read-Only) */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Estimated Annual Savings
+                      </label>
+                      <input
+                        type="text"
+                        value={activeRoi.formatted.annualSavings}
+                        readOnly
+                        className="px-3 py-2 border border-slate-200 bg-slate-100/80 rounded-xl text-xs font-black text-emerald-700 outline-none select-none"
+                      />
+                    </div>
+
+                    {/* Life Savings (20 Years) (Calculated / Read-Only) */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Life Savings (20 Years)
+                      </label>
+                      <input
+                        type="text"
+                        value={activeRoi.formatted.lifeSavings}
+                        readOnly
+                        className="px-3 py-2 border border-slate-200 bg-slate-100/80 rounded-xl text-xs font-black text-emerald-700 outline-none select-none"
+                      />
+                    </div>
+
+                    {/* Amount Before GST (Calculated / Read-Only) */}
+                    {/* <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Amount Before GST
+                      </label>
+                      <input
+                        type="text"
+                        value={activeRoi.formatted.amountBeforeGST}
+                        readOnly
+                        className="px-3 py-2 border border-slate-200 bg-slate-100/80 rounded-xl text-xs font-black text-slate-900 outline-none select-none"
+                      />
+                    </div> */}
+
+                    {/* Government Subsidy (Calculated / Read-Only) */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Government Subsidy
+                      </label>
+                      <input
+                        type="text"
+                        value={activeRoi.formatted.subsidyAmount}
+                        readOnly
+                        className="px-3 py-2 border border-slate-200 bg-slate-100/80 rounded-xl text-xs font-black text-emerald-700 outline-none select-none"
+                      />
+                    </div>
+
+                    {/* Effective Investment (Calculated / Read-Only) */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Effective Investment
+                      </label>
+                      <input
+                        type="text"
+                        value={activeRoi.formatted.effectiveInvestment}
+                        readOnly
+                        className="px-3 py-2 border border-slate-200 bg-slate-100/80 rounded-xl text-xs font-black text-slate-900 outline-none select-none"
+                      />
+                    </div>
+
+                    {/* Forecasted Payback (Calculated / Read-Only) */}
+                    <div className="flex flex-col gap-1 sm:col-span-2">
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Forecasted Payback
+                      </label>
+                      <input
+                        type="text"
+                        value={activeRoi.formatted.paybackPeriod}
+                        readOnly
+                        className="px-3 py-2 border border-sky-300 bg-sky-50 rounded-xl text-xs font-black text-[#1d6fa4] outline-none select-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Automatic Commercial Calculations & Amount In Words Banner */}
               <div className="bg-[#1d6fa4] text-white rounded-xl p-5 shadow-sm flex flex-col gap-3 select-none">
@@ -4493,89 +4548,70 @@ function CreateQuotationWizardInner() {
                             {renderVal(tariff)}
                           </span>
                         </div>
-                        <div>
-                          <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Forecasted Solar Generation
-                          </span>
-                          <span className="font-semibold text-slate-800">
-                            {renderVal(
-                              forecastedSolarGeneration
-                                ? `${forecastedSolarGeneration} units`
-                                : null,
-                            )}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Energy Tariff Rate
-                          </span>
-                          <span className="font-semibold text-slate-800">
-                            {renderVal(
-                              energyRatePerAnnum !== "" &&
-                                energyRatePerAnnum !== null &&
-                                energyRatePerAnnum !== undefined
-                                ? formatEnergyRate(energyRatePerAnnum)
-                                : null,
-                            )}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Payback Period
-                          </span>
-                          <span className="font-semibold text-slate-800">
-                            {renderVal(
-                              forecastedPaybackMonths
-                                ? `${(forecastedPaybackMonths / 12).toFixed(1)} Years (${forecastedPaybackMonths} Months)`
-                                : null,
-                            )}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Operational Plant Life
-                          </span>
-                          <span className="font-semibold text-slate-800">
-                            {renderVal(plantLife ? `${plantLife} Years` : null)}
-                          </span>
-                        </div>
-                        {customerType === "Commercial" ? (
-                          <div>
-                            <span className="text-slate-400 font-medium block text-[10.5px]">
-                              Monthly Savings After Solar
-                            </span>
-                            <span className="font-semibold text-slate-800">
-                              {renderVal(
-                                monthlySavingsAfterSolar
-                                  ? formatRupees(monthlySavingsAfterSolar)
-                                  : null,
-                              )}
-                            </span>
-                          </div>
-                        ) : (
+                        {category === "Solar System" && (
                           <>
                             <div>
                               <span className="text-slate-400 font-medium block text-[10.5px]">
-                                EB Bill Before Solar
+                                Annual Solar Generation
                               </span>
                               <span className="font-semibold text-slate-800">
-                                {renderVal(
-                                  ebBillBeforeSolar
-                                    ? formatRupees(ebBillBeforeSolar)
-                                    : null,
-                                )}
+                                {activeRoi.formatted.annualSolarGeneration}
                               </span>
                             </div>
                             <div>
                               <span className="text-slate-400 font-medium block text-[10.5px]">
-                                EB Bill After Solar
+                                Energy Rate
                               </span>
                               <span className="font-semibold text-slate-800">
-                                {renderVal(
-                                  ebBillAfterSolar
-                                    ? formatRupees(ebBillAfterSolar)
-                                    : null,
-                                )}
+                                {activeRoi.formatted.energyRate} / Unit
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                Estimated Annual Savings
+                              </span>
+                              <span className="font-semibold text-emerald-700">
+                                {activeRoi.formatted.annualSavings}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                Life Savings (20 Years)
+                              </span>
+                              <span className="font-semibold text-emerald-700">
+                                {activeRoi.formatted.lifeSavings}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                Amount Before GST
+                              </span>
+                              <span className="font-semibold text-slate-800">
+                                {activeRoi.formatted.amountBeforeGST}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                Subsidy
+                              </span>
+                              <span className="font-semibold text-emerald-700">
+                                {activeRoi.formatted.subsidyAmount}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                Effective Investment
+                              </span>
+                              <span className="font-semibold text-slate-800">
+                                {activeRoi.formatted.effectiveInvestment}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                Forecasted Payback
+                              </span>
+                              <span className="font-extrabold text-[#1d6fa4]">
+                                {activeRoi.formatted.paybackPeriod}
                               </span>
                             </div>
                           </>
@@ -4597,29 +4633,42 @@ function CreateQuotationWizardInner() {
                           </span>
                         </div>
 
-                        <div>
-                          <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Government Approval
+                        <div className="col-span-full mt-2 pt-3 border-t border-slate-200">
+                          <span className="text-[11px] font-black text-slate-800 uppercase tracking-wider block mb-2">
+                            CLIENT SCOPE OF WORK
                           </span>
-                          <span className="font-semibold text-slate-800">
-                            {renderVal(governmentApproval)}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Civil Scope
-                          </span>
-                          <span className="font-semibold text-slate-800">
-                            {renderVal(civilWork)}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Civil Work Included
-                          </span>
-                          <span className="font-semibold text-slate-800">
-                            {renderVal(includingCivilWork)}
-                          </span>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                            <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200/60 text-xs">
+                              <span className="text-slate-600 font-medium">AC Cables:</span>
+                              <span className={`font-bold ${acCableScope ? "text-[#1d6fa4]" : "text-slate-500"}`}>
+                                {acCableScope ? "Yes" : "No"}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200/60 text-xs">
+                              <span className="text-slate-600 font-medium">Government Approval:</span>
+                              <span className={`font-bold ${govtApprovalScope ? "text-[#1d6fa4]" : "text-slate-500"}`}>
+                                {govtApprovalScope ? "Yes" : "No"}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200/60 text-xs">
+                              <span className="text-slate-600 font-medium">Civil Work:</span>
+                              <span className={`font-bold ${civilWorkScope ? "text-[#1d6fa4]" : "text-slate-500"}`}>
+                                {civilWorkScope ? "Yes" : "No"}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200/60 text-xs">
+                              <span className="text-slate-600 font-medium">Wi-Fi Provision:</span>
+                              <span className={`font-bold ${wifiScope ? "text-[#1d6fa4]" : "text-slate-500"}`}>
+                                {wifiScope ? "Yes" : "No"}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200/60 text-xs">
+                              <span className="text-slate-600 font-medium">Unloading &amp; Space Allocation:</span>
+                              <span className={`font-bold ${unloadingScope ? "text-[#1d6fa4]" : "text-slate-500"}`}>
+                                {unloadingScope ? "Yes" : "No"}
+                              </span>
+                            </div>
+                          </div>
                         </div>
 
                         {/* Battery Specs — ONLY for Off-Grid or Hybrid variants */}

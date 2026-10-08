@@ -276,7 +276,7 @@ function mapDbQuotationToFe(q: any) {
         ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar)
         : 0,
     paybackPeriod: sol.forecastedPaybackMonths
-      ? Number(sol.forecastedPaybackMonths) / 12
+      ? Number(sol.forecastedPaybackMonths)
       : 0,
     forecastedPaybackMonths: sol.forecastedPaybackMonths
       ? Number(sol.forecastedPaybackMonths)

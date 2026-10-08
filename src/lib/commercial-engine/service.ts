@@ -183,6 +183,36 @@ export interface CommercialCalculationResult {
   };
 }
 
+export interface RoiCalculationInputs {
+  systemSizeKw: number;
+  energyRate: number;
+  finalQuotedAmount?: number;
+  amountBeforeGST: number;
+  applySubsidy: boolean;
+  subsidyAmount: number;
+}
+
+export interface RoiCalculationResult {
+  annualSolarGeneration: number;
+  energyRate: number;
+  annualSavings: number;
+  lifeSavings: number;
+  amountBeforeGST: number;
+  subsidyAmount: number;
+  effectiveInvestment: number;
+  paybackMonths: number | null;
+  formatted: {
+    annualSolarGeneration: string;
+    energyRate: string;
+    annualSavings: string;
+    lifeSavings: string;
+    amountBeforeGST: string;
+    subsidyAmount: string;
+    effectiveInvestment: string;
+    paybackPeriod: string;
+  };
+}
+
 export interface CommercialFieldDiscrepancy {
   field: string;
   stored: number;
@@ -413,6 +443,90 @@ export class CommercialCalculationService {
       isValid: discrepancies.length === 0,
       discrepancies,
       formattedReport,
+    };
+  }
+
+  /**
+   * Single source of truth for ROI and Savings Projections calculation.
+   *
+   * Formula rules:
+   * - annualSolarGeneration = systemSizeKw * 5 * 365 (1 kW = 5 units/day)
+   * - annualSavings = annualSolarGeneration * energyRate
+   * - amountBeforeGST = subtotal (taxable amount)
+   * - subsidyAmount = applySubsidy ? subsidyAmount : 0
+   * - effectiveInvestment = finalQuotedAmount - subsidyAmount
+   * - paybackYears = effectiveInvestment / annualSavings
+   * - paybackMonths = Math.round(paybackYears * 12)
+   */
+  public static calculateRoi(
+    inputs: RoiCalculationInputs,
+  ): RoiCalculationResult {
+    const kw = Math.max(0, inputs.systemSizeKw || 0);
+    const energyRate = Math.max(0, inputs.energyRate || 0);
+    const amountBeforeGST = Math.max(0, inputs.amountBeforeGST || 0);
+    const finalQuotedAmount = Math.max(
+      0,
+      inputs.finalQuotedAmount !== undefined
+        ? inputs.finalQuotedAmount
+        : amountBeforeGST,
+    );
+    const applySubsidy = Boolean(inputs.applySubsidy);
+    const subsidyAmount = applySubsidy
+      ? Math.max(0, inputs.subsidyAmount || 0)
+      : 0;
+
+    const annualSolarGeneration = kw > 0 ? kw * 5 * 365 : 0;
+    const annualSavings =
+      annualSolarGeneration > 0 && energyRate > 0
+        ? annualSolarGeneration * energyRate
+        : 0;
+    const lifeSavings = annualSavings * 20;
+
+    const effectiveInvestment = finalQuotedAmount - subsidyAmount;
+
+    let paybackMonths: number | null = null;
+    if (effectiveInvestment > 0 && annualSavings > 0) {
+      const paybackYears = effectiveInvestment / annualSavings;
+      paybackMonths = Math.round(paybackYears * 12);
+    }
+
+    const formatCurrencyWithDecimals = (val: number): string => {
+      if (isNaN(val) || val <= 0) return "₹0.00";
+      return new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(val);
+    };
+
+    return {
+      annualSolarGeneration,
+      energyRate,
+      annualSavings,
+      lifeSavings,
+      amountBeforeGST,
+      subsidyAmount,
+      effectiveInvestment,
+      paybackMonths,
+      formatted: {
+        annualSolarGeneration:
+          annualSolarGeneration > 0
+            ? `${annualSolarGeneration.toLocaleString("en-IN")} Units`
+            : "—",
+        energyRate: energyRate > 0 ? formatEnergyRate(energyRate) : "—",
+        annualSavings:
+          annualSavings > 0 ? formatCurrencyWithDecimals(annualSavings) : "—",
+        lifeSavings: lifeSavings > 0 ? formatRupees(lifeSavings) : "—",
+        amountBeforeGST: formatRupees(amountBeforeGST),
+        subsidyAmount: formatRupees(subsidyAmount),
+        effectiveInvestment:
+          effectiveInvestment > 0 ? formatRupees(effectiveInvestment) : "—",
+        paybackPeriod:
+          paybackMonths !== null && paybackMonths > 0
+            ? `${paybackMonths} Months`
+            : "—",
+      },
     };
   }
 }
