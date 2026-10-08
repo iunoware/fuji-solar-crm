@@ -187,7 +187,7 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
                 <span className="font-bold text-slate-850 mt-1">
                   {(quotation as any).forecastedPaybackMonths
                     ? `${(quotation as any).forecastedPaybackMonths} Months`
-                    : quotation.paybackPeriod ? `${quotation.paybackPeriod} Years` : "N/A"}
+                    : quotation.paybackPeriod ? `${quotation.paybackPeriod} Months` : "N/A"}
                 </span>
               </div>
 
