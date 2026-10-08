@@ -13,6 +13,7 @@ interface ActionBarProps {
   onReject: () => void;
   onSubmit: () => void;
   onPdfClick: () => void;
+  onSendToCustomer?: () => void;
   onCreateRevision?: () => void;
 }
 
@@ -23,6 +24,7 @@ export default function ActionBar({
   onReject,
   onSubmit,
   onPdfClick,
+  onSendToCustomer,
   onCreateRevision,
 }: ActionBarProps) {
   const isSuperAdmin = currentUserRole === "SUPER_ADMIN" || currentUserRole === "MANAGER";
@@ -42,6 +44,16 @@ export default function ActionBar({
 
         {/* Dynamic Context Buttons */}
         <div className="flex items-center gap-2">
+          {/* Always Available Action: Generate / View PDF for verification */}
+          <button
+            type="button"
+            onClick={onPdfClick}
+            className="inline-flex items-center gap-1.5 px-4 py-2 border border-sky-200 bg-sky-50 text-[#1d6fa4] hover:bg-sky-100 rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-xs"
+          >
+            <Download size={13.5} />
+            {status === "Draft" ? "Generate PDF" : "View/Generate PDF"}
+          </button>
+
           {/* Case 1: Pending Approval state */}
           {status === "Pending Approval" &&
             (isSuperAdmin ? (
@@ -107,11 +119,11 @@ export default function ActionBar({
           {(status === "Approved" || status === "Sent") && (
             <button
               type="button"
-              onClick={onPdfClick}
-              className="inline-flex items-center gap-1.5 px-4.5 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-md hover:shadow-lg"
+              onClick={onSendToCustomer}
+              className="inline-flex items-center gap-1.5 px-4.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white border-none rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-md hover:shadow-lg"
             >
-              <Download size={13.5} />
-              Download Proposal PDF
+              <Send size={13.5} />
+              {status === "Sent" ? "Resend to Customer" : "Send to Customer"}
             </button>
           )}
         </div>

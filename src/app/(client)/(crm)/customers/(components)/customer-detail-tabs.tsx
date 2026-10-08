@@ -356,13 +356,11 @@ export interface CustomerDetail {
 
 //  HELPERS
 
+import { formatQuotationDate } from "@/lib/quotation-utils";
+
 function formatDate(date: string | null | undefined) {
   if (!date) return "-";
-  return new Date(date).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+  return formatQuotationDate(date) || "-";
 }
 
 function formatDateTime(date: string | null | undefined) {

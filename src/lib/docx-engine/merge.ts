@@ -183,12 +183,6 @@ export async function generateQuotationDocx(
         },
       });
     }
-
-    if (!template) {
-      template = await prisma.quotationTemplate.findFirst({
-        where: { isActive: true },
-      });
-    }
   }
 
   if (!template) {
@@ -237,7 +231,7 @@ export async function generateQuotationDocx(
     message: `${auditResult.placeholdersFound.length} placeholders found in template (${auditResult.rawCount} occurrences).`,
   });
 
-  // ── PIPELINE STEP 3: Construct, Validate & Sanitize Document Data ────────
+  // ── PIPELINE STEP 3: Construct, Validate & Sanitize Document Data 
   const docData = buildDocumentData(quotation);
 
   // Run Validation Engine
@@ -273,7 +267,7 @@ export async function generateQuotationDocx(
     message: "Strongly typed DocumentData constructed, validated, and XML sanitized.",
   });
 
-  // ── PIPELINE STEP 4: Render DOCX using Docxtemplater & Loop Engine ───────
+  // ── PIPELINE STEP 4: Render DOCX using Docxtemplater & Loop Engine 
   let docxBuf: Buffer;
   try {
     const zip = new PizZip(rawTemplateBuf);
@@ -322,7 +316,7 @@ export async function generateQuotationDocx(
     throw new Error(`Failed to replace placeholders in template: ${err.message || err}`);
   }
 
-  // ── PIPELINE STEP 5: Validate Generated DOCX XML Integrity ───────────────
+  // ── PIPELINE STEP 5: Validate Generated DOCX XML Integrity 
   const outputHealth = validateDocxBuffer(docxBuf);
   if (!outputHealth.isValid) {
     stageLogs.push({

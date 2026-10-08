@@ -145,8 +145,9 @@ export default function ViewQuotationPage() {
         const res = await fetch("/api/auth/me");
         if (res.ok) {
           const data = await res.json();
-          if (data.user) {
-            setCurrentUser(data.user);
+          const userObj = data.user || data;
+          if (userObj && userObj.role) {
+            setCurrentUser(userObj);
           }
         }
       } catch (err) {
@@ -283,6 +284,25 @@ export default function ViewQuotationPage() {
       toast.error(err.message || "Failed to reject quotation.");
     } finally {
       setIsRejectModalOpen(false);
+    }
+  };
+
+  const handleSendToCustomer = async () => {
+    if (!quotation) return;
+    try {
+      const res = await fetch(`/api/quotations/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "Sent" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to send quotation to customer.");
+      }
+      toast.success("Quotation sent to customer successfully!");
+      setQuotation(data.quotation || data);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to send quotation to customer.");
     }
   };
 
@@ -502,6 +522,7 @@ export default function ViewQuotationPage() {
         onReject={() => setIsRejectModalOpen(true)}
         onSubmit={handleSubmitForApproval}
         onPdfClick={handlePdfDownload}
+        onSendToCustomer={handleSendToCustomer}
         onCreateRevision={handleCreateRevision}
       />
 

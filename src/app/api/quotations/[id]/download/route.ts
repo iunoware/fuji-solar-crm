@@ -32,20 +32,7 @@ export async function GET(
       );
     }
 
-    const isCreatedBySuperAdmin =
-      String(quotation.createdBy?.role) === "SUPER_ADMIN" ||
-      String(quotation.createdBy?.role) === "MANAGER";
-    if (
-      String(user.role) !== "SUPER_ADMIN" &&
-      String(user.role) !== "MANAGER" &&
-      quotation.status !== "APPROVED" &&
-      !isCreatedBySuperAdmin
-    ) {
-      return NextResponse.json(
-        { error: "Quotation must be approved before download." },
-        { status: 400 },
-      );
-    }
+    // Internal document download allowed for authorized roles in pre-approval states
 
     // Run DOCX generation engine using central placeholder registry & relational model data
     const result = await generateQuotationDocx(id, undefined, user.id);

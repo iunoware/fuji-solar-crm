@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 import { PipelineStage } from "@prisma/client";
-import { dbStatusToFeStatus, dbRoleToFeRole } from "@/lib/quotation-utils";
+import { dbStatusToFeStatus, dbRoleToFeRole, formatQuotationDate } from "@/lib/quotation-utils";
 import { generateNextQuotationNumber } from "@/lib/quotation-number";
 
 function mapDbQuotationToFe(q: any) {
@@ -67,10 +67,8 @@ function mapDbQuotationToFe(q: any) {
     address,
     city,
     ebNumber: sol.ebNumber || "",
-    gstNumber: "",
-    quotationDate: q.issuedAt
-      ? q.issuedAt.toISOString().split("T")[0]
-      : q.createdAt.toISOString().split("T")[0],
+    gstNumber: q.gstNumber || q.customer?.gstNumber || "",
+    quotationDate: formatQuotationDate(q.issuedAt || q.createdAt),
     projectType: sol.projectType || "Residential",
     subsidyScheme: sol.subsidyScheme || "",
     category: feCategory,
@@ -108,11 +106,11 @@ function mapDbQuotationToFe(q: any) {
     template: q.templateId ? "Uploaded Template" : "Standard Template",
     createdBy: q.createdBy?.name || "System",
     createdRole: q.createdBy ? dbRoleToFeRole(q.createdBy.role) : "System",
-    createdDate: q.createdAt.toISOString().split("T")[0],
+    createdDate: formatQuotationDate(q.createdAt),
     status: dbStatusToFeStatus(q.status),
     documentStatus: q.documentStatus || "NOT_GENERATED",
     approvedBy: q.approvedBy?.name || "",
-    approvedDate: q.approvedAt ? q.approvedAt.toISOString().split("T")[0] : "",
+    approvedDate: formatQuotationDate(q.approvedAt),
     approvalNotes: q.approvalNotes || "",
 
     // Relational Specification Objects
@@ -262,14 +260,19 @@ export async function POST(
                     pumpCapacity: wp.pumpCapacity,
                     pumpHead: wp.pumpHead,
                     pumpType: wp.pumpType,
+                    phaseConnection: wp.phaseConnection,
                     headInMeters: wp.headInMeters,
                     dischargeLpd: wp.dischargeLpd,
                     motorRatingHp: wp.motorRatingHp,
+                    panelWattage: wp.panelWattage,
+                    panelQuantity: wp.panelQuantity,
+                    pumpQuantity: wp.pumpQuantity,
                     pvModuleCapacity: wp.pvModuleCapacity,
                     controllerType: wp.controllerType,
                     annexureText: wp.annexureText,
                     unitConsists: wp.unitConsists,
                     giStructureHeight: wp.giStructureHeight,
+                    giStructureSets: wp.giStructureSets,
                     civilScope: wp.civilScope,
                     plumbingScope: wp.plumbingScope,
                     paymentTerms: wp.paymentTerms,

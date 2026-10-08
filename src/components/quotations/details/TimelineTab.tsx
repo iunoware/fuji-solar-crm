@@ -35,6 +35,8 @@ interface TimelineTabProps {
   quotationDate: string;
 }
 
+import { formatQuotationDate } from "@/lib/quotation-utils";
+
 export default function TimelineTab({
   history,
   timelines = [],
@@ -171,7 +173,7 @@ export default function TimelineTab({
               const userDisplay = log.user || "System";
               const roleDisplay = log.role || "Automated Process";
               const timeDisplay = log.date
-                ? `${log.date} ${log.time}`
+                ? `${formatQuotationDate(log.date)} ${log.time}`
                 : log.time;
 
               return (

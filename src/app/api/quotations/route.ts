@@ -11,6 +11,8 @@ import {
   feStatusToDbStatus,
   dbStatusToFeStatus,
   dbRoleToFeRole,
+  formatQuotationDate,
+  parseQuotationDateInput,
 } from "@/lib/quotation-utils";
 import { CommercialCalculationService } from "@/lib/commercial-engine";
 import { ensureProjectForApprovedQuotation } from "@/lib/project-service";
@@ -113,9 +115,7 @@ function mapDbQuotationToFe(q: any) {
     contactPersonDesignation:
       q.contactPersonDesignation || q.customer?.contactPersonDesignation || "",
     ebNumber: sol.ebNumber || "",
-    quotationDate: q.issuedAt
-      ? q.issuedAt.toISOString().split("T")[0]
-      : q.createdAt.toISOString().split("T")[0],
+    quotationDate: formatQuotationDate(q.issuedAt || q.createdAt),
     projectType: sol.projectType || "Residential",
     subsidyScheme: q.applySubsidy
       ? q.subsidyScheme || sol.subsidyScheme || ""
@@ -127,8 +127,8 @@ function mapDbQuotationToFe(q: any) {
       ? Number(sol.systemCapacity)
       : Number(sol.systemSize || 0),
     panelBrand,
-    panelWattage,
-    panelQuantity,
+    panelWattage: feCategory === "Solar Water Pump" && wp.panelWattage !== undefined && wp.panelWattage !== null ? Number(wp.panelWattage) : panelWattage,
+    panelQuantity: feCategory === "Solar Water Pump" && wp.panelQuantity !== undefined && wp.panelQuantity !== null ? Number(wp.panelQuantity) : panelQuantity,
     inverterBrand,
     inverterModel,
     structureType: sol.mountingStructureTechnology || "",
@@ -156,7 +156,9 @@ function mapDbQuotationToFe(q: any) {
       : null,
     ebBillAfterSolar: sol.ebBillAfterSolar
       ? Number(sol.ebBillAfterSolar)
-      : null,
+      : sol.monthlySavings
+        ? Number(sol.monthlySavings)
+        : null,
     moduleProductWarranty: sol.moduleProductWarranty || "",
     modulePerformanceWarranty: sol.modulePerformanceWarranty || "",
     inverterWarranty: sol.inverterWarranty || "",
@@ -183,6 +185,9 @@ function mapDbQuotationToFe(q: any) {
     headInMeters: wp.headInMeters ? Number(wp.headInMeters) : null,
     dischargeLpd: wp.dischargeLpd ? Number(wp.dischargeLpd) : null,
     motorRatingHp: wp.motorRatingHp ? Number(wp.motorRatingHp) : null,
+    pumpQuantity: wp.pumpQuantity ? Number(wp.pumpQuantity) : 1,
+    phaseConnection: wp.phaseConnection || "3 Phase",
+    giStructureSets: wp.giStructureSets ? Number(wp.giStructureSets) : 4,
     pvModuleCapacity: wp.pvModuleCapacity || "",
     controllerType: wp.controllerType || "",
     plantCost: wp.plantCost ? Number(wp.plantCost) : Number(q.amount || 0),
@@ -274,11 +279,11 @@ function mapDbQuotationToFe(q: any) {
     template: q.templateId ? "Uploaded Template" : "Standard Template",
     createdBy: q.createdBy?.name || "System",
     createdRole: q.createdBy ? dbRoleToFeRole(q.createdBy.role) : "System",
-    createdDate: q.createdAt.toISOString().split("T")[0],
+    createdDate: formatQuotationDate(q.createdAt),
     status: dbStatusToFeStatus(q.status),
     documentStatus: q.documentStatus || "NOT_GENERATED",
     approvedBy: q.approvedBy?.name || "",
-    approvedDate: q.approvedAt ? q.approvedAt.toISOString().split("T")[0] : "",
+    approvedDate: formatQuotationDate(q.approvedAt),
     approvalNotes: q.approvalNotes || "",
 
     // Product Specification Objects
@@ -775,13 +780,7 @@ export async function POST(request: Request) {
             resolvedTemplateId = fallbackTplNoCustType?.id || null;
           }
 
-          if (!resolvedTemplateId) {
-            const anyActive = await tx.quotationTemplate.findFirst({
-              where: { isActive: true },
-              orderBy: { updatedAt: "desc" },
-            });
-            resolvedTemplateId = anyActive?.id || null;
-          }
+          // Template resolution must strictly stay within the requested product category
 
           const isSuper =
             user.role === "SUPER_ADMIN" || user.role === "MANAGER";
@@ -875,7 +874,7 @@ export async function POST(request: Request) {
               internalRemarks: body.internalRemarks || null,
               createdById: user.id,
               issuedAt: body.quotationDate
-                ? new Date(body.quotationDate)
+                ? parseQuotationDateInput(body.quotationDate)
                 : new Date(),
               approvedById,
               approvedAt,

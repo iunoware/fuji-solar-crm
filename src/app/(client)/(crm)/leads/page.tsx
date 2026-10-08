@@ -24,6 +24,8 @@ import {
   // Edit3,
   Send,
   Newspaper,
+  Download,
+  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -394,6 +396,7 @@ export default function Leads() {
   const [leadDocs, setLeadDocs] = useState<any[]>([]);
   const [isLoadingDocs, setIsLoadingDocs] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   // Collapsible filter panel states
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
@@ -742,6 +745,51 @@ export default function Leads() {
     });
   }, [leads, searchQuery, selectedStatusTab, filterPartner, filterSource]);
 
+  const handleExportLeads = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    try {
+      const params = new URLSearchParams({
+        search: searchQuery.trim(),
+        status: selectedStatusTab,
+        partner: filterPartner,
+        source: filterSource,
+      });
+
+      const response = await fetch(`/api/leads/export?${params.toString()}`, {
+        method: "GET",
+      });
+
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(payload?.error || "Failed to download lead data");
+      }
+
+      const blob = await response.blob();
+      const disposition = response.headers.get("Content-Disposition");
+      const fileNameMatch = disposition?.match(/filename="?([^"]+)"?/i);
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const fileName = fileNameMatch?.[1] ?? `FUJI-SOLAR-Leads-${todayStr}.xlsx`;
+
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(downloadUrl);
+
+      toast.success(`${filteredLeads.length} lead records downloaded successfully`);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to download leads");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   // Initials generator
   const getInitials = (name: string) => {
     if (!name) return "U";
@@ -1003,12 +1051,23 @@ export default function Leads() {
             >
               <Filter size={15} />
             </button>
-            {/* <button className="p-2 border border-gray-200 bg-white hover:bg-gray-50 rounded-lg text-gray-500 hover:text-gray-700 transition-colors flex items-center justify-center shrink-0 cursor-pointer">
-              <ArrowUpDown size={15} />
-            </button> */}
-            {/* <button className="p-2 border border-gray-200 bg-white hover:bg-gray-50 rounded-lg text-gray-500 hover:text-gray-700 transition-colors flex items-center justify-center shrink-0 cursor-pointer">
-              <Download size={15} />
-            </button> */}
+            <button
+              onClick={() => void handleExportLeads()}
+              disabled={isExporting}
+              className="border border-gray-200 bg-white hover:bg-gray-50 disabled:bg-gray-100 text-gray-700 text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
+            >
+              {isExporting ? (
+                <>
+                  <Loader2 size={14} className="animate-spin text-[#1d6fa4]" />
+                  <span>Downloading...</span>
+                </>
+              ) : (
+                <>
+                  <Download size={14} className="text-gray-600" />
+                  <span>Download / Export</span>
+                </>
+              )}
+            </button>
 
             {/* Primary Action Button */}
             <button

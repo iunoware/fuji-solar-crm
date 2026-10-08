@@ -31,10 +31,13 @@ import {
   Activity,
   Zap,
   CheckSquare,
-  Box
+  Box,
 } from "lucide-react";
 import { toast } from "sonner";
-import { PLACEHOLDER_REGISTRY, PlaceholderInfo } from "@/lib/docx-engine/registry";
+import {
+  PLACEHOLDER_REGISTRY,
+  PlaceholderInfo,
+} from "@/lib/docx-engine/registry";
 
 interface SectionDefinition {
   id: string;
@@ -49,7 +52,8 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
   {
     id: "customer",
     title: "Customer",
-    description: "Customer contact, name, address, company, and GST snapshot fields",
+    description:
+      "Customer contact, name, address, company, and GST snapshot fields",
     icon: User,
     keys: [
       "customer_type",
@@ -66,7 +70,13 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
       "lead_source",
       "channel_partner",
     ],
-    applicableTypes: ["All", "Solar System", "Water Pump", "Water Heater", "Street Light"],
+    applicableTypes: [
+      "All",
+      "Solar System",
+      "Water Pump",
+      "Water Heater",
+      "Street Light",
+    ],
   },
   {
     id: "company",
@@ -74,12 +84,19 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
     description: "Fuji Solar business address, phone, email, and GST numbers",
     icon: Building,
     keys: ["company_name", "company_phone", "company_email", "company_address"],
-    applicableTypes: ["All", "Solar System", "Water Pump", "Water Heater", "Street Light"],
+    applicableTypes: [
+      "All",
+      "Solar System",
+      "Water Pump",
+      "Water Heater",
+      "Street Light",
+    ],
   },
   {
     id: "quotation",
     title: "Quotation",
-    description: "Document number, issuance date, validity, version, category, and status",
+    description:
+      "Document number, issuance date, validity, version, category, and status",
     icon: FileText,
     keys: [
       "quotation_number",
@@ -102,12 +119,19 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
       "project_code",
       "project_name",
     ],
-    applicableTypes: ["All", "Solar System", "Water Pump", "Water Heater", "Street Light"],
+    applicableTypes: [
+      "All",
+      "Solar System",
+      "Water Pump",
+      "Water Heater",
+      "Street Light",
+    ],
   },
   {
     id: "solar_system",
     title: "Solar System",
-    description: "KW capacity, EB consumer & sanction load, generation, and payback",
+    description:
+      "KW capacity, EB consumer & sanction load, generation, and payback",
     icon: Sun,
     keys: [
       "system_kw",
@@ -149,9 +173,15 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
   {
     id: "battery",
     title: "Battery",
-    description: "Battery make, capacity description, and quantity specifications",
+    description:
+      "Battery make, capacity description, and quantity specifications",
     icon: Zap,
-    keys: ["battery", "battery_make", "battery_description", "battery_quantity"],
+    keys: [
+      "battery",
+      "battery_make",
+      "battery_description",
+      "battery_quantity",
+    ],
     applicableTypes: ["Solar System"],
   },
   {
@@ -165,15 +195,23 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
   {
     id: "panels",
     title: "Panels",
-    description: "Solar PV module brand, cell technology, wattage, and panel quantity",
+    description:
+      "Solar PV module brand, cell technology, wattage, and panel quantity",
     icon: Sun,
-    keys: ["panel_brand", "module_technology", "panel_wattage", "panel_quantity", "structure_type"],
+    keys: [
+      "panel_brand",
+      "module_technology",
+      "panel_wattage",
+      "panel_quantity",
+      "structure_type",
+    ],
     applicableTypes: ["Solar System"],
   },
   {
     id: "pricing",
     title: "Pricing",
-    description: "Calculated subtotal, GST percentage, GST amount, and Indian Rupee words",
+    description:
+      "Calculated subtotal, GST percentage, GST amount, and Indian Rupee words",
     icon: DollarSign,
     keys: [
       "subtotal",
@@ -200,12 +238,19 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
       "commercial_nos",
       "payment_terms",
     ],
-    applicableTypes: ["All", "Solar System", "Water Pump", "Water Heater", "Street Light"],
+    applicableTypes: [
+      "All",
+      "Solar System",
+      "Water Pump",
+      "Water Heater",
+      "Street Light",
+    ],
   },
   {
     id: "civil_scope",
     title: "Client & Civil Scope",
-    description: "Civil work scope description and including civil work selection",
+    description:
+      "Civil work scope description and including civil work selection",
     icon: ShieldCheck,
     keys: ["civil_work", "including_civil_work"],
     applicableTypes: ["Solar System", "Water Pump"],
@@ -213,7 +258,8 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
   {
     id: "subsidy",
     title: "Subsidy",
-    description: "Government subsidy scheme names, disclosures, and approved amounts",
+    description:
+      "Government subsidy scheme names, disclosures, and approved amounts",
     icon: DollarSign,
     keys: ["subsidy_scheme", "subsidy_amount", "subsidy_info_note"],
     applicableTypes: ["Solar System"],
@@ -221,7 +267,8 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
   {
     id: "timeline",
     title: "Timeline",
-    description: "Individual stage duration placeholders for ONGRID quotation project milestones",
+    description:
+      "Individual stage duration placeholders for ONGRID quotation project milestones",
     icon: Clock,
     keys: [
       "stage_1_duration",
@@ -237,7 +284,8 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
   {
     id: "components",
     title: "Components",
-    description: "System technical component breakdown table loop ({#components}) with auto-generated s_no",
+    description:
+      "System technical component breakdown table loop ({#components}) with auto-generated s_no",
     icon: Layers,
     keys: ["components", "s_no"],
     applicableTypes: ["Solar System", "Water Pump"],
@@ -248,7 +296,13 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
     description: "Quotation sales preparer and system creator user tags",
     icon: UserCheck,
     keys: ["prepared_by", "created_by"],
-    applicableTypes: ["All", "Solar System", "Water Pump", "Water Heater", "Street Light"],
+    applicableTypes: [
+      "All",
+      "Solar System",
+      "Water Pump",
+      "Water Heater",
+      "Street Light",
+    ],
   },
   {
     id: "approval",
@@ -256,20 +310,41 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
     description: "Authorized admin approver name and approval timestamp",
     icon: CheckSquare,
     keys: ["approved_by"],
-    applicableTypes: ["All", "Solar System", "Water Pump", "Water Heater", "Street Light"],
+    applicableTypes: [
+      "All",
+      "Solar System",
+      "Water Pump",
+      "Water Heater",
+      "Street Light",
+    ],
   },
   {
     id: "warranty",
     title: "Warranty",
     description: "Comprehensive system and panel warranty terms",
     icon: ShieldCheck,
-    keys: ["warranty", "module_product_warranty", "module_performance_warranty", "inverter_warranty", "pump_warranty", "heater_warranty", "light_warranty"],
-    applicableTypes: ["All", "Solar System", "Water Pump", "Water Heater", "Street Light"],
+    keys: [
+      "warranty",
+      "module_product_warranty",
+      "module_performance_warranty",
+      "inverter_warranty",
+      "pump_warranty",
+      "heater_warranty",
+      "light_warranty",
+    ],
+    applicableTypes: [
+      "All",
+      "Solar System",
+      "Water Pump",
+      "Water Heater",
+      "Street Light",
+    ],
   },
   {
     id: "water_pump",
     title: "Water Pump",
-    description: "Solar water pump motor HP, capacity, structure, and camera parameters",
+    description:
+      "Solar water pump motor HP, capacity, structure, and camera parameters",
     icon: Droplet,
     keys: [
       "pump_capacity",
@@ -277,6 +352,9 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
       "head_in_meters",
       "discharge_lpd",
       "motor_rating_hp",
+      "solar_panel_rating",
+      "solar_panel_quantity",
+      "total_panel_capacity",
       "pv_module_capacity",
       "controller_type",
       "phase_connection",
@@ -300,7 +378,8 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
   {
     id: "street_light",
     title: "Street Light",
-    description: "Solar street light pole height, battery backup, lumens, and LED wattage",
+    description:
+      "Solar street light pole height, battery backup, lumens, and LED wattage",
     icon: Lightbulb,
     keys: [
       "light_pole",
@@ -323,7 +402,8 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
   {
     id: "water_heater",
     title: "Water Heater",
-    description: "Solar water heater tank capacity LPD, evacuated vacuum tubes, and testing parameters",
+    description:
+      "Solar water heater tank capacity LPD, evacuated vacuum tubes, and testing parameters",
     icon: Droplet,
     keys: [
       "heater_capacity",
@@ -365,10 +445,14 @@ export default function PlaceholderLibraryPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState<string>("All");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [selectedTagKey, setSelectedTagKey] = useState<string | null>("customer_name");
+  const [selectedTagKey, setSelectedTagKey] = useState<string | null>(
+    "customer_name",
+  );
 
   // Track expanded section states
-  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
+  const [expandedSections, setExpandedSections] = useState<
+    Record<string, boolean>
+  >({
     customer: true,
     company: true,
     quotation: true,
@@ -399,9 +483,10 @@ export default function PlaceholderLibraryPage() {
 
   const handleCopyTag = (key: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    const formattedTag = key === "components" || key === "timelines"
-      ? `{{#${key}}}\n  {{component_name}} | {{make}} | {{description}} | {{quantity}}\n{{/${key}}}`
-      : `{{${key}}}`;
+    const formattedTag =
+      key === "components" || key === "timelines"
+        ? `{{#${key}}}\n  {{component_name}} | {{make}} | {{description}} | {{quantity}}\n{{/${key}}}`
+        : `{{${key}}}`;
 
     navigator.clipboard.writeText(formattedTag);
     setCopiedKey(key);
@@ -409,7 +494,11 @@ export default function PlaceholderLibraryPage() {
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
-  const handleCopySection = (keys: string[], title: string, e: React.MouseEvent) => {
+  const handleCopySection = (
+    keys: string[],
+    title: string,
+    e: React.MouseEvent,
+  ) => {
     e.stopPropagation();
     const formattedTags = keys.map((key) => `{{${key}}}`).join("\n");
     navigator.clipboard.writeText(formattedTags);
@@ -421,7 +510,10 @@ export default function PlaceholderLibraryPage() {
     const query = searchQuery.trim().toLowerCase();
 
     return SECTION_DEFINITIONS.map((section) => {
-      if (selectedType !== "All" && !section.applicableTypes.includes(selectedType)) {
+      if (
+        selectedType !== "All" &&
+        !section.applicableTypes.includes(selectedType)
+      ) {
         return null;
       }
 
@@ -473,35 +565,49 @@ export default function PlaceholderLibraryPage() {
       return null;
     }
     const info = PLACEHOLDER_REGISTRY[selectedTagKey];
-    const section = SECTION_DEFINITIONS.find((s) => s.keys.includes(selectedTagKey));
+    const section = SECTION_DEFINITIONS.find((s) =>
+      s.keys.includes(selectedTagKey),
+    );
     const isRequired = coreRequiredKeys.includes(selectedTagKey);
 
     return {
       key: selectedTagKey,
-      displayName: selectedTagKey.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase()),
+      displayName: selectedTagKey
+        .replace(/_/g, " ")
+        .replace(/\b\w/g, (l) => l.toUpperCase()),
       tagString: `{{${selectedTagKey}}}`,
       info,
       sectionTitle: section?.title || "General",
       applicableTypes: section?.applicableTypes || ["All"],
       isRequired,
-      dataType: selectedTagKey === "components" || selectedTagKey === "timelines"
-        ? "Array Loop Block"
-        : selectedTagKey.includes("amount") || selectedTagKey.includes("cost") || selectedTagKey === "subtotal" || selectedTagKey === "grand_total"
-        ? "Currency Amount"
-        : selectedTagKey.includes("date")
-        ? "Date Format"
-        : selectedTagKey.includes("kw") || selectedTagKey.includes("quantity")
-        ? "Numeric / System"
-        : "Text String",
+      dataType:
+        selectedTagKey === "components" || selectedTagKey === "timelines"
+          ? "Array Loop Block"
+          : selectedTagKey.includes("amount") ||
+              selectedTagKey.includes("cost") ||
+              selectedTagKey === "subtotal" ||
+              selectedTagKey === "grand_total"
+            ? "Currency Amount"
+            : selectedTagKey.includes("date")
+              ? "Date Format"
+              : selectedTagKey.includes("kw") ||
+                  selectedTagKey.includes("quantity")
+                ? "Numeric / System"
+                : "Text String",
     };
   }, [selectedTagKey]);
 
   // Export Handlers
   const handleExportJSON = () => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(PLACEHOLDER_REGISTRY, null, 2));
+    const dataStr =
+      "data:text/json;charset=utf-8," +
+      encodeURIComponent(JSON.stringify(PLACEHOLDER_REGISTRY, null, 2));
     const downloadAnchor = document.createElement("a");
     downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `fuji_crm_placeholders_registry_${Date.now()}.json`);
+    downloadAnchor.setAttribute(
+      "download",
+      `fuji_crm_placeholders_registry_${Date.now()}.json`,
+    );
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
@@ -509,7 +615,13 @@ export default function PlaceholderLibraryPage() {
   };
 
   const handleExportCSV = () => {
-    const headers = ["Placeholder Key", "Tag Format", "Category", "Description", "Example Value"];
+    const headers = [
+      "Placeholder Key",
+      "Tag Format",
+      "Category",
+      "Description",
+      "Example Value",
+    ];
     const rows = Object.keys(PLACEHOLDER_REGISTRY).map((key) => {
       const info = PLACEHOLDER_REGISTRY[key];
       const section = SECTION_DEFINITIONS.find((s) => s.keys.includes(key));
@@ -522,11 +634,15 @@ export default function PlaceholderLibraryPage() {
       ].join(",");
     });
 
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
+    const csvContent =
+      "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `fuji_crm_placeholders_registry_${Date.now()}.csv`);
+    link.setAttribute(
+      "download",
+      `fuji_crm_placeholders_registry_${Date.now()}.csv`,
+    );
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -539,8 +655,7 @@ export default function PlaceholderLibraryPage() {
 
   return (
     <div className="forced-light bg-[#f8fafc] text-slate-900 min-h-screen w-full flex flex-col font-sans pb-16">
-      
-      {/* ── 1. DOCUMENTATION HERO HEADER ───────────────────────────────── */}
+      {/* 1. DOCUMENTATION HERO HEADER  */}
       <header className="border-b border-slate-200 bg-white px-6 py-6 shadow-xs shrink-0">
         <div className="mx-auto max-w-7xl flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-start gap-4">
@@ -557,7 +672,8 @@ export default function PlaceholderLibraryPage() {
                 </span>
               </div>
               <p className="mt-1 text-xs md:text-sm text-slate-500 m-0 font-medium leading-relaxed">
-                Authoritative reference documentation & template variable registry for Fuji Solar CRM quotation engines.
+                Authoritative reference documentation & template variable
+                registry for Fuji Solar CRM quotation engines.
               </p>
 
               {/* Official Badges Row */}
@@ -610,57 +726,89 @@ export default function PlaceholderLibraryPage() {
         </div>
       </header>
 
-      {/* ── 2. MAIN CONTAINER ───────────────────────────────────────────── */}
+      {/* 2. MAIN CONTAINER */}
       <main className="mx-auto max-w-7xl w-full px-6 mt-6 flex flex-col gap-6 flex-1">
-        
-        {/* ── STATISTICS CARDS BAR ──────────────────────────────────────── */}
+        {/* STATISTICS CARDS BAR  */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 ">
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col gap-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Total Placeholders</span>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+              Total Placeholders
+            </span>
             <div className="flex items-baseline justify-between">
-              <span className="text-2xl font-black text-slate-950">{totalRegisteredCount}</span>
-              <span className="text-[10px] font-bold text-[#1d6fa4] bg-sky-50 px-1.5 py-0.5 rounded">All Tags</span>
+              <span className="text-2xl font-black text-slate-950">
+                {totalRegisteredCount}
+              </span>
+              <span className="text-[10px] font-bold text-[#1d6fa4] bg-sky-50 px-1.5 py-0.5 rounded">
+                All Tags
+              </span>
             </div>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col gap-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600">Required Fields</span>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600">
+              Required Fields
+            </span>
             <div className="flex items-baseline justify-between">
-              <span className="text-2xl font-black text-emerald-700">{requiredCount}</span>
-              <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">Core Mandatory</span>
+              <span className="text-2xl font-black text-emerald-700">
+                {requiredCount}
+              </span>
+              <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
+                Core Mandatory
+              </span>
             </div>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col gap-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-sky-600">Optional Fields</span>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-sky-600">
+              Optional Fields
+            </span>
             <div className="flex items-baseline justify-between">
-              <span className="text-2xl font-black text-sky-700">{optionalCount}</span>
-              <span className="text-[10px] font-bold text-sky-600 bg-sky-50 px-1.5 py-0.5 rounded">Module Specific</span>
+              <span className="text-2xl font-black text-sky-700">
+                {optionalCount}
+              </span>
+              <span className="text-[10px] font-bold text-sky-600 bg-sky-50 px-1.5 py-0.5 rounded">
+                Module Specific
+              </span>
             </div>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col gap-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Categories</span>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+              Categories
+            </span>
             <div className="flex items-baseline justify-between">
-              <span className="text-2xl font-black text-slate-950">{totalCategoriesCount}</span>
-              <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">Modules</span>
+              <span className="text-2xl font-black text-slate-950">
+                {totalCategoriesCount}
+              </span>
+              <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                Modules
+              </span>
             </div>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col gap-1 col-span-2 sm:col-span-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Last Updated</span>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+              Last Updated
+            </span>
             <div className="flex items-baseline justify-between">
-              <span className="text-xs font-black text-slate-900 truncate">Live Engine</span>
-              <span className="text-[10px] font-extrabold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">Synced</span>
+              <span className="text-xs font-black text-slate-900 truncate">
+                Live Engine
+              </span>
+              <span className="text-[10px] font-extrabold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
+                Synced
+              </span>
             </div>
           </div>
         </div>
 
-        {/* ── SEARCH & CATEGORY FILTERS ─────────────────────────────────── */}
+        {/* SEARCH & CATEGORY FILTERS  */}
         <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
           {/* Search Box */}
           <div className="relative flex-1">
-            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search
+              size={15}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+            />
             <input
               type="text"
               placeholder="Search placeholders... (e.g. customer, battery, amount, timeline)"
@@ -672,7 +820,13 @@ export default function PlaceholderLibraryPage() {
 
           {/* Quotation Type Category Filters */}
           <div className="flex items-center gap-1.5 bg-slate-100 p-1.5 rounded-xl  overflow-x-auto">
-            {["All", "Solar System", "Water Pump", "Water Heater", "Street Light"].map((cat) => (
+            {[
+              "All",
+              "Solar System",
+              "Water Pump",
+              "Water Heater",
+              "Street Light",
+            ].map((cat) => (
               <button
                 key={cat}
                 type="button"
@@ -689,28 +843,45 @@ export default function PlaceholderLibraryPage() {
           </div>
         </div>
 
-        {/* ── 3. TWO-COLUMN DOCUMENTATION LAYOUT (70% LEFT / 30% RIGHT) ───── */}
+        {/*  3. TWO-COLUMN DOCUMENTATION LAYOUT (70% LEFT / 30% RIGHT)  */}
         <div className="grid grid-cols-1 lg:grid-cols-10 gap-6 items-start">
-          
-          {/* ── LEFT COLUMN (70%): PLACEHOLDER CATEGORY CARDS ───────────── */}
+          {/*  LEFT COLUMN (70%): PLACEHOLDER CATEGORY CARDS  */}
           <div className="lg:col-span-7 flex flex-col gap-4">
             {filteredSections.length === 0 ? (
               <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center flex flex-col items-center justify-center gap-3 shadow-xs">
                 <div className="h-12 w-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400">
                   <Search size={22} className="stroke-[1.5]" />
                 </div>
-                <h3 className="text-base font-black text-slate-900 m-0">No placeholders found</h3>
+                <h3 className="text-base font-black text-slate-900 m-0">
+                  No placeholders found
+                </h3>
                 <p className="text-xs text-slate-500 m-0 max-w-md leading-relaxed font-medium">
-                  Try searching for <code className="bg-slate-100 px-1.5 py-0.5 rounded text-[#1d6fa4] font-bold">customer</code>, <code className="bg-slate-100 px-1.5 py-0.5 rounded text-[#1d6fa4] font-bold">amount</code>, or <code className="bg-slate-100 px-1.5 py-0.5 rounded text-[#1d6fa4] font-bold">battery</code>, or switch to the <strong>All</strong> category filter.
+                  Try searching for{" "}
+                  <code className="bg-slate-100 px-1.5 py-0.5 rounded text-[#1d6fa4] font-bold">
+                    customer
+                  </code>
+                  ,{" "}
+                  <code className="bg-slate-100 px-1.5 py-0.5 rounded text-[#1d6fa4] font-bold">
+                    amount
+                  </code>
+                  , or{" "}
+                  <code className="bg-slate-100 px-1.5 py-0.5 rounded text-[#1d6fa4] font-bold">
+                    battery
+                  </code>
+                  , or switch to the <strong>All</strong> category filter.
                 </p>
               </div>
             ) : (
               filteredSections.map((section) => {
                 // const IconComp = section.icon;
-                const isExpanded = isSearching || expandedSections[section.id] !== false;
+                const isExpanded =
+                  isSearching || expandedSections[section.id] !== false;
 
                 return (
-                  <div key={section.id} className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+                  <div
+                    key={section.id}
+                    className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden"
+                  >
                     {/* Category Header */}
                     <div
                       onClick={() => !isSearching && toggleSection(section.id)}
@@ -718,9 +889,16 @@ export default function PlaceholderLibraryPage() {
                     >
                       <div className="flex items-center gap-3">
                         <div className="text-slate-400">
-                          {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                          {isExpanded ? (
+                            <ChevronDown size={16} />
+                          ) : (
+                            <ChevronRight size={16} />
+                          )}
                         </div>
-                        <Folder size={18} className="text-[#1d6fa4] fill-sky-100" />
+                        <Folder
+                          size={18}
+                          className="text-[#1d6fa4] fill-sky-100"
+                        />
                         <div>
                           <h3 className="text-xs md:text-sm font-black text-slate-950 m-0 inline-flex items-center gap-2">
                             {section.title}
@@ -736,7 +914,13 @@ export default function PlaceholderLibraryPage() {
 
                       <button
                         type="button"
-                        onClick={(e) => handleCopySection(section.matchingKeys, section.title, e)}
+                        onClick={(e) =>
+                          handleCopySection(
+                            section.matchingKeys,
+                            section.title,
+                            e,
+                          )
+                        }
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-250 hover:border-slate-350 text-[#1d6fa4] hover:text-[#16547e] rounded-xl font-bold text-xs shadow-2xs transition active:scale-95 cursor-pointer"
                       >
                         <Copy size={12} />
@@ -768,7 +952,10 @@ export default function PlaceholderLibraryPage() {
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex flex-col gap-0.5">
                                   <span className="text-xs font-bold text-slate-950">
-                                    📄 {key.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}
+                                    📄{" "}
+                                    {key
+                                      .replace(/_/g, " ")
+                                      .replace(/\b\w/g, (l) => l.toUpperCase())}
                                   </span>
                                   <code className="font-mono text-xs font-black text-[#1d6fa4] bg-sky-100/70 px-2 py-0.5 rounded-md border border-sky-200/80 inline-block w-fit">
                                     {tagString}
@@ -803,8 +990,13 @@ export default function PlaceholderLibraryPage() {
                               </p>
 
                               <div className="bg-slate-100/70 border border-slate-200/80 rounded-xl px-2.5 py-1 text-[11px] flex items-center justify-between text-slate-500">
-                                <span className="font-bold text-slate-400">Sample:</span>
-                                <span className="font-black text-slate-900 truncate max-w-[170px]" title={info.exampleValue}>
+                                <span className="font-bold text-slate-400">
+                                  Sample:
+                                </span>
+                                <span
+                                  className="font-black text-slate-900 truncate max-w-[170px]"
+                                  title={info.exampleValue}
+                                >
                                   {info.exampleValue}
                                 </span>
                               </div>
@@ -832,28 +1024,36 @@ export default function PlaceholderLibraryPage() {
               {selectedTagInfo ? (
                 <div className="flex flex-col gap-4">
                   <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Display Name</span>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
+                      Display Name
+                    </span>
                     <h2 className="text-base font-black text-slate-950 m-0 mt-0.5">
                       {selectedTagInfo.displayName}
                     </h2>
                   </div>
 
                   <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">DOCX Tag String</span>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
+                      DOCX Tag String
+                    </span>
                     <code className="font-mono text-xs font-black text-[#1d6fa4] bg-sky-50 px-2.5 py-1.5 rounded-lg border border-sky-200 block mt-1">
                       {selectedTagInfo.tagString}
                     </code>
                   </div>
 
                   <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Description</span>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
+                      Description
+                    </span>
                     <p className="text-xs text-slate-700 font-medium m-0 mt-1 leading-relaxed">
                       {selectedTagInfo.info.description}
                     </p>
                   </div>
 
                   <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Example Output</span>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
+                      Example Output
+                    </span>
                     <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 mt-1 font-black text-slate-900 text-xs">
                       {selectedTagInfo.info.exampleValue}
                     </div>
@@ -861,30 +1061,48 @@ export default function PlaceholderLibraryPage() {
 
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                      <span className="text-[9.5px] font-extrabold uppercase text-slate-400 block">Data Type</span>
-                      <span className="font-bold text-slate-900 text-[11px]">{selectedTagInfo.dataType}</span>
+                      <span className="text-[9.5px] font-extrabold uppercase text-slate-400 block">
+                        Data Type
+                      </span>
+                      <span className="font-bold text-slate-900 text-[11px]">
+                        {selectedTagInfo.dataType}
+                      </span>
                     </div>
 
                     <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                      <span className="text-[9.5px] font-extrabold uppercase text-slate-400 block">Requirement</span>
-                      <span className={`font-extrabold text-[11px] ${selectedTagInfo.isRequired ? "text-emerald-700" : "text-slate-600"}`}>
-                        {selectedTagInfo.isRequired ? "Required Field" : "Optional Field"}
+                      <span className="text-[9.5px] font-extrabold uppercase text-slate-400 block">
+                        Requirement
+                      </span>
+                      <span
+                        className={`font-extrabold text-[11px] ${selectedTagInfo.isRequired ? "text-emerald-700" : "text-slate-600"}`}
+                      >
+                        {selectedTagInfo.isRequired
+                          ? "Required Field"
+                          : "Optional Field"}
                       </span>
                     </div>
                   </div>
 
                   <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Category Module</span>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
+                      Category Module
+                    </span>
                     <span className="inline-block bg-slate-100 text-slate-800 border border-slate-200 px-2.5 py-1 rounded-lg text-xs font-bold mt-1">
-                      {selectedTagInfo.sectionTitle} ({selectedTagInfo.info.category})
+                      {selectedTagInfo.sectionTitle} (
+                      {selectedTagInfo.info.category})
                     </span>
                   </div>
 
                   <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1.5">Supported Templates</span>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1.5">
+                      Supported Templates
+                    </span>
                     <div className="flex flex-wrap gap-1">
                       {selectedTagInfo.applicableTypes.map((type) => (
-                        <span key={type} className="bg-sky-50 text-[#1d6fa4] border border-sky-200 px-2 py-0.5 rounded-md text-[10.5px] font-black">
+                        <span
+                          key={type}
+                          className="bg-sky-50 text-[#1d6fa4] border border-sky-200 px-2 py-0.5 rounded-md text-[10.5px] font-black"
+                        >
                           {type}
                         </span>
                       ))}
@@ -892,8 +1110,11 @@ export default function PlaceholderLibraryPage() {
                   </div>
 
                   <div className="bg-sky-50/60 border border-sky-200/80 rounded-xl p-3 text-[11px] text-slate-700 font-medium">
-                    <span className="font-bold text-[#1d6fa4] block mb-0.5">Validation Note:</span>
-                    Must match exact case sensitive placeholder string enclosed in double curly brackets.
+                    <span className="font-bold text-[#1d6fa4] block mb-0.5">
+                      Validation Note:
+                    </span>
+                    Must match exact case sensitive placeholder string enclosed
+                    in double curly brackets.
                   </div>
 
                   <button
@@ -907,12 +1128,12 @@ export default function PlaceholderLibraryPage() {
                 </div>
               ) : (
                 <div className="py-12 text-center text-slate-400 text-xs font-medium">
-                  Click any placeholder card on the left to inspect detailed documentation.
+                  Click any placeholder card on the left to inspect detailed
+                  documentation.
                 </div>
               )}
             </div>
           </div>
-
         </div>
 
         {/* ── 4. DEVELOPER NOTES & FORMATTING GUIDE SECTION ─────────────── */}
@@ -958,12 +1179,19 @@ export default function PlaceholderLibraryPage() {
                 Relational Table Loops
               </h4>
               <p className="text-slate-600 font-medium leading-relaxed m-0">
-                For components and timelines, wrap table rows with opening <code className="text-[#1d6fa4] font-bold">{"{{#components}}"}</code> and closing <code className="text-[#1d6fa4] font-bold">{"{{/components}}"}</code> tags.
+                For components and timelines, wrap table rows with opening{" "}
+                <code className="text-[#1d6fa4] font-bold">
+                  {"{{#components}}"}
+                </code>{" "}
+                and closing{" "}
+                <code className="text-[#1d6fa4] font-bold">
+                  {"{{/components}}"}
+                </code>{" "}
+                tags.
               </p>
             </div>
           </div>
         </div>
-
       </main>
     </div>
   );

@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { downloadQuotationPdf } from "@/lib/quotation-download";
 import ClearGeneratedFilesModal from "@/components/quotations/ClearGeneratedFilesModal";
 import QuotationDownloadOverlay from "@/components/quotations/QuotationDownloadOverlay";
+import { getCurrentUser } from "@/lib/current-user";
 import {
   FileText,
   Search,
@@ -82,6 +83,7 @@ export default function QuotationsPage() {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [generatingPdfId, setGeneratingPdfId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Quotation | null>(null);
+  // const [user, setUser] =useState(null);
 
   // User Role State
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -221,26 +223,6 @@ export default function QuotationsPage() {
   // Handle Generate & Download PDF document
   const handleGeneratePdf = async (q: Quotation) => {
     if (generatingPdfId) return;
-
-    if (q.status !== "Approved" && q.status !== "Sent") {
-      let msg =
-        "This quotation must be approved before the PDF can be downloaded.";
-      if (q.status === "Draft") {
-        msg =
-          "This quotation must be submitted and approved before the PDF can be downloaded.";
-      } else if (q.status === "Pending Approval") {
-        msg = "Waiting for Super Admin approval.";
-      } else if (
-        q.status === "Rejected" ||
-        (q.status as string) === "Changes Requested"
-      ) {
-        msg =
-          "This quotation was rejected. Create a revision and submit it again.";
-      }
-      toast.error(msg);
-      setActiveDropdownId(null);
-      return;
-    }
 
     setGeneratingPdfId(q.id);
     setActiveDropdownId(null);
@@ -1411,8 +1393,7 @@ export default function QuotationsPage() {
               <div className="bg-amber-50 border border-amber-200 text-amber-800 p-2.5 rounded-xl text-[11px] font-semibold flex items-center gap-1.5">
                 <AlertCircle size={14} className="text-amber-600 shrink-0" />
                 <span>
-                  Approved quotations are locked for compliance and cannot be
-                  deleted.
+                  Approved quotations are only able to delete by super admins & managers for compliance.
                 </span>
               </div>
             )}
@@ -1427,7 +1408,7 @@ export default function QuotationsPage() {
               </button>
               <button
                 type="button"
-                disabled={deleteTarget.status === "Approved"}
+                disabled={!isSuperAdmin}
                 onClick={() => {
                   handleDelete(deleteTarget.id);
                   setDeleteTarget(null);

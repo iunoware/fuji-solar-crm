@@ -17,7 +17,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Badge, Check, Edit, Loader2, Plus, Search, Trash2, X } from "lucide-react";
+import { Badge, Check, Download, Edit, Loader2, Plus, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 interface MaterialCategory {
@@ -97,10 +97,55 @@ export default function Brands() {
   const [isLoading, setIsLoading] = useState(true);
   const [isCategoryLoading, setIsCategoryLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
+
+  const handleExportBrands = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    try {
+      const params = new URLSearchParams({
+        search: searchQuery.trim(),
+        status: statusFilter,
+        categoryId: categoryFilter,
+      });
+
+      const response = await fetch(`/api/brands/export?${params.toString()}`, {
+        method: "GET",
+      });
+
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(payload?.error || "Failed to download brand data");
+      }
+
+      const blob = await response.blob();
+      const disposition = response.headers.get("Content-Disposition");
+      const fileNameMatch = disposition?.match(/filename="?([^"]+)"?/i);
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const fileName = fileNameMatch?.[1] ?? `FUJI-SOLAR-Brands-${todayStr}.xlsx`;
+
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(downloadUrl);
+
+      toast.success("Brand data downloaded successfully");
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to download brand data");
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -571,6 +616,26 @@ export default function Brands() {
                 </button>
               )}
             </div>
+
+            {/* Download / Export */}
+            <button
+              type="button"
+              onClick={() => void handleExportBrands()}
+              disabled={isExporting}
+              className="flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:bg-gray-100"
+            >
+              {isExporting ? (
+                <>
+                  <Loader2 size={14} className="animate-spin text-[#1d6fa4]" />
+                  <span>Downloading...</span>
+                </>
+              ) : (
+                <>
+                  <Download size={14} className="text-gray-600" />
+                  <span>Download / Export</span>
+                </>
+              )}
+            </button>
 
             {/* Add Brand */}
             <button

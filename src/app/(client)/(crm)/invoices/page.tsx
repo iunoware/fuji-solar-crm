@@ -5,6 +5,7 @@ import axios from "axios";
 import {
   CheckCircle2,
   Clock3,
+  Download,
   IndianRupee,
   Loader2,
   Pencil,
@@ -368,6 +369,7 @@ export default function InvoicesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [accessDenied, setAccessDenied] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -517,6 +519,52 @@ export default function InvoicesPage() {
     setInvoiceModalOpen(true);
   }
 
+  async function handleExportInvoices() {
+    if (isExporting) return;
+    setIsExporting(true);
+
+    try {
+      const params = new URLSearchParams({
+        search: searchQuery.trim(),
+        city: cityFilter,
+        stage: stageFilter,
+        status: statusFilter,
+      });
+
+      const response = await fetch(`/api/invoices/export?${params.toString()}`, {
+        method: "GET",
+      });
+
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(payload?.error || "Failed to download invoice data");
+      }
+
+      const blob = await response.blob();
+      const disposition = response.headers.get("Content-Disposition");
+      const fileNameMatch = disposition?.match(/filename="?([^"]+)"?/i);
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const fileName = fileNameMatch?.[1] ?? `FUJI-SOLAR-Invoices-${todayStr}.xlsx`;
+
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(downloadUrl);
+
+      toast.success("Invoice data downloaded successfully");
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to download invoice data");
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   function closeInvoiceModal() {
     if (isSubmitting) return;
 
@@ -653,6 +701,25 @@ export default function InvoicesPage() {
               </div>
 
               <div className="flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
+                <button
+                  type="button"
+                  onClick={() => void handleExportInvoices()}
+                  disabled={isExporting}
+                  className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isExporting ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin text-[#1d6fa4]" />
+                      <span>Downloading...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download size={14} className="text-gray-600" />
+                      <span>Download / Export</span>
+                    </>
+                  )}
+                </button>
+
                 <button
                   type="button"
                   onClick={() => void handleRefresh()}
