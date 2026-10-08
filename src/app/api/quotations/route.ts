@@ -268,7 +268,7 @@ function mapDbQuotationToFe(q: any) {
         ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar)
         : 0,
     paybackPeriod: sol.forecastedPaybackMonths
-      ? Number(sol.forecastedPaybackMonths) / 12
+      ? Number(sol.forecastedPaybackMonths)
       : 0,
     forecastedPaybackMonths: sol.forecastedPaybackMonths
       ? Number(sol.forecastedPaybackMonths)
@@ -954,13 +954,16 @@ export async function POST(request: Request) {
                           body.energyRatePerAnnum || body.energyRate || "",
                         ),
                       ) || null,
-                    forecastedPaybackMonths: body.forecastedPaybackMonths
-                      ? Number(body.forecastedPaybackMonths)
-                      : body.paybackPeriod
-                        ? Math.round(
-                            (parseFloat(String(body.paybackPeriod)) || 0) * 12,
-                          )
-                        : null,
+                    forecastedPaybackMonths:
+                      body.forecastedPaybackMonths !== undefined &&
+                      body.forecastedPaybackMonths !== null &&
+                      body.forecastedPaybackMonths !== ""
+                        ? Math.round(Number(body.forecastedPaybackMonths))
+                        : body.paybackPeriod !== undefined &&
+                          body.paybackPeriod !== null &&
+                          body.paybackPeriod !== ""
+                          ? Math.round(Number(body.paybackPeriod))
+                          : null,
                     plantLife:
                       body.plantLife !== undefined &&
                       body.plantLife !== null &&
