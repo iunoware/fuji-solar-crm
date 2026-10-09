@@ -265,6 +265,7 @@ function CreateQuotationWizardInner() {
   const [requiredSpace, setRequiredSpace] = useState(
     STANDARD_QUOTATION_DEFAULTS.requiredSpace,
   );
+  const [isSpaceUserOverridden, setIsSpaceUserOverridden] = useState<boolean>(false);
   const [schemeType, setSchemeType] = useState(
     STANDARD_QUOTATION_DEFAULTS.schemeType,
   );
@@ -528,6 +529,15 @@ function CreateQuotationWizardInner() {
     subsidyAmount,
   ]);
 
+  // Auto-calculate Required Space (1 kW = 50 sq.ft) unless manually overridden
+  useEffect(() => {
+    if (isSpaceUserOverridden) return;
+    const kw = parseFloat(String(systemCapacity).replace(/[^0-9.]/g, "")) || 0;
+    if (kw > 0) {
+      setRequiredSpace(String(Math.round(kw * 50)));
+    }
+  }, [systemCapacity, isSpaceUserOverridden]);
+
   // ── STEP 3: Quotation Components & Timelines List State ────────────────────
   const [componentsList, setComponentsList] = useState<
     QuotationComponentItem[]
@@ -719,25 +729,39 @@ function CreateQuotationWizardInner() {
         if (q.structureType !== undefined)
           setMountingStructureTechnology(q.structureType ?? "");
         if (q.projectType !== undefined) setProjectType(q.projectType ?? "");
-        if (q.requiredSpace !== undefined)
-          setRequiredSpace(q.requiredSpace ?? "");
+        if (q.requiredSpace !== undefined && q.requiredSpace !== null && q.requiredSpace !== "") {
+          setRequiredSpace(String(q.requiredSpace));
+          setIsSpaceUserOverridden(true);
+        }
         if (q.schemeType !== undefined) setSchemeType(q.schemeType ?? "");
         if (q.reference !== undefined) setReference(q.reference ?? "");
 
-        if (q.acCableScope !== undefined) setAcCableScope(Boolean(q.acCableScope));
-        else if (q.acCable !== undefined && typeof q.acCable === "boolean") setAcCableScope(Boolean(q.acCable));
+        if (q.acCableScope !== undefined)
+          setAcCableScope(Boolean(q.acCableScope));
+        else if (q.acCable !== undefined && typeof q.acCable === "boolean")
+          setAcCableScope(Boolean(q.acCable));
 
-        if (q.govtApprovalScope !== undefined) setGovtApprovalScope(Boolean(q.govtApprovalScope));
-        else if (q.govtApproval !== undefined && typeof q.govtApproval === "boolean") setGovtApprovalScope(Boolean(q.govtApproval));
+        if (q.govtApprovalScope !== undefined)
+          setGovtApprovalScope(Boolean(q.govtApprovalScope));
+        else if (
+          q.govtApproval !== undefined &&
+          typeof q.govtApproval === "boolean"
+        )
+          setGovtApprovalScope(Boolean(q.govtApproval));
 
-        if (q.civilWorkScope !== undefined) setCivilWorkScope(Boolean(q.civilWorkScope));
-        else if (q.civilWork !== undefined && typeof q.civilWork === "boolean") setCivilWorkScope(Boolean(q.civilWork));
+        if (q.civilWorkScope !== undefined)
+          setCivilWorkScope(Boolean(q.civilWorkScope));
+        else if (q.civilWork !== undefined && typeof q.civilWork === "boolean")
+          setCivilWorkScope(Boolean(q.civilWork));
 
         if (q.wifiScope !== undefined) setWifiScope(Boolean(q.wifiScope));
-        else if (q.wifi !== undefined && typeof q.wifi === "boolean") setWifiScope(Boolean(q.wifi));
+        else if (q.wifi !== undefined && typeof q.wifi === "boolean")
+          setWifiScope(Boolean(q.wifi));
 
-        if (q.unloadingScope !== undefined) setUnloadingScope(Boolean(q.unloadingScope));
-        else if (q.unloading !== undefined && typeof q.unloading === "boolean") setUnloadingScope(Boolean(q.unloading));
+        if (q.unloadingScope !== undefined)
+          setUnloadingScope(Boolean(q.unloadingScope));
+        else if (q.unloading !== undefined && typeof q.unloading === "boolean")
+          setUnloadingScope(Boolean(q.unloading));
 
         if (q.governmentApproval !== undefined)
           setGovernmentApproval(q.governmentApproval ?? "");
@@ -1335,6 +1359,16 @@ function CreateQuotationWizardInner() {
       paymentTerms,
       notes,
 
+      acCableScope,
+      acCable: acCableScope,
+      govtApprovalScope,
+      govtApproval: govtApprovalScope,
+      civilWorkScope,
+      wifiScope,
+      wifi: wifiScope,
+      unloadingScope,
+      unloading: unloadingScope,
+
       // Solar System Product Specifications
       systemCapacity,
       serialNumber: null,
@@ -1382,17 +1416,8 @@ function CreateQuotationWizardInner() {
               monthlySavingsAfterSolar !== undefined
             ? Number(monthlySavingsAfterSolar)
             : null,
-      acCableScope,
-      acCable: acCableScope,
-      govtApprovalScope,
-      govtApproval: govtApprovalScope,
-      civilWorkScope,
-      wifiScope,
-      wifi: wifiScope,
-      unloadingScope,
-      unloading: unloadingScope,
-      governmentApproval,
-      civilWork,
+      governmentApprovalText: governmentApproval,
+      civilWorkText: civilWork,
       includingCivilWork,
       nos: nos || String(quantity).padStart(2, "0"),
       moduleProductWarranty,
@@ -2286,7 +2311,9 @@ function CreateQuotationWizardInner() {
                           >
                             <option value="Net Metering">Net Metering</option>
                             <option value="Zero Export">Zero Export</option>
-                            <option value="Other">Other</option>
+                            <option value="NET FEED METERING">
+                              NET FEED METERING
+                            </option>
                           </select>
                         </div>
                       )}
@@ -2585,7 +2612,7 @@ function CreateQuotationWizardInner() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="bg-slate-50/60 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
                       <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider m-0">
-                        CLIENT SCOPE OF WORK
+                        SCOPE OF WORK
                       </h4>
                       <div className="flex flex-col gap-2.5">
                         {/* 1. AC Cables */}
@@ -2622,7 +2649,8 @@ function CreateQuotationWizardInner() {
                         {/* 2. Government Approval */}
                         <div className="flex items-center justify-between gap-3 p-2 bg-white rounded-lg border border-slate-200/80">
                           <span className="text-[11.5px] font-bold text-slate-700">
-                            2. Any other Government Approval / Clearance if Required
+                            2. Any other Government Approval / Clearance if
+                            Required
                           </span>
                           <div className="flex items-center gap-1.5 shrink-0">
                             <button
@@ -4090,7 +4118,7 @@ function CreateQuotationWizardInner() {
                     </div>
 
                     {/* Forecasted Payback (Calculated / Read-Only) */}
-                    <div className="flex flex-col gap-1 sm:col-span-2">
+                    <div className="flex flex-col gap-1">
                       <label className="text-[11px] font-bold text-slate-700">
                         Forecasted Payback
                       </label>
@@ -4099,6 +4127,82 @@ function CreateQuotationWizardInner() {
                         value={activeRoi.formatted.paybackPeriod}
                         readOnly
                         className="px-3 py-2 border border-sky-300 bg-sky-50 rounded-xl text-xs font-black text-[#1d6fa4] outline-none select-none"
+                      />
+                    </div>
+
+                    {/* Required Space (sq.ft) (Agent Input / Editable) */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Required Space (sq.ft)
+                      </label>
+                      <input
+                        type="text"
+                        value={requiredSpace}
+                        onChange={(e) => {
+                          setRequiredSpace(e.target.value);
+                          setIsSpaceUserOverridden(true);
+                        }}
+                        placeholder="150"
+                        className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-extrabold outline-none focus:ring-2 focus:ring-[#1d6fa4] bg-white text-slate-950"
+                      />
+                    </div>
+
+                    {/* EB Bill Frequency */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-bold text-slate-700">
+                        EB Bill Frequency
+                      </label>
+                      <select
+                        value={ebBillFrequency}
+                        onChange={(e) => setEbBillFrequency(e.target.value as any)}
+                        className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-[#1d6fa4] bg-white text-slate-900"
+                      >
+                        <option value="Monthly">Monthly</option>
+                        <option value="Bimonthly">Bimonthly</option>
+                        <option value="Quarterly">Quarterly</option>
+                        <option value="Annually">Annually</option>
+                      </select>
+                    </div>
+
+                    {/* EB Bill Before Solar (per bill) */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-bold text-slate-700">
+                        EB Bill Before Solar (per bill)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={ebBillBeforeSolar}
+                        onChange={(e) =>
+                          setEbBillBeforeSolar(
+                            e.target.value !== ""
+                              ? parseFloat(e.target.value)
+                              : "",
+                          )
+                        }
+                        placeholder="11000"
+                        className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-extrabold outline-none focus:ring-2 focus:ring-[#1d6fa4] bg-white text-slate-950"
+                      />
+                    </div>
+
+                    {/* Forecasted EB Bill After Solar (per bill) */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Forecasted EB Bill After Solar (per bill)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={ebBillAfterSolar}
+                        onChange={(e) =>
+                          setEbBillAfterSolar(
+                            e.target.value !== ""
+                              ? parseFloat(e.target.value)
+                              : "",
+                          )
+                        }
+                        placeholder="900"
+                        className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-extrabold outline-none focus:ring-2 focus:ring-[#1d6fa4] bg-white text-slate-950"
                       />
                     </div>
                   </div>
@@ -4621,7 +4725,35 @@ function CreateQuotationWizardInner() {
                             Required Space
                           </span>
                           <span className="font-semibold text-slate-800">
-                            {renderVal(requiredSpace)}
+                            {requiredSpace ? (String(requiredSpace).toLowerCase().includes("sq") ? requiredSpace : `${requiredSpace} sq.ft`) : "—"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 font-medium block text-[10.5px]">
+                            EB Bill Frequency
+                          </span>
+                          <span className="font-semibold text-slate-800">
+                            {renderVal(ebBillFrequency)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 font-medium block text-[10.5px]">
+                            EB Bill Before Solar
+                          </span>
+                          <span className="font-semibold text-slate-800">
+                            {ebBillBeforeSolar !== "" && ebBillBeforeSolar !== null && ebBillBeforeSolar !== undefined
+                              ? `₹${Number(ebBillBeforeSolar).toLocaleString("en-IN")}`
+                              : "—"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 font-medium block text-[10.5px]">
+                            Forecasted EB Bill After Solar
+                          </span>
+                          <span className="font-semibold text-slate-800">
+                            {ebBillAfterSolar !== "" && ebBillAfterSolar !== null && ebBillAfterSolar !== undefined
+                              ? `₹${Number(ebBillAfterSolar).toLocaleString("en-IN")}`
+                              : "—"}
                           </span>
                         </div>
                         <div>
@@ -4635,36 +4767,56 @@ function CreateQuotationWizardInner() {
 
                         <div className="col-span-full mt-2 pt-3 border-t border-slate-200">
                           <span className="text-[11px] font-black text-slate-800 uppercase tracking-wider block mb-2">
-                            CLIENT SCOPE OF WORK
+                            SCOPE OF WORK
                           </span>
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                             <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200/60 text-xs">
-                              <span className="text-slate-600 font-medium">AC Cables:</span>
-                              <span className={`font-bold ${acCableScope ? "text-[#1d6fa4]" : "text-slate-500"}`}>
+                              <span className="text-slate-600 font-medium">
+                                AC Cables:
+                              </span>
+                              <span
+                                className={`font-bold ${acCableScope ? "text-[#1d6fa4]" : "text-slate-500"}`}
+                              >
                                 {acCableScope ? "Yes" : "No"}
                               </span>
                             </div>
                             <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200/60 text-xs">
-                              <span className="text-slate-600 font-medium">Government Approval:</span>
-                              <span className={`font-bold ${govtApprovalScope ? "text-[#1d6fa4]" : "text-slate-500"}`}>
+                              <span className="text-slate-600 font-medium">
+                                Government Approval:
+                              </span>
+                              <span
+                                className={`font-bold ${govtApprovalScope ? "text-[#1d6fa4]" : "text-slate-500"}`}
+                              >
                                 {govtApprovalScope ? "Yes" : "No"}
                               </span>
                             </div>
                             <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200/60 text-xs">
-                              <span className="text-slate-600 font-medium">Civil Work:</span>
-                              <span className={`font-bold ${civilWorkScope ? "text-[#1d6fa4]" : "text-slate-500"}`}>
+                              <span className="text-slate-600 font-medium">
+                                Civil Work:
+                              </span>
+                              <span
+                                className={`font-bold ${civilWorkScope ? "text-[#1d6fa4]" : "text-slate-500"}`}
+                              >
                                 {civilWorkScope ? "Yes" : "No"}
                               </span>
                             </div>
                             <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200/60 text-xs">
-                              <span className="text-slate-600 font-medium">Wi-Fi Provision:</span>
-                              <span className={`font-bold ${wifiScope ? "text-[#1d6fa4]" : "text-slate-500"}`}>
+                              <span className="text-slate-600 font-medium">
+                                Wi-Fi Provision:
+                              </span>
+                              <span
+                                className={`font-bold ${wifiScope ? "text-[#1d6fa4]" : "text-slate-500"}`}
+                              >
                                 {wifiScope ? "Yes" : "No"}
                               </span>
                             </div>
                             <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200/60 text-xs">
-                              <span className="text-slate-600 font-medium">Unloading &amp; Space Allocation:</span>
-                              <span className={`font-bold ${unloadingScope ? "text-[#1d6fa4]" : "text-slate-500"}`}>
+                              <span className="text-slate-600 font-medium">
+                                Unloading &amp; Space Allocation:
+                              </span>
+                              <span
+                                className={`font-bold ${unloadingScope ? "text-[#1d6fa4]" : "text-slate-500"}`}
+                              >
                                 {unloadingScope ? "Yes" : "No"}
                               </span>
                             </div>

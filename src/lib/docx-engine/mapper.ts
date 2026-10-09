@@ -458,11 +458,61 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       ? Number(qAny.energyRate)
       : 8.5;
 
-  const acCableVal = Boolean(sol?.acCableScope ?? sol?.acCable) ? "By FHEL" : "";
-  const govtApprovalVal = Boolean(sol?.govtApprovalScope ?? (typeof sol?.govtApproval === "boolean" ? sol.govtApproval : false)) ? "By FHEL" : "";
-  const civilWorkVal = Boolean(sol?.civilWorkScope ?? (typeof sol?.civilWork === "boolean" ? sol.civilWork : false)) ? "By FHEL" : "";
-  const wifiVal = Boolean(sol?.wifiScope ?? sol?.wifi) ? "By FHEL" : "";
-  const unloadingVal = Boolean(sol?.unloadingScope ?? sol?.unloading) ? "By FHEL" : "";
+  const isTrueVal = (v: any): boolean => {
+    if (v === true || v === "true" || v === 1 || v === "1") return true;
+    if (typeof v === "string") {
+      const lower = v.trim().toLowerCase();
+      if (lower === "yes" || lower === "by fhel" || lower === "included") return true;
+    }
+    return false;
+  };
+
+  const acCableVal = isTrueVal(
+    sol?.acCableScope ??
+      sol?.acCable ??
+      qAny.acCableScope ??
+      qAny.acCable
+  )
+    ? "By FHEL"
+    : "";
+
+  const govtApprovalVal = isTrueVal(
+    sol?.govtApprovalScope ??
+      sol?.govtApproval ??
+      sol?.governmentApprovalScope ??
+      sol?.governmentApproval ??
+      qAny.govtApprovalScope ??
+      qAny.govtApproval ??
+      qAny.governmentApprovalScope ??
+      qAny.governmentApproval
+  )
+    ? "By FHEL"
+    : "";
+
+  const civilWorkVal = isTrueVal(
+    sol?.civilWorkScope ??
+      sol?.civilWorkScopeFlag ??
+      qAny.civilWorkScope ??
+      (typeof sol?.civilWork === "boolean"
+        ? sol.civilWork
+        : typeof qAny.civilWork === "boolean"
+          ? qAny.civilWork
+          : false)
+  )
+    ? "By FHEL"
+    : "";
+
+  const wifiVal = isTrueVal(
+    sol?.wifiScope ?? sol?.wifi ?? qAny.wifiScope ?? qAny.wifi
+  )
+    ? "By FHEL"
+    : "";
+
+  const unloadingVal = isTrueVal(
+    sol?.unloadingScope ?? sol?.unloading ?? qAny.unloadingScope ?? qAny.unloading
+  )
+    ? "By FHEL"
+    : "";
 
   const roiCalculated = CommercialCalculationService.calculateRoi({
     systemSizeKw: rawKwForRoi,
@@ -1104,19 +1154,26 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     battery_life:
       technical.battery_life || slAny?.batteryLife || qAny.batteryLife || "",
 
-    // Explicit Hybrid Quotation Aliases & Placeholders
     required_space:
-      technical.space_required ||
-      sol?.requiredSpace ||
-      whAny?.spaceRequired ||
-      qAny.spaceRequired ||
-      "",
+      sol?.requiredSpace
+        ? (String(sol.requiredSpace).toLowerCase().includes("sq")
+            ? sol.requiredSpace
+            : `${sol.requiredSpace} sq.ft`)
+        : (qAny.requiredSpace
+            ? (String(qAny.requiredSpace).toLowerCase().includes("sq")
+                ? qAny.requiredSpace
+                : `${qAny.requiredSpace} sq.ft`)
+            : (technical.space_required || "")),
     space_required:
-      technical.space_required ||
-      sol?.requiredSpace ||
-      whAny?.spaceRequired ||
-      qAny.spaceRequired ||
-      "",
+      sol?.requiredSpace
+        ? (String(sol.requiredSpace).toLowerCase().includes("sq")
+            ? sol.requiredSpace
+            : `${sol.requiredSpace} sq.ft`)
+        : (qAny.requiredSpace
+            ? (String(qAny.requiredSpace).toLowerCase().includes("sq")
+                ? qAny.requiredSpace
+                : `${qAny.requiredSpace} sq.ft`)
+            : (technical.space_required || "")),
     space_occupancy:
       technical.space_occupancy ||
       whAny?.spaceOccupancy ||

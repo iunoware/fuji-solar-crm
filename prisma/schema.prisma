@@ -1589,9 +1589,14 @@ model SolarSystemQuotation {
   monthlySavings            Decimal? @db.Decimal(12, 2)
 
   // Client Scope
-  governmentApproval String? @db.Text
-  civilWork          String? @db.Text
-  includingCivilWork String? @default("Yes") @db.VarChar(20)
+  acCableScope       Boolean? @default(false)
+  govtApprovalScope  Boolean? @default(false)
+  civilWorkScope     Boolean? @default(false)
+  wifiScope          Boolean? @default(false)
+  unloadingScope     Boolean? @default(false)
+  governmentApproval String?  @db.Text
+  civilWork          String?  @db.Text
+  includingCivilWork String?  @default("Yes") @db.VarChar(20)
 
   // Commercial
   systemSize        String?  @db.VarChar(100)
