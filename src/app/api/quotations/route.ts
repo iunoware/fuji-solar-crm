@@ -985,6 +985,11 @@ export async function POST(request: Request) {
                       body.ebBillAfterSolar !== ""
                         ? parseFloat(String(body.ebBillAfterSolar))
                         : null,
+                    acCableScope: Boolean(body.acCableScope ?? body.acCable),
+                    govtApprovalScope: Boolean(body.govtApprovalScope ?? (typeof body.govtApproval === "boolean" ? body.govtApproval : false)),
+                    civilWorkScope: Boolean(body.civilWorkScope ?? (typeof body.civilWork === "boolean" ? body.civilWork : false)),
+                    wifiScope: Boolean(body.wifiScope ?? body.wifi),
+                    unloadingScope: Boolean(body.unloadingScope ?? body.unloading),
                     governmentApproval: body.governmentApproval !== undefined ? body.governmentApproval : null,
                     civilWork: body.civilWork !== undefined ? body.civilWork : null,
                     includingCivilWork: body.includingCivilWork !== undefined ? body.includingCivilWork : null,
