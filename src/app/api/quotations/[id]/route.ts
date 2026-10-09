@@ -103,7 +103,7 @@ function mapDbQuotationToFe(q: any) {
     channelPartner: q.customer?.channelPartner?.name || "",
     customerType:
       q.customerType === "COMMERCIAL" ||
-      String(q.customerType).toUpperCase() === "COMMERCIAL"
+        String(q.customerType).toUpperCase() === "COMMERCIAL"
         ? "Commercial"
         : "Residential",
     companyName: q.companyName || q.customer?.companyName || "",
@@ -127,14 +127,14 @@ function mapDbQuotationToFe(q: any) {
     panelBrand,
     panelWattage:
       feCategory === "Solar Water Pump" &&
-      wp.panelWattage !== undefined &&
-      wp.panelWattage !== null
+        wp.panelWattage !== undefined &&
+        wp.panelWattage !== null
         ? Number(wp.panelWattage)
         : panelWattage,
     panelQuantity:
       feCategory === "Solar Water Pump" &&
-      wp.panelQuantity !== undefined &&
-      wp.panelQuantity !== null
+        wp.panelQuantity !== undefined &&
+        wp.panelQuantity !== null
         ? Number(wp.panelQuantity)
         : panelQuantity,
     inverterBrand,
@@ -248,9 +248,9 @@ function mapDbQuotationToFe(q: any) {
       : 0,
     taxableAmount: Number(
       q.taxableAmount ||
-        Number(q.amount || 0) -
-          Number(q.discount || 0) +
-          Number(q.additionalCharges || 0),
+      Number(q.amount || 0) -
+      Number(q.discount || 0) +
+      Number(q.additionalCharges || 0),
     ),
     totalProjectCost: Number(q.totalProjectCost || 0),
     totalAmount: Number(q.finalAmount || 0),
@@ -315,40 +315,40 @@ function mapDbQuotationToFe(q: any) {
 
     comments: q.comments
       ? q.comments.map((c: any) => ({
-          id: c.id,
-          userName: c.user?.name || "System",
-          role: dbRoleToFeRole(c.user?.role || "USER"),
-          time: c.createdAt
-            ? new Date(c.createdAt).toLocaleString("en-US", {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-                hour: "numeric",
-                minute: "2-digit",
-                hour12: true,
-              })
-            : "",
-          comment: c.comment,
-        }))
+        id: c.id,
+        userName: c.user?.name || "System",
+        role: dbRoleToFeRole(c.user?.role || "USER"),
+        time: c.createdAt
+          ? new Date(c.createdAt).toLocaleString("en-US", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true,
+          })
+          : "",
+        comment: c.comment,
+      }))
       : [],
     history: q.approvalHistory
       ? q.approvalHistory.map((h: any) => ({
-          id: h.id,
-          action: h.action,
-          user: h.performedBy?.name || "System",
-          role: dbRoleToFeRole(h.performedBy?.role || "USER"),
-          date: h.createdAt
-            ? new Date(h.createdAt).toISOString().split("T")[0]
-            : "",
-          time: h.createdAt
-            ? new Date(h.createdAt).toLocaleTimeString("en-US", {
-                hour: "numeric",
-                minute: "2-digit",
-                hour12: true,
-              })
-            : "",
-          remarks: h.remarks || "",
-        }))
+        id: h.id,
+        action: h.action,
+        user: h.performedBy?.name || "System",
+        role: dbRoleToFeRole(h.performedBy?.role || "USER"),
+        date: h.createdAt
+          ? new Date(h.createdAt).toISOString().split("T")[0]
+          : "",
+        time: h.createdAt
+          ? new Date(h.createdAt).toLocaleTimeString("en-US", {
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true,
+          })
+          : "",
+        remarks: h.remarks || "",
+      }))
       : [],
   };
 }
@@ -824,21 +824,21 @@ export async function PATCH(
           systemSizeKw !== undefined
             ? parseKw(systemSizeKw)
             : parseKw(
-                solBody.systemCapacity ||
-                  solEx?.systemCapacity ||
-                  solEx?.systemSize ||
-                  0,
-              );
+              solBody.systemCapacity ||
+              solEx?.systemCapacity ||
+              solEx?.systemSize ||
+              0,
+            );
 
         const rate =
           ratePerKw !== undefined
             ? Number(ratePerKw)
             : Number(
-                solBody.ratePerKw ||
-                  solEx?.ratePerKw ||
-                  existing.ratePerKw ||
-                  0,
-              );
+              solBody.ratePerKw ||
+              solEx?.ratePerKw ||
+              existing.ratePerKw ||
+              0,
+            );
 
         const disc =
           discount !== undefined
@@ -860,48 +860,48 @@ export async function PATCH(
 
         const subsidySchemeVal = applySubsidyVal
           ? String(
-              body.subsidyScheme ??
-                existing.subsidyScheme ??
-                solBody.subsidyScheme ??
-                (solEx as any)?.subsidyScheme ??
-                "",
-            )
+            body.subsidyScheme ??
+            existing.subsidyScheme ??
+            solBody.subsidyScheme ??
+            (solEx as any)?.subsidyScheme ??
+            "",
+          )
           : "";
 
         const subAmt = applySubsidyVal
           ? body.subsidyAmount !== undefined
             ? Number(body.subsidyAmount)
             : Number(
-                solBody.subsidyAmount ||
-                  (solEx as any)?.subsidyAmount ||
-                  existing.subsidyAmount ||
-                  0,
-              )
+              solBody.subsidyAmount ||
+              (solEx as any)?.subsidyAmount ||
+              existing.subsidyAmount ||
+              0,
+            )
           : 0;
 
         const plantCostVal = Number(
           wpBody.plantCost ||
-            body.plantCost ||
-            (wpEx as any)?.plantCost ||
-            whBody.unitPrice ||
-            body.unitPrice ||
-            (whEx as any)?.unitPrice ||
-            0,
+          body.plantCost ||
+          (wpEx as any)?.plantCost ||
+          whBody.unitPrice ||
+          body.unitPrice ||
+          (whEx as any)?.unitPrice ||
+          0,
         );
         const cameraCostVal = Number(
           wpBody.solarCameraCost ||
-            body.solarCameraCost ||
-            (wpEx as any)?.solarCameraCost ||
-            0,
+          body.solarCameraCost ||
+          (wpEx as any)?.solarCameraCost ||
+          0,
         );
         const unitPriceVal = Number(
           whBody.unitPrice ||
-            slBody.rate ||
-            body.unitPrice ||
-            body.plantCost ||
-            (whEx as any)?.unitPrice ||
-            (slEx as any)?.rate ||
-            0,
+          slBody.rate ||
+          body.unitPrice ||
+          body.plantCost ||
+          (whEx as any)?.unitPrice ||
+          (slEx as any)?.rate ||
+          0,
         );
         const subtotalVal = Number(
           body.subtotal || body.amount || existing.amount || 0,
@@ -909,11 +909,11 @@ export async function PATCH(
 
         const finalQuotedVal = Number(
           body.finalQuotedAmount ||
-            body.finalAmount ||
-            body.totalProjectCost ||
-            existing.finalAmount ||
-            existing.totalProjectCost ||
-            0,
+          body.finalAmount ||
+          body.totalProjectCost ||
+          existing.finalAmount ||
+          existing.totalProjectCost ||
+          0,
         );
 
         const commCalculation = CommercialCalculationService.calculate({
@@ -1015,6 +1015,7 @@ export async function PATCH(
               mountingStructureTechnology:
                 body.mountingStructureTechnology || body.structureType || null,
               projectType: body.projectType || "Residential",
+              ebBillFrequency: body.ebBillFrequency || "Monthly",
               requiredSpace: body.requiredSpace || null,
               schemeType: body.schemeType || null,
               reference: body.reference || null,
@@ -1039,6 +1040,11 @@ export async function PATCH(
               ebBillAfterSolar: body.ebBillAfterSolar
                 ? Number(body.ebBillAfterSolar)
                 : null,
+              acCableScope: Boolean(body.acCableScope ?? body.acCable),
+              govtApprovalScope: Boolean(body.govtApprovalScope ?? body.govtApproval ?? (typeof body.governmentApproval === "boolean" ? body.governmentApproval : false)),
+              civilWorkScope: Boolean(body.civilWorkScope ?? (typeof body.civilWork === "boolean" ? body.civilWork : false)),
+              wifiScope: Boolean(body.wifiScope ?? body.wifi),
+              unloadingScope: Boolean(body.unloadingScope ?? body.unloading),
               governmentApproval: body.governmentApproval || null,
               civilWork: body.civilWork || null,
               includingCivilWork: body.includingCivilWork || "Yes",
@@ -1143,6 +1149,15 @@ export async function PATCH(
               ...(body.ebBillAfterSolar !== undefined && {
                 ebBillAfterSolar: Number(body.ebBillAfterSolar),
               }),
+              ...(body.acCableScope !== undefined && { acCableScope: Boolean(body.acCableScope) }),
+              ...(body.acCable !== undefined && body.acCableScope === undefined && { acCableScope: Boolean(body.acCable) }),
+              ...(body.govtApprovalScope !== undefined && { govtApprovalScope: Boolean(body.govtApprovalScope) }),
+              ...(body.govtApproval !== undefined && body.govtApprovalScope === undefined && { govtApprovalScope: Boolean(body.govtApproval) }),
+              ...(body.civilWorkScope !== undefined && { civilWorkScope: Boolean(body.civilWorkScope) }),
+              ...(body.wifiScope !== undefined && { wifiScope: Boolean(body.wifiScope) }),
+              ...(body.wifi !== undefined && body.wifiScope === undefined && { wifiScope: Boolean(body.wifi) }),
+              ...(body.unloadingScope !== undefined && { unloadingScope: Boolean(body.unloadingScope) }),
+              ...(body.unloading !== undefined && body.unloadingScope === undefined && { unloadingScope: Boolean(body.unloading) }),
               ...(body.governmentApproval !== undefined && {
                 governmentApproval: body.governmentApproval,
               }),
