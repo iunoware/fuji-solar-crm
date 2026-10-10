@@ -46,7 +46,7 @@ export interface CustomerSnapshotData {
   company_name?: string;
   gst_number?: string;
   contact_person_name?: string;
-  contact_person_designation?: string;
+  // contact_person_designation?: string;
   customer_phone: string;
   customer_email: string;
   customer_address: string;
@@ -382,10 +382,10 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     })(),
     contact_person_name:
       qAny.contactPersonName || customerObj.contactPersonName || "",
-    contact_person_designation:
-      qAny.contactPersonDesignation ||
-      customerObj.contactPersonDesignation ||
-      "",
+    // contact_person_designation:
+    //   qAny.contactPersonDesignation ||
+    //   customerObj.contactPersonDesignation ||
+    //   "",
     customer_phone: qAny.customerPhone || customerObj.phone || "",
     customer_email: qAny.customerEmail || customerObj.email || "",
     customer_address: qAny.customerAddress || customerObj.address || "",
@@ -910,7 +910,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       eb_bill_frequency: sol?.ebBillFrequency || "Monthly",
       eb_sanction_left: sol?.ebSanctionLeft ?? qAny.ebSanctionLeft ?? "EB sanction load 5kw",
       eb_sanction_right: sol?.ebSanctionRight ?? qAny.ebSanctionRight ?? "NO",
-      bank_loan: (sol?.bankLoan === true || qAny.bankLoan === true || sol?.bankLoan === "true" || qAny.bankLoan === "true") ? "Yes" : "",
+      bank_loan: (sol?.bankLoan === true || qAny.bankLoan === true || sol?.bankLoan === "true" || qAny.bankLoan === "true") ? "Yes" : "No",
     };
     Object.assign(technical, solarData);
   } else if (
@@ -1400,7 +1400,9 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     unloading_yes_no: unloadingVal,
     eb_sanction_left: sol?.ebSanctionLeft ?? qAny.ebSanctionLeft ?? "EB sanction load 5kw",
     eb_sanction_right: sol?.ebSanctionRight ?? qAny.ebSanctionRight ?? "NO",
-    bank_loan: (sol?.bankLoan === true || qAny.bankLoan === true || sol?.bankLoan === "true" || qAny.bankLoan === "true") ? "Yes" : "",
+    bank_loan: (sol?.bankLoan === true || qAny.bankLoan === true || sol?.bankLoan === "true" || qAny.bankLoan === "true") ? "Yes" : "No",
+    bank_loan_yes_no: (sol?.bankLoan === true || qAny.bankLoan === true || sol?.bankLoan === "true" || qAny.bankLoan === "true") ? "Yes" : "No",
+    bankLoan: (sol?.bankLoan === true || qAny.bankLoan === true || sol?.bankLoan === "true" || qAny.bankLoan === "true") ? "Yes" : "No",
     performance_warranty: sol?.modulePerformanceWarranty ?? "",
     solar_module_performance_warranty: sol?.modulePerformanceWarranty ?? "",
     nos: sol?.nos || String(qAny.quantity || 1).padStart(2, "0"),

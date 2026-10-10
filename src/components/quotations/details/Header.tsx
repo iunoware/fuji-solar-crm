@@ -13,10 +13,20 @@ interface HeaderProps {
     version: string;
     status: string;
   };
+  currentUserRole?: string;
   onPdfClick: () => void;
 }
 
-export default function Header({ quotation, onPdfClick }: HeaderProps) {
+export default function Header({
+  quotation,
+  currentUserRole = "",
+  onPdfClick,
+}: HeaderProps) {
+  const isSuper =
+    currentUserRole === "SUPER_ADMIN" ||
+    currentUserRole === "MANAGER" ||
+    currentUserRole === "Super Admin" ||
+    currentUserRole === "Manager";
   const qNo = quotation.quotationNumber || quotation.id;
 
   const getStatusBadgeClass = (status: string) => {
@@ -102,15 +112,19 @@ export default function Header({ quotation, onPdfClick }: HeaderProps) {
             </Link>
           )}
 
-          {/* Generate / Download PDF — Available in all states for verification */}
-          <button
-            type="button"
-            onClick={onPdfClick}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-md hover:shadow-lg"
-          >
-            <Download size={13} />
-            Generate / View PDF
-          </button>
+          {/* Generate / Download PDF — Available for Super Admin/Manager, or when Approved for City Admin */}
+          {(isSuper ||
+            quotation.status === "Approved" ||
+            quotation.status === "Sent") && (
+            <button
+              type="button"
+              onClick={onPdfClick}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] text-white border-none rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-md hover:shadow-lg"
+            >
+              <Download size={13} />
+              Generate / View PDF
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { Info, RefreshCw, Clock } from "lucide-react";
 import { toast } from "sonner";
 
@@ -222,11 +223,17 @@ export default function ViewQuotationPage() {
 
   const handlePdfDownload = async () => {
     if (!quotation) return;
+    if (!isSuperAdmin && quotation.status !== "Approved") {
+      toast.error("City Admin can only download approved quotations.");
+      return;
+    }
     const success = await downloadQuotationPdf(
       quotation.id,
       quotation.quotationNumber || quotation.id,
       quotation.customerName,
       quotation.status,
+      quotation.category,
+      quotation.variant,
     );
     if (success) {
       toast.success("PDF Downloaded Successfully");
@@ -374,7 +381,11 @@ export default function ViewQuotationPage() {
       {/* View Header wrapper */}
       <div className="bg-white border-b border-slate-200 px-6 py-4 shadow-sm shrink-0">
         <div className="mx-auto max-w-7xl">
-          <Header quotation={quotation} onPdfClick={handlePdfDownload} />
+          <Header
+            quotation={quotation}
+            currentUserRole={currentUser.role}
+            onPdfClick={handlePdfDownload}
+          />
         </div>
       </div>
 
@@ -419,14 +430,20 @@ export default function ViewQuotationPage() {
                 <button
                   type="button"
                   onClick={() => setIsRejectModalOpen(true)}
-                  className="px-4 py-1.5 bg-white border border-red-300 text-red-700 hover:bg-red-50 font-bold rounded-xl cursor-pointer transition shadow-xs"
+                  className="px-4 py-1.5 bg-white border border-red-300 text-red-700 hover:bg-red-50 font-bold rounded-xl cursor-pointer transition shadow-xs text-xs"
                 >
                   Reject
                 </button>
+                <Link
+                  href={`/quotations/new?editAndApprove=${quotation.id}`}
+                  className="px-4 py-1.5 bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 font-bold rounded-xl cursor-pointer transition shadow-xs text-xs decoration-transparent"
+                >
+                  Edit & Approve
+                </Link>
                 <button
                   type="button"
                   onClick={handleApprove}
-                  className="px-4.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl cursor-pointer transition shadow-xs"
+                  className="px-4.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl cursor-pointer transition shadow-xs text-xs"
                 >
                   Approve Quotation
                 </button>

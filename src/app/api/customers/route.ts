@@ -9,7 +9,11 @@ const serialize = (data: unknown) => JSON.parse(JSON.stringify(data));
 
 export async function GET() {
   try {
-    const currentUser = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
+    const currentUser = await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+    );
 
     const customers = await prisma.customer.findMany({
       where: {
@@ -30,7 +34,7 @@ export async function GET() {
         companyName: true,
         gstNumber: true,
         contactPersonName: true,
-        contactPersonDesignation: true,
+        // contactPersonDesignation: true,
         broughtByAgentName: true,
         latitude: true,
         longitude: true,
@@ -117,8 +121,8 @@ export async function GET() {
           : null;
 
       const assignedSiteEngineer =
-        customer.projects.find((project) => project.assignedEngineer)?.assignedEngineer ??
-        null;
+        customer.projects.find((project) => project.assignedEngineer)
+          ?.assignedEngineer ?? null;
 
       return {
         ...customer,
@@ -136,7 +140,11 @@ export async function GET() {
     console.error("Error fetching customers:", error);
 
     const status =
-      error.message === "UNAUTHORIZED" ? 401 : error.message === "FORBIDDEN" ? 403 : 500;
+      error.message === "UNAUTHORIZED"
+        ? 401
+        : error.message === "FORBIDDEN"
+          ? 403
+          : 500;
 
     return NextResponse.json(
       {

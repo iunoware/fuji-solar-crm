@@ -56,7 +56,7 @@ const SECTION_DEFINITIONS: SectionDefinition[] = [
       "company_name",
       "gst_number",
       "contact_person_name",
-      "contact_person_designation",
+      // "contact_person_designation",
       "customer_phone",
       "customer_email",
       "customer_address",

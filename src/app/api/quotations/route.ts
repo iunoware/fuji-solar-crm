@@ -6,6 +6,7 @@ import {
   PipelineStage,
   QuotationCategory,
   SolarSystemVariant,
+  QuotationStatus,
 } from "@prisma/client";
 import {
   feStatusToDbStatus,
@@ -112,8 +113,8 @@ function mapDbQuotationToFe(q: any) {
     gstNumber: q.gstNumber || q.customer?.gstNumber || "",
     contactPersonName:
       q.contactPersonName || q.customer?.contactPersonName || "",
-    contactPersonDesignation:
-      q.contactPersonDesignation || q.customer?.contactPersonDesignation || "",
+    // contactPersonDesignation:
+    //   q.contactPersonDesignation || q.customer?.contactPersonDesignation || "",
     ebNumber: sol.ebNumber || "",
     quotationDate: formatQuotationDate(q.issuedAt || q.createdAt),
     projectType: sol.projectType || "Residential",
@@ -643,19 +644,25 @@ export async function POST(request: Request) {
           if (parentQuotationId) {
             const parentQuo = await tx.quotation.findFirst({
               where: { id: parentQuotationId },
-              select: { id: true, version: true, quotationNumber: true },
+              select: { id: true, version: true, quotationNumber: true, customerId: true },
             });
             if (parentQuo) {
               const maxVerQuo = await tx.quotation.findFirst({
-                where: { quotationNumber: parentQuo.quotationNumber },
+                where: {
+                  quotationNumber: parentQuo.quotationNumber,
+                  customerId: parentQuo.customerId,
+                },
                 orderBy: { version: "desc" },
                 select: { version: true },
               });
-              calculatedVersion = ((maxVerQuo?.version ?? parentQuo.version) || 1) + 1;
+              calculatedVersion = Math.max(parentQuo.version || 1, maxVerQuo?.version || 1) + 1;
               quotationNumber = parentQuo.quotationNumber;
 
               await tx.quotation.updateMany({
-                where: { quotationNumber },
+                where: {
+                  quotationNumber,
+                  customerId: parentQuo.customerId,
+                },
                 data: { isLatestVersion: false },
               });
             }
@@ -797,14 +804,18 @@ export async function POST(request: Request) {
 
           const isSuper =
             user.role === "SUPER_ADMIN" || user.role === "MANAGER";
+          const isCityAdmin = user.role === "CITY_ADMIN";
           const requestedStatus = body.status
             ? feStatusToDbStatus(body.status)
             : "DRAFT";
-          const statusValue = isSuper
-            ? requestedStatus === "DRAFT"
-              ? "DRAFT"
-              : "APPROVED"
-            : requestedStatus;
+
+          let statusValue: QuotationStatus = requestedStatus;
+          if (isSuper) {
+            statusValue = requestedStatus === "DRAFT" ? "DRAFT" : "APPROVED";
+          } else if (isCityAdmin) {
+            statusValue =
+              requestedStatus === "DRAFT" ? "DRAFT" : "PENDING_APPROVAL";
+          }
           const approvedById = statusValue === "APPROVED" ? user.id : null;
           const approvedAt = statusValue === "APPROVED" ? new Date() : null;
           const isLocked = statusValue === "APPROVED";
@@ -829,7 +840,7 @@ export async function POST(request: Request) {
               companyName: body.companyName || null,
               gstNumber: body.gstNumber || null,
               contactPersonName: body.contactPersonName || null,
-              contactPersonDesignation: body.contactPersonDesignation || null,
+              // contactPersonDesignation: body.contactPersonDesignation || null,
               customerName:
                 body.customerName || body.submittedTo || customer.name,
               customerPhone:
