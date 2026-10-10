@@ -438,9 +438,9 @@ function CreateQuotationWizardInner() {
   );
 
   // General Terms & Warranties
-  const [paymentTerms, setPaymentTerms] = useState(
-    STANDARD_QUOTATION_DEFAULTS.paymentTerms,
-  );
+  // const [paymentTerms, setPaymentTerms] = useState(
+  //   STANDARD_QUOTATION_DEFAULTS.paymentTerms,
+  // );
   const [warranty, setWarranty] = useState("5 Years System Warranty");
 
   // ── STEP 4: Commercial Details States
@@ -926,7 +926,7 @@ function CreateQuotationWizardInner() {
           setSubsidyAmount(Number(q.subsidyAmount));
         if (q.unitPrice) setUnitPrice(Number(q.unitPrice));
         if (q.quantity) setQuantity(Number(q.quantity));
-        if (q.paymentTerms) setPaymentTerms(q.paymentTerms);
+        // if (q.paymentTerms) setPaymentTerms(q.paymentTerms);
         if (q.validity) setOfferValidity(q.validity);
         if (q.notes) setNotes(q.notes);
 
@@ -1418,7 +1418,7 @@ function CreateQuotationWizardInner() {
       ratePerKw: activeCommercial.ratePerKw,
       plantCost,
       solarCameraCost,
-      paymentTerms,
+      // paymentTerms,
       notes,
 
       acCableScope,
@@ -5821,14 +5821,14 @@ function CreateQuotationWizardInner() {
                             : renderVal(warranty)}
                         </span>
                       </div>
-                      <div>
+                      {/* <div>
                         <span className="text-slate-400 font-medium block text-[10.5px]">
                           Payment Milestone Terms
                         </span>
                         <span className="font-semibold text-slate-800">
                           {renderVal(paymentTerms)}
                         </span>
-                      </div>
+                      </div> */}
                     </div>
                   </div>
 

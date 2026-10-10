@@ -976,7 +976,7 @@ export default function CityAdminHome({
       </section>
 
       {/* SECOND ROW: Chart & Pipeline Summary */}
-      <section className="grid grid-cols-1 gap-6">
+      <section className="grid grid-cols-2 gap-6">
         {/* LEFT COLUMN: City Performance Chart */}
         {/* <div className="lg:col-span-2 bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
@@ -1150,7 +1150,7 @@ export default function CityAdminHome({
           </div>
         </div> */}
 
-        {/* RIGHT COLUMN: Pipeline Summary */}
+        {/* Left COLUMN: Pipeline Summary */}
         <div className="bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
             <h3 className="text-sm font-extrabold text-slate-900">
@@ -1184,10 +1184,9 @@ export default function CityAdminHome({
             ))}
           </div>
         </div>
-      </section>
 
-      {/* THIRD ROW: Recent Leads */}
-      <section className="bg-white border border-slate-200 rounded-[20px] overflow-hidden shadow-xs">
+        {/* RIGHT COLUMN: Recent lead registed */}
+              <section className="bg-white border border-slate-200 rounded-[20px] overflow-hidden shadow-xs">
         <div className="p-5 border-b border-slate-200 flex items-center justify-between">
           <div>
             <h3 className="text-sm font-extrabold text-slate-900">
@@ -1283,6 +1282,10 @@ export default function CityAdminHome({
           </table>
         </div>
       </section>
+      </section>
+
+      {/* THIRD ROW: Recent Leads */}
+
 
       {/* FOURTH ROW: Active Projects Grid */}
       <section className="space-y-4">

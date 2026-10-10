@@ -78,7 +78,8 @@ export function cleanDataDictionary(data: Record<string, any>): Record<string, a
  * Transforms standalone header rows {{#loop}} and standalone footer paragraphs {{/loop}} into row-level loop bounds.
  */
 export function sanitizeTableLoopBoundaries(docXml: string): string {
-  let xml = docXml;
+  // Strip legacy VML fallback drawing blocks to prevent duplicate/unclosed loop tags from VML shape text
+  let xml = docXml.replace(/<mc:Fallback[\s\S]*?<\/mc:Fallback>/g, "");
 
   // 1. Sanitize components table data row
   const compIdx = xml.indexOf("component_name");
@@ -136,28 +137,61 @@ export function sanitizeTableLoopBoundaries(docXml: string): string {
 
   // 2. Sanitize documents_needed table data row
   let docTblStart = -1;
-  const docHeadingIdx = xml.indexOf("List of Documents Needed");
-  if (docHeadingIdx !== -1) {
-    docTblStart = xml.indexOf("<w:tbl>", docHeadingIdx);
+  const possibleDocHeadings = [
+    "List of Documents Needed",
+    "Documents Needed",
+    "Documents Required",
+    "Required Documents",
+    "Document Checklist",
+  ];
+
+  for (const heading of possibleDocHeadings) {
+    const idx = xml.lastIndexOf(heading);
+    if (idx !== -1) {
+      const tblStart = xml.indexOf("<w:tbl>", idx);
+      const tblEnd = xml.indexOf("</w:tbl>", tblStart);
+      if (tblStart !== -1 && tblEnd !== -1 && tblStart >= idx) {
+        docTblStart = tblStart;
+        break;
+      }
+    }
   }
 
   if (docTblStart === -1) {
-    let docIdx = xml.indexOf("document_name");
-    if (docIdx === -1) {
-      docIdx = xml.indexOf("document");
-    }
-    if (docIdx !== -1) {
-      docTblStart = xml.lastIndexOf("<w:tbl>", docIdx);
+    const docTags = [
+      "document_name",
+      "documents_needed",
+      "documentsNeeded",
+      "documents_list",
+      "documents",
+      "doc_name",
+      "particulars",
+    ];
+    for (const tag of docTags) {
+      const idx = xml.lastIndexOf(tag);
+      if (idx !== -1) {
+        const tblStart = xml.lastIndexOf("<w:tbl>", idx);
+        if (tblStart !== -1) {
+          docTblStart = tblStart;
+          break;
+        }
+      }
     }
   }
 
   if (docTblStart !== -1) {
     const docTblEnd = xml.indexOf("</w:tbl>", docTblStart);
     if (docTblEnd !== -1) {
+      // Strip any stray documents_needed loop tags outside this table
+      const beforeTbl = xml.substring(0, docTblStart)
+        .replace(/\{{1,2}[\s\S]*?#\s*(documents_needed|documentsNeeded|documents_list|required_documents)[\s\S]*?\}{1,2}/gi, "")
+        .replace(/\{{1,2}[\s\S]*?\/\s*(documents_needed|documentsNeeded|documents_list|required_documents)[\s\S]*?\}{1,2}/gi, "");
+
+      const afterTbl = xml.substring(docTblEnd + 8)
+        .replace(/\{{1,2}[\s\S]*?#\s*(documents_needed|documentsNeeded|documents_list|required_documents)[\s\S]*?\}{1,2}/gi, "")
+        .replace(/\{{1,2}[\s\S]*?\/\s*(documents_needed|documentsNeeded|documents_list|required_documents)[\s\S]*?\}{1,2}/gi, "");
+
       let tblXml = xml.substring(docTblStart, docTblEnd + 8);
-      // Remove any erroneous {{#components}} / {{/components}} tags inside this table
-      tblXml = tblXml.replace(/\{\{\s*#components\s*\}\}/g, "");
-      tblXml = tblXml.replace(/\{\{\s*\/components\s*\}\}/g, "");
 
       // Locate data row (row without <w:tblHeader/>)
       const trMatches = Array.from(tblXml.matchAll(/<w:tr[\s>][\s\S]*?<\/w:tr>/g));
@@ -165,38 +199,48 @@ export function sanitizeTableLoopBoundaries(docXml: string): string {
 
       if (dataTr && dataTr.index !== undefined) {
         let rowXml = dataTr[0];
-        const cleanText = extractCleanWordText(rowXml);
-        const hasDocLoop =
-          /\{\{\s*#(documents_needed|documentsNeeded|documents_list|documents)\s*\}\}/.test(cleanText) &&
-          /\{\{\s*\/(documents_needed|documentsNeeded|documents_list|documents)\s*\}\}/.test(cleanText);
 
-        if (!hasDocLoop) {
-          // Strip any existing doc loop tags first
+        const hasOpenLoop = /\{{1,2}\s*#\s*(documents_needed|documentsNeeded|documents_list|documents|required_documents)\s*\}{1,2}/i.test(rowXml);
+        const hasCloseLoop = /\{{1,2}\s*\/\s*(documents_needed|documentsNeeded|documents_list|documents|required_documents)\s*\}{1,2}/i.test(rowXml);
+
+        if (!hasOpenLoop || !hasCloseLoop) {
+          // Strip existing loop tags in this row
           rowXml = rowXml
-            .replace(/\{\{\s*#(documents_needed|documentsNeeded|documents_list|documents)\s*\}\}/g, "")
-            .replace(/\{\{\s*\/(documents_needed|documentsNeeded|documents_list|documents)\s*\}\}/g, "");
+            .replace(/\{{1,2}[\s\S]*?[#\/]\s*(components|documents_needed|documentsNeeded|documents_list|documents|required_documents)[\s\S]*?\}{1,2}/gi, "");
 
-          // Fix split document_name if present
-          rowXml = rowXml.replace(/document<\/w:t>[\s\S]*?_name/g, "document_name");
+          const tcMatches = Array.from(rowXml.matchAll(/<w:tc[\s>][\s\S]*?<\/w:tc>/g));
+          if (tcMatches.length >= 2) {
+            let cleanCell1 = tcMatches[0][0];
+            let cleanCell2 = tcMatches[1][0];
 
-          // Prepend {{#documents_needed}} and append {{/documents_needed}}
-          rowXml = rowXml.replace(/(<w:t(?:\s[^>]*)?>)/, `$1{{#documents_needed}}`);
-          const lastWt = rowXml.lastIndexOf("</w:t>");
-          if (lastWt !== -1) {
+            if (!cleanCell1.includes("{{s_no}}") && !cleanCell1.includes("{{index}}")) {
+              cleanCell1 = cleanCell1.replace(/(<w:t(?:\s[^>]*)?>)([\s\S]*?)(<\/w:t>)/, "$1{{#documents_needed}}{{s_no}}$3");
+            } else {
+              cleanCell1 = cleanCell1.replace(/(<w:t(?:\s[^>]*)?>)/, "$1{{#documents_needed}}");
+            }
+
+            if (!cleanCell2.includes("{{document_name}}")) {
+              cleanCell2 = cleanCell2.replace(/(<w:t(?:\s[^>]*)?>)([\s\S]*?)(<\/w:t>)/, "$1{{document_name}}{{/documents_needed}}$3");
+            } else {
+              cleanCell2 = cleanCell2.replace(/(<\/w:t>)(?![\s\S]*<\/w:t>)/, "{{/documents_needed}}$1");
+            }
+
             rowXml =
-              rowXml.substring(0, lastWt) +
-              `{{/documents_needed}}</w:t>` +
-              rowXml.substring(lastWt + 6);
+              rowXml.substring(0, tcMatches[0].index) +
+              cleanCell1 +
+              rowXml.substring(tcMatches[0].index! + tcMatches[0][0].length, tcMatches[1].index) +
+              cleanCell2 +
+              rowXml.substring(tcMatches[1].index! + tcMatches[1][0].length);
           }
-
-          tblXml =
-            tblXml.substring(0, dataTr.index) +
-            rowXml +
-            tblXml.substring(dataTr.index + dataTr[0].length);
         }
+
+        tblXml =
+          tblXml.substring(0, dataTr.index) +
+          rowXml +
+          tblXml.substring(dataTr.index + dataTr[0].length);
       }
 
-      xml = xml.substring(0, docTblStart) + tblXml + xml.substring(docTblEnd + 8);
+      xml = beforeTbl + tblXml + afterTbl;
     }
   }
 
