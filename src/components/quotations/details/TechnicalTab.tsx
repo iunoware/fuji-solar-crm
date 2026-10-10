@@ -7,10 +7,9 @@ import {
   Droplet,
   Compass,
   Lightbulb,
-  Sun,
-  ShieldAlert
 } from "lucide-react";
 import { formatEnergyRate } from "@/lib/commercial-engine";
+import { formatEbBillAfterSolar } from "@/lib/docx-engine/mapper";
 
 interface TechnicalTabProps {
   quotation: {
@@ -205,22 +204,22 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
                 <span className="font-bold text-slate-850 mt-1">₹{Number(quotation.monthlySavings || 0).toLocaleString("en-IN")}</span>
               </div>
 
-              {(quotation as any).customerType !== "Commercial" && !(quotation as any).companyName && (
-                <>
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">EB Bill Before Solar</span>
-                    <span className="font-semibold text-slate-800 mt-1">
-                      {(quotation as any).ebBillBeforeSolar ? `₹${(quotation as any).ebBillBeforeSolar.toLocaleString("en-IN")}` : "N/A"}
-                    </span>
-                  </div>
+              {(quotation as any).customerType !== "Commercial" && !(quotation as any).companyName && (quotation as any).ebBillBeforeSolar && (
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">EB Bill Before Solar</span>
+                  <span className="font-semibold text-slate-800 mt-1">
+                    {`₹${(quotation as any).ebBillBeforeSolar.toLocaleString("en-IN")}`}
+                  </span>
+                </div>
+              )}
 
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">EB Bill After Solar</span>
-                    <span className="font-semibold text-slate-800 mt-1">
-                      {(quotation as any).ebBillAfterSolar ? `₹${(quotation as any).ebBillAfterSolar.toLocaleString("en-IN")}` : "N/A"}
-                    </span>
-                  </div>
-                </>
+              {(quotation as any).ebBillAfterSolar && (
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">EB Bill After Solar</span>
+                  <span className="font-semibold text-slate-800 mt-1">
+                    {formatEbBillAfterSolar((quotation as any).ebBillAfterSolar)}
+                  </span>
+                </div>
               )}
 
               <div className="flex flex-col gap-0.5 col-span-2">

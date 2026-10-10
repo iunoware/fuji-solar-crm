@@ -22,7 +22,7 @@ export interface QuotationStandardDefaults {
   forecastedSolarGeneration: number;
   forecastedPaybackMonths: number;
   ebBillBeforeSolar: number;
-  ebBillAfterSolar: number;
+  ebBillAfterSolar: string | number;
   energyRatePerAnnum: number;
   quantity: number;
   ratePerKw: number;
@@ -115,8 +115,8 @@ export const STANDARD_QUOTATION_DEFAULTS: QuotationStandardDefaults = {
     },
     {
       componentName: "Structures",
-      make: "G.I 6 – 8 ft Structure",
-      description: "Galvanized",
+      make: "Reputed",
+      description: "G.I 6 – 8 ft Structure",
       quantity: "5 kw",
       displayOrder: 5,
     },

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Layers, Info, CheckCircle2, Plus, Trash2 } from "lucide-react";
+import { Layers, CheckCircle2, Plus, Trash2 } from "lucide-react";
 import { STANDARD_QUOTATION_DEFAULTS } from "@/lib/quotation-defaults";
 
 export interface QuotationComponentItem {
@@ -14,7 +14,11 @@ export interface QuotationComponentItem {
 }
 
 interface QuotationComponentsEditorProps {
-  category: "Solar System" | "Solar Water Heater" | "Solar Water Pump" | "Solar Street Light";
+  category:
+    | "Solar System"
+    | "Solar Water Heater"
+    | "Solar Water Pump"
+    | "Solar Street Light";
   variant: "On Grid" | "Off Grid" | "Hybrid" | "N/A" | "";
   components: QuotationComponentItem[];
   onChange: (updatedComponents: QuotationComponentItem[]) => void;
@@ -56,43 +60,55 @@ export function getDefaultComponents(
     pumpType?: string;
     pvModuleCapacity?: string;
     giStructureHeight?: string;
-  } = {}
+  } = {},
 ): QuotationComponentItem[] {
   if (category === "Solar System") {
     const isHybridOrOffGrid = variant === "Off Grid" || variant === "Hybrid";
 
-    const baseComponents: QuotationComponentItem[] = STANDARD_QUOTATION_DEFAULTS.components.map((c) => {
-      let make = c.make;
-      let description = c.description;
-      let quantity = c.quantity;
+    const baseComponents: QuotationComponentItem[] =
+      STANDARD_QUOTATION_DEFAULTS.components.map((c) => {
+        let make = c.make;
+        let description = c.description;
+        let quantity = c.quantity;
 
-      if (c.componentName === "Solar PV Modules") {
-        make = params.panelBrand || c.make;
-        description = params.panelWattage ? `${params.panelWattage} wp` : c.description;
-        quantity = params.panelQuantity ? String(params.panelQuantity).padStart(2, "0") : c.quantity;
-      } else if (c.componentName === "Solar Inverter") {
-        make = params.inverterBrand || c.make;
-        description = params.inverterModel || c.description;
-      } else if (c.componentName === "Structures") {
-        make = params.structureType || c.make;
-        quantity = params.systemCapacity || c.quantity;
-      }
+        if (c.componentName === "Solar PV Modules") {
+          make = params.panelBrand || c.make;
+          description = params.panelWattage
+            ? `${params.panelWattage} wp`
+            : c.description;
+          quantity = params.panelQuantity
+            ? String(params.panelQuantity).padStart(2, "0")
+            : c.quantity;
+        } else if (c.componentName === "Solar Inverter") {
+          make = params.inverterBrand || c.make;
+          description = params.inverterModel || c.description;
+        } else if (c.componentName === "Structures") {
+          make = "Reputed";
+          description = params.structureType || c.description;
+          quantity = params.systemCapacity
+            ? (params.systemCapacity.toLowerCase().includes("kw")
+                ? params.systemCapacity
+                : `${params.systemCapacity} kw`)
+            : c.quantity;
+        }
 
-      return {
-        componentName: c.componentName,
-        make,
-        description,
-        quantity,
-        displayOrder: c.displayOrder,
-      };
-    });
+        return {
+          componentName: c.componentName,
+          make,
+          description,
+          quantity,
+          displayOrder: c.displayOrder,
+        };
+      });
 
     if (isHybridOrOffGrid) {
       baseComponents.push({
         componentName: "Lithium Battery",
         make: params.batteryMake || "Exide / Luminous",
         description: params.batteryDescription || "48V 150Ah LFP Storage Pack",
-        quantity: params.batteryQuantity ? String(params.batteryQuantity).padStart(2, "0") : "01",
+        quantity: params.batteryQuantity
+          ? String(params.batteryQuantity).padStart(2, "0")
+          : "01",
         displayOrder: baseComponents.length + 1,
       });
     }
@@ -119,7 +135,8 @@ export function getDefaultComponents(
       {
         componentName: "GI Structure",
         make: "Hot-Dip Galvanized",
-        description: params.giStructureHeight || "10 Feet Ground Array Structure",
+        description:
+          params.giStructureHeight || "10 Feet Ground Array Structure",
         quantity: "1 Set",
         displayOrder: 3,
       },
@@ -182,7 +199,7 @@ export default function QuotationComponentsEditor({
   const handleFieldChange = (
     index: number,
     field: "componentName" | "make" | "description" | "quantity",
-    value: string
+    value: string,
   ) => {
     const updated = [...components];
     updated[index] = {
@@ -285,7 +302,9 @@ export default function QuotationComponentsEditor({
                   <input
                     type="text"
                     value={row.componentName || ""}
-                    onChange={(e) => handleFieldChange(idx, "componentName", e.target.value)}
+                    onChange={(e) =>
+                      handleFieldChange(idx, "componentName", e.target.value)
+                    }
                     placeholder="e.g. Solar PV Modules"
                     className="w-full px-2.5 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-bold text-slate-900 outline-none focus:ring-1 focus:ring-[#1d6fa4] transition"
                   />
@@ -296,8 +315,10 @@ export default function QuotationComponentsEditor({
                   <input
                     type="text"
                     value={row.make || ""}
-                    onChange={(e) => handleFieldChange(idx, "make", e.target.value)}
-                    placeholder="e.g. RENEW-DCR"
+                    onChange={(e) =>
+                      handleFieldChange(idx, "make", e.target.value)
+                    }
+                    placeholder="e.g. Reputed"
                     className="w-full px-2.5 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold text-slate-800 outline-none focus:ring-1 focus:ring-[#1d6fa4] transition"
                   />
                 </td>
@@ -307,7 +328,9 @@ export default function QuotationComponentsEditor({
                   <input
                     type="text"
                     value={row.description || ""}
-                    onChange={(e) => handleFieldChange(idx, "description", e.target.value)}
+                    onChange={(e) =>
+                      handleFieldChange(idx, "description", e.target.value)
+                    }
                     placeholder="e.g. 550 wp"
                     className="w-full px-2.5 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold text-slate-800 outline-none focus:ring-1 focus:ring-[#1d6fa4] transition"
                   />
@@ -318,7 +341,9 @@ export default function QuotationComponentsEditor({
                   <input
                     type="text"
                     value={row.quantity || ""}
-                    onChange={(e) => handleFieldChange(idx, "quantity", e.target.value)}
+                    onChange={(e) =>
+                      handleFieldChange(idx, "quantity", e.target.value)
+                    }
                     placeholder="e.g. 09 / As need"
                     className="w-full px-2.5 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold text-slate-800 outline-none focus:ring-1 focus:ring-[#1d6fa4] transition"
                   />
@@ -344,7 +369,8 @@ export default function QuotationComponentsEditor({
       <div className="flex items-center justify-between text-[10.5px] text-slate-500 font-semibold select-none pt-1">
         <span className="flex items-center gap-1">
           <CheckCircle2 size={13} className="text-emerald-600" />
-          S.NO. is automatically generated from row order and updates when rows are added, removed, or reordered.
+          S.NO. is automatically generated from row order and updates when rows
+          are added, removed, or reordered.
         </span>
         <span>Total Components: {components.length}</span>
       </div>
