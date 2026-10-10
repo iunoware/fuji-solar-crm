@@ -21,10 +21,10 @@ import { generateNextQuotationNumber } from "@/lib/quotation-number";
 function mapDbQuotationToFe(q: any) {
   const hasSnapshot = Boolean(
     q.customerName ||
-      q.customerPhone ||
-      (q.customerEmail !== undefined && q.customerEmail !== null) ||
-      q.customerAddress ||
-      q.customerCity,
+    q.customerPhone ||
+    (q.customerEmail !== undefined && q.customerEmail !== null) ||
+    q.customerAddress ||
+    q.customerCity,
   );
   const customerName =
     q.customerName || (hasSnapshot ? "" : q.customer?.name) || "N/A";
@@ -105,7 +105,7 @@ function mapDbQuotationToFe(q: any) {
     channelPartner: q.customer?.channelPartner?.name || "",
     customerType:
       q.customerType === "COMMERCIAL" ||
-      String(q.customerType).toUpperCase() === "COMMERCIAL"
+        String(q.customerType).toUpperCase() === "COMMERCIAL"
         ? "Commercial"
         : "Residential",
     companyName: q.companyName || q.customer?.companyName || "",
@@ -154,10 +154,10 @@ function mapDbQuotationToFe(q: any) {
     ebBillBeforeSolar: sol.ebBillBeforeSolar
       ? Number(sol.ebBillBeforeSolar)
       : null,
-    ebBillAfterSolar: sol.ebBillAfterSolar
-      ? Number(sol.ebBillAfterSolar)
+    ebBillAfterSolar: sol.ebBillAfterSolar !== undefined && sol.ebBillAfterSolar !== null
+      ? String(sol.ebBillAfterSolar)
       : sol.monthlySavings
-        ? Number(sol.monthlySavings)
+        ? String(sol.monthlySavings)
         : null,
     moduleProductWarranty: sol.moduleProductWarranty || "",
     modulePerformanceWarranty: sol.modulePerformanceWarranty || "",
@@ -177,6 +177,9 @@ function mapDbQuotationToFe(q: any) {
       ? Number(sol.sanctionLoadUpgradeFee)
       : null,
     ebBillFrequency: sol.ebBillFrequency || "Monthly",
+    ebSanctionLeft: sol.ebSanctionLeft ?? "EB sanction load 5kw",
+    ebSanctionRight: sol.ebSanctionRight ?? "NO",
+    bankLoan: Boolean(sol.bankLoan),
 
     // Water Pump Specifications
     pumpCapacity: wp.pumpCapacity || "",
@@ -240,9 +243,9 @@ function mapDbQuotationToFe(q: any) {
       : 0,
     taxableAmount: Number(
       q.taxableAmount ||
-        Number(q.amount || 0) -
-          Number(q.discount || 0) +
-          Number(q.additionalCharges || 0),
+      Number(q.amount || 0) -
+      Number(q.discount || 0) +
+      Number(q.additionalCharges || 0),
     ),
     totalProjectCost: Number(q.totalProjectCost || 0),
     totalAmount: Number(q.finalAmount || 0),
@@ -264,7 +267,7 @@ function mapDbQuotationToFe(q: any) {
     energyRate: sol.energyRatePerAnnum ? Number(sol.energyRatePerAnnum) : 0,
     monthlySavings: sol.monthlySavings
       ? Number(sol.monthlySavings)
-      : sol.ebBillBeforeSolar && sol.ebBillAfterSolar
+      : sol.ebBillBeforeSolar && sol.ebBillAfterSolar && !isNaN(Number(sol.ebBillAfterSolar))
         ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar)
         : 0,
     paybackPeriod: sol.forecastedPaybackMonths
@@ -320,7 +323,7 @@ export async function GET(request: Request) {
         },
         data: { version: 1 },
       });
-    } catch (_dbErr) {}
+    } catch (_dbErr) { }
 
     const { searchParams } = new URL(request.url);
 
@@ -680,20 +683,20 @@ export async function POST(request: Request) {
 
           const plantCostVal = Number(
             wpSpec.plantCost ||
-              body.plantCost ||
-              whSpec.unitPrice ||
-              body.unitPrice ||
-              0,
+            body.plantCost ||
+            whSpec.unitPrice ||
+            body.unitPrice ||
+            0,
           );
           const cameraCostVal = Number(
             wpSpec.solarCameraCost || body.solarCameraCost || 0,
           );
           const unitPriceVal = Number(
             whSpec.unitPrice ||
-              slSpec.rate ||
-              body.unitPrice ||
-              body.plantCost ||
-              0,
+            slSpec.rate ||
+            body.unitPrice ||
+            body.plantCost ||
+            0,
           );
           const subtotalVal = Number(body.subtotal || body.amount || 0);
 
@@ -707,9 +710,9 @@ export async function POST(request: Request) {
 
           const finalQuotedVal = Number(
             body.finalQuotedAmount ||
-              body.finalAmount ||
-              body.totalProjectCost ||
-              0,
+            body.finalAmount ||
+            body.totalProjectCost ||
+            0,
           );
 
           const commCalculation = CommercialCalculationService.calculate({
@@ -810,7 +813,7 @@ export async function POST(request: Request) {
               // Historical Customer & Document Snapshot
               customerType:
                 String(body.customerType || "Residential").toUpperCase() ===
-                "COMMERCIAL"
+                  "COMMERCIAL"
                   ? "COMMERCIAL"
                   : "RESIDENTIAL",
               companyName: body.companyName || null,
@@ -872,6 +875,16 @@ export async function POST(request: Request) {
               status: statusValue,
               notes: body.notes || null,
               internalRemarks: body.internalRemarks || null,
+              documentsNeeded: Array.isArray(body.documentsNeeded)
+                ? JSON.stringify(
+                  body.documentsNeeded
+
+                    .map((d: any) => String(d).trim())
+                    .filter(Boolean),
+                )
+                : body.documentsNeeded
+                  ? String(body.documentsNeeded)
+                  : null,
               createdById: user.id,
               issuedAt: body.quotationDate
                 ? parseQuotationDateInput(body.quotationDate)
@@ -913,17 +926,17 @@ export async function POST(request: Request) {
                     ),
                     currentEbSanctionedLoad:
                       body.ebSanctionUpgradeRequired &&
-                      body.currentEbSanctionedLoad
+                        body.currentEbSanctionedLoad
                         ? parseFloat(String(body.currentEbSanctionedLoad))
                         : null,
                     requiredEbSanctionedLoad:
                       body.ebSanctionUpgradeRequired &&
-                      body.requiredEbSanctionedLoad
+                        body.requiredEbSanctionedLoad
                         ? parseFloat(String(body.requiredEbSanctionedLoad))
                         : null,
                     sanctionLoadUpgradeFee:
                       body.ebSanctionUpgradeRequired &&
-                      body.sanctionLoadUpgradeFee
+                        body.sanctionLoadUpgradeFee
                         ? parseFloat(String(body.sanctionLoadUpgradeFee))
                         : null,
                     ebBillFrequency: body.ebBillFrequency || "Monthly",
@@ -944,8 +957,8 @@ export async function POST(request: Request) {
                       parseFloat(
                         String(
                           body.forecastedSolarGeneration ||
-                            body.annualGeneration ||
-                            "",
+                          body.annualGeneration ||
+                          "",
                         ),
                       ) || null,
                     energyRatePerAnnum:
@@ -956,8 +969,8 @@ export async function POST(request: Request) {
                       ) || null,
                     forecastedPaybackMonths:
                       body.forecastedPaybackMonths !== undefined &&
-                      body.forecastedPaybackMonths !== null &&
-                      body.forecastedPaybackMonths !== ""
+                        body.forecastedPaybackMonths !== null &&
+                        body.forecastedPaybackMonths !== ""
                         ? Math.round(Number(body.forecastedPaybackMonths))
                         : body.paybackPeriod !== undefined &&
                           body.paybackPeriod !== null &&
@@ -966,8 +979,8 @@ export async function POST(request: Request) {
                           : null,
                     plantLife:
                       body.plantLife !== undefined &&
-                      body.plantLife !== null &&
-                      body.plantLife !== ""
+                        body.plantLife !== null &&
+                        body.plantLife !== ""
                         ? Number(body.plantLife)
                         : null,
                     monthlySavings: body.monthlySavings
@@ -975,21 +988,24 @@ export async function POST(request: Request) {
                       : null,
                     ebBillBeforeSolar:
                       body.ebBillBeforeSolar !== undefined &&
-                      body.ebBillBeforeSolar !== null &&
-                      body.ebBillBeforeSolar !== ""
+                        body.ebBillBeforeSolar !== null &&
+                        body.ebBillBeforeSolar !== ""
                         ? parseFloat(String(body.ebBillBeforeSolar))
                         : null,
                     ebBillAfterSolar:
                       body.ebBillAfterSolar !== undefined &&
-                      body.ebBillAfterSolar !== null &&
-                      body.ebBillAfterSolar !== ""
-                        ? parseFloat(String(body.ebBillAfterSolar))
+                        body.ebBillAfterSolar !== null &&
+                        body.ebBillAfterSolar !== ""
+                        ? String(body.ebBillAfterSolar)
                         : null,
                     acCableScope: Boolean(body.acCableScope ?? body.acCable),
                     govtApprovalScope: Boolean(body.govtApprovalScope ?? (typeof body.govtApproval === "boolean" ? body.govtApproval : false)),
                     civilWorkScope: Boolean(body.civilWorkScope ?? (typeof body.civilWork === "boolean" ? body.civilWork : false)),
                     wifiScope: Boolean(body.wifiScope ?? body.wifi),
                     unloadingScope: Boolean(body.unloadingScope ?? body.unloading),
+                    ebSanctionLeft: body.ebSanctionLeft !== undefined ? String(body.ebSanctionLeft) : "EB sanction load 5kw",
+                    ebSanctionRight: body.ebSanctionRight !== undefined ? String(body.ebSanctionRight) : "NO",
+                    bankLoan: Boolean(body.bankLoan),
                     governmentApproval: body.governmentApproval !== undefined ? body.governmentApproval : null,
                     civilWork: body.civilWork !== undefined ? body.civilWork : null,
                     includingCivilWork: body.includingCivilWork !== undefined ? body.includingCivilWork : null,
@@ -1160,35 +1176,35 @@ export async function POST(request: Request) {
               // Quotation Components (1:N)
               ...(Array.isArray(body.components) &&
                 body.components.length > 0 && {
-                  components: {
-                    create: body.components.map((c: any, index: number) => ({
-                      componentName:
-                        c.componentName || c.name || `Component ${index + 1}`,
-                      make: c.make || c.brand || null,
-                      description: c.description || c.spec || null,
-                      quantity: c.quantity ? String(c.quantity) : null,
-                      displayOrder:
-                        c.displayOrder !== undefined
-                          ? Number(c.displayOrder)
-                          : index,
-                    })),
-                  },
-                }),
+                components: {
+                  create: body.components.map((c: any, index: number) => ({
+                    componentName:
+                      c.componentName || c.name || `Component ${index + 1}`,
+                    make: c.make || c.brand || null,
+                    description: c.description || c.spec || null,
+                    quantity: c.quantity ? String(c.quantity) : null,
+                    displayOrder:
+                      c.displayOrder !== undefined
+                        ? Number(c.displayOrder)
+                        : index,
+                  })),
+                },
+              }),
 
               // Quotation Timelines (1:N)
               ...(Array.isArray(body.timelines) &&
                 body.timelines.length > 0 && {
-                  timelines: {
-                    create: body.timelines.map((t: any, index: number) => ({
-                      stageName: t.stageName || t.stage || `Stage ${index + 1}`,
-                      durationDays: Number(t.durationDays || t.days || 0),
-                      displayOrder:
-                        t.displayOrder !== undefined
-                          ? Number(t.displayOrder)
-                          : index,
-                    })),
-                  },
-                }),
+                timelines: {
+                  create: body.timelines.map((t: any, index: number) => ({
+                    stageName: t.stageName || t.stage || `Stage ${index + 1}`,
+                    durationDays: Number(t.durationDays || t.days || 0),
+                    displayOrder:
+                      t.displayOrder !== undefined
+                        ? Number(t.displayOrder)
+                        : index,
+                  })),
+                },
+              }),
             },
             include: {
               customer: { include: { city: true } },

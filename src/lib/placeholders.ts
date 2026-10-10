@@ -110,6 +110,7 @@ export const PLACEHOLDERS = {
     "life_savings",
     "ac_cable_yes_no",
     "govt_approval_yes_no",
+    "gvt_approval_yes_no",
     "civil_work_yes_no",
     "wifi_yes_or_no",
     "unloading_yes_no",
@@ -129,6 +130,9 @@ export const PLACEHOLDERS = {
     "export_configuration",
     "zero_export_device",
     "eb_sanction_upgrade_required",
+    "eb_sanction_left",
+    "eb_sanction_right",
+    "bank_loan",
     "current_eb_sanctioned_load",
     "required_eb_sanctioned_load",
     "sanction_load_upgrade_fee",
@@ -307,12 +311,33 @@ export const PLACEHOLDERS = {
     "warranty",
   ],
 
-  loops: ["components", "timelines", "s_no"],
+  loops: [
+    "components",
+    "timelines",
+    "documents_needed",
+    "documents",
+    "documents_list",
+    "s_no",
+    "document_name",
+  ],
 };
 
 // ── Detailed Placeholder Registry for UI Modals ────────────────────────────────
 
 export const PLACEHOLDER_REGISTRY: Record<string, PlaceholderMetadata> = {
+  // Documents Needed Loop
+  documents_needed: {
+    key: "documents_needed",
+    category: "loops",
+    description: "Loop over list of required customer documents",
+    exampleValue: "Table loop {#documents_needed}",
+  },
+  document_name: {
+    key: "document_name",
+    category: "loops",
+    description: "Name of the required customer document in loop",
+    exampleValue: "Aadhaar Card",
+  },
   // Timeline Stages (Individual Placeholders)
   stage_1_duration: {
     key: "stage_1_duration",
@@ -680,6 +705,12 @@ export const PLACEHOLDER_REGISTRY: Record<string, PlaceholderMetadata> = {
     description: "Government Approval Scope (By FHEL if Yes)",
     exampleValue: "By FHEL",
   },
+  gvt_approval_yes_no: {
+    key: "gvt_approval_yes_no",
+    category: "system",
+    description: "Government Approval Scope alias (By FHEL if Yes)",
+    exampleValue: "By FHEL",
+  },
   civil_work_yes_no: {
     key: "civil_work_yes_no",
     category: "system",
@@ -756,6 +787,24 @@ export const PLACEHOLDER_REGISTRY: Record<string, PlaceholderMetadata> = {
     key: "eb_sanction_upgrade_required",
     category: "system",
     description: "EB sanction upgrade requirement indicator",
+    exampleValue: "Yes",
+  },
+  eb_sanction_left: {
+    key: "eb_sanction_left",
+    category: "system",
+    description: "EB Sanction Load Notes Left Cell",
+    exampleValue: "EB sanction load 5kw",
+  },
+  eb_sanction_right: {
+    key: "eb_sanction_right",
+    category: "system",
+    description: "EB Sanction Load Notes Right Cell",
+    exampleValue: "NO",
+  },
+  bank_loan: {
+    key: "bank_loan",
+    category: "commercial",
+    description: "Bank Loan Payment Term Indicator (Yes or blank)",
     exampleValue: "Yes",
   },
   current_eb_sanctioned_load: {

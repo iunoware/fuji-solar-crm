@@ -94,7 +94,7 @@ function mapDbQuotationToFe(q: any) {
       ? Number(sol.forecastedSolarGeneration)
       : 0,
     monthlySavings:
-      sol.ebBillBeforeSolar && sol.ebBillAfterSolar
+      sol.ebBillBeforeSolar && sol.ebBillAfterSolar && !isNaN(Number(sol.ebBillAfterSolar))
         ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar)
         : 0,
     paybackPeriod: sol.forecastedPaybackMonths
@@ -198,6 +198,7 @@ export async function POST(
                 ? `${isRevision ? "Revision" : "Duplicated"} from ${source.quotationNumber}. ${source.notes}`
                 : `${isRevision ? "Revision" : "Duplicated"} from ${source.quotationNumber}.`,
               internalRemarks: source.internalRemarks,
+              documentsNeeded: source.documentsNeeded,
               createdById: user.id,
               issuedAt: new Date(),
               customerId: source.customerId,
@@ -246,6 +247,14 @@ export async function POST(
                     batteryMake: sol.batteryMake,
                     batteryDescription: sol.batteryDescription,
                     batteryQuantity: sol.batteryQuantity,
+                    acCableScope: sol.acCableScope,
+                    govtApprovalScope: sol.govtApprovalScope,
+                    civilWorkScope: sol.civilWorkScope,
+                    wifiScope: sol.wifiScope,
+                    unloadingScope: sol.unloadingScope,
+                    ebSanctionLeft: sol.ebSanctionLeft,
+                    ebSanctionRight: sol.ebSanctionRight,
+                    bankLoan: sol.bankLoan,
                   },
                 },
               }),

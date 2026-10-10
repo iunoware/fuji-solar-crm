@@ -1424,6 +1424,7 @@ model Quotation {
   // Remarks
   notes           String?
   internalRemarks String?
+  documentsNeeded String? @db.Text
 
   createdById String @db.Uuid
   createdBy   User   @relation("QuotationCreatedBy", fields: [createdById], references: [id])
@@ -1584,7 +1585,7 @@ model SolarSystemQuotation {
   energyRatePerAnnum        Decimal? @db.Decimal(12, 2)
   forecastedPaybackMonths   Int?
   ebBillBeforeSolar         Decimal? @db.Decimal(12, 2)
-  ebBillAfterSolar          Decimal? @db.Decimal(12, 2)
+  ebBillAfterSolar          String?  @db.VarChar(255)
   plantLife                 Int?
   monthlySavings            Decimal? @db.Decimal(12, 2)
 
@@ -1634,6 +1635,11 @@ model SolarSystemQuotation {
   requiredEbSanctionedLoad  Decimal? @db.Decimal(10, 2)
   sanctionLoadUpgradeFee    Decimal? @db.Decimal(12, 2)
   ebBillFrequency           String?  @default("Monthly") @db.VarChar(20)
+
+  // EB Sanction Notes & Bank Loan
+  ebSanctionLeft  String?  @default("EB sanction load 5kw") @db.VarChar(255)
+  ebSanctionRight String?  @default("NO") @db.VarChar(255)
+  bankLoan        Boolean? @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
