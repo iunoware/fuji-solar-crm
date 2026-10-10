@@ -169,7 +169,17 @@ export async function POST(
 
           if (isRevision) {
             quotationNumber = source.quotationNumber;
-            nextVersion = (source.version || 1) + 1;
+            const maxVerQuo = await tx.quotation.findFirst({
+              where: { quotationNumber: source.quotationNumber },
+              orderBy: { version: "desc" },
+              select: { version: true },
+            });
+            nextVersion = ((maxVerQuo?.version ?? source.version) || 1) + 1;
+
+            await tx.quotation.updateMany({
+              where: { quotationNumber: source.quotationNumber },
+              data: { isLatestVersion: false },
+            });
           } else {
             quotationNumber = await generateNextQuotationNumber(tx);
             nextVersion = 1;

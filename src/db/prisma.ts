@@ -8,7 +8,11 @@ const globalForPrisma = globalThis as unknown as {
 
 function createPrismaClient() {
   const pool = new pg.Pool({
-    connectionString: process.env.DATABASE_URL!,
+    user: process.env.PGUSER || "postgres",
+    password: process.env.PGPASSWORD || "Umar@179",
+    host: process.env.PGHOST || "localhost",
+    port: process.env.PGPORT ? parseInt(process.env.PGPORT) : 5432,
+    database: process.env.PGDATABASE || "fujicrm",
   });
   const adapter = new PrismaPg(pool);
   return new PrismaClient({ adapter });

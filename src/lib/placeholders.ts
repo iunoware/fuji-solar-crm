@@ -301,6 +301,10 @@ export const PLACEHOLDERS = {
     "commercial_nos",
     "nos",
     "payment_terms",
+    "documents_needed",
+    "documents_needed_text",
+    "documents",
+    "documents_list",
   ],
 
   company: [
@@ -315,28 +319,68 @@ export const PLACEHOLDERS = {
     "components",
     "timelines",
     "documents_needed",
+    "documents_needed_text",
     "documents",
     "documents_list",
     "s_no",
+    "sl_no",
     "document_name",
+    "doc_name",
+    "particulars",
   ],
 };
 
-// ── Detailed Placeholder Registry for UI Modals ────────────────────────────────
+// ── Detailed Placeholder Registry for UI Modals
 
 export const PLACEHOLDER_REGISTRY: Record<string, PlaceholderMetadata> = {
   // Documents Needed Loop
   documents_needed: {
     key: "documents_needed",
     category: "loops",
-    description: "Loop over list of required customer documents",
-    exampleValue: "Table loop {#documents_needed}",
+    description: "Loop or text list of required customer documents",
+    exampleValue: "Table loop {#documents_needed} or {{documents_needed}}",
+  },
+  documents_needed_text: {
+    key: "documents_needed_text",
+    category: "loops",
+    description: "Formatted numbered text list of required documents",
+    exampleValue: "1. Aadhaar Card\n2. PAN Card",
+  },
+  documents: {
+    key: "documents",
+    category: "loops",
+    description: "Alias for list of required customer documents",
+    exampleValue: "Table loop {#documents} or {{documents}}",
+  },
+  documents_list: {
+    key: "documents_list",
+    category: "loops",
+    description: "Alias for list of required customer documents",
+    exampleValue: "Table loop {#documents_list} or {{documents_list}}",
   },
   document_name: {
     key: "document_name",
     category: "loops",
     description: "Name of the required customer document in loop",
     exampleValue: "Aadhaar Card",
+  },
+  doc_name: {
+    key: "doc_name",
+    category: "loops",
+    description: "Alias for required customer document name",
+    exampleValue: "Aadhaar Card",
+  },
+  particulars: {
+    key: "particulars",
+    category: "loops",
+    description: "Particulars / Document description in loop",
+    exampleValue: "Aadhaar Card",
+  },
+  sl_no: {
+    key: "sl_no",
+    category: "loops",
+    description: "Serial number (Sl. No.) in document loop",
+    exampleValue: "1",
   },
   // Timeline Stages (Individual Placeholders)
   stage_1_duration: {

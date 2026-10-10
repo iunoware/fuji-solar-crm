@@ -646,8 +646,18 @@ export async function POST(request: Request) {
               select: { id: true, version: true, quotationNumber: true },
             });
             if (parentQuo) {
-              calculatedVersion = (parentQuo.version || 1) + 1;
+              const maxVerQuo = await tx.quotation.findFirst({
+                where: { quotationNumber: parentQuo.quotationNumber },
+                orderBy: { version: "desc" },
+                select: { version: true },
+              });
+              calculatedVersion = ((maxVerQuo?.version ?? parentQuo.version) || 1) + 1;
               quotationNumber = parentQuo.quotationNumber;
+
+              await tx.quotation.updateMany({
+                where: { quotationNumber },
+                data: { isLatestVersion: false },
+              });
             }
           }
 
