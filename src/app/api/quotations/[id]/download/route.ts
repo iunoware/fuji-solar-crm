@@ -21,6 +21,7 @@ export async function GET(
     const quotation = await prisma.quotation.findFirst({
       where: { id, deletedAt: null },
       include: {
+        customer: true,
         createdBy: { select: { role: true } },
       },
     });
@@ -32,7 +33,24 @@ export async function GET(
       );
     }
 
-    // Internal document download allowed for authorized roles in pre-approval states
+    // Role-based permissions enforcement
+    if (user.role === "CITY_ADMIN") {
+      if (quotation.status !== "APPROVED") {
+        return NextResponse.json(
+          { error: "City Admin can only download approved quotations." },
+          { status: 403 },
+        );
+      }
+
+      const isCreator = quotation.createdById === user.id;
+      const isCityMatch = user.cityId ? quotation.customer?.cityId === user.cityId : true;
+      if (!isCreator && !isCityMatch) {
+        return NextResponse.json(
+          { error: "Access denied. You are not authorized to download this quotation." },
+          { status: 403 },
+        );
+      }
+    }
 
     // Run DOCX generation engine using central placeholder registry & relational model data
     const result = await generateQuotationDocx(id, undefined, user.id);

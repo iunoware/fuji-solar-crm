@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   X,
   User,
@@ -63,7 +64,7 @@ export default function ApprovalDrawer({
   onReject,
   onChanges
 }: ApprovalDrawerProps) {
-  
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState("info");
 
   if (!item) return null;
@@ -103,7 +104,12 @@ export default function ApprovalDrawer({
                 {item.quotationNumber}
               </span>
               <span className="text-[10px] text-slate-400 font-bold leading-none uppercase tracking-wider mt-0.5">
-                Version {item.version} • {item.category}
+                {item.version
+                  ? String(item.version).toUpperCase().startsWith("V")
+                    ? String(item.version).toUpperCase()
+                    : `V${item.version}`
+                  : "V1"}{" "}
+                • {item.category}
               </span>
             </div>
           </div>
@@ -285,17 +291,27 @@ export default function ApprovalDrawer({
         {/* Drawer footer actions */}
         {item.status === "Pending Approval" && (
           <div className="bg-slate-50 border-t border-slate-150 px-5 py-3.5 flex items-center gap-2 select-none">
-            {/* Request Changes */}
+            {/* Reject */}
             <button
-              onClick={() => onChanges(item)}
-              className="flex-1 px-3 py-2 border border-slate-250 bg-white hover:bg-slate-50 text-slate-700 rounded-xl font-bold transition cursor-pointer text-center"
+              onClick={() => onReject(item)}
+              className="px-3 py-2 border border-red-250 bg-white hover:bg-red-50 text-red-700 rounded-xl font-bold transition cursor-pointer text-center text-xs"
             >
-              Request Changes
+              Reject
+            </button>
+            {/* Edit & Approve */}
+            <button
+              onClick={() => {
+                onClose();
+                router.push(`/quotations/new?editAndApprove=${item.id}`);
+              }}
+              className="flex-1 px-3 py-2 border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl font-bold transition cursor-pointer text-center text-xs"
+            >
+              Edit & Approve
             </button>
             {/* Approve */}
             <button
               onClick={() => onApprove(item)}
-              className="flex-1 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition cursor-pointer shadow-md text-center border-none"
+              className="flex-1 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition cursor-pointer shadow-md text-center border-none text-xs"
             >
               Approve
             </button>

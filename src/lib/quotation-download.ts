@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
+import { generateReadablePdfFilename } from "./pdf/pdf-filename";
 
 // Global Quotation PDF Download Reactive Store
 interface QuotationDownloadInfo {
@@ -64,7 +65,9 @@ export async function downloadQuotationPdf(
   quotationId: string,
   quotationNumber: string,
   customerName: string,
-  _status?: string
+  _status?: string,
+  category?: string,
+  variant?: string,
 ): Promise<boolean> {
   // Prevent duplicate concurrent download requests
   if (isDownloadingPdf) {
@@ -97,7 +100,7 @@ export async function downloadQuotationPdf(
 
     // Determine filename from content disposition headers or construct fallback
     const contentDisposition = res.headers.get("content-disposition");
-    let fileName = `Q-${quotationNumber || "Quotation"}-${(customerName || "Customer").replace(/\s+/g, "-")}.pdf`;
+    let fileName = generateReadablePdfFilename(category, variant, customerName);
     if (contentDisposition) {
       const match = contentDisposition.match(/filename="?([^"]+)"?/);
       if (match) fileName = match[1];

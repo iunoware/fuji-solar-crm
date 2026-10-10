@@ -1721,7 +1721,7 @@ interface Customer {
   companyName: string | null;
   gstNumber: string | null;
   contactPersonName: string | null;
-  contactPersonDesignation: string | null;
+  // contactPersonDesignation: string | null;
   broughtByAgentName: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -1977,7 +1977,7 @@ export default function CustomersPage() {
     companyName: "",
     gstNumber: "",
     contactPersonName: "",
-    contactPersonDesignation: "",
+    // contactPersonDesignation: "",
     source: "",
     assignedUserId: "",
     siteAssessorId: "",
@@ -2416,7 +2416,7 @@ export default function CustomersPage() {
       companyName: customer.companyName || "",
       gstNumber: customer.gstNumber || "",
       contactPersonName: customer.contactPersonName || "",
-      contactPersonDesignation: customer.contactPersonDesignation || "",
+      // contactPersonDesignation: customer.contactPersonDesignation || "",
       source: customer.source || "",
       assignedUserId: customer.cityAdmin?.id || customer.assignedUser?.id || "",
       siteAssessorId: customer.siteAssessor?.id || "",
@@ -2458,8 +2458,8 @@ export default function CustomersPage() {
       editForm.companyName !== (selectedCustomer.companyName || "") ||
       editForm.gstNumber !== (selectedCustomer.gstNumber || "") ||
       editForm.contactPersonName !== (selectedCustomer.contactPersonName || "") ||
-      editForm.contactPersonDesignation !==
-        (selectedCustomer.contactPersonDesignation || "") ||
+      // editForm.contactPersonDesignation !==
+      //   (selectedCustomer.contactPersonDesignation || "") ||
       editForm.source !== (selectedCustomer.source || "") ||
       editForm.assignedUserId !==
         (selectedCustomer.cityAdmin?.id || selectedCustomer.assignedUser?.id || "") ||
@@ -2559,7 +2559,7 @@ export default function CustomersPage() {
           companyName: editForm.companyName.trim() || null,
           gstNumber: editForm.gstNumber.trim() || null,
           contactPersonName: editForm.contactPersonName.trim() || null,
-          contactPersonDesignation: editForm.contactPersonDesignation.trim() || null,
+          // contactPersonDesignation: editForm.contactPersonDesignation.trim() || null,
           source: editForm.source || undefined,
           assignedUserId: editForm.assignedUserId || undefined,
           siteAssessorId: editForm.siteAssessorId || null,
@@ -3106,10 +3106,10 @@ export default function CustomersPage() {
                           label="Contact Person"
                           value={selectedCustomer.contactPersonName}
                         />
-                        <DetailItem
+                        {/* <DetailItem
                           label="Designation"
                           value={selectedCustomer.contactPersonDesignation}
-                        />
+                        /> */}
                       </div>
                     </div>
                   )}
@@ -3490,7 +3490,7 @@ export default function CustomersPage() {
                           />
                         </div>
 
-                        <div className="rounded-lg border border-gray-200 bg-white p-3">
+                        {/* <div className="rounded-lg border border-gray-200 bg-white p-3">
                           <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
                             Contact Person Designation
                           </label>
@@ -3506,7 +3506,7 @@ export default function CustomersPage() {
                             placeholder="e.g. Manager / Director / Partner"
                             className="mt-1.5 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-800 outline-none transition-colors focus:border-[#1d6fa4]"
                           />
-                        </div>
+                        </div> */}
                       </div>
                     </div>
                   )}

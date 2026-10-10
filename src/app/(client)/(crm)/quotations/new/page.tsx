@@ -78,7 +78,7 @@ interface Customer {
   companyName?: string;
   gstNumber?: string;
   contactPersonName?: string;
-  contactPersonDesignation?: string;
+  // contactPersonDesignation?: string;
 }
 
 interface Template {
@@ -94,8 +94,10 @@ interface Template {
 function CreateQuotationWizardInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const editAndApproveId = searchParams.get("editAndApprove");
+  const isEditAndApprove = Boolean(editAndApproveId);
   const revisionOfId =
-    searchParams.get("revisionOf") || searchParams.get("edit");
+    editAndApproveId || searchParams.get("revisionOf") || searchParams.get("edit");
   const [sourceRevisionInfo, setSourceRevisionInfo] = useState<any>(null);
 
   // User session state
@@ -182,7 +184,7 @@ function CreateQuotationWizardInner() {
   const [companyName, setCompanyName] = useState("");
   const [gstNumber, setGstNumber] = useState("");
   const [contactPersonName, setContactPersonName] = useState("");
-  const [contactPersonDesignation, setContactPersonDesignation] = useState("");
+  // const [contactPersonDesignation, setContactPersonDesignation] = useState("");
   const [sanctionedLoad, setSanctionedLoad] = useState<number | "">(50);
   const [sanctionedLoadUnit, setSanctionedLoadUnit] = useState<"kW" | "kVA">(
     "kW",
@@ -627,7 +629,7 @@ function CreateQuotationWizardInner() {
             companyName: c.companyName || "",
             gstNumber: c.gstNumber || "",
             contactPersonName: c.contactPersonName || "",
-            contactPersonDesignation: c.contactPersonDesignation || "",
+            // contactPersonDesignation: c.contactPersonDesignation || "",
           }));
           setCustomers(list);
         }
@@ -663,8 +665,8 @@ function CreateQuotationWizardInner() {
     if (cust.companyName) setCompanyName(cust.companyName);
     if (cust.gstNumber) setGstNumber(cust.gstNumber);
     if (cust.contactPersonName) setContactPersonName(cust.contactPersonName);
-    if (cust.contactPersonDesignation)
-      setContactPersonDesignation(cust.contactPersonDesignation);
+    // if (cust.contactPersonDesignation)
+    //   setContactPersonDesignation(cust.contactPersonDesignation);
     if (!isSilent) {
       toast.success(`Loaded customer snapshot for ${cust.name}`);
     }
@@ -680,12 +682,20 @@ function CreateQuotationWizardInner() {
         if (!res.ok) return;
         const q = await res.json();
 
+        const currentVNum =
+          parseInt(String(q.version || "1").replace(/\D/g, ""), 10) || 1;
         setSourceRevisionInfo({
           id: q.id,
           quotationNumber: q.quotationNumber,
           version: q.version,
+          status: q.status,
+          createdBy: q.createdBy,
+          createdRole: q.createdRole,
           rejectedDate: q.rejectedDate,
           rejectionReason: q.rejectionReason,
+          parentQuotationId: q.parentQuotationId,
+          isEditAndApprove,
+          nextVersion: `V${currentVNum + 1}`,
         });
 
         // 1. Step 1: Customer Snapshot & State — REUSE handleSelectCustomer
@@ -723,8 +733,8 @@ function CreateQuotationWizardInner() {
         if (q.companyName) setCompanyName(q.companyName);
         if (q.gstNumber) setGstNumber(q.gstNumber);
         if (q.contactPersonName) setContactPersonName(q.contactPersonName);
-        if (q.contactPersonDesignation)
-          setContactPersonDesignation(q.contactPersonDesignation);
+        // if (q.contactPersonDesignation)
+        //   setContactPersonDesignation(q.contactPersonDesignation);
         if (q.sanctionedLoad) setSanctionedLoad(Number(q.sanctionedLoad));
         if (q.sanctionedLoadUnit)
           setSanctionedLoadUnit(q.sanctionedLoadUnit as any);
@@ -980,15 +990,21 @@ function CreateQuotationWizardInner() {
           );
         }
 
-        toast.info(
-          `Pre-filled revision data from ${q.quotationNumber} (${q.version})`,
-        );
+        if (isEditAndApprove) {
+          toast.info(
+            `Edit & Approve: Pre-filled submitted quotation ${q.quotationNumber} (${q.version})`,
+          );
+        } else {
+          toast.info(
+            `Pre-filled revision data from ${q.quotationNumber} (${q.version})`,
+          );
+        }
       } catch (err) {
         console.error("Failed to load revision source quotation:", err);
       }
     }
     loadRevisionSource();
-  }, [revisionOfId, customers]);
+  }, [revisionOfId, customers, isEditAndApprove]);
 
   // Ensure revision customer is present in master customers list for UI card display
   useEffect(() => {
@@ -1236,10 +1252,10 @@ function CreateQuotationWizardInner() {
           toast.error("Please enter Contact Person Name.");
           return;
         }
-        if (!contactPersonDesignation.trim()) {
-          toast.error("Please enter Contact Person Designation.");
-          return;
-        }
+        // if (!contactPersonDesignation.trim()) {
+        //   toast.error("Please enter Contact Person Designation.");
+        //   return;
+        // }
       }
     }
     if (currentStep === 2) {
@@ -1355,8 +1371,8 @@ function CreateQuotationWizardInner() {
       companyName: customerType === "Commercial" ? companyName : "",
       gstNumber: gstNumber ? gstNumber.trim().toUpperCase() : "",
       contactPersonName: customerType === "Commercial" ? contactPersonName : "",
-      contactPersonDesignation:
-        customerType === "Commercial" ? contactPersonDesignation : "",
+      // contactPersonDesignation:
+      //   customerType === "Commercial" ? contactPersonDesignation : "",
       sanctionedLoad:
         customerType === "Commercial"
           ? sanctionedLoad !== ""
@@ -1606,7 +1622,9 @@ function CreateQuotationWizardInner() {
         .map((d) => (typeof d === "string" ? d.trim() : ""))
         .filter(Boolean),
 
-      parentQuotationId: sourceRevisionInfo?.id || null,
+      parentQuotationId: isEditAndApprove
+        ? (sourceRevisionInfo?.parentQuotationId || null)
+        : (sourceRevisionInfo?.id || null),
       status,
     };
   };
@@ -1643,32 +1661,57 @@ function CreateQuotationWizardInner() {
 
     setIsSubmitting(true);
     try {
-      const url = "/api/quotations";
-      const method = "POST";
+      let targetId = "";
+      if (isEditAndApprove && editAndApproveId) {
+        const url = `/api/quotations/${editAndApproveId}`;
+        const res = await fetch(url, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...payload,
+            status: "Approved",
+            isEditAndApprove: true,
+          }),
+        });
 
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(
+            data.error || "Failed to save edits and approve quotation.",
+          );
+        }
+        targetId = editAndApproveId;
+      } else {
+        const url = "/api/quotations";
+        const method = "POST";
 
-      const data = await res.json();
-      if (!res.ok)
-        throw new Error(data.error || "Failed to process quotation.");
+        const res = await fetch(url, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
 
-      // If Super Admin / Manager clicks Generate DOCX, also trigger document compilation
-      if (canGenerateDirectly && data.id) {
+        const data = await res.json();
+        if (!res.ok)
+          throw new Error(data.error || "Failed to process quotation.");
+        targetId = data.id;
+      }
+
+      // If Super Admin / Manager clicks Generate DOCX or Edit & Approve, also trigger document compilation
+      if (canGenerateDirectly && targetId) {
         try {
-          await fetch(`/api/quotations/${data.id}/generate-docx`, {
+          await fetch(`/api/quotations/${targetId}/generate-docx`, {
             method: "POST",
           });
         } catch (_docxErr) {}
       }
 
       toast.success(
-        targetStatus === "Approved"
-          ? "Quotation created and document generated successfully!"
-          : "Quotation submitted for approval!",
+        isEditAndApprove
+          ? "Quotation updated, version incremented, and approved successfully!"
+          : targetStatus === "Approved"
+            ? "Quotation created and document generated successfully!"
+            : "Quotation submitted for approval!",
       );
       router.push("/quotations");
     } catch (err: any) {
@@ -1703,14 +1746,18 @@ function CreateQuotationWizardInner() {
             </button>
             <div>
               <h1 className="text-base font-black text-slate-950 m-0 leading-tight">
-                {sourceRevisionInfo
-                  ? "Create Quotation Revision"
-                  : "Create Quotation Specification"}
+                {sourceRevisionInfo?.isEditAndApprove
+                  ? "Edit & Approve Quotation"
+                  : sourceRevisionInfo
+                    ? "Create Quotation Revision"
+                    : "Create Quotation Specification"}
               </h1>
               <p className="text-[11px] text-slate-400 font-semibold m-0">
-                {sourceRevisionInfo
-                  ? `Creating new revision based on ${sourceRevisionInfo.quotationNumber} (${sourceRevisionInfo.version})`
-                  : "Strongly-typed 5-step quotation wizard engine"}
+                {sourceRevisionInfo?.isEditAndApprove
+                  ? `Reviewing submitted quotation ${sourceRevisionInfo.quotationNumber} (${sourceRevisionInfo.version}) for approval`
+                  : sourceRevisionInfo
+                    ? `Creating new revision based on ${sourceRevisionInfo.quotationNumber} (${sourceRevisionInfo.version})`
+                    : "Strongly-typed 5-step quotation wizard engine"}
               </p>
             </div>
           </div>
@@ -1723,46 +1770,108 @@ function CreateQuotationWizardInner() {
         </div>
       </div>
 
-      {/* Revision Context Banner */}
+      {/* Revision or Edit & Approve Context Banner */}
       {sourceRevisionInfo && (
-        <div className="bg-amber-50/90 border-b border-amber-200 px-6 py-3.5 shadow-xs">
+        <div
+          className={`${
+            sourceRevisionInfo.isEditAndApprove
+              ? "bg-sky-50/90 border-b border-sky-200"
+              : "bg-amber-50/90 border-b border-amber-200"
+          } px-6 py-3.5 shadow-xs`}
+        >
           <div className="mx-auto max-w-6xl flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs select-none">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-amber-100 text-amber-800 rounded-xl shrink-0 border border-amber-200">
-                <RotateCcw size={18} />
+              <div
+                className={`p-2 ${
+                  sourceRevisionInfo.isEditAndApprove
+                    ? "bg-sky-100 text-[#1d6fa4] border border-sky-200"
+                    : "bg-amber-100 text-amber-800 border border-amber-200"
+                } rounded-xl shrink-0`}
+              >
+                {sourceRevisionInfo.isEditAndApprove ? (
+                  <ShieldCheck size={18} />
+                ) : (
+                  <RotateCcw size={18} />
+                )}
               </div>
               <div className="flex flex-col gap-0.5 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-extrabold text-amber-950 text-xs uppercase tracking-wider">
-                    Creating Quotation Revision
+                  <span
+                    className={`font-extrabold ${
+                      sourceRevisionInfo.isEditAndApprove
+                        ? "text-sky-950"
+                        : "text-amber-950"
+                    } text-xs uppercase tracking-wider`}
+                  >
+                    {sourceRevisionInfo.isEditAndApprove
+                      ? "Edit & Approve Review Mode"
+                      : "Creating Quotation Revision"}
                   </span>
-                  <span className="bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full font-extrabold text-[10px] uppercase tracking-wider">
-                    Revision Mode
+                  <span
+                    className={`${
+                      sourceRevisionInfo.isEditAndApprove
+                        ? "bg-sky-200 text-sky-900"
+                        : "bg-amber-200 text-amber-900"
+                    } px-2 py-0.5 rounded-full font-extrabold text-[10px] uppercase tracking-wider`}
+                  >
+                    {sourceRevisionInfo.isEditAndApprove
+                      ? "Approval Mode"
+                      : "Revision Mode"}
                   </span>
                 </div>
-                <p className="text-amber-900 font-semibold m-0 flex flex-wrap items-center gap-1.5 text-[11.5px]">
-                  <span>Based on:</span>
+                <p
+                  className={`${
+                    sourceRevisionInfo.isEditAndApprove
+                      ? "text-sky-900"
+                      : "text-amber-900"
+                  } font-semibold m-0 flex flex-wrap items-center gap-1.5 text-[11.5px]`}
+                >
+                  <span>
+                    {sourceRevisionInfo.isEditAndApprove
+                      ? "Submitted quotation:"
+                      : "Based on:"}
+                  </span>
                   <strong className="text-slate-900 font-bold">
                     {sourceRevisionInfo.quotationNumber}
                   </strong>
-                  <span className="bg-amber-200/80 px-1.5 py-0.2 rounded text-[10px] font-extrabold text-amber-950">
+                  <span
+                    className={`${
+                      sourceRevisionInfo.isEditAndApprove
+                        ? "bg-sky-200/80 text-sky-950"
+                        : "bg-amber-200/80 text-amber-950"
+                    } px-1.5 py-0.2 rounded text-[10px] font-extrabold`}
+                  >
                     {sourceRevisionInfo.version}
                   </span>
-                  {sourceRevisionInfo.rejectedDate && (
+                  {sourceRevisionInfo.isEditAndApprove ? (
                     <>
-                      <span className="text-amber-400">•</span>
+                      <span className="text-sky-400">•</span>
                       <span>
-                        Rejected on{" "}
-                        <strong>{sourceRevisionInfo.rejectedDate}</strong>
+                        Saving will increment to{" "}
+                        <strong className="text-[#1d6fa4]">
+                          {sourceRevisionInfo.nextVersion}
+                        </strong>{" "}
+                        and approve the quotation
                       </span>
                     </>
+                  ) : (
+                    sourceRevisionInfo.rejectedDate && (
+                      <>
+                        <span className="text-amber-400">•</span>
+                        <span>
+                          Rejected on{" "}
+                          <strong>{sourceRevisionInfo.rejectedDate}</strong>
+                        </span>
+                      </>
+                    )
                   )}
                 </p>
-                {sourceRevisionInfo.rejectionReason && (
-                  <p className="text-amber-900 font-medium italic mt-1 m-0 bg-white/90 p-2 rounded-lg border border-amber-200/80 text-[11px]">
-                    Rejection Reason: "{sourceRevisionInfo.rejectionReason}"
-                  </p>
-                )}
+                {!sourceRevisionInfo.isEditAndApprove &&
+                  sourceRevisionInfo.rejectionReason && (
+                    <p className="text-amber-900 font-medium italic mt-1 m-0 bg-white/90 p-2 rounded-lg border border-amber-200/80 text-[11px]">
+                      Rejection Reason: "{sourceRevisionInfo.rejectionReason}"
+                    </p>
+                  )}
               </div>
             </div>
           </div>
@@ -1993,7 +2102,7 @@ function CreateQuotationWizardInner() {
                       />
                     </div>
 
-                    <div className="flex flex-col gap-1 sm:col-span-2">
+                    {/* <div className="flex flex-col gap-1 sm:col-span-2">
                       <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
                         Designation <span className="text-red-500">*</span>
                       </label>
@@ -2006,7 +2115,7 @@ function CreateQuotationWizardInner() {
                         placeholder="e.g. Purchase Manager / Managing Director"
                         className="px-3 py-2 border border-slate-200 bg-white rounded-xl text-xs font-semibold outline-none focus:ring-1 focus:ring-[#1d6fa4]"
                       />
-                    </div>
+                    </div> */}
                   </div>
                 )}
 
@@ -2015,7 +2124,7 @@ function CreateQuotationWizardInner() {
                     <label className="text-[11px] font-bold text-slate-700">
                       Quotation Number
                     </label>
-                    <div className="px-3 py-2 border border-slate-200 bg-slate-50 text-slate-600 rounded-xl text-xs font-bold flex items-center justify-between min-h-[38px]">
+                    <div className="px-3 py-2 border border-slate-200 bg-slate-50 text-slate-600 rounded-xl text-xs font-bold flex items-center justify-between min-h-9.5">
                       <span>
                         {sourceRevisionInfo?.quotationNumber ||
                           "Generated on creation"}
@@ -4114,7 +4223,7 @@ function CreateQuotationWizardInner() {
                   </h4>
                   <p className="text-[11px] text-slate-500 font-medium m-0">
                     Include Bank Loan indicator in Payment Terms section
-                    (&quot;Bank loan: Yes&quot; when enabled).
+                    (&quot;Bank loan: Yes&quot; or &quot;No&quot;).
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -4613,14 +4722,14 @@ function CreateQuotationWizardInner() {
                                 {renderVal(contactPersonName)}
                               </span>
                             </div>
-                            <div>
+                            {/* <div>
                               <span className="text-slate-400 font-medium block text-[10.5px]">
                                 Designation
                               </span>
                               <span className="font-semibold text-slate-800">
                                 {renderVal(contactPersonDesignation)}
                               </span>
-                            </div>
+                            </div> */}
                           </>
                         )}
                         {customerType !== "Commercial" && gstNumber.trim() && (
@@ -5931,7 +6040,20 @@ function CreateQuotationWizardInner() {
                       Back to Details
                     </button>
 
-                    {canGenerateDirectly ? (
+                    {isEditAndApprove ? (
+                      <button
+                        onClick={() => handleSubmitQuotation("Approved")}
+                        disabled={isSubmitting}
+                        className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-2 shadow-sm transition cursor-pointer disabled:opacity-50"
+                      >
+                        {isSubmitting ? (
+                          <RefreshCw size={15} className="animate-spin" />
+                        ) : (
+                          <ShieldCheck size={15} />
+                        )}
+                        Save & Approve
+                      </button>
+                    ) : canGenerateDirectly ? (
                       <button
                         onClick={() => handleSubmitQuotation("Approved")}
                         disabled={isSubmitting}

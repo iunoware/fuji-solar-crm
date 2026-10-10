@@ -51,7 +51,7 @@ export const PLACEHOLDERS = {
     "company_name",
     "gst_number",
     "contact_person_name",
-    "contact_person_designation",
+    // "contact_person_designation",
     "customer_phone",
     "customer_email",
     "customer_address",
@@ -567,12 +567,12 @@ export const PLACEHOLDER_REGISTRY: Record<string, PlaceholderMetadata> = {
     description: "Primary contact person name",
     exampleValue: "Rajesh Kumar",
   },
-  contact_person_designation: {
-    key: "contact_person_designation",
-    category: "customer",
-    description: "Contact person job title",
-    exampleValue: "General Manager",
-  },
+  // contact_person_designation: {
+  //   key: "contact_person_designation",
+  //   category: "customer",
+  //   description: "Contact person job title",
+  //   exampleValue: "General Manager",
+  // },
   customer_phone: {
     key: "customer_phone",
     category: "customer",
@@ -848,7 +848,7 @@ export const PLACEHOLDER_REGISTRY: Record<string, PlaceholderMetadata> = {
   bank_loan: {
     key: "bank_loan",
     category: "commercial",
-    description: "Bank Loan Payment Term Indicator (Yes or blank)",
+    description: "Bank Loan Payment Term Indicator (Yes or No)",
     exampleValue: "Yes",
   },
   current_eb_sanctioned_load: {

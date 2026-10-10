@@ -16,12 +16,20 @@ export default function DocumentDownloadCenter({
   quotationId,
   quotationNumber = "N/A",
   customerName,
+  currentUserRole = "",
   status = "Draft",
   onDownload,
 }: DocumentDownloadCenterProps) {
+  const isSuper =
+    currentUserRole === "SUPER_ADMIN" ||
+    currentUserRole === "MANAGER" ||
+    currentUserRole === "Super Admin" ||
+    currentUserRole === "Manager";
   const isApprovedOrSent = status === "Approved" || status === "Sent";
+  const canDownload = isSuper || isApprovedOrSent;
 
   const handlePdfClick = async () => {
+    if (!canDownload) return;
     if (onDownload) {
       onDownload();
     } else {
@@ -102,10 +110,22 @@ export default function DocumentDownloadCenter({
           <button
             type="button"
             onClick={handlePdfClick}
-            className="inline-flex items-center gap-2 px-4.5 py-2.5 rounded-xl text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs bg-[#1d6fa4] text-white hover:bg-[#15537c]"
+            disabled={!canDownload}
+            title={
+              canDownload
+                ? "Generate / Download Proposal PDF"
+                : "PDF download is available once quotation is approved"
+            }
+            className={`inline-flex items-center gap-2 px-4.5 py-2.5 rounded-xl text-xs font-bold transition shadow-xs ${
+              canDownload
+                ? "bg-[#1d6fa4] text-white hover:bg-[#15537c] cursor-pointer active:scale-95"
+                : "bg-slate-200 text-slate-400 cursor-not-allowed opacity-60"
+            }`}
           >
             <Download size={14} />
-            Generate / Download Proposal PDF
+            {canDownload
+              ? "Generate / Download Proposal PDF"
+              : "Download Available After Approval"}
           </button>
         </div>
       </div>

@@ -57,7 +57,7 @@ interface Quotation {
     | "Solar Water Pump"
     | "Solar Street Light";
   variant: "On Grid" | "Off Grid" | "Hybrid" | "N/A";
-  version: "V1" | "V2" | "V3";
+  version: string;
   totalAmount: number;
   createdBy: string;
   createdRole: string;
@@ -224,6 +224,11 @@ export default function QuotationsPage() {
   const handleGeneratePdf = async (q: Quotation) => {
     if (generatingPdfId) return;
 
+    if (!isSuperAdmin && q.status !== "Approved") {
+      toast.error("Download is only available after quotation approval.");
+      return;
+    }
+
     setGeneratingPdfId(q.id);
     setActiveDropdownId(null);
 
@@ -233,6 +238,8 @@ export default function QuotationsPage() {
         q.quotationNumber,
         q.customerName,
         q.status,
+        q.category,
+        q.variant,
       );
     } catch (err: any) {
       toast.error(err.message || "Failed to download PDF document.");
@@ -398,18 +405,21 @@ export default function QuotationsPage() {
   };
 
   // Helper styles for Version Badges
-  const getVersionBadge = (version: Quotation["version"]) => {
+  const getVersionBadge = (version: string) => {
     const base =
       "inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border";
-    switch (version) {
+    const v = (version || "V1").toUpperCase();
+    switch (v) {
       case "V1":
         return `${base} bg-slate-100 text-slate-700 border-slate-200/50`;
       case "V2":
         return `${base} bg-blue-50 text-blue-700 border-blue-100/50`;
       case "V3":
         return `${base} bg-emerald-50 text-emerald-700 border-emerald-100/50`;
+      case "V4":
+        return `${base} bg-purple-50 text-purple-700 border-purple-100/50`;
       default:
-        return `${base} bg-slate-100 text-slate-600 border-slate-200`;
+        return `${base} bg-indigo-50 text-indigo-700 border-indigo-100/50`;
     }
   };
 
@@ -1272,9 +1282,13 @@ export default function QuotationsPage() {
                             onViewDetails={() =>
                               router.push(`/quotations/${q.id}`)
                             }
+                            onEditAndApprove={() =>
+                              router.push(`/quotations/new?editAndApprove=${q.id}`)
+                            }
                             onDownloadPdf={() => handleGeneratePdf(q)}
                             onDelete={() => setDeleteTarget(q)}
                             isGeneratingPdf={generatingPdfId === q.id}
+                            isSuperAdmin={isSuperAdmin}
                           />
                         </td>
                       </tr>
@@ -1440,9 +1454,11 @@ interface QuotationActionMenuProps {
   onToggle: () => void;
   onClose: () => void;
   onViewDetails: () => void;
+  onEditAndApprove?: () => void;
   onDownloadPdf: () => void;
   onDelete: () => void;
   isGeneratingPdf: boolean;
+  isSuperAdmin?: boolean;
 }
 
 function QuotationActionMenu({
@@ -1451,9 +1467,11 @@ function QuotationActionMenu({
   onToggle,
   onClose,
   onViewDetails,
+  onEditAndApprove,
   onDownloadPdf,
   onDelete,
   isGeneratingPdf,
+  isSuperAdmin = false,
 }: QuotationActionMenuProps) {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -1461,11 +1479,15 @@ function QuotationActionMenu({
     null,
   );
 
+  const canDownload = isSuperAdmin || quotation.status === "Approved";
+  const canEditAndApprove =
+    isSuperAdmin && quotation.status === "Pending Approval";
+
   const updatePosition = useCallback(() => {
     if (!buttonRef.current) return;
     const rect = buttonRef.current.getBoundingClientRect();
     const menuWidth = 176; // w-44 = 176px
-    const menuHeight = 140; // approx height of 3 items
+    const menuHeight = canEditAndApprove ? 180 : 140; // approx height of items
     const spaceBelow = window.innerHeight - rect.bottom;
     const placeAbove = spaceBelow < menuHeight && rect.top > menuHeight;
 
@@ -1476,7 +1498,7 @@ function QuotationActionMenu({
       top: Math.max(8, top),
       left: Math.max(8, left),
     });
-  }, []);
+  }, [canEditAndApprove]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -1554,16 +1576,39 @@ function QuotationActionMenu({
               </button>
             </div>
 
+            {/* Edit & Approve (Super Admin / Manager on Pending) */}
+            {canEditAndApprove && onEditAndApprove && (
+              <div className="py-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onEditAndApprove();
+                  }}
+                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-50/70 transition-colors border-none bg-transparent cursor-pointer"
+                >
+                  <UserCheck size={13.5} className="text-amber-600" />
+                  Edit &amp; Approve
+                </button>
+              </div>
+            )}
+
             {/* 2. Generate PDF */}
             <div className="py-1">
               <button
                 type="button"
-                disabled={isGeneratingPdf}
+                disabled={isGeneratingPdf || !canDownload}
                 onClick={() => {
+                  if (!canDownload) return;
                   onClose();
                   onDownloadPdf();
                 }}
-                className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer disabled:opacity-50"
+                title={
+                  !canDownload
+                    ? "Quotation must be approved before PDF can be downloaded."
+                    : undefined
+                }
+                className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {isGeneratingPdf ? (
                   <RefreshCw
@@ -1573,7 +1618,11 @@ function QuotationActionMenu({
                 ) : (
                   <Download size={13.5} className="text-slate-500" />
                 )}
-                {isGeneratingPdf ? "Downloading..." : "Download PDF"}
+                {isGeneratingPdf
+                  ? "Downloading..."
+                  : !canDownload
+                  ? "Download (Approval Req)"
+                  : "Download PDF"}
               </button>
             </div>
 

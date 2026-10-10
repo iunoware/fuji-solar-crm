@@ -8,17 +8,16 @@ const globalForPrisma = globalThis as unknown as {
 
 function createPrismaClient() {
   const pool = new pg.Pool({
-    user: process.env.PGUSER || "postgres",
-    password: process.env.PGPASSWORD || "Umar@179",
-    host: process.env.PGHOST || "localhost",
-    port: process.env.PGPORT ? parseInt(process.env.PGPORT) : 5432,
-    database: process.env.PGDATABASE || "fujicrm",
+    connectionString: process.env.DATABASE_URL,
   });
+
   const adapter = new PrismaPg(pool);
+
   return new PrismaClient({ adapter });
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+export const prisma =
+  globalForPrisma.prisma ?? createPrismaClient();
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;

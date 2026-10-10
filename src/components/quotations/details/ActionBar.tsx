@@ -44,15 +44,17 @@ export default function ActionBar({
 
         {/* Dynamic Context Buttons */}
         <div className="flex items-center gap-2">
-          {/* Always Available Action: Generate / View PDF for verification */}
-          <button
-            type="button"
-            onClick={onPdfClick}
-            className="inline-flex items-center gap-1.5 px-4 py-2 border border-sky-200 bg-sky-50 text-[#1d6fa4] hover:bg-sky-100 rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-xs"
-          >
-            <Download size={13.5} />
-            {status === "Draft" ? "Generate PDF" : "View/Generate PDF"}
-          </button>
+          {/* Always Available Action: Generate / View PDF for verification (Super Admin / Manager, or Approved for City Admin) */}
+          {(isSuperAdmin || status === "Approved" || status === "Sent") && (
+            <button
+              type="button"
+              onClick={onPdfClick}
+              className="inline-flex items-center gap-1.5 px-4 py-2 border border-sky-200 bg-sky-50 text-[#1d6fa4] hover:bg-sky-100 rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-xs"
+            >
+              <Download size={13.5} />
+              {status === "Draft" ? "Generate PDF" : "View/Generate PDF"}
+            </button>
+          )}
 
           {/* Case 1: Pending Approval state */}
           {status === "Pending Approval" &&
@@ -66,6 +68,13 @@ export default function ActionBar({
                   <XCircle size={13.5} />
                   Reject
                 </button>
+                <Link
+                  href={`/quotations/new?editAndApprove=${quotation.id}`}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-xs decoration-transparent"
+                >
+                  <Edit size={13.5} />
+                  Edit & Approve
+                </Link>
                 <button
                   type="button"
                   onClick={onApprove}

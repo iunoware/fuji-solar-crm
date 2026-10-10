@@ -352,38 +352,38 @@ model Scheme {
 //  CUSTOMER 
 
 model Customer {
-  id                       String          @id @default(uuid()) @db.Uuid
-  assignedUserId           String          @db.Uuid
-  assignedUser             User            @relation("CustomerAssignedUser", fields: [assignedUserId], references: [id])
-  cityId                   String          @db.Uuid
-  city                     City            @relation(fields: [cityId], references: [id])
-  channelPartnerId         String?         @db.Uuid
-  channelPartner           ChannelPartner? @relation(fields: [channelPartnerId], references: [id])
-  schemeId                 String?         @db.Uuid
-  scheme                   Scheme?         @relation(fields: [schemeId], references: [id])
-  source                   LeadSource
-  name                     String          @db.VarChar(150)
-  phone                    String          @unique @db.VarChar(20)
-  email                    String?         @db.VarChar(255)
-  address                  String?
-  billingAddress           String?         @db.Text
-  ebNumber                 String?         @db.VarChar(100)
-  broughtByAgentName       String?         @db.VarChar(150)
-  state                    String?         @db.VarChar(100)
-  pincode                  String?         @db.VarChar(20)
-  latitude                 Decimal?        @db.Decimal(10, 7)
-  longitude                Decimal?        @db.Decimal(10, 7)
-  currentStage             PipelineStage   @default(LEAD_REGISTRATION)
-  customerType             CustomerType    @default(RESIDENTIAL)
-  companyName              String?         @db.VarChar(255)
-  gstNumber                String?         @db.VarChar(50)
-  contactPersonName        String?         @db.VarChar(150)
-  contactPersonDesignation String?         @db.VarChar(150)
-  convertedToProjectAt     DateTime?
-  lostAt                   DateTime?
-  createdAt                DateTime        @default(now())
-  updatedAt                DateTime        @updatedAt
-  deletedAt                DateTime?
+  id                   String          @id @default(uuid()) @db.Uuid
+  assignedUserId       String          @db.Uuid
+  assignedUser         User            @relation("CustomerAssignedUser", fields: [assignedUserId], references: [id])
+  cityId               String          @db.Uuid
+  city                 City            @relation(fields: [cityId], references: [id])
+  channelPartnerId     String?         @db.Uuid
+  channelPartner       ChannelPartner? @relation(fields: [channelPartnerId], references: [id])
+  schemeId             String?         @db.Uuid
+  scheme               Scheme?         @relation(fields: [schemeId], references: [id])
+  source               LeadSource
+  name                 String          @db.VarChar(150)
+  phone                String          @unique @db.VarChar(20)
+  email                String?         @db.VarChar(255)
+  address              String?
+  billingAddress       String?         @db.Text
+  ebNumber             String?         @db.VarChar(100)
+  broughtByAgentName   String?         @db.VarChar(150)
+  state                String?         @db.VarChar(100)
+  pincode              String?         @db.VarChar(20)
+  latitude             Decimal?        @db.Decimal(10, 7)
+  longitude            Decimal?        @db.Decimal(10, 7)
+  currentStage         PipelineStage   @default(LEAD_REGISTRATION)
+  customerType         CustomerType    @default(RESIDENTIAL)
+  companyName          String?         @db.VarChar(255)
+  gstNumber            String?         @db.VarChar(50)
+  contactPersonName    String?         @db.VarChar(150)
+  // contactPersonDesignation String?         @db.VarChar(150)
+  convertedToProjectAt DateTime?
+  lostAt               DateTime?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  deletedAt            DateTime?
 
   siteAssessorId         String?                   @db.Uuid
   siteAssessor           User?                     @relation("CustomerSiteAssessor", fields: [siteAssessorId], references: [id])
@@ -1359,19 +1359,19 @@ model Quotation {
   issuedAt       DateTime?
 
   // Historical Customer & Document Snapshot
-  customerType             CustomerType @default(RESIDENTIAL)
-  companyName              String?      @db.VarChar(255)
-  gstNumber                String?      @db.VarChar(50)
-  contactPersonName        String?      @db.VarChar(150)
-  contactPersonDesignation String?      @db.VarChar(150)
-  customerName             String?      @db.VarChar(255)
-  customerPhone            String?      @db.VarChar(50)
-  customerEmail            String?      @db.VarChar(255)
-  customerAddress          String?      @db.Text
-  installationAddress      String?      @db.Text
-  customerCity             String?      @db.VarChar(100)
-  offerValidity            String?      @db.VarChar(50)
-  preparedBy               String?      @db.VarChar(100)
+  customerType        CustomerType @default(RESIDENTIAL)
+  companyName         String?      @db.VarChar(255)
+  gstNumber           String?      @db.VarChar(50)
+  contactPersonName   String?      @db.VarChar(150)
+  // contactPersonDesignation String?      @db.VarChar(150)
+  customerName        String?      @db.VarChar(255)
+  customerPhone       String?      @db.VarChar(50)
+  customerEmail       String?      @db.VarChar(255)
+  customerAddress     String?      @db.Text
+  installationAddress String?      @db.Text
+  customerCity        String?      @db.VarChar(100)
+  offerValidity       String?      @db.VarChar(50)
+  preparedBy          String?      @db.VarChar(100)
 
   // Commercial Single Source of Truth
   amount            Decimal  @db.Decimal(12, 2)

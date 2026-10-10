@@ -115,7 +115,7 @@ export default function OverviewTab({ quotation }: OverviewTabProps) {
                 <div className="flex flex-col gap-0.5">
                   <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Contact Person</span>
                   <span className="font-semibold text-slate-850 mt-1">
-                    {(quotation as any).contactPersonName} {(quotation as any).contactPersonDesignation ? `(${(quotation as any).contactPersonDesignation})` : ""}
+                    {(quotation as any).contactPersonName} 
                   </span>
                 </div>
               )}
