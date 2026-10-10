@@ -13,6 +13,31 @@ import {
 } from "@/lib/commercial-engine";
 import { dbStatusToFeStatus, formatQuotationDate } from "@/lib/quotation-utils";
 
+export function formatEbBillAfterSolar(val: any): string {
+  if (val === null || val === undefined || val === "") return "";
+  const str = String(val).trim();
+  if (!str) return "";
+
+  if (!isNaN(Number(str))) {
+    return formatRupees(Number(str));
+  }
+
+  if (str.includes("-")) {
+    const parts = str.split("-").map((p) => p.trim());
+    const formattedParts = parts.map((part) => {
+      const cleanNum = part.replace(/[^0-9.]/g, "");
+      if (cleanNum && !isNaN(Number(cleanNum))) {
+        return formatRupees(Number(cleanNum));
+      }
+      return part;
+    });
+    return formattedParts.join(" - ");
+  }
+
+  if (str.startsWith("₹")) return str;
+  return `₹ ${str}`;
+}
+
 // ── Strongly Typed Document Data Interfaces
 
 export interface CustomerSnapshotData {
@@ -135,9 +160,15 @@ export interface SolarSystemData {
   eb_sanction_upgrade_required?: string;
   ac_cable_yes_no?: string;
   govt_approval_yes_no?: string;
+  gvt_approval_yes_no?: string;
+  govt_approval_scope?: string;
+  gvt_approval_scope?: string;
   civil_work_yes_no?: string;
   wifi_yes_or_no?: string;
   unloading_yes_no?: string;
+  eb_sanction_left?: string;
+  eb_sanction_right?: string;
+  bank_loan?: string;
   current_eb_sanctioned_load?: string;
   required_eb_sanctioned_load?: string;
   sanction_load_upgrade_fee?: string;
@@ -276,6 +307,17 @@ export interface CompanyData {
   warranty: string;
 }
 
+export interface DocumentItemData {
+  index: number;
+  s_no: string;
+  sNo: string;
+  document_name: string;
+  documentName: string;
+  name: string;
+  document: string;
+  display_order: number;
+}
+
 export interface DocumentData {
   category: string;
   customer: CustomerSnapshotData;
@@ -285,6 +327,7 @@ export interface DocumentData {
   technical: Record<string, string>;
   components: ComponentItemData[];
   timelines: TimelineItemData[];
+  documentsNeeded: DocumentItemData[];
   // Flat key-value map for Docxtemplater context
   flattened: Record<string, any>;
 }
@@ -467,49 +510,73 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     return false;
   };
 
-  const acCableVal = isTrueVal(
-    sol?.acCableScope ??
-      sol?.acCable ??
-      qAny.acCableScope ??
-      qAny.acCable
+  const acCableVal = (
+    sol?.acCableScope === true ||
+    sol?.acCable === true ||
+    qAny.acCableScope === true ||
+    qAny.acCable === true ||
+    isTrueVal(sol?.acCableScope) ||
+    isTrueVal(sol?.acCable) ||
+    isTrueVal(qAny.acCableScope) ||
+    isTrueVal(qAny.acCable)
   )
     ? "By FHEL"
     : "";
 
-  const govtApprovalVal = isTrueVal(
-    sol?.govtApprovalScope ??
-      sol?.govtApproval ??
-      sol?.governmentApprovalScope ??
-      sol?.governmentApproval ??
-      qAny.govtApprovalScope ??
-      qAny.govtApproval ??
-      qAny.governmentApprovalScope ??
-      qAny.governmentApproval
+  const govtApprovalVal = (
+    sol?.govtApprovalScope === true ||
+    sol?.govtApproval === true ||
+    sol?.governmentApprovalScope === true ||
+    sol?.gvtApprovalScope === true ||
+    qAny.govtApprovalScope === true ||
+    qAny.govtApproval === true ||
+    qAny.gvtApprovalScope === true ||
+    isTrueVal(sol?.govtApprovalScope) ||
+    isTrueVal(sol?.govtApproval) ||
+    isTrueVal(sol?.governmentApprovalScope) ||
+    isTrueVal(sol?.gvtApprovalScope) ||
+    isTrueVal(qAny.govtApprovalScope) ||
+    isTrueVal(qAny.govtApproval) ||
+    isTrueVal(qAny.gvtApprovalScope)
   )
     ? "By FHEL"
     : "";
 
-  const civilWorkVal = isTrueVal(
-    sol?.civilWorkScope ??
-      sol?.civilWorkScopeFlag ??
-      qAny.civilWorkScope ??
-      (typeof sol?.civilWork === "boolean"
-        ? sol.civilWork
-        : typeof qAny.civilWork === "boolean"
-          ? qAny.civilWork
-          : false)
+  const civilWorkVal = (
+    sol?.civilWorkScope === true ||
+    sol?.civilWorkScopeFlag === true ||
+    qAny.civilWorkScope === true ||
+    (typeof sol?.civilWork === "boolean" && sol.civilWork) ||
+    (typeof qAny.civilWork === "boolean" && qAny.civilWork) ||
+    isTrueVal(sol?.civilWorkScope) ||
+    isTrueVal(sol?.civilWorkScopeFlag) ||
+    isTrueVal(qAny.civilWorkScope)
   )
     ? "By FHEL"
     : "";
 
-  const wifiVal = isTrueVal(
-    sol?.wifiScope ?? sol?.wifi ?? qAny.wifiScope ?? qAny.wifi
+  const wifiVal = (
+    sol?.wifiScope === true ||
+    sol?.wifi === true ||
+    qAny.wifiScope === true ||
+    qAny.wifi === true ||
+    isTrueVal(sol?.wifiScope) ||
+    isTrueVal(sol?.wifi) ||
+    isTrueVal(qAny.wifiScope) ||
+    isTrueVal(qAny.wifi)
   )
     ? "By FHEL"
     : "";
 
-  const unloadingVal = isTrueVal(
-    sol?.unloadingScope ?? sol?.unloading ?? qAny.unloadingScope ?? qAny.unloading
+  const unloadingVal = (
+    sol?.unloadingScope === true ||
+    sol?.unloading === true ||
+    qAny.unloadingScope === true ||
+    qAny.unloading === true ||
+    isTrueVal(sol?.unloadingScope) ||
+    isTrueVal(sol?.unloading) ||
+    isTrueVal(qAny.unloadingScope) ||
+    isTrueVal(qAny.unloading)
   )
     ? "By FHEL"
     : "";
@@ -623,6 +690,58 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     },
   );
 
+  // 5.5. List of Documents Needed Processing
+  let documentsNeededRawList: string[] = [];
+  if (Array.isArray(qAny.documentsNeeded)) {
+    documentsNeededRawList = qAny.documentsNeeded;
+  } else if (
+    typeof qAny.documentsNeeded === "string" &&
+    qAny.documentsNeeded.trim()
+  ) {
+    try {
+      const parsed = JSON.parse(qAny.documentsNeeded);
+      if (Array.isArray(parsed)) {
+        documentsNeededRawList = parsed;
+      }
+    } catch (_e) {
+      documentsNeededRawList = qAny.documentsNeeded
+        .split(/\r?\n|;/)
+        .map((s: string) => s.trim())
+        .filter(Boolean);
+    }
+  }
+
+  // Filter out empty or whitespace-only items
+  const cleanDocs = documentsNeededRawList
+    .map((d: any) =>
+      typeof d === "string" ? d.trim() : String(d || "").trim(),
+    )
+    .filter((d: string) => d.length > 0);
+
+  // Default initial documents if array is empty
+  const finalDocNames =
+    cleanDocs.length > 0
+      ? cleanDocs
+      : [
+          "Aadhaar Card",
+          "PAN Card",
+          "Bank-covered cheque leaf (or) passbook",
+          "Passport-size photo",
+        ];
+
+  const documentsNeeded: DocumentItemData[] = finalDocNames.map(
+    (docName: string, i: number) => ({
+      index: i + 1,
+      s_no: String(i + 1),
+      sNo: String(i + 1),
+      document_name: docName,
+      documentName: docName,
+      name: docName,
+      document: docName,
+      display_order: i + 1,
+    }),
+  );
+
   // 6. Category-Scoped Technical Specs (Remove unused placeholder groups)
   const technical: Record<string, string> = {};
 
@@ -675,7 +794,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       life_savings: roiCalculated.formatted.lifeSavings,
       effective_investment: roiCalculated.formatted.effectiveInvestment,
       monthly_savings:
-        sol?.ebBillBeforeSolar && sol?.ebBillAfterSolar
+        sol?.ebBillBeforeSolar && sol?.ebBillAfterSolar && !isNaN(Number(sol.ebBillAfterSolar))
           ? formatRupees(
               Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar),
             )
@@ -695,6 +814,9 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       civil_work: sol?.civilWork || "",
       ac_cable_yes_no: acCableVal,
       govt_approval_yes_no: govtApprovalVal,
+      gvt_approval_yes_no: govtApprovalVal,
+      govt_approval_scope: govtApprovalVal,
+      gvt_approval_scope: govtApprovalVal,
       civil_work_yes_no: civilWorkVal,
       wifi_yes_or_no: wifiVal,
       unloading_yes_no: unloadingVal,
@@ -705,13 +827,13 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
         ? formatRupees(Number(sol.ebBillBeforeSolar))
         : "",
       eb_bill_after_solar: sol?.ebBillAfterSolar
-        ? formatRupees(Number(sol.ebBillAfterSolar))
+        ? formatEbBillAfterSolar(sol.ebBillAfterSolar)
         : sol?.monthlySavings
           ? formatRupees(Number(sol.monthlySavings))
           : qAny.monthlySavings
             ? formatRupees(Number(qAny.monthlySavings))
             : qAny.ebBillAfterSolar
-              ? formatRupees(Number(qAny.ebBillAfterSolar))
+              ? formatEbBillAfterSolar(qAny.ebBillAfterSolar)
               : "",
       module_product_warranty: sol?.moduleProductWarranty || "",
       module_performance_warranty: sol?.modulePerformanceWarranty || "",
@@ -734,6 +856,9 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
         ? formatRupees(Number(sol.sanctionLoadUpgradeFee))
         : "",
       eb_bill_frequency: sol?.ebBillFrequency || "Monthly",
+      eb_sanction_left: sol?.ebSanctionLeft ?? qAny.ebSanctionLeft ?? "EB sanction load 5kw",
+      eb_sanction_right: sol?.ebSanctionRight ?? qAny.ebSanctionRight ?? "NO",
+      bank_loan: (sol?.bankLoan === true || qAny.bankLoan === true || sol?.bankLoan === "true" || qAny.bankLoan === "true") ? "Yes" : "",
     };
     Object.assign(technical, solarData);
   } else if (
@@ -1014,6 +1139,10 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     ...technical,
     components,
     timelines,
+    documents_needed: documentsNeeded,
+    documentsNeeded: documentsNeeded,
+    documents_list: documentsNeeded,
+    documents: documentsNeeded,
 
     // Issue 1: Quotation Version & Validity
     quotation_version: quotationVerStr,
@@ -1120,24 +1249,24 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     eb_bill_after_solar:
       technical.eb_bill_after_solar ||
       (sol?.ebBillAfterSolar
-        ? formatRupees(Number(sol.ebBillAfterSolar))
+        ? formatEbBillAfterSolar(sol.ebBillAfterSolar)
         : "") ||
       (sol?.monthlySavings ? formatRupees(Number(sol.monthlySavings)) : "") ||
       (qAny.monthlySavings ? formatRupees(Number(qAny.monthlySavings)) : "") ||
       (qAny.ebBillAfterSolar
-        ? formatRupees(Number(qAny.ebBillAfterSolar))
+        ? formatEbBillAfterSolar(qAny.ebBillAfterSolar)
         : ""),
     forecasted_eb_savings_after_solar:
       technical.eb_bill_after_solar ||
       (sol?.ebBillAfterSolar
-        ? formatRupees(Number(sol.ebBillAfterSolar))
+        ? formatEbBillAfterSolar(sol.ebBillAfterSolar)
         : "") ||
       (sol?.monthlySavings ? formatRupees(Number(sol.monthlySavings)) : "") ||
       (qAny.monthlySavings ? formatRupees(Number(qAny.monthlySavings)) : ""),
     eb_savings_after_solar:
       technical.eb_bill_after_solar ||
       (sol?.ebBillAfterSolar
-        ? formatRupees(Number(sol.ebBillAfterSolar))
+        ? formatEbBillAfterSolar(sol.ebBillAfterSolar)
         : "") ||
       (sol?.monthlySavings ? formatRupees(Number(sol.monthlySavings)) : "") ||
       (qAny.monthlySavings ? formatRupees(Number(qAny.monthlySavings)) : ""),
@@ -1202,9 +1331,15 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     includingCivilWork: sol?.includingCivilWork ?? "",
     ac_cable_yes_no: acCableVal,
     govt_approval_yes_no: govtApprovalVal,
+    gvt_approval_yes_no: govtApprovalVal,
+    govt_approval_scope: govtApprovalVal,
+    gvt_approval_scope: govtApprovalVal,
     civil_work_yes_no: civilWorkVal,
     wifi_yes_or_no: wifiVal,
     unloading_yes_no: unloadingVal,
+    eb_sanction_left: sol?.ebSanctionLeft ?? qAny.ebSanctionLeft ?? "EB sanction load 5kw",
+    eb_sanction_right: sol?.ebSanctionRight ?? qAny.ebSanctionRight ?? "NO",
+    bank_loan: (sol?.bankLoan === true || qAny.bankLoan === true || sol?.bankLoan === "true" || qAny.bankLoan === "true") ? "Yes" : "",
     performance_warranty: sol?.modulePerformanceWarranty ?? "",
     solar_module_performance_warranty: sol?.modulePerformanceWarranty ?? "",
     nos: sol?.nos || String(qAny.quantity || 1).padStart(2, "0"),
@@ -1279,6 +1414,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     technical,
     components,
     timelines,
+    documentsNeeded,
     flattened,
   };
 }

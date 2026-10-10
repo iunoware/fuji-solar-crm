@@ -37,6 +37,7 @@ import {
   Clock,
   BatteryCharging,
   RotateCcw,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import QuotationComponentsEditor, {
@@ -54,6 +55,14 @@ import {
   CommercialCalculationService,
 } from "@/lib/commercial-engine";
 import { STANDARD_QUOTATION_DEFAULTS } from "@/lib/quotation-defaults";
+import { formatEbBillAfterSolar } from "@/lib/docx-engine/mapper";
+
+const DEFAULT_DOCUMENTS_NEEDED = [
+  "Aadhaar Card",
+  "PAN Card",
+  "Bank-covered cheque leaf (or) passbook",
+  "Passport-size photo",
+];
 
 interface Customer {
   id: string;
@@ -265,7 +274,8 @@ function CreateQuotationWizardInner() {
   const [requiredSpace, setRequiredSpace] = useState(
     STANDARD_QUOTATION_DEFAULTS.requiredSpace,
   );
-  const [isSpaceUserOverridden, setIsSpaceUserOverridden] = useState<boolean>(false);
+  const [isSpaceUserOverridden, setIsSpaceUserOverridden] =
+    useState<boolean>(false);
   const [schemeType, setSchemeType] = useState(
     STANDARD_QUOTATION_DEFAULTS.schemeType,
   );
@@ -282,7 +292,7 @@ function CreateQuotationWizardInner() {
   const [ebBillBeforeSolar, setEbBillBeforeSolar] = useState<number | "">(
     STANDARD_QUOTATION_DEFAULTS.ebBillBeforeSolar,
   );
-  const [ebBillAfterSolar, setEbBillAfterSolar] = useState<number | "">(
+  const [ebBillAfterSolar, setEbBillAfterSolar] = useState<string | number>(
     STANDARD_QUOTATION_DEFAULTS.ebBillAfterSolar,
   );
   const [acCableScope, setAcCableScope] = useState<boolean>(false);
@@ -290,6 +300,12 @@ function CreateQuotationWizardInner() {
   const [civilWorkScope, setCivilWorkScope] = useState<boolean>(false);
   const [wifiScope, setWifiScope] = useState<boolean>(false);
   const [unloadingScope, setUnloadingScope] = useState<boolean>(false);
+
+  const [ebSanctionLeft, setEbSanctionLeft] = useState<string>(
+    "EB sanction load 5kw",
+  );
+  const [ebSanctionRight, setEbSanctionRight] = useState<string>("NO");
+  const [bankLoan, setBankLoan] = useState<boolean>(false);
 
   const [governmentApproval, setGovernmentApproval] = useState(
     "DISCOM Net-Metering Approval",
@@ -456,6 +472,26 @@ function CreateQuotationWizardInner() {
   const [notes, setNotes] = useState(
     "Includes net-metering application submission and liaison.",
   );
+
+  // List of Documents Needed State
+  const [documentsNeeded, setDocumentsNeeded] = useState<string[]>(
+    DEFAULT_DOCUMENTS_NEEDED,
+  );
+
+  const handleDocumentNameChange = (index: number, val: string) => {
+    const updated = [...documentsNeeded];
+    updated[index] = val;
+    setDocumentsNeeded(updated);
+  };
+
+  const handleAddDocument = () => {
+    setDocumentsNeeded([...documentsNeeded, ""]);
+  };
+
+  const handleRemoveDocument = (index: number) => {
+    const updated = documentsNeeded.filter((_, i) => i !== index);
+    setDocumentsNeeded(updated);
+  };
 
   // ── Real-Time Commercial Calculations Engine (Phase 4 & Refactoring) ──────
   const activeCommercial = useMemo(() => {
@@ -701,8 +737,8 @@ function CreateQuotationWizardInner() {
         if (q.ebBillBeforeSolar !== undefined && q.ebBillBeforeSolar !== null)
           setEbBillBeforeSolar(Number(q.ebBillBeforeSolar));
         if (q.ebBillAfterSolar !== undefined && q.ebBillAfterSolar !== null) {
-          setEbBillAfterSolar(Number(q.ebBillAfterSolar));
-          if (!q.monthlySavings)
+          setEbBillAfterSolar(q.ebBillAfterSolar);
+          if (!q.monthlySavings && !isNaN(Number(q.ebBillAfterSolar)))
             setMonthlySavingsAfterSolar(Number(q.ebBillAfterSolar));
         }
         if (q.energyRate) setEnergyRatePerAnnum(Number(q.energyRate));
@@ -729,7 +765,11 @@ function CreateQuotationWizardInner() {
         if (q.structureType !== undefined)
           setMountingStructureTechnology(q.structureType ?? "");
         if (q.projectType !== undefined) setProjectType(q.projectType ?? "");
-        if (q.requiredSpace !== undefined && q.requiredSpace !== null && q.requiredSpace !== "") {
+        if (
+          q.requiredSpace !== undefined &&
+          q.requiredSpace !== null &&
+          q.requiredSpace !== ""
+        ) {
           setRequiredSpace(String(q.requiredSpace));
           setIsSpaceUserOverridden(true);
         }
@@ -762,6 +802,12 @@ function CreateQuotationWizardInner() {
           setUnloadingScope(Boolean(q.unloadingScope));
         else if (q.unloading !== undefined && typeof q.unloading === "boolean")
           setUnloadingScope(Boolean(q.unloading));
+
+        if (q.ebSanctionLeft !== undefined)
+          setEbSanctionLeft(q.ebSanctionLeft ?? "EB sanction load 5kw");
+        if (q.ebSanctionRight !== undefined)
+          setEbSanctionRight(q.ebSanctionRight ?? "NO");
+        if (q.bankLoan !== undefined) setBankLoan(Boolean(q.bankLoan));
 
         if (q.governmentApproval !== undefined)
           setGovernmentApproval(q.governmentApproval ?? "");
@@ -883,6 +929,22 @@ function CreateQuotationWizardInner() {
         if (q.paymentTerms) setPaymentTerms(q.paymentTerms);
         if (q.validity) setOfferValidity(q.validity);
         if (q.notes) setNotes(q.notes);
+
+        if (q.documentsNeeded) {
+          if (Array.isArray(q.documentsNeeded)) {
+            setDocumentsNeeded(q.documentsNeeded);
+          } else if (
+            typeof q.documentsNeeded === "string" &&
+            q.documentsNeeded.trim()
+          ) {
+            try {
+              const parsed = JSON.parse(q.documentsNeeded);
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                setDocumentsNeeded(parsed);
+              }
+            } catch (_e) {}
+          }
+        }
 
         // Components & Timelines Lists
         if (
@@ -1368,6 +1430,9 @@ function CreateQuotationWizardInner() {
       wifi: wifiScope,
       unloadingScope,
       unloading: unloadingScope,
+      ebSanctionLeft,
+      ebSanctionRight,
+      bankLoan,
 
       // Solar System Product Specifications
       systemCapacity,
@@ -1396,10 +1461,11 @@ function CreateQuotationWizardInner() {
       monthlySavings:
         customerType === "Commercial"
           ? Number(monthlySavingsAfterSolar || 0)
-          : ebBillBeforeSolar !== "" && ebBillAfterSolar !== ""
+          : ebBillBeforeSolar !== "" && ebBillAfterSolar !== "" && !isNaN(Number(ebBillAfterSolar))
             ? Number(ebBillBeforeSolar) - Number(ebBillAfterSolar)
             : 0,
       ebBillBeforeSolar:
+        customerType !== "Commercial" &&
         ebBillBeforeSolar !== "" &&
         ebBillBeforeSolar !== null &&
         ebBillBeforeSolar !== undefined
@@ -1409,12 +1475,12 @@ function CreateQuotationWizardInner() {
         ebBillAfterSolar !== "" &&
         ebBillAfterSolar !== null &&
         ebBillAfterSolar !== undefined
-          ? Number(ebBillAfterSolar)
+          ? String(ebBillAfterSolar)
           : customerType === "Commercial" &&
               monthlySavingsAfterSolar !== "" &&
               monthlySavingsAfterSolar !== null &&
               monthlySavingsAfterSolar !== undefined
-            ? Number(monthlySavingsAfterSolar)
+            ? String(monthlySavingsAfterSolar)
             : null,
       governmentApprovalText: governmentApproval,
       civilWorkText: civilWork,
@@ -1535,6 +1601,10 @@ function CreateQuotationWizardInner() {
               displayOrder: t.displayOrder || i + 1,
             }))
           : [],
+
+      documentsNeeded: documentsNeeded
+        .map((d) => (typeof d === "string" ? d.trim() : ""))
+        .filter(Boolean),
 
       parentQuotationId: sourceRevisionInfo?.id || null,
       status,
@@ -2346,7 +2416,7 @@ function CreateQuotationWizardInner() {
                         <Zap size={14} className="text-[#1d6fa4]" /> EB Sanction
                         Load / Connection Upgrade
                       </h4>
-                      <div className="flex items-center gap-2">
+                      {/* <div className="flex items-center gap-2">
                         <span className="text-[11px] font-bold text-slate-500">
                           Upgrade Required:
                         </span>
@@ -2372,10 +2442,10 @@ function CreateQuotationWizardInner() {
                         >
                           Yes
                         </button>
-                      </div>
+                      </div> */}
                     </div>
 
-                    {ebSanctionUpgradeRequired && (
+                    {/* {ebSanctionUpgradeRequired && (
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-200/60 animate-in fade-in duration-150">
                         <div>
                           <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
@@ -2442,7 +2512,42 @@ function CreateQuotationWizardInner() {
                           />
                         </div>
                       </div>
-                    )}
+                    )} */}
+
+                    {/* EB Sanction Notes (Table 3.0 Footer Row) */}
+                    <div className="bg-slate-50/60 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
+                      <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider m-0 flex items-center gap-1.5">
+                        <Zap size={14} className="text-[#1d6fa4]" /> EB Sanction
+                        Notes (Summary Table Row)
+                      </h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                            Left Column Notes (Note: ...)
+                          </label>
+                          <input
+                            type="text"
+                            value={ebSanctionLeft}
+                            onChange={(e) => setEbSanctionLeft(e.target.value)}
+                            placeholder="e.g. EB sanction load 5kw"
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold mt-1"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                            Right Column Notes
+                          </label>
+                          <input
+                            type="text"
+                            value={ebSanctionRight}
+                            onChange={(e) => setEbSanctionRight(e.target.value)}
+                            placeholder="e.g. NO"
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold mt-1"
+                          />
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   {/* Project Summary */}
@@ -4001,6 +4106,43 @@ function CreateQuotationWizardInner() {
                 )}
               </div>
 
+              {/* Bank Loan Selection */}
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center justify-between gap-3">
+                <div>
+                  <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider m-0">
+                    Bank Loan Facility
+                  </h4>
+                  <p className="text-[11px] text-slate-500 font-medium m-0">
+                    Include Bank Loan indicator in Payment Terms section
+                    (&quot;Bank loan: Yes&quot; when enabled).
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setBankLoan(false)}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
+                      !bankLoan
+                        ? "bg-slate-700 text-white shadow-xs"
+                        : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    No
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBankLoan(true)}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer select-none ${
+                      bankLoan
+                        ? "bg-[#1d6fa4] text-white shadow-xs"
+                        : "bg-slate-200/70 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    Yes
+                  </button>
+                </div>
+              </div>
+
               {/* ROI & SAVINGS PROJECTIONS (STEP 4) */}
               {category === "Solar System" && (
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
@@ -4154,7 +4296,9 @@ function CreateQuotationWizardInner() {
                       </label>
                       <select
                         value={ebBillFrequency}
-                        onChange={(e) => setEbBillFrequency(e.target.value as any)}
+                        onChange={(e) =>
+                          setEbBillFrequency(e.target.value as any)
+                        }
                         className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-[#1d6fa4] bg-white text-slate-900"
                       >
                         <option value="Monthly">Monthly</option>
@@ -4164,26 +4308,28 @@ function CreateQuotationWizardInner() {
                       </select>
                     </div>
 
-                    {/* EB Bill Before Solar (per bill) */}
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[11px] font-bold text-slate-700">
-                        EB Bill Before Solar (per bill)
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={ebBillBeforeSolar}
-                        onChange={(e) =>
-                          setEbBillBeforeSolar(
-                            e.target.value !== ""
-                              ? parseFloat(e.target.value)
-                              : "",
-                          )
-                        }
-                        placeholder="11000"
-                        className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-extrabold outline-none focus:ring-2 focus:ring-[#1d6fa4] bg-white text-slate-950"
-                      />
-                    </div>
+                    {/* EB Bill Before Solar (per bill) - Residential Only */}
+                    {customerType !== "Commercial" && (
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[11px] font-bold text-slate-700">
+                          EB Bill Before Solar (per bill)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={ebBillBeforeSolar}
+                          onChange={(e) =>
+                            setEbBillBeforeSolar(
+                              e.target.value !== ""
+                                ? parseFloat(e.target.value)
+                                : "",
+                            )
+                          }
+                          placeholder="11000"
+                          className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-extrabold outline-none focus:ring-2 focus:ring-[#1d6fa4] bg-white text-slate-950"
+                        />
+                      </div>
+                    )}
 
                     {/* Forecasted EB Bill After Solar (per bill) */}
                     <div className="flex flex-col gap-1">
@@ -4191,17 +4337,10 @@ function CreateQuotationWizardInner() {
                         Forecasted EB Bill After Solar (per bill)
                       </label>
                       <input
-                        type="number"
-                        min="0"
+                        type="text"
                         value={ebBillAfterSolar}
-                        onChange={(e) =>
-                          setEbBillAfterSolar(
-                            e.target.value !== ""
-                              ? parseFloat(e.target.value)
-                              : "",
-                          )
-                        }
-                        placeholder="900"
+                        onChange={(e) => setEbBillAfterSolar(e.target.value)}
+                        placeholder="e.g. 900 or 10000 - 20000"
                         className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-extrabold outline-none focus:ring-2 focus:ring-[#1d6fa4] bg-white text-slate-950"
                       />
                     </div>
@@ -4272,6 +4411,58 @@ function CreateQuotationWizardInner() {
                   <span className="font-extrabold text-white italic">
                     {activeCommercial.amountInWords}
                   </span>
+                </div>
+              </div>
+
+              {/* LIST OF DOCUMENTS NEEDED (STEP 4) */}
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
+                <div className="flex items-center justify-between border-b border-slate-200/80 pb-3 select-none">
+                  <div>
+                    <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider m-0 flex items-center gap-1.5">
+                      <FileText size={15} className="text-[#1d6fa4]" />
+                      List of Documents Needed
+                    </h4>
+                    <p className="text-[11px] text-slate-500 font-medium m-0 mt-0.5">
+                      Specify required customer documents to include in the
+                      generated quotation document.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddDocument}
+                    className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#1d6fa4] bg-sky-50 border border-sky-200 px-3 py-1.5 rounded-lg hover:bg-sky-100 transition cursor-pointer"
+                  >
+                    <Plus size={13} /> Add Document
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                  {documentsNeeded.map((doc, idx) => (
+                    <div key={idx} className="flex flex-col gap-1">
+                      <label className="text-[11px] font-bold text-slate-700 flex items-center justify-between">
+                        <span>Document {idx + 1}:</span>
+                        {documentsNeeded.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveDocument(idx)}
+                            title="Remove document"
+                            className="text-[10px] font-bold text-slate-400 hover:text-red-600 transition cursor-pointer flex items-center gap-0.5"
+                          >
+                            <Trash2 size={12} /> Remove
+                          </button>
+                        )}
+                      </label>
+                      <input
+                        type="text"
+                        value={doc}
+                        onChange={(e) =>
+                          handleDocumentNameChange(idx, e.target.value)
+                        }
+                        placeholder="Enter document name"
+                        className="px-3 py-2 border border-slate-300 bg-white rounded-xl text-xs font-semibold text-slate-900 outline-none focus:ring-2 focus:ring-[#1d6fa4] transition"
+                      />
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -4725,7 +4916,13 @@ function CreateQuotationWizardInner() {
                             Required Space
                           </span>
                           <span className="font-semibold text-slate-800">
-                            {requiredSpace ? (String(requiredSpace).toLowerCase().includes("sq") ? requiredSpace : `${requiredSpace} sq.ft`) : "—"}
+                            {requiredSpace
+                              ? String(requiredSpace)
+                                  .toLowerCase()
+                                  .includes("sq")
+                                ? requiredSpace
+                                : `${requiredSpace} sq.ft`
+                              : "—"}
                           </span>
                         </div>
                         <div>
@@ -4736,23 +4933,29 @@ function CreateQuotationWizardInner() {
                             {renderVal(ebBillFrequency)}
                           </span>
                         </div>
-                        <div>
-                          <span className="text-slate-400 font-medium block text-[10.5px]">
-                            EB Bill Before Solar
-                          </span>
-                          <span className="font-semibold text-slate-800">
-                            {ebBillBeforeSolar !== "" && ebBillBeforeSolar !== null && ebBillBeforeSolar !== undefined
-                              ? `₹${Number(ebBillBeforeSolar).toLocaleString("en-IN")}`
-                              : "—"}
-                          </span>
-                        </div>
+                        {customerType !== "Commercial" && (
+                          <div>
+                            <span className="text-slate-400 font-medium block text-[10.5px]">
+                              EB Bill Before Solar
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {ebBillBeforeSolar !== "" &&
+                              ebBillBeforeSolar !== null &&
+                              ebBillBeforeSolar !== undefined
+                                ? `₹${Number(ebBillBeforeSolar).toLocaleString("en-IN")}`
+                                : "—"}
+                            </span>
+                          </div>
+                        )}
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
                             Forecasted EB Bill After Solar
                           </span>
                           <span className="font-semibold text-slate-800">
-                            {ebBillAfterSolar !== "" && ebBillAfterSolar !== null && ebBillAfterSolar !== undefined
-                              ? `₹${Number(ebBillAfterSolar).toLocaleString("en-IN")}`
+                            {ebBillAfterSolar !== "" &&
+                            ebBillAfterSolar !== null &&
+                            ebBillAfterSolar !== undefined
+                              ? formatEbBillAfterSolar(ebBillAfterSolar)
                               : "—"}
                           </span>
                         </div>
@@ -5626,6 +5829,43 @@ function CreateQuotationWizardInner() {
                           {renderVal(paymentTerms)}
                         </span>
                       </div>
+                    </div>
+                  </div>
+
+                  {/* SECTION 7.5 — LIST OF DOCUMENTS NEEDED SUMMARY */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-2">
+                    <div className="flex items-center justify-between border-b border-slate-200/60 pb-2">
+                      <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5">
+                        <FileText size={14} />
+                        List of Documents Needed
+                      </h4>
+                      <span className="px-2 py-0.5 bg-sky-100 text-[#1d6fa4] rounded text-[10px] font-bold">
+                        {documentsNeeded.filter((d) => d && d.trim()).length}{" "}
+                        Document
+                        {documentsNeeded.filter((d) => d && d.trim()).length !==
+                        1
+                          ? "s"
+                          : ""}{" "}
+                        Required
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
+                      {documentsNeeded
+                        .map((d) => d.trim())
+                        .filter(Boolean)
+                        .map((docName, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-slate-200/80 shadow-2xs"
+                          >
+                            <span className="font-black text-[#1d6fa4] w-5 text-center select-none">
+                              {idx + 1}.
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {docName}
+                            </span>
+                          </div>
+                        ))}
                     </div>
                   </div>
 

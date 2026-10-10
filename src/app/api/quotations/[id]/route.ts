@@ -162,10 +162,10 @@ function mapDbQuotationToFe(q: any) {
     ebBillBeforeSolar: sol.ebBillBeforeSolar
       ? Number(sol.ebBillBeforeSolar)
       : null,
-    ebBillAfterSolar: sol.ebBillAfterSolar
-      ? Number(sol.ebBillAfterSolar)
+    ebBillAfterSolar: sol.ebBillAfterSolar !== undefined && sol.ebBillAfterSolar !== null
+      ? String(sol.ebBillAfterSolar)
       : sol.monthlySavings
-        ? Number(sol.monthlySavings)
+        ? String(sol.monthlySavings)
         : null,
     moduleProductWarranty: sol.moduleProductWarranty || "",
     modulePerformanceWarranty: sol.modulePerformanceWarranty || "",
@@ -185,6 +185,9 @@ function mapDbQuotationToFe(q: any) {
       ? Number(sol.sanctionLoadUpgradeFee)
       : null,
     ebBillFrequency: sol.ebBillFrequency || "Monthly",
+    ebSanctionLeft: sol.ebSanctionLeft ?? "EB sanction load 5kw",
+    ebSanctionRight: sol.ebSanctionRight ?? "NO",
+    bankLoan: Boolean(sol.bankLoan),
 
     // Water Pump Specifications
     pumpCapacity: wp.pumpCapacity || "",
@@ -272,7 +275,7 @@ function mapDbQuotationToFe(q: any) {
     energyRate: sol.energyRatePerAnnum ? Number(sol.energyRatePerAnnum) : 0,
     monthlySavings: sol.monthlySavings
       ? Number(sol.monthlySavings)
-      : sol.ebBillBeforeSolar && sol.ebBillAfterSolar
+      : sol.ebBillBeforeSolar && sol.ebBillAfterSolar && !isNaN(Number(sol.ebBillAfterSolar))
         ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar)
         : 0,
     paybackPeriod: sol.forecastedPaybackMonths
@@ -312,6 +315,21 @@ function mapDbQuotationToFe(q: any) {
     // Dynamic Components & Timelines
     components: q.components || [],
     timelines: q.timelines || [],
+    documentsNeeded: (() => {
+      if (Array.isArray(q.documentsNeeded)) return q.documentsNeeded;
+      if (typeof q.documentsNeeded === "string" && q.documentsNeeded.trim()) {
+        try {
+          const parsed = JSON.parse(q.documentsNeeded);
+          if (Array.isArray(parsed)) return parsed;
+        } catch (_e) {
+          return q.documentsNeeded
+            .split(/\r?\n|;/)
+            .map((s: string) => s.trim())
+            .filter(Boolean);
+        }
+      }
+      return null;
+    })(),
 
     comments: q.comments
       ? q.comments.map((c: any) => ({
@@ -988,6 +1006,17 @@ export async function PATCH(
           pdfUrl: null,
           pdfGeneratedAt: null,
           generatedById: null,
+          ...(body.documentsNeeded !== undefined && {
+            documentsNeeded: Array.isArray(body.documentsNeeded)
+              ? JSON.stringify(
+                  body.documentsNeeded
+                    .map((d: any) => String(d).trim())
+                    .filter(Boolean),
+                )
+              : body.documentsNeeded
+                ? String(body.documentsNeeded)
+                : null,
+          }),
         };
 
         // Update product specification record if relevant
@@ -1037,14 +1066,17 @@ export async function PATCH(
               ebBillBeforeSolar: body.ebBillBeforeSolar
                 ? Number(body.ebBillBeforeSolar)
                 : null,
-              ebBillAfterSolar: body.ebBillAfterSolar
-                ? Number(body.ebBillAfterSolar)
+              ebBillAfterSolar: body.ebBillAfterSolar !== undefined && body.ebBillAfterSolar !== null && body.ebBillAfterSolar !== ""
+                ? String(body.ebBillAfterSolar)
                 : null,
               acCableScope: Boolean(body.acCableScope ?? body.acCable),
               govtApprovalScope: Boolean(body.govtApprovalScope ?? body.govtApproval ?? (typeof body.governmentApproval === "boolean" ? body.governmentApproval : false)),
               civilWorkScope: Boolean(body.civilWorkScope ?? (typeof body.civilWork === "boolean" ? body.civilWork : false)),
               wifiScope: Boolean(body.wifiScope ?? body.wifi),
               unloadingScope: Boolean(body.unloadingScope ?? body.unloading),
+              ebSanctionLeft: body.ebSanctionLeft !== undefined ? String(body.ebSanctionLeft) : "EB sanction load 5kw",
+              ebSanctionRight: body.ebSanctionRight !== undefined ? String(body.ebSanctionRight) : "NO",
+              bankLoan: Boolean(body.bankLoan),
               governmentApproval: body.governmentApproval || null,
               civilWork: body.civilWork || null,
               includingCivilWork: body.includingCivilWork || "Yes",
@@ -1147,7 +1179,7 @@ export async function PATCH(
                 ebBillBeforeSolar: Number(body.ebBillBeforeSolar),
               }),
               ...(body.ebBillAfterSolar !== undefined && {
-                ebBillAfterSolar: Number(body.ebBillAfterSolar),
+                ebBillAfterSolar: body.ebBillAfterSolar !== null && body.ebBillAfterSolar !== "" ? String(body.ebBillAfterSolar) : null,
               }),
               ...(body.acCableScope !== undefined && { acCableScope: Boolean(body.acCableScope) }),
               ...(body.acCable !== undefined && body.acCableScope === undefined && { acCableScope: Boolean(body.acCable) }),
@@ -1158,6 +1190,9 @@ export async function PATCH(
               ...(body.wifi !== undefined && body.wifiScope === undefined && { wifiScope: Boolean(body.wifi) }),
               ...(body.unloadingScope !== undefined && { unloadingScope: Boolean(body.unloadingScope) }),
               ...(body.unloading !== undefined && body.unloadingScope === undefined && { unloadingScope: Boolean(body.unloading) }),
+              ...(body.ebSanctionLeft !== undefined && { ebSanctionLeft: String(body.ebSanctionLeft) }),
+              ...(body.ebSanctionRight !== undefined && { ebSanctionRight: String(body.ebSanctionRight) }),
+              ...(body.bankLoan !== undefined && { bankLoan: Boolean(body.bankLoan) }),
               ...(body.governmentApproval !== undefined && {
                 governmentApproval: body.governmentApproval,
               }),

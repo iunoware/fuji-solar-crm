@@ -80,51 +80,123 @@ export function cleanDataDictionary(data: Record<string, any>): Record<string, a
 export function sanitizeTableLoopBoundaries(docXml: string): string {
   let xml = docXml;
 
-  // Find components table data row
+  // 1. Sanitize components table data row
   const compIdx = xml.indexOf("component_name");
-  if (compIdx === -1) return xml;
+  if (compIdx !== -1) {
+    const tblStart = xml.lastIndexOf("<w:tbl>", compIdx);
+    const tblEnd = xml.indexOf("</w:tbl>", compIdx);
 
-  const tblStart = xml.lastIndexOf("<w:tbl>", compIdx);
-  const tblEnd = xml.indexOf("</w:tbl>", compIdx);
+    if (tblStart !== -1 && tblEnd !== -1) {
+      const trStart = xml.lastIndexOf("<w:tr", compIdx);
+      const trEnd = xml.indexOf("</w:tr>", compIdx);
 
-  if (tblStart === -1 || tblEnd === -1) return xml;
+      if (
+        trStart !== -1 &&
+        trEnd !== -1 &&
+        trStart >= tblStart &&
+        trEnd <= tblEnd
+      ) {
+        const dataRowXml = xml.substring(trStart, trEnd + 7);
+        const cleanRowText = extractCleanWordText(dataRowXml);
+        if (
+          !(
+            /\{\{\s*#components\s*\}\}/.test(cleanRowText) &&
+            /\{\{\s*\/components\s*\}\}/.test(cleanRowText)
+          )
+        ) {
+          xml = xml.replace(/\{\{\s*#components\s*\}\}/g, "");
+          xml = xml.replace(/\{\{\s*\/components\s*\}\}/g, "");
 
-  // Check if {{#components}} and {{/components}} are already inside the same data row
-  const trStart = xml.lastIndexOf("<w:tr", compIdx);
-  const trEnd = xml.indexOf("</w:tr>", compIdx);
+          const newCompIdx = xml.indexOf("component_name", tblStart);
+          const newTrStart = xml.lastIndexOf("<w:tr", newCompIdx);
+          const newTrEnd = xml.indexOf("</w:tr>", newCompIdx);
 
-  if (trStart !== -1 && trEnd !== -1 && trStart >= tblStart && trEnd <= tblEnd) {
-    const dataRowXml = xml.substring(trStart, trEnd + 7);
-    const cleanRowText = extractCleanWordText(dataRowXml);
-    if (/\{\{\s*#components\s*\}\}/.test(cleanRowText) && /\{\{\s*\/components\s*\}\}/.test(cleanRowText)) {
-      return xml;
+          if (newTrStart !== -1 && newTrEnd !== -1) {
+            let newDataRowXml = xml.substring(newTrStart, newTrEnd + 7);
+            newDataRowXml = newDataRowXml.replace(
+              /(<w:t(?:\s[^>]*)?>)/,
+              `$1{{#components}}`,
+            );
+            const lastWt = newDataRowXml.lastIndexOf("</w:t>");
+            if (lastWt !== -1) {
+              newDataRowXml =
+                newDataRowXml.substring(0, lastWt) +
+                `{{/components}}</w:t>` +
+                newDataRowXml.substring(lastWt + 6);
+            }
+            xml =
+              xml.substring(0, newTrStart) +
+              newDataRowXml +
+              xml.substring(newTrEnd + 7);
+          }
+        }
+      }
     }
+  }
 
-    // Safely remove misplaced components loop tags across document XML
-    xml = xml.replace(/\{\{\s*#components\s*\}\}/g, "");
-    xml = xml.replace(/\{\{\s*\/components\s*\}\}/g, "");
+  // 2. Sanitize documents_needed table data row
+  let docTblStart = -1;
+  const docHeadingIdx = xml.indexOf("List of Documents Needed");
+  if (docHeadingIdx !== -1) {
+    docTblStart = xml.indexOf("<w:tbl>", docHeadingIdx);
+  }
 
-    // Re-find trStart and trEnd after stripping tags
-    const newCompIdx = xml.indexOf("component_name", tblStart);
-    const newTrStart = xml.lastIndexOf("<w:tr", newCompIdx);
-    const newTrEnd = xml.indexOf("</w:tr>", newCompIdx);
+  if (docTblStart === -1) {
+    let docIdx = xml.indexOf("document_name");
+    if (docIdx === -1) {
+      docIdx = xml.indexOf("document");
+    }
+    if (docIdx !== -1) {
+      docTblStart = xml.lastIndexOf("<w:tbl>", docIdx);
+    }
+  }
 
-    if (newTrStart !== -1 && newTrEnd !== -1) {
-      let newDataRowXml = xml.substring(newTrStart, newTrEnd + 7);
+  if (docTblStart !== -1) {
+    const docTblEnd = xml.indexOf("</w:tbl>", docTblStart);
+    if (docTblEnd !== -1) {
+      let tblXml = xml.substring(docTblStart, docTblEnd + 8);
+      // Remove any erroneous {{#components}} / {{/components}} tags inside this table
+      tblXml = tblXml.replace(/\{\{\s*#components\s*\}\}/g, "");
+      tblXml = tblXml.replace(/\{\{\s*\/components\s*\}\}/g, "");
 
-      // Prepend {{#components}} to the first <w:t> in the data row
-      newDataRowXml = newDataRowXml.replace(/(<w:t(?:\s[^>]*)?>)/, `$1{{#components}}`);
+      // Locate data row (row without <w:tblHeader/>)
+      const trMatches = Array.from(tblXml.matchAll(/<w:tr[\s>][\s\S]*?<\/w:tr>/g));
+      const dataTr = trMatches.find((m) => !m[0].includes("<w:tblHeader/>"));
 
-      // Append {{/components}} to the last </w:t> in the data row
-      const lastWt = newDataRowXml.lastIndexOf("</w:t>");
-      if (lastWt !== -1) {
-        newDataRowXml =
-          newDataRowXml.substring(0, lastWt) +
-          `{{/components}}</w:t>` +
-          newDataRowXml.substring(lastWt + 6);
+      if (dataTr && dataTr.index !== undefined) {
+        let rowXml = dataTr[0];
+        const cleanText = extractCleanWordText(rowXml);
+        const hasDocLoop =
+          /\{\{\s*#(documents_needed|documentsNeeded|documents_list|documents)\s*\}\}/.test(cleanText) &&
+          /\{\{\s*\/(documents_needed|documentsNeeded|documents_list|documents)\s*\}\}/.test(cleanText);
+
+        if (!hasDocLoop) {
+          // Strip any existing doc loop tags first
+          rowXml = rowXml
+            .replace(/\{\{\s*#(documents_needed|documentsNeeded|documents_list|documents)\s*\}\}/g, "")
+            .replace(/\{\{\s*\/(documents_needed|documentsNeeded|documents_list|documents)\s*\}\}/g, "");
+
+          // Fix split document_name if present
+          rowXml = rowXml.replace(/document<\/w:t>[\s\S]*?_name/g, "document_name");
+
+          // Prepend {{#documents_needed}} and append {{/documents_needed}}
+          rowXml = rowXml.replace(/(<w:t(?:\s[^>]*)?>)/, `$1{{#documents_needed}}`);
+          const lastWt = rowXml.lastIndexOf("</w:t>");
+          if (lastWt !== -1) {
+            rowXml =
+              rowXml.substring(0, lastWt) +
+              `{{/documents_needed}}</w:t>` +
+              rowXml.substring(lastWt + 6);
+          }
+
+          tblXml =
+            tblXml.substring(0, dataTr.index) +
+            rowXml +
+            tblXml.substring(dataTr.index + dataTr[0].length);
+        }
       }
 
-      xml = xml.substring(0, newTrStart) + newDataRowXml + xml.substring(newTrEnd + 7);
+      xml = xml.substring(0, docTblStart) + tblXml + xml.substring(docTblEnd + 8);
     }
   }
 
