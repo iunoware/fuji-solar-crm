@@ -369,12 +369,11 @@ export async function generateQuotationDocx(
 
   console.log(diagnosticReport.formattedReport);
 
-  // 7. Update Quotation documentStatus & version
+  // 7. Update Quotation documentStatus
   await prisma.quotation.update({
     where: { id: quotationId },
     data: {
       documentStatus: "DOCX_GENERATED",
-      version: nextVersion,
     },
   });
 

@@ -311,10 +311,24 @@ export interface DocumentItemData {
   index: number;
   s_no: string;
   sNo: string;
+  sl_no?: string;
+  slNo?: string;
+  sr_no?: string;
+  srNo?: string;
+  no?: string;
   document_name: string;
   documentName: string;
+  doc_name?: string;
+  docName?: string;
   name: string;
   document: string;
+  particulars?: string;
+  item?: string;
+  description?: string;
+  details?: string;
+  documents_needed?: string;
+  documents?: string;
+  documents_list?: string;
   display_order: number;
 }
 
@@ -719,28 +733,66 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     .filter((d: string) => d.length > 0);
 
   // Default initial documents if array is empty
-  const finalDocNames =
-    cleanDocs.length > 0
-      ? cleanDocs
-      : [
-          "Aadhaar Card",
-          "PAN Card",
-          "Bank-covered cheque leaf (or) passbook",
-          "Passport-size photo",
-        ];
+  const isCommercialType =
+    categoryStr.includes("COMMERCIAL") ||
+    customer.customer_type === "Commercial";
+
+  const defaultDocList = isCommercialType
+    ? [
+        "Company PAN Card",
+        "GST Registration Certificate",
+        "Electricity Bill (Latest 3 Months)",
+        "Authorized Signatory ID Proof (Aadhaar / Passport)",
+        "Bank Cheque Leaf / Bank Details",
+      ]
+    : [
+        "Aadhaar Card",
+        "PAN Card",
+        "Bank-covered cheque leaf (or) passbook",
+        "Passport-size photo",
+      ];
+
+  const finalDocNames = cleanDocs.length > 0 ? cleanDocs : defaultDocList;
 
   const documentsNeeded: DocumentItemData[] = finalDocNames.map(
     (docName: string, i: number) => ({
       index: i + 1,
       s_no: String(i + 1),
       sNo: String(i + 1),
+      sl_no: String(i + 1),
+      slNo: String(i + 1),
+      sr_no: String(i + 1),
+      srNo: String(i + 1),
+      no: String(i + 1),
       document_name: docName,
       documentName: docName,
+      doc_name: docName,
+      docName: docName,
       name: docName,
       document: docName,
+      particulars: docName,
+      item: docName,
+      description: docName,
+      details: docName,
       display_order: i + 1,
     }),
   );
+
+  const documentsNeededText = finalDocNames
+    .map((name, i) => `${i + 1}. ${name}`)
+    .join("\n");
+  const documentsNeededBulletText = finalDocNames
+    .map((name) => `• ${name}`)
+    .join("\n");
+  const documentsNeededCommaText = finalDocNames.join(", ");
+
+  Object.defineProperty(documentsNeeded, "toString", {
+    value: function () {
+      return documentsNeededText;
+    },
+    configurable: true,
+    writable: true,
+  });
 
   // 6. Category-Scoped Technical Specs (Remove unused placeholder groups)
   const technical: Record<string, string> = {};
@@ -1143,6 +1195,15 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     documentsNeeded: documentsNeeded,
     documents_list: documentsNeeded,
     documents: documentsNeeded,
+    required_documents: documentsNeeded,
+    documents_needed_text: documentsNeededText,
+    documents_needed_string: documentsNeededText,
+    documents_needed_str: documentsNeededText,
+    documents_text: documentsNeededText,
+    documents_list_text: documentsNeededText,
+    documents_bullet_text: documentsNeededBulletText,
+    documents_comma_text: documentsNeededCommaText,
+    required_documents_text: documentsNeededText,
 
     // Issue 1: Quotation Version & Validity
     quotation_version: quotationVerStr,
