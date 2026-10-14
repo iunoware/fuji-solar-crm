@@ -13,7 +13,7 @@ import {
   Sun
 } from "lucide-react";
 import { toast } from "sonner";
-import { formatQuotationDate } from "@/lib/quotation-utils";
+import { formatQuotationDate, formatRupees } from "@/lib/quotation-utils";
 
 interface PreviewTabProps {
   quotation: {
@@ -223,7 +223,7 @@ export default function PreviewTab({ quotation, onDownload }: PreviewTabProps) {
                   <span className="text-[10px] text-white/80 font-medium leading-none block mt-1">Includes taxes, warranties, & services</span>
                 </div>
                 <span className="text-xl font-black">
-                  ₹{quotation.totalAmount.toLocaleString("en-IN")}
+                  {formatRupees(quotation.totalAmount)}
                 </span>
               </div>
             </>

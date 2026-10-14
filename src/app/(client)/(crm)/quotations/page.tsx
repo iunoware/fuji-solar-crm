@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { downloadQuotationPdf } from "@/lib/quotation-download";
+import { formatRupees } from "@/lib/quotation-utils";
 import ClearGeneratedFilesModal from "@/components/quotations/ClearGeneratedFilesModal";
 import QuotationDownloadOverlay from "@/components/quotations/QuotationDownloadOverlay";
 // import { getCurrentUser } from "@/lib/current-user";
@@ -48,6 +49,7 @@ interface Quotation {
   id: string;
   quotationNumber: string;
   customerName: string;
+  customerType?: string;
   customerCompany: string;
   customerMobile: string;
   customerCity: string;
@@ -1119,11 +1121,11 @@ export default function QuotationsPage() {
                       Customer
                     </th>
                     <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold ">
-                      Category
+                      Category & Specs
                     </th>
-                    <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold ">
+                    {/* <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold ">
                       Variant
-                    </th>
+                    </th> */}
                     <th className="py-3.5 px-5 text-[10px] uppercase tracking-wider font-extrabold  text-center">
                       Version
                     </th>
@@ -1187,13 +1189,23 @@ export default function QuotationsPage() {
 
                         {/* Category */}
                         <td className="py-3.5 px-5 whitespace-nowrap">
-                          <span className={getCategoryBadge(q.category)}>
-                            {q.category}
-                          </span>
+                          <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-extrabold leading-none border ${
+                      q.customerType === "Commercial"
+                        ? "bg-purple-50 border-purple-200 text-purple-800"
+                        : "bg-sky-50 border-sky-200 text-sky-800"
+                    }`}>
+                      {q.customerType || "Residential"}
+                    </span>
+                          <span className={getCategoryBadge(q.category)}>{q.category}</span>
+                    {q.category === "Solar System" && (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-violet-50 border border-violet-100 text-violet-750 text-[10px] font-extrabold leading-none">
+                        {q.variant}
+                      </span>
+                    )}
                         </td>
 
                         {/* Variant */}
-                        <td className="py-3.5 px-5 whitespace-nowrap">
+                        {/* <td className="py-3.5 px-5 whitespace-nowrap">
                           {q.category === "Solar System" &&
                           q.variant &&
                           (q.variant as string) !== "—" &&
@@ -1206,7 +1218,7 @@ export default function QuotationsPage() {
                               -
                             </span>
                           )}
-                        </td>
+                        </td> */}
 
                         {/* Version */}
                         <td className="py-3.5 px-5 text-center whitespace-nowrap">
@@ -1222,7 +1234,7 @@ export default function QuotationsPage() {
 
                         {/* Amount */}
                         <td className="py-3.5 px-5 text-right font-bold text-slate-800 text-[13px] whitespace-nowrap">
-                          ₹{q.totalAmount.toLocaleString("en-IN")}
+                          {formatRupees(q.totalAmount)}
                         </td>
 
                         {/* Created By */}

@@ -1,6 +1,7 @@
 "use client";
 
 import { User, Zap, Info } from "lucide-react";
+import { formatRupees } from "@/lib/quotation-utils";
 
 interface SummaryPanelProps {
   quotation: {
@@ -105,11 +106,11 @@ export default function SummaryPanel({
       <div className="bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 rounded-xl p-3.5 mt-1 text-xs">
         <span className="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Estimated Total</span>
         <span className="text-2xl font-black text-[#1d6fa4] block tracking-tight mt-1 leading-none">
-          ₹{displayAmount.toLocaleString("en-IN")}
+          {formatRupees(displayAmount)}
         </span>
         {Number(quotation.subsidyAmount) > 0 && (
           <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md inline-block mt-2">
-            Incl. ₹{Number(quotation.subsidyAmount).toLocaleString("en-IN")} Govt Subsidy
+            Incl. {formatRupees(Number(quotation.subsidyAmount))} Govt Subsidy
           </span>
         )}
         

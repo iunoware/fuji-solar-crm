@@ -117,28 +117,61 @@ export function getDefaultComponents(
   }
 
   if (category === "Solar Water Pump") {
+    const totalWp =
+      params.pvModuleCapacity ||
+      (params.panelWattage && params.panelQuantity
+        ? `${params.panelWattage * params.panelQuantity} Wp (${params.panelWattage}Wp × ${params.panelQuantity} Nos)`
+        : "5535 Wp (615Wp × 9 Nos)");
+
     return [
       {
-        componentName: "Solar Panel",
+        componentName: "Solar PV Modules",
         make: params.panelBrand || "Waaree / Vikram",
-        description: params.pvModuleCapacity || "High Efficiency PV Array",
-        quantity: "1 Set",
+        description: totalWp,
+        quantity: params.panelQuantity
+          ? `${String(params.panelQuantity).padStart(2, "0")} Nos`
+          : "09 Nos",
         displayOrder: 1,
       },
       {
-        componentName: "Solar Pump",
+        componentName: "Solar Pump & Motor",
         make: "Kirloskar / Shakti",
-        description: `${params.pumpCapacity || "5 HP"} ${params.pumpType || "Submersible"} Motor & MPPT Controller`,
+        description: `${params.pumpCapacity || "5 HP"} ${params.pumpType || "Submersible"} Pump Motor`,
         quantity: "1 Set",
         displayOrder: 2,
       },
       {
-        componentName: "GI Structure",
-        make: "Hot-Dip Galvanized",
+        componentName: "Solar Pump Controller / PCU",
+        make: "Fuji / Reputed MPPT",
         description:
-          params.giStructureHeight || "10 Feet Ground Array Structure",
+          params.inverterModel ||
+          "MPPT Solar Pump Controller with Dual Mode (Solar / Grid)",
         quantity: "1 Set",
         displayOrder: 3,
+      },
+      {
+        componentName: "GI Mounting Structure",
+        make: "Hot-Dip Galvanized",
+        description:
+          params.giStructureHeight || "3–5 ft Ground Array Structure",
+        quantity: "1 Set",
+        displayOrder: 4,
+      },
+      {
+        componentName: "Earthing & Protection Kit",
+        make: "Reputed",
+        description:
+          "Copper Bonded Chemical Earth Electrodes & Lightning Protection Kit",
+        quantity: "1 Set",
+        displayOrder: 5,
+      },
+      {
+        componentName: "Cables & Plumbing Accessories",
+        make: "Polycab / Finolex",
+        description:
+          "Submersible Flat Cable, Safety Rope & HD Pipe Accessories",
+        quantity: "1 Set",
+        displayOrder: 6,
       },
     ];
   }
@@ -166,8 +199,9 @@ export default function QuotationComponentsEditor({
   pvModuleCapacity,
   giStructureHeight,
 }: QuotationComponentsEditorProps) {
-  // Generic components table is used ONLY for Solar System (Rooftop). Disabled for Solar Water Pump, Water Heater, Street Light.
-  const isSupported = category === "Solar System";
+  // Generic components table is used for Solar System and Solar Water Pump. Disabled for Water Heater and Street Light.
+  const isSupported =
+    category === "Solar System" || category === "Solar Water Pump";
 
   // Auto-initialize components if empty
   useEffect(() => {
@@ -254,7 +288,9 @@ export default function QuotationComponentsEditor({
         <div className="flex items-center gap-2">
           <Layers size={16} className="text-[#1d6fa4]" />
           <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider m-0">
-            9.0 General Technical Specification and Make
+            {category === "Solar Water Pump"
+              ? "General Technical Specifications"
+              : "9.0 General Technical Specification and Make"}
           </h4>
         </div>
 

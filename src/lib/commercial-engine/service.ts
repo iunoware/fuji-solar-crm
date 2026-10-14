@@ -7,16 +7,28 @@
  */
 
 // Helper: Format Rupee Currency
-export function formatRupees(amount: number): string {
-  const safe =
-    isNaN(amount) || amount === null || amount === undefined ? 0 : amount;
-  const rounded = Math.round(safe);
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(rounded);
+export function formatRupees(
+  amount: number | string | null | undefined,
+  decimals: number = 2,
+): string {
+  if (amount === null || amount === undefined || amount === "") {
+    return "₹ 0.00";
+  }
+  let num: number;
+  if (typeof amount === "number") {
+    num = amount;
+  } else {
+    const cleanStr = String(amount).replace(/₹/g, "").replace(/,/g, "").trim();
+    num = Number(cleanStr);
+  }
+  const safe = isNaN(num) ? 0 : num;
+  const isNegative = safe < 0;
+  const absVal = Math.abs(safe);
+  const formatted = new Intl.NumberFormat("en-IN", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(absVal);
+  return isNegative ? `- ₹ ${formatted}` : `₹ ${formatted}`;
 }
 
 // Helper: Format Energy Rate without rounding exact decimals
@@ -26,7 +38,7 @@ export function formatEnergyRate(rate: number | string | null | undefined): stri
   }
   const num = Number(rate);
   if (num === 0) return "";
-  return `₹${num}`;
+  return `₹ ${num}`;
 }
 
 // Helper: Convert Number to Indian Rupee Words
@@ -190,10 +202,12 @@ export interface RoiCalculationInputs {
   amountBeforeGST: number;
   applySubsidy: boolean;
   subsidyAmount: number;
+  dailyGenerationPerKw?: number;
 }
 
 export interface RoiCalculationResult {
   annualSolarGeneration: number;
+  dailyGenerationPerKw: number;
   energyRate: number;
   annualSavings: number;
   lifeSavings: number;
@@ -203,6 +217,7 @@ export interface RoiCalculationResult {
   paybackMonths: number | null;
   formatted: {
     annualSolarGeneration: string;
+    dailyGenerationPerKw: string;
     energyRate: string;
     annualSavings: string;
     lifeSavings: string;
@@ -450,7 +465,7 @@ export class CommercialCalculationService {
    * Single source of truth for ROI and Savings Projections calculation.
    *
    * Formula rules:
-   * - annualSolarGeneration = systemSizeKw * 5 * 365 (1 kW = 5 units/day)
+   * - annualSolarGeneration = systemSizeKw * dailyGenerationPerKw * 365 (Default: 5 units/day/kW)
    * - annualSavings = annualSolarGeneration * energyRate
    * - amountBeforeGST = subtotal (taxable amount)
    * - subsidyAmount = applySubsidy ? subsidyAmount : 0
@@ -462,6 +477,13 @@ export class CommercialCalculationService {
     inputs: RoiCalculationInputs,
   ): RoiCalculationResult {
     const kw = Math.max(0, inputs.systemSizeKw || 0);
+    const dailyGenerationPerKw =
+      inputs.dailyGenerationPerKw !== undefined &&
+      inputs.dailyGenerationPerKw !== null &&
+      !isNaN(Number(inputs.dailyGenerationPerKw)) &&
+      Number(inputs.dailyGenerationPerKw) > 0
+        ? Number(inputs.dailyGenerationPerKw)
+        : 5;
     const energyRate = Math.max(0, inputs.energyRate || 0);
     const amountBeforeGST = Math.max(0, inputs.amountBeforeGST || 0);
     const finalQuotedAmount = Math.max(
@@ -475,7 +497,8 @@ export class CommercialCalculationService {
       ? Math.max(0, inputs.subsidyAmount || 0)
       : 0;
 
-    const annualSolarGeneration = kw > 0 ? kw * 5 * 365 : 0;
+    const annualSolarGeneration =
+      kw > 0 ? Math.round(kw * dailyGenerationPerKw * 365 * 100) / 100 : 0;
     const annualSavings =
       annualSolarGeneration > 0 && energyRate > 0
         ? annualSolarGeneration * energyRate
@@ -491,17 +514,13 @@ export class CommercialCalculationService {
     }
 
     const formatCurrencyWithDecimals = (val: number): string => {
-      if (isNaN(val) || val <= 0) return "₹0.00";
-      return new Intl.NumberFormat("en-IN", {
-        style: "currency",
-        currency: "INR",
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }).format(val);
+      if (isNaN(val) || val <= 0) return "₹ 0.00";
+      return formatRupees(val, 2);
     };
 
     return {
       annualSolarGeneration,
+      dailyGenerationPerKw,
       energyRate,
       annualSavings,
       lifeSavings,
@@ -512,8 +531,9 @@ export class CommercialCalculationService {
       formatted: {
         annualSolarGeneration:
           annualSolarGeneration > 0
-            ? `${annualSolarGeneration.toLocaleString("en-IN")} Units`
+            ? `${annualSolarGeneration.toLocaleString("en-IN", { maximumFractionDigits: 2 })} Units`
             : "—",
+        dailyGenerationPerKw: `${dailyGenerationPerKw} Units`,
         energyRate: energyRate > 0 ? formatEnergyRate(energyRate) : "—",
         annualSavings:
           annualSavings > 0 ? formatCurrencyWithDecimals(annualSavings) : "—",

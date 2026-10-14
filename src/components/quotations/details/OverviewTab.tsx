@@ -12,7 +12,7 @@ import {
   DollarSign
 } from "lucide-react";
 
-import { formatQuotationDate } from "@/lib/quotation-utils";
+import { formatQuotationDate, formatRupees } from "@/lib/quotation-utils";
 
 interface OverviewTabProps {
   quotation: {
@@ -216,26 +216,26 @@ export default function OverviewTab({ quotation }: OverviewTabProps) {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div className="bg-slate-50/50 p-2.5 rounded-lg border border-slate-150">
             <span className="text-[9.5px] uppercase font-bold text-slate-400 tracking-wider">Subtotal</span>
-            <span className="text-xs font-bold text-slate-750 block mt-1">₹{subtotalAmt.toLocaleString("en-IN")}</span>
+            <span className="text-xs font-bold text-slate-750 block mt-1">{formatRupees(subtotalAmt)}</span>
           </div>
 
           <div className="bg-slate-50/50 p-2.5 rounded-lg border border-slate-150">
             <span className="text-[9.5px] uppercase font-bold text-slate-400 tracking-wider">Discount Granted</span>
             <span className="text-xs font-bold text-red-650 block mt-1">
-              {discountAmt > 0 ? `- ₹${discountAmt.toLocaleString("en-IN")}` : "₹0"}
+              {discountAmt > 0 ? `- ${formatRupees(discountAmt)}` : formatRupees(0)}
             </span>
           </div>
 
           <div className="bg-slate-50/50 p-2.5 rounded-lg border border-slate-150">
             <span className="text-[9.5px] uppercase font-bold text-slate-400 tracking-wider">Estimated Taxes (GST)</span>
             <span className="text-xs font-bold text-slate-750 block mt-1">
-              ₹{gstAmt.toLocaleString("en-IN")} <span className="text-[9px] text-slate-400">({taxPercent}%)</span>
+              {formatRupees(gstAmt)} <span className="text-[9px] text-slate-400">({taxPercent}%)</span>
             </span>
           </div>
 
           <div className="bg-slate-50/50 p-2.5 rounded-lg border border-slate-150">
             <span className="text-[9.5px] uppercase font-bold text-slate-400 tracking-wider">Extra / Delivery</span>
-            <span className="text-xs font-bold text-slate-750 block mt-1">₹{extraAmt.toLocaleString("en-IN")}</span>
+            <span className="text-xs font-bold text-slate-750 block mt-1">{formatRupees(extraAmt)}</span>
           </div>
         </div>
 
@@ -252,7 +252,7 @@ export default function OverviewTab({ quotation }: OverviewTabProps) {
           </div>
           <div className="text-right">
             <span className="text-lg font-black text-slate-900 tracking-tight">
-              ₹{grandTotalAmt.toLocaleString("en-IN")}
+              {formatRupees(grandTotalAmt)}
             </span>
           </div>
         </div>

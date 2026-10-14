@@ -289,7 +289,7 @@ export default function ApprovalFilters({
             )}
             {(minAmount || maxAmount) && (
               <span className="inline-flex items-center gap-1 bg-slate-100 border border-slate-200/50 rounded-lg pl-2 pr-1 py-0.5 text-[10px] font-bold text-slate-650">
-                Amount: ₹{minAmount || "0"} - ₹{maxAmount || "Max"}
+                Amount: ₹ {minAmount || "0"} - ₹ {maxAmount || "Max"}
                 <button onClick={() => { setMinAmount(""); setMaxAmount(""); }} className="hover:text-slate-900 cursor-pointer p-0.5 border-none bg-transparent inline-flex"><X size={10} /></button>
               </span>
             )}

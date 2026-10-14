@@ -68,7 +68,7 @@ export default function QuotationTemplatesPage() {
   // Filters State
   const [searchQuery, setSearchQuery] = useState("");
   const [customerTypeFilter, setCustomerTypeFilter] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("");
+  const [categoryFilter , setCategoryFilter] = useState("");
   const [variantFilter, setVariantFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [versionFilter, setVersionFilter] = useState("");
@@ -299,7 +299,7 @@ export default function QuotationTemplatesPage() {
           total={total}
           active={active}
           inactive={inactive}
-          latestVersion={latestVersion}
+          // latestVersion={latestVersion}
           mostUsedName={mostUsedName}
         />
 

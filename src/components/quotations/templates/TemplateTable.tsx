@@ -74,10 +74,10 @@ export default function TemplateTable({
             <tr className="bg-slate-50/75 border-b border-slate-200 text-[10px] font-bold text-slate-450 uppercase select-none tracking-wider">
               <th className="py-3 px-5">Template Layout Name</th>
               <th className="py-3 px-5">Category & Specs</th>
-              <th className="py-3 px-5 text-center">Version</th>
+              {/* <th className="py-3 px-5 text-center">Version</th> */}
               <th className="py-3 px-5">Uploaded By</th>
               <th className="py-3 px-5">Upload Date</th>
-              <th className="py-3 px-5">Usage Count</th>
+              {/* <th className="py-3 px-5">Usage Count</th> */}
               <th className="py-3 px-5 text-center">Status</th>
               <th className="py-3 px-5 text-right">Actions</th>
             </tr>
@@ -123,11 +123,11 @@ export default function TemplateTable({
                 </td>
 
                 {/* Version */}
-                <td className="py-3.5 px-5 text-center select-none">
+                {/* <td className="py-3.5 px-5 text-center select-none">
                   <span className="px-2 py-0.5 bg-slate-100 border border-slate-200/50 rounded font-bold text-slate-600 text-[10.5px]">
                     {temp.version}
                   </span>
-                </td>
+                </td> */}
 
                 {/* Uploaded By */}
                 <td className="py-3.5 px-5 text-slate-700 font-medium">{temp.uploadedBy}</td>
@@ -136,7 +136,7 @@ export default function TemplateTable({
                 <td className="py-3.5 px-5 text-slate-500 font-medium">{temp.uploadedDate}</td>
 
                 {/* Usage Count */}
-                <td className="py-3.5 px-5 text-slate-500 font-medium">{temp.usageCount} times</td>
+                {/* <td className="py-3.5 px-5 text-slate-500 font-medium">{temp.usageCount} times</td> */}
 
                 {/* Status */}
                 <td className="py-3.5 px-5 text-center select-none">
@@ -157,7 +157,7 @@ export default function TemplateTable({
                     {activeDropdownId === temp.id && (
                       <div
                         ref={dropdownRef}
-                        className="absolute right-0 top-full mt-1.5 z-40 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 min-w-[140px] text-left animate-in zoom-in-95 duration-100"
+                        className="absolute right-0 top-full mt-1.5 z-40 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 min-w-35 text-left animate-in zoom-in-95 duration-100"
                       >
                         <button
                           onClick={() => { onSelect(temp); setActiveDropdownId(null); }}
