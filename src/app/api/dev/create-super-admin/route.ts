@@ -24,7 +24,7 @@ export async function GET() {
         deletedAt: null,
       },
       create: {
-        name: "Super Admin",
+        name: "D.D. Rajesvaran",
         email,
         phone: null,
         passwordHash,
