@@ -20,6 +20,7 @@ export interface QuotationStandardDefaults {
   requiredSpace: string;
   schemeType: string;
   forecastedSolarGeneration: number;
+  dailyGenerationPerKw: number;
   forecastedPaybackMonths: number;
   ebBillBeforeSolar: number;
   ebBillAfterSolar: string | number;
@@ -47,14 +48,15 @@ export const STANDARD_QUOTATION_DEFAULTS: QuotationStandardDefaults = {
   // Project / Technical Summary
   systemCapacity: "5.0",
   plantCapacity: "5",
-  moduleTechnology: "Mono Perk – Halfcut - Bifacial / Topcon",
+  moduleTechnology: "Bifacial / Topcon",
   mountingStructureTechnology: "G.I 6 – 8 ft structure",
   projectType: "Rooftop",
   requiredSpace: "300 Sq.Ft.",
   schemeType: "Direct – Net Metering",
 
   // ROI / Savings
-  forecastedSolarGeneration: 9000,
+  forecastedSolarGeneration: 9125,
+  dailyGenerationPerKw: 5,
   forecastedPaybackMonths: 36,
   ebBillBeforeSolar: 11000, // 10 – 12 K range midpoint
   ebBillAfterSolar: 900, // Below 1 K

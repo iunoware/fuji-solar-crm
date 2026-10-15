@@ -12,7 +12,7 @@ interface KpiCardsProps {
   total: number;
   active: number;
   inactive: number;
-  latestVersion: string;
+  latestVersion?: string;
   mostUsedName: string;
 }
 
@@ -20,11 +20,11 @@ export default function KpiCards({
   total,
   active,
   inactive,
-  latestVersion,
+  // latestVersion,
   mostUsedName
 }: KpiCardsProps) {
   return (
-    <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       
       {/* Card 1: Total */}
       <div className="bg-white border border-slate-200 rounded-xl p-4.5 shadow-sm hover:shadow-md hover:border-slate-350 transition-all duration-200 flex flex-col gap-3 group">
@@ -99,7 +99,7 @@ export default function KpiCards({
       </div>
 
       {/* Card 4: Latest Version */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4.5 shadow-sm hover:shadow-md hover:border-slate-350 transition-all duration-200 flex flex-col gap-3 group">
+      {/* <div className="bg-white border border-slate-200 rounded-xl p-4.5 shadow-sm hover:shadow-md hover:border-slate-350 transition-all duration-200 flex flex-col gap-3 group">
         <div className="flex items-center justify-between text-slate-400">
           <span className="text-[10px] uppercase font-bold text-slate-450 tracking-wider">
             Latest Version
@@ -120,7 +120,7 @@ export default function KpiCards({
           <div className="h-1.5 w-1.5 rounded-full bg-violet-500 shadow-sm" />
           <span className="text-[10px] text-slate-450 font-medium">Active layout release</span>
         </div>
-      </div>
+      </div> */}
 
       {/* Card 5: Most Used */}
       <div className="bg-white border border-slate-200 rounded-xl p-4.5 shadow-sm hover:shadow-md hover:border-slate-350 transition-all duration-200 flex flex-col gap-3 group">

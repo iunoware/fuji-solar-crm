@@ -1583,6 +1583,7 @@ model SolarSystemQuotation {
   // ROI
   forecastedSolarGeneration Decimal? @db.Decimal(12, 2)
   energyRatePerAnnum        Decimal? @db.Decimal(12, 2)
+  dailyGenerationPerKw      Decimal? @default(5.00) @db.Decimal(12, 2)
   forecastedPaybackMonths   Int?
   ebBillBeforeSolar         Decimal? @db.Decimal(12, 2)
   ebBillAfterSolar          String?  @db.VarChar(255)

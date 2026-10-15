@@ -156,6 +156,9 @@ function mapDbQuotationToFe(q: any) {
     civilWork: sol.civilWork || "",
     includingCivilWork: sol.includingCivilWork || "Yes",
     nos: sol.nos || String(q.quantity || 1).padStart(2, "0"),
+    dailyGenerationPerKw: sol.dailyGenerationPerKw
+      ? Number(sol.dailyGenerationPerKw)
+      : 5,
     energyRatePerAnnum: sol.energyRatePerAnnum
       ? Number(sol.energyRatePerAnnum)
       : null,
@@ -1083,6 +1086,14 @@ export async function PATCH(
               forecastedSolarGeneration: body.forecastedSolarGeneration
                 ? Number(body.forecastedSolarGeneration)
                 : null,
+              dailyGenerationPerKw:
+                body.dailyGenerationPerKw !== undefined &&
+                body.dailyGenerationPerKw !== null &&
+                body.dailyGenerationPerKw !== "" &&
+                !isNaN(Number(body.dailyGenerationPerKw)) &&
+                Number(body.dailyGenerationPerKw) > 0
+                  ? Number(body.dailyGenerationPerKw)
+                  : 5,
               energyRatePerAnnum: body.energyRatePerAnnum
                 ? Number(body.energyRatePerAnnum)
                 : body.energyRate
@@ -1191,6 +1202,15 @@ export async function PATCH(
                 forecastedSolarGeneration: Number(
                   body.forecastedSolarGeneration,
                 ),
+              }),
+              ...(body.dailyGenerationPerKw !== undefined && {
+                dailyGenerationPerKw:
+                  body.dailyGenerationPerKw !== null &&
+                  body.dailyGenerationPerKw !== "" &&
+                  !isNaN(Number(body.dailyGenerationPerKw)) &&
+                  Number(body.dailyGenerationPerKw) > 0
+                    ? Number(body.dailyGenerationPerKw)
+                    : 5,
               }),
               ...(body.energyRatePerAnnum !== undefined && {
                 energyRatePerAnnum: Number(body.energyRatePerAnnum),

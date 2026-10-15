@@ -18,6 +18,7 @@ import {
   AlertTriangle,
   FileText
 } from "lucide-react";
+import { formatRupees } from "@/lib/quotation-utils";
 
 interface Quotation {
   id: string;
@@ -225,12 +226,12 @@ export default function ApprovalDrawer({
                   {item.discount && (
                     <div className="flex flex-col gap-0.5">
                       <span className="text-[9.5px] uppercase font-bold text-slate-400 leading-none">Applied Discount</span>
-                      <span className="font-semibold text-red-650 mt-1">₹{item.discount.toLocaleString("en-IN")}</span>
+                      <span className="font-semibold text-red-650 mt-1">{formatRupees(item.discount)}</span>
                     </div>
                   )}
                   <div className="flex flex-col gap-0.5 col-span-2 border-t border-slate-200/60 pt-2.5 mt-0.5 flex-row items-center justify-between">
                     <span className="text-[10.5px] uppercase font-extrabold text-slate-800 leading-none">Net Total Value</span>
-                    <span className="font-black text-slate-900 text-sm leading-none">₹{item.totalAmount.toLocaleString("en-IN")}</span>
+                    <span className="font-black text-slate-900 text-sm leading-none">{formatRupees(item.totalAmount)}</span>
                   </div>
                 </div>
               </div>

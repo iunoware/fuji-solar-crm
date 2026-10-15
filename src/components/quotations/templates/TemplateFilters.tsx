@@ -181,7 +181,7 @@ export default function TemplateFilters({
           </div>
 
           {/* Version */}
-          <div className="flex flex-col gap-1 text-xs">
+          {/* <div className="flex flex-col gap-1 text-xs">
             <span className="text-[10px] text-slate-400 font-bold uppercase select-none">Version Indicator</span>
             <select
               value={versionFilter}
@@ -193,7 +193,7 @@ export default function TemplateFilters({
               <option value="V2">V2</option>
               <option value="V3">V3</option>
             </select>
-          </div>
+          </div> */}
 
           {/* Extra placeholder info */}
           <div className="flex items-end justify-end">

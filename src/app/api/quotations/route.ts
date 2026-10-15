@@ -149,6 +149,9 @@ function mapDbQuotationToFe(q: any) {
     civilWork: sol.civilWork || "",
     includingCivilWork: sol.includingCivilWork || "Yes",
     nos: sol.nos || String(q.quantity || 1).padStart(2, "0"),
+    dailyGenerationPerKw: sol.dailyGenerationPerKw
+      ? Number(sol.dailyGenerationPerKw)
+      : 5,
     energyRatePerAnnum: sol.energyRatePerAnnum
       ? Number(sol.energyRatePerAnnum)
       : null,
@@ -982,6 +985,14 @@ export async function POST(request: Request) {
                           "",
                         ),
                       ) || null,
+                    dailyGenerationPerKw:
+                      body.dailyGenerationPerKw !== undefined &&
+                      body.dailyGenerationPerKw !== null &&
+                      body.dailyGenerationPerKw !== "" &&
+                      !isNaN(Number(body.dailyGenerationPerKw)) &&
+                      Number(body.dailyGenerationPerKw) > 0
+                        ? Number(body.dailyGenerationPerKw)
+                        : 5,
                     energyRatePerAnnum:
                       parseFloat(
                         String(

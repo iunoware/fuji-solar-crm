@@ -8,7 +8,7 @@ import {
   Compass,
   Lightbulb,
 } from "lucide-react";
-import { formatEnergyRate } from "@/lib/commercial-engine";
+import { formatEnergyRate, formatRupees } from "@/lib/commercial-engine";
 import { formatEbBillAfterSolar } from "@/lib/docx-engine/mapper";
 
 interface TechnicalTabProps {
@@ -24,6 +24,7 @@ interface TechnicalTabProps {
     structureType?: string;
     batteryIncluded?: boolean;
     batteryCapacity?: string;
+    dailyGenerationPerKw?: number;
     annualGeneration?: number;
     monthlySavings?: number;
     paybackPeriod?: number;
@@ -142,7 +143,7 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
                     Upgrade Required: {(quotation as any).currentEbSanctionedLoad || 2} kW → {(quotation as any).requiredEbSanctionedLoad || 6} kW
                     {(quotation as any).sanctionLoadUpgradeFee > 0 && (
                       <span className="text-sky-700 font-extrabold ml-2">
-                        (Approx Fee: ₹{Number((quotation as any).sanctionLoadUpgradeFee).toLocaleString("en-IN")})
+                        (Approx Fee: {formatRupees(Number((quotation as any).sanctionLoadUpgradeFee))})
                       </span>
                     )}
                   </span>
@@ -174,6 +175,13 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
                 <span className="font-extrabold text-emerald-700 text-sm mt-1">{quotation.annualGeneration ? `${Number(quotation.annualGeneration).toLocaleString("en-IN")} kWh` : "N/A"}</span>
               </div>
 
+              {((quotation as any).dailyGenerationPerKw > 0 || (quotation as any).dailyGeneration > 0) && (
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Daily Generation per kW</span>
+                  <span className="font-extrabold text-slate-900 text-xs mt-1">{(quotation as any).dailyGenerationPerKw || (quotation as any).dailyGeneration} Units/day</span>
+                </div>
+              )}
+
               {((quotation as any).energyRate > 0 || (quotation as any).energyRatePerAnnum > 0) && (
                 <div className="flex flex-col gap-0.5">
                   <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Energy Rate for Generation</span>
@@ -201,14 +209,14 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
                     ? "Forecasted EB Savings After Solar per Bill (Monthly)"
                     : "Estimated Monthly Savings"}
                 </span>
-                <span className="font-bold text-slate-850 mt-1">₹{Number(quotation.monthlySavings || 0).toLocaleString("en-IN")}</span>
+                <span className="font-bold text-slate-850 mt-1">{formatRupees(Number(quotation.monthlySavings || 0))}</span>
               </div>
 
               {(quotation as any).customerType !== "Commercial" && !(quotation as any).companyName && (quotation as any).ebBillBeforeSolar && (
                 <div className="flex flex-col gap-0.5">
                   <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">EB Bill Before Solar</span>
                   <span className="font-semibold text-slate-800 mt-1">
-                    {`₹${(quotation as any).ebBillBeforeSolar.toLocaleString("en-IN")}`}
+                    {formatRupees(Number((quotation as any).ebBillBeforeSolar))}
                   </span>
                 </div>
               )}

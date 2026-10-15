@@ -34,7 +34,14 @@ export function formatEbBillAfterSolar(val: any): string {
     return formattedParts.join(" - ");
   }
 
-  if (str.startsWith("₹")) return str;
+  const cleanNum = str.replace(/[^0-9.]/g, "");
+  if (cleanNum && !isNaN(Number(cleanNum))) {
+    return formatRupees(Number(cleanNum));
+  }
+
+  if (str.startsWith("₹")) {
+    return str.replace(/^₹\s*/, "₹ ");
+  }
   return `₹ ${str}`;
 }
 
@@ -130,6 +137,8 @@ export interface SolarSystemData {
   battery_make: string;
   battery_description: string;
   battery_quantity: string;
+  daily_generation?: string;
+  daily_generation_per_kw?: string;
   annual_generation: string;
   annual_savings: string;
   life_savings: string;
@@ -198,7 +207,7 @@ export interface WaterPumpData {
   drive_warranty?: string;
   controller_warranty?: string;
   plant_cost: string;
-  solar_camera_cost: string;
+  // solar_camera_cost: string;
   camera_cost?: string;
   camera_amount?: string;
   annexure_text: string;
@@ -509,6 +518,11 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     : sol?.systemSize
       ? parseFloat(String(sol.systemSize).replace(/[^0-9.]/g, ""))
       : 0;
+  const rawDailyGenerationForRoi = sol?.dailyGenerationPerKw
+    ? Number(sol.dailyGenerationPerKw)
+    : qAny.dailyGenerationPerKw
+      ? Number(qAny.dailyGenerationPerKw)
+      : 5;
   const rawEnergyRateForRoi = sol?.energyRatePerAnnum
     ? Number(sol.energyRatePerAnnum)
     : qAny.energyRate
@@ -534,7 +548,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     isTrueVal(qAny.acCableScope) ||
     isTrueVal(qAny.acCable)
   )
-    ? "By FHEL"
+    ? "(By FHEL)"
     : "";
 
   const govtApprovalVal = (
@@ -553,7 +567,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     isTrueVal(qAny.govtApproval) ||
     isTrueVal(qAny.gvtApprovalScope)
   )
-    ? "By FHEL"
+    ? "(By FHEL)"
     : "";
 
   const civilWorkVal = (
@@ -566,7 +580,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     isTrueVal(sol?.civilWorkScopeFlag) ||
     isTrueVal(qAny.civilWorkScope)
   )
-    ? "By FHEL"
+    ? "(By FHEL)"
     : "";
 
   const wifiVal = (
@@ -579,7 +593,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     isTrueVal(qAny.wifiScope) ||
     isTrueVal(qAny.wifi)
   )
-    ? "By FHEL"
+    ? "(By FHEL)"
     : "";
 
   const unloadingVal = (
@@ -592,11 +606,12 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     isTrueVal(qAny.unloadingScope) ||
     isTrueVal(qAny.unloading)
   )
-    ? "By FHEL"
+    ? "(By FHEL)"
     : "";
 
   const roiCalculated = CommercialCalculationService.calculateRoi({
     systemSizeKw: rawKwForRoi,
+    dailyGenerationPerKw: rawDailyGenerationForRoi,
     energyRate: rawEnergyRateForRoi,
     finalQuotedAmount: rawGrandTotal,
     amountBeforeGST: rawSubtotal,
@@ -629,7 +644,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     final_amount: formatRupees(rawGrandTotal),
     grand_total: formatRupees(rawGrandTotal),
     amount_in_words: qAny.amountInWords || numberToWordsIndian(rawGrandTotal),
-    rate_per_kw: ratePerKwNum > 0 ? formatRupees(ratePerKwNum) : "₹ 0",
+    rate_per_kw: ratePerKwNum > 0 ? formatRupees(ratePerKwNum) : "₹ 0.00",
     rate: formatRupees(
       Math.round(rawSubtotal / Math.max(1, Number(qAny.quantity || 1))),
     ),
@@ -748,7 +763,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     : [
         "Aadhaar Card",
         "PAN Card",
-        "Bank-covered cheque leaf (or) passbook",
+        "Bank crossed cheque leaf (or) passbook",
         "Passport-size photo",
       ];
 
@@ -841,6 +856,8 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       battery_quantity: sol?.batteryQuantity
         ? String(sol.batteryQuantity)
         : batteryComp?.quantity || "0",
+      daily_generation: `${rawDailyGenerationForRoi} Units`,
+      daily_generation_per_kw: `${rawDailyGenerationForRoi} Units`,
       annual_generation: roiCalculated.formatted.annualSolarGeneration,
       annual_savings: roiCalculated.formatted.annualSavings,
       life_savings: roiCalculated.formatted.lifeSavings,
@@ -934,20 +951,26 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       wpAny?.controllerType || qAny.controllerType || "MPPT Solar Controller";
     const wpWarranty = wpAny?.warranty || qAny.warranty || "3 Years";
 
-    const cameraCostVal = wpAny?.solarCameraCost
-      ? Number(wpAny.solarCameraCost)
-      : qAny.solarCameraCost
-        ? Number(qAny.solarCameraCost)
-        : 0;
-    const cameraCostFormatted =
-      cameraCostVal > 0 ? formatRupees(cameraCostVal) : "₹ 0";
+    // const cameraCostVal = wpAny?.solarCameraCost
+    //   ? Number(wpAny.solarCameraCost)
+    //   : qAny.solarCameraCost
+    //     ? Number(qAny.solarCameraCost)
+    //     : 0;
+    // const cameraCostFormatted =
+    //   cameraCostVal > 0 ? formatRupees(cameraCostVal) : "₹ 0.00";
     const civilStr =
-      wpAny?.civilScope || qAny.civilScope || "Civil Foundation Included";
+      wpAny?.civilScope !== undefined && wpAny?.civilScope !== null
+        ? String(wpAny.civilScope)
+        : (qAny.civilScope !== undefined && qAny.civilScope !== null
+            ? String(qAny.civilScope)
+            : "");
     const plumbingStr =
-      wpAny?.plumbingScope ||
-      qAny.plumbingScope ||
-      "Plumbing and HD Delivery Pipes Included";
-    const combinedScope = `${civilStr}. ${plumbingStr}.`;
+      wpAny?.plumbingScope !== undefined && wpAny?.plumbingScope !== null
+        ? String(wpAny.plumbingScope)
+        : (qAny.plumbingScope !== undefined && qAny.plumbingScope !== null
+            ? String(qAny.plumbingScope)
+            : "");
+    const combinedScope = [civilStr, plumbingStr].filter(Boolean).join(". ");
 
     // Dynamic pump title / description using Pump Capacity + Pump Head / Height (Requirement 2)
     const pumpTitle = wpHeadVal ? `${wpCapacity} (${wpHeadVal})` : wpCapacity;
@@ -991,9 +1014,9 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       drive_warranty: wpWarranty,
       controller_warranty: wpWarranty,
       plant_cost: formatRupees(rawSubtotal),
-      solar_camera_cost: cameraCostFormatted,
-      camera_cost: cameraCostFormatted,
-      camera_amount: cameraCostFormatted,
+      // solar_camera_cost: cameraCostFormatted,
+      // camera_cost: cameraCostFormatted,
+      // camera_amount: cameraCostFormatted,
       annexure_text:
         wpAny?.annexureText ||
         qAny.annexureText ||
@@ -1063,7 +1086,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       delivery_terms: whDelivery,
       installation_charges: whAny?.installationCharges
         ? formatRupees(Number(whAny.installationCharges))
-        : "₹ 0",
+        : "₹ 0.00",
       heater_warranty: whWarranty,
       water_heater_type:
         whAny?.waterHeaterType || "Cylindrical – horizontally assembled.",
@@ -1180,6 +1203,21 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
   const structCompObj = components.find((c) =>
     c.component_name.toLowerCase().includes("structure"),
   );
+  const pumpCompObj = components.find(
+    (c) =>
+      c.component_name.toLowerCase().includes("pump") ||
+      c.component_name.toLowerCase().includes("motor"),
+  );
+  const controllerCompObj = components.find(
+    (c) =>
+      c.component_name.toLowerCase().includes("controller") ||
+      c.component_name.toLowerCase().includes("pcu") ||
+      c.component_name.toLowerCase().includes("drive"),
+  );
+  const totalTimelineDays = timelines.reduce(
+    (sum, t) => sum + (Number(t.duration_days) || 0),
+    0,
+  );
 
   // 7. Flatten all properties into single object for Docxtemplater context
   const flattened: Record<string, any> = {
@@ -1191,6 +1229,13 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     ...technical,
     components,
     timelines,
+    total_timeline_days: totalTimelineDays > 0 ? String(totalTimelineDays) : "",
+    total_timeline_duration:
+      totalTimelineDays > 0 ? `${totalTimelineDays} Days` : "",
+    pump_make: technical.pump_make || pumpCompObj?.make || "",
+    pump_controller_make:
+      technical.pump_controller_make || controllerCompObj?.make || "",
+    structure_make: technical.structure_make || structCompObj?.make || "",
     documents_needed: documentsNeeded,
     documentsNeeded: documentsNeeded,
     documents_list: documentsNeeded,
@@ -1383,11 +1428,30 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     project_reference: sol?.reference || "",
     project_note: sol?.reference || "",
     summary_note: sol?.reference || "",
-    civil_work: sol?.civilWork ?? "",
-    civil_work_by: sol?.civilWork ?? "",
-    civil_company: sol?.civilWork ?? "",
-    civil_work_company: sol?.civilWork ?? "",
-    civil_scope: sol?.civilWork ?? "",
+    civil_work:
+      sol?.civilWork ??
+      technical.civil_scope ??
+      technical.civil_work ??
+      "",
+    civil_work_by:
+      sol?.civilWork ??
+      technical.civil_scope ??
+      technical.civil_work ??
+      "",
+    civil_company:
+      sol?.civilWork ??
+      technical.civil_scope ??
+      technical.civil_work ??
+      "",
+    civil_work_company:
+      sol?.civilWork ??
+      technical.civil_scope ??
+      technical.civil_work ??
+      "",
+    civil_scope:
+      technical.civil_scope !== undefined
+        ? technical.civil_scope
+        : (sol?.civilWork ?? wpAny?.civilScope ?? qAny.civilScope ?? ""),
     including_civil_work: sol?.includingCivilWork ?? "",
     includingCivilWork: sol?.includingCivilWork ?? "",
     ac_cable_yes_no: acCableVal,
@@ -1447,9 +1511,9 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     project_name: quotation.project_name,
 
     // Explicit Water Pump Fallback Aliases
-    solar_camera_cost: technical.solar_camera_cost || "₹ 0",
-    camera_cost: technical.solar_camera_cost || "₹ 0",
-    camera_amount: technical.solar_camera_cost || "₹ 0",
+    solar_camera_cost: technical.solar_camera_cost || "₹ 0.00",
+    camera_cost: technical.solar_camera_cost || "₹ 0.00",
+    camera_amount: technical.solar_camera_cost || "₹ 0.00",
     plant_cost: technical.plant_cost || commercial.subtotal,
   };
 
@@ -1514,12 +1578,12 @@ export function validateDocumentData(
   // 3. Commercial Total Consistency Check
   if (commercial.rawSubtotal <= 0) {
     warnings.push(
-      `Commercial values warning for quotation ${quotation.quotation_number}: Subtotal is ₹0.`,
+      `Commercial values warning for quotation ${quotation.quotation_number}: Subtotal is ₹ 0.00.`,
     );
   }
   if (commercial.rawGrandTotal <= 0) {
     warnings.push(
-      `Commercial values warning for quotation ${quotation.quotation_number}: Grand Total is ₹0.`,
+      `Commercial values warning for quotation ${quotation.quotation_number}: Grand Total is ₹ 0.00.`,
     );
   }
 

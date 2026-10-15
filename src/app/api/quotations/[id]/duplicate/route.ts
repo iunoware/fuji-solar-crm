@@ -93,6 +93,9 @@ function mapDbQuotationToFe(q: any) {
     annualGeneration: sol.forecastedSolarGeneration
       ? Number(sol.forecastedSolarGeneration)
       : 0,
+    dailyGenerationPerKw: sol.dailyGenerationPerKw
+      ? Number(sol.dailyGenerationPerKw)
+      : 5,
     monthlySavings:
       sol.ebBillBeforeSolar && sol.ebBillAfterSolar && !isNaN(Number(sol.ebBillAfterSolar))
         ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar)
@@ -234,6 +237,7 @@ export async function POST(
                     schemeType: sol.schemeType,
                     reference: sol.reference,
                     forecastedSolarGeneration: sol.forecastedSolarGeneration,
+                    dailyGenerationPerKw: sol.dailyGenerationPerKw ?? 5,
                     energyRatePerAnnum: sol.energyRatePerAnnum,
                     forecastedPaybackMonths: sol.forecastedPaybackMonths,
                     ebBillBeforeSolar: sol.ebBillBeforeSolar,

@@ -3,6 +3,7 @@
 import { FileText, MoreVertical, Eye, Check, X, Edit, MessageSquare, AlertCircle } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { formatRupees } from "@/lib/quotation-utils";
 
 interface Quotation {
   id: string;
@@ -169,7 +170,7 @@ export default function ApprovalList({
 
                   {/* Amount */}
                   <td className="py-3.5 px-5 text-slate-950 font-black text-sm">
-                    ₹{item.totalAmount.toLocaleString("en-IN")}
+                    {formatRupees(item.totalAmount)}
                   </td>
 
                   {/* Status */}
