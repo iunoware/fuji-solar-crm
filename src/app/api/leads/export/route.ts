@@ -199,10 +199,8 @@ export async function GET(request: NextRequest) {
         : null;
       const capacityInfo = assessmentCapacity || projectCapacity || "—";
 
-      // // Contact person info
-      // const contactPerson = [c.contactPersonName, c.contactPersonDesignation]
-      //   .filter(Boolean)
-      //   .join(" - ") || "—";
+      // Contact person info
+      const contactPerson = c.contactPersonName || "—";
 
       // Latest notes formatted
       const notes = c.remarks?.length

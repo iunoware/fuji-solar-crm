@@ -1757,6 +1757,14 @@ model WaterHeaterQuotation {
   spaceRequired         String? @db.VarChar(255)
   spaceOccupied         String? @db.VarChar(255)
 
+  // Solar Water Heater Specific Charges & Scope
+  transportationCharge               String?  @db.VarChar(255)
+  installationCharge                 String?  @db.VarChar(255)
+  packingAndForwardingCharge         String?  @db.VarChar(255)
+  liftingAndSiteHandlingLaborCharges String?  @db.VarChar(255)
+  necessaryPlumingWorks              String?  @db.Text
+  waterHeaterWarranty                String?  @db.VarChar(255)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

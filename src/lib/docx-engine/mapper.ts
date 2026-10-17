@@ -45,6 +45,16 @@ export function formatEbBillAfterSolar(val: any): string {
   return `₹ ${str}`;
 }
 
+export function formatChargeOrText(val: any): string {
+  if (val === undefined || val === null || val === "") return "";
+  if (typeof val === "number") return formatRupees(val);
+  const str = String(val).trim();
+  if (/^\d+(\.\d+)?$/.test(str)) {
+    return formatRupees(Number(str));
+  }
+  return str;
+}
+
 // ── Strongly Typed Document Data Interfaces
 
 export interface CustomerSnapshotData {
@@ -267,6 +277,13 @@ export interface WaterHeaterData {
   space_required: string;
   space_occupied?: string;
   space_occupancy?: string;
+  transportation_charge?: string;
+  installation_charge?: string;
+  packing_and_forwarding_charge?: string;
+  lifting_and_site_handling_labor_charges?: string;
+  necessary_pluming_works?: string;
+  necessary_plumbing_works?: string;
+  water_heater_warranty?: string;
 }
 
 export interface StreetLightData {
@@ -533,12 +550,13 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     if (v === true || v === "true" || v === 1 || v === "1") return true;
     if (typeof v === "string") {
       const lower = v.trim().toLowerCase();
-      if (lower === "yes" || lower === "by fhel" || lower === "included") return true;
+      if (lower === "yes" || lower === "by fhel" || lower === "included")
+        return true;
     }
     return false;
   };
 
-  const acCableVal = (
+  const acCableVal =
     sol?.acCableScope === true ||
     sol?.acCable === true ||
     qAny.acCableScope === true ||
@@ -547,11 +565,10 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     isTrueVal(sol?.acCable) ||
     isTrueVal(qAny.acCableScope) ||
     isTrueVal(qAny.acCable)
-  )
-    ? "(By FHEL)"
-    : "";
+      ? "(By FHEL)"
+      : "";
 
-  const govtApprovalVal = (
+  const govtApprovalVal =
     sol?.govtApprovalScope === true ||
     sol?.govtApproval === true ||
     sol?.governmentApprovalScope === true ||
@@ -566,11 +583,10 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     isTrueVal(qAny.govtApprovalScope) ||
     isTrueVal(qAny.govtApproval) ||
     isTrueVal(qAny.gvtApprovalScope)
-  )
-    ? "(By FHEL)"
-    : "";
+      ? "(By FHEL)"
+      : "";
 
-  const civilWorkVal = (
+  const civilWorkVal =
     sol?.civilWorkScope === true ||
     sol?.civilWorkScopeFlag === true ||
     qAny.civilWorkScope === true ||
@@ -579,11 +595,10 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     isTrueVal(sol?.civilWorkScope) ||
     isTrueVal(sol?.civilWorkScopeFlag) ||
     isTrueVal(qAny.civilWorkScope)
-  )
-    ? "(By FHEL)"
-    : "";
+      ? "(By FHEL)"
+      : "";
 
-  const wifiVal = (
+  const wifiVal =
     sol?.wifiScope === true ||
     sol?.wifi === true ||
     qAny.wifiScope === true ||
@@ -592,11 +607,10 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     isTrueVal(sol?.wifi) ||
     isTrueVal(qAny.wifiScope) ||
     isTrueVal(qAny.wifi)
-  )
-    ? "(By FHEL)"
-    : "";
+      ? "(By FHEL)"
+      : "";
 
-  const unloadingVal = (
+  const unloadingVal =
     sol?.unloadingScope === true ||
     sol?.unloading === true ||
     qAny.unloadingScope === true ||
@@ -605,9 +619,8 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     isTrueVal(sol?.unloading) ||
     isTrueVal(qAny.unloadingScope) ||
     isTrueVal(qAny.unloading)
-  )
-    ? "(By FHEL)"
-    : "";
+      ? "(By FHEL)"
+      : "";
 
   const roiCalculated = CommercialCalculationService.calculateRoi({
     systemSizeKw: rawKwForRoi,
@@ -863,7 +876,9 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       life_savings: roiCalculated.formatted.lifeSavings,
       effective_investment: roiCalculated.formatted.effectiveInvestment,
       monthly_savings:
-        sol?.ebBillBeforeSolar && sol?.ebBillAfterSolar && !isNaN(Number(sol.ebBillAfterSolar))
+        sol?.ebBillBeforeSolar &&
+        sol?.ebBillAfterSolar &&
+        !isNaN(Number(sol.ebBillAfterSolar))
           ? formatRupees(
               Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar),
             )
@@ -925,9 +940,16 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
         ? formatRupees(Number(sol.sanctionLoadUpgradeFee))
         : "",
       eb_bill_frequency: sol?.ebBillFrequency || "Monthly",
-      eb_sanction_left: sol?.ebSanctionLeft ?? qAny.ebSanctionLeft ?? "EB sanction load 5kw",
+      eb_sanction_left:
+        sol?.ebSanctionLeft ?? qAny.ebSanctionLeft ?? "EB sanction load 5kw",
       eb_sanction_right: sol?.ebSanctionRight ?? qAny.ebSanctionRight ?? "NO",
-      bank_loan: (sol?.bankLoan === true || qAny.bankLoan === true || sol?.bankLoan === "true" || qAny.bankLoan === "true") ? "Yes" : "No",
+      bank_loan:
+        sol?.bankLoan === true ||
+        qAny.bankLoan === true ||
+        sol?.bankLoan === "true" ||
+        qAny.bankLoan === "true"
+          ? "Yes"
+          : "No",
     };
     Object.assign(technical, solarData);
   } else if (
@@ -961,15 +983,15 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     const civilStr =
       wpAny?.civilScope !== undefined && wpAny?.civilScope !== null
         ? String(wpAny.civilScope)
-        : (qAny.civilScope !== undefined && qAny.civilScope !== null
-            ? String(qAny.civilScope)
-            : "");
+        : qAny.civilScope !== undefined && qAny.civilScope !== null
+          ? String(qAny.civilScope)
+          : "";
     const plumbingStr =
       wpAny?.plumbingScope !== undefined && wpAny?.plumbingScope !== null
         ? String(wpAny.plumbingScope)
-        : (qAny.plumbingScope !== undefined && qAny.plumbingScope !== null
-            ? String(qAny.plumbingScope)
-            : "");
+        : qAny.plumbingScope !== undefined && qAny.plumbingScope !== null
+          ? String(qAny.plumbingScope)
+          : "";
     const combinedScope = [civilStr, plumbingStr].filter(Boolean).join(". ");
 
     // Dynamic pump title / description using Pump Capacity + Pump Head / Height (Requirement 2)
@@ -1087,6 +1109,35 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       installation_charges: whAny?.installationCharges
         ? formatRupees(Number(whAny.installationCharges))
         : "₹ 0.00",
+      transportation_charge: formatChargeOrText(
+        whAny?.transportationCharge ?? qAny.transportationCharge,
+      ),
+      installation_charge: formatChargeOrText(
+        whAny?.installationCharge ??
+          whAny?.installationCharges ??
+          qAny.installationCharge ??
+          qAny.installationCharges,
+      ),
+      packing_and_forwarding_charge: formatChargeOrText(
+        whAny?.packingAndForwardingCharge ?? qAny.packingAndForwardingCharge,
+      ),
+      lifting_and_site_handling_labor_charges: formatChargeOrText(
+        whAny?.liftingAndSiteHandlingLaborCharges ??
+          qAny.liftingAndSiteHandlingLaborCharges,
+      ),
+      necessary_pluming_works: String(
+        whAny?.necessaryPlumingWorks ?? qAny.necessaryPlumingWorks ?? "",
+      ),
+      necessary_plumbing_works: String(
+        whAny?.necessaryPlumingWorks ?? qAny.necessaryPlumingWorks ?? "",
+      ),
+      water_heater_warranty: String(
+        whAny?.waterHeaterWarranty ??
+          whAny?.warranty ??
+          qAny.waterHeaterWarranty ??
+          qAny.warranty ??
+          "",
+      ),
       heater_warranty: whWarranty,
       water_heater_type:
         whAny?.waterHeaterType || "Cylindrical – horizontally assembled.",
@@ -1165,9 +1216,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
       light_battery: slBatterySpecs,
       battery_specs: slBatterySpecs,
       battery_life: slBatteryLife,
-      light_panel: slPv
-        ? `${slPv}W Solar Panel - ${slPvType}`
-        : "30W Solar Panel - Mono",
+      light_panel: slPv ? `${slPvType}` : "",
       light_panel_type: slPvType,
       light_panel_wattage: slPv ? `${slPv}W` : "30W",
       light_led_wattage: slWattage
@@ -1389,26 +1438,24 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     battery_life:
       technical.battery_life || slAny?.batteryLife || qAny.batteryLife || "",
 
-    required_space:
-      sol?.requiredSpace
-        ? (String(sol.requiredSpace).toLowerCase().includes("sq")
-            ? sol.requiredSpace
-            : `${sol.requiredSpace} sq.ft`)
-        : (qAny.requiredSpace
-            ? (String(qAny.requiredSpace).toLowerCase().includes("sq")
-                ? qAny.requiredSpace
-                : `${qAny.requiredSpace} sq.ft`)
-            : (technical.space_required || "")),
-    space_required:
-      sol?.requiredSpace
-        ? (String(sol.requiredSpace).toLowerCase().includes("sq")
-            ? sol.requiredSpace
-            : `${sol.requiredSpace} sq.ft`)
-        : (qAny.requiredSpace
-            ? (String(qAny.requiredSpace).toLowerCase().includes("sq")
-                ? qAny.requiredSpace
-                : `${qAny.requiredSpace} sq.ft`)
-            : (technical.space_required || "")),
+    required_space: sol?.requiredSpace
+      ? String(sol.requiredSpace).toLowerCase().includes("sq")
+        ? sol.requiredSpace
+        : `${sol.requiredSpace} sq.ft`
+      : qAny.requiredSpace
+        ? String(qAny.requiredSpace).toLowerCase().includes("sq")
+          ? qAny.requiredSpace
+          : `${qAny.requiredSpace} sq.ft`
+        : technical.space_required || "",
+    space_required: sol?.requiredSpace
+      ? String(sol.requiredSpace).toLowerCase().includes("sq")
+        ? sol.requiredSpace
+        : `${sol.requiredSpace} sq.ft`
+      : qAny.requiredSpace
+        ? String(qAny.requiredSpace).toLowerCase().includes("sq")
+          ? qAny.requiredSpace
+          : `${qAny.requiredSpace} sq.ft`
+        : technical.space_required || "",
     space_occupancy:
       technical.space_occupancy ||
       whAny?.spaceOccupancy ||
@@ -1429,25 +1476,13 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     project_note: sol?.reference || "",
     summary_note: sol?.reference || "",
     civil_work:
-      sol?.civilWork ??
-      technical.civil_scope ??
-      technical.civil_work ??
-      "",
+      sol?.civilWork ?? technical.civil_scope ?? technical.civil_work ?? "",
     civil_work_by:
-      sol?.civilWork ??
-      technical.civil_scope ??
-      technical.civil_work ??
-      "",
+      sol?.civilWork ?? technical.civil_scope ?? technical.civil_work ?? "",
     civil_company:
-      sol?.civilWork ??
-      technical.civil_scope ??
-      technical.civil_work ??
-      "",
+      sol?.civilWork ?? technical.civil_scope ?? technical.civil_work ?? "",
     civil_work_company:
-      sol?.civilWork ??
-      technical.civil_scope ??
-      technical.civil_work ??
-      "",
+      sol?.civilWork ?? technical.civil_scope ?? technical.civil_work ?? "",
     civil_scope:
       technical.civil_scope !== undefined
         ? technical.civil_scope
@@ -1462,11 +1497,30 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     civil_work_yes_no: civilWorkVal,
     wifi_yes_or_no: wifiVal,
     unloading_yes_no: unloadingVal,
-    eb_sanction_left: sol?.ebSanctionLeft ?? qAny.ebSanctionLeft ?? "EB sanction load 5kw",
+    eb_sanction_left:
+      sol?.ebSanctionLeft ?? qAny.ebSanctionLeft ?? "EB sanction load 5kw",
     eb_sanction_right: sol?.ebSanctionRight ?? qAny.ebSanctionRight ?? "NO",
-    bank_loan: (sol?.bankLoan === true || qAny.bankLoan === true || sol?.bankLoan === "true" || qAny.bankLoan === "true") ? "Yes" : "No",
-    bank_loan_yes_no: (sol?.bankLoan === true || qAny.bankLoan === true || sol?.bankLoan === "true" || qAny.bankLoan === "true") ? "Yes" : "No",
-    bankLoan: (sol?.bankLoan === true || qAny.bankLoan === true || sol?.bankLoan === "true" || qAny.bankLoan === "true") ? "Yes" : "No",
+    bank_loan:
+      sol?.bankLoan === true ||
+      qAny.bankLoan === true ||
+      sol?.bankLoan === "true" ||
+      qAny.bankLoan === "true"
+        ? "Yes"
+        : "No",
+    bank_loan_yes_no:
+      sol?.bankLoan === true ||
+      qAny.bankLoan === true ||
+      sol?.bankLoan === "true" ||
+      qAny.bankLoan === "true"
+        ? "Yes"
+        : "No",
+    bankLoan:
+      sol?.bankLoan === true ||
+      qAny.bankLoan === true ||
+      sol?.bankLoan === "true" ||
+      qAny.bankLoan === "true"
+        ? "Yes"
+        : "No",
     performance_warranty: sol?.modulePerformanceWarranty ?? "",
     solar_module_performance_warranty: sol?.modulePerformanceWarranty ?? "",
     nos: sol?.nos || String(qAny.quantity || 1).padStart(2, "0"),
@@ -1474,6 +1528,25 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     commercial_nos: sol?.nos || String(qAny.quantity || 1).padStart(2, "0"),
     commercial_quantity:
       sol?.nos || String(qAny.quantity || 1).padStart(2, "0"),
+
+    // Solar Water Heater Exclusive Placeholders
+    ...(categoryStr.includes("WATER_HEATER") ||
+    categoryStr.includes("WATER HEATER")
+      ? {
+          transportation_charge: technical.transportation_charge || "",
+          installation_charge: technical.installation_charge || "",
+          packing_and_forwarding_charge:
+            technical.packing_and_forwarding_charge || "",
+          lifting_and_site_handling_labor_charges:
+            technical.lifting_and_site_handling_labor_charges || "",
+          necessary_pluming_works: technical.necessary_pluming_works || "",
+          necessary_plumbing_works:
+            technical.necessary_plumbing_works ||
+            technical.necessary_pluming_works ||
+            "",
+          water_heater_warranty: technical.water_heater_warranty || "",
+        }
+      : {}),
 
     // Timeline Column Duration Placeholders for DOCX Timelines (6 Columns)
     stage_1_duration: timelines[0]?.duration || "1 Day",

@@ -414,6 +414,14 @@ function CreateQuotationWizardInner() {
   const [spaceOccupied, setSpaceOccupied] = useState("6 ft × 4 ft");
   const [enableBackupHeater, setEnableBackupHeater] = useState<boolean>(true);
 
+  // Solar Water Heater Specific Charges & Scope
+  const [transportationCharge, setTransportationCharge] = useState<string>("");
+  const [installationCharge, setInstallationCharge] = useState<string>("");
+  const [packingAndForwardingCharge, setPackingAndForwardingCharge] = useState<string>("");
+  const [liftingAndSiteHandlingLaborCharges, setLiftingAndSiteHandlingLaborCharges] = useState<string>("");
+  const [necessaryPlumingWorks, setNecessaryPlumingWorks] = useState<string>("");
+  const [waterHeaterWarranty, setWaterHeaterWarranty] = useState<string>("");
+
   // Street Light Specs
   const [unitPrice, setUnitPrice] = useState(22000);
   const [quantity, setQuantity] = useState(1);
@@ -935,6 +943,51 @@ function CreateQuotationWizardInner() {
           setSpaceOccupied(
             q.spaceOccupied || q.waterHeaterQuotation?.spaceOccupied,
           );
+
+        // Solar Water Heater Specific Charges & Scope
+        if (q.transportationCharge !== undefined && q.transportationCharge !== null) {
+          setTransportationCharge(String(q.transportationCharge));
+        } else if (q.waterHeaterQuotation?.transportationCharge !== undefined && q.waterHeaterQuotation?.transportationCharge !== null) {
+          setTransportationCharge(String(q.waterHeaterQuotation.transportationCharge));
+        }
+
+        if (q.installationCharge !== undefined && q.installationCharge !== null) {
+          setInstallationCharge(String(q.installationCharge));
+        } else if (q.installationCharges !== undefined && q.installationCharges !== null) {
+          setInstallationCharge(String(q.installationCharges));
+        } else if (q.waterHeaterQuotation?.installationCharge !== undefined && q.waterHeaterQuotation?.installationCharge !== null) {
+          setInstallationCharge(String(q.waterHeaterQuotation.installationCharge));
+        } else if (q.waterHeaterQuotation?.installationCharges !== undefined && q.waterHeaterQuotation?.installationCharges !== null) {
+          setInstallationCharge(String(q.waterHeaterQuotation.installationCharges));
+        }
+
+        if (q.packingAndForwardingCharge !== undefined && q.packingAndForwardingCharge !== null) {
+          setPackingAndForwardingCharge(String(q.packingAndForwardingCharge));
+        } else if (q.waterHeaterQuotation?.packingAndForwardingCharge !== undefined && q.waterHeaterQuotation?.packingAndForwardingCharge !== null) {
+          setPackingAndForwardingCharge(String(q.waterHeaterQuotation.packingAndForwardingCharge));
+        }
+
+        if (q.liftingAndSiteHandlingLaborCharges !== undefined && q.liftingAndSiteHandlingLaborCharges !== null) {
+          setLiftingAndSiteHandlingLaborCharges(String(q.liftingAndSiteHandlingLaborCharges));
+        } else if (q.waterHeaterQuotation?.liftingAndSiteHandlingLaborCharges !== undefined && q.waterHeaterQuotation?.liftingAndSiteHandlingLaborCharges !== null) {
+          setLiftingAndSiteHandlingLaborCharges(String(q.waterHeaterQuotation.liftingAndSiteHandlingLaborCharges));
+        }
+
+        if (q.necessaryPlumingWorks) {
+          setNecessaryPlumingWorks(String(q.necessaryPlumingWorks));
+        } else if (q.waterHeaterQuotation?.necessaryPlumingWorks) {
+          setNecessaryPlumingWorks(String(q.waterHeaterQuotation.necessaryPlumingWorks));
+        }
+
+        if (q.waterHeaterWarranty) {
+          setWaterHeaterWarranty(q.waterHeaterWarranty);
+        } else if (q.waterHeaterQuotation?.waterHeaterWarranty) {
+          setWaterHeaterWarranty(q.waterHeaterQuotation.waterHeaterWarranty);
+        } else if (q.warranty) {
+          setWaterHeaterWarranty(q.warranty);
+        } else if (q.waterHeaterQuotation?.warranty) {
+          setWaterHeaterWarranty(q.waterHeaterQuotation.warranty);
+        }
 
         // Street Light Specs
         if (q.lumens) setLumens(Number(q.lumens));
@@ -1615,6 +1668,12 @@ function CreateQuotationWizardInner() {
       waterHeaterSpaceRequired:
         spaceRequired || "Length- 13 feet, width - 7 feet / 9 ft X 8 ft",
       deliveryTerms,
+      transportationCharge: transportationCharge || null,
+      installationCharge: installationCharge || null,
+      packingAndForwardingCharge: packingAndForwardingCharge || null,
+      liftingAndSiteHandlingLaborCharges: liftingAndSiteHandlingLaborCharges || null,
+      necessaryPlumingWorks: necessaryPlumingWorks || null,
+      waterHeaterWarranty: waterHeaterWarranty || null,
 
       // Street Light Specs
       unitPrice:
@@ -2351,25 +2410,25 @@ function CreateQuotationWizardInner() {
                   <label className="text-xs font-extrabold text-slate-800">
                     Grid Connection Variant
                   </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {[
                       {
                         id: "On Grid",
-                        title: "Solar Power Plant — On Grid",
+                        title: "Solar Power Plant - On Grid",
                         desc: "Net Metering grid-tied plant",
                       },
-                      ...(customerType === "Residential"
-                        ? [
-                            {
-                              id: "Off Grid",
-                              title: "Solar Power Plant — Off Grid",
-                              desc: "Battery backup storage plant",
-                            },
-                          ]
-                        : []),
+                      // ...(customerType === "Residential"
+                      //   ? [
+                      //       {
+                      //         id: "Off Grid",
+                      //         title: "Solar Power Plant — Off Grid",
+                      //         desc: "Battery backup storage plant",
+                      //       },
+                      //     ]
+                      //   : []),
                       {
                         id: "Hybrid",
-                        title: "Solar Power Plant — Hybrid",
+                        title: "Solar Power Plant - Hybrid",
                         desc: "Grid-tied with battery backup",
                       },
                     ].map((v) => {
@@ -3322,7 +3381,7 @@ function CreateQuotationWizardInner() {
                       <span className="h-2 w-2 rounded-full bg-[#1d6fa4]"></span>
                       1. System Parameters
                     </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <div>
                         <label className="text-[11px] font-bold text-slate-700">
                           Capacity of Tanks (LPD)
@@ -3370,7 +3429,7 @@ function CreateQuotationWizardInner() {
                           className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
                         />
                       </div>
-                      <div>
+                      {/* <div>
                         <label className="text-[11px] font-bold text-slate-700">
                           Collector Type
                         </label>
@@ -3381,7 +3440,7 @@ function CreateQuotationWizardInner() {
                           placeholder="e.g. Evacuated Tube Collector (ETC)"
                           className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
                         />
-                      </div>
+                      </div> */}
                     </div>
                   </div>
 
@@ -3630,9 +3689,9 @@ function CreateQuotationWizardInner() {
                     <div className="flex items-center justify-between">
                       <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider m-0 flex items-center gap-2">
                         <span className="h-2 w-2 rounded-full bg-[#1d6fa4]"></span>
-                        4. Back-up Heater (Optional)
+                        4. Back-up Heater
                       </h4>
-                      <label className="flex items-center gap-2 cursor-pointer select-none">
+                      {/* <label className="flex items-center gap-2 cursor-pointer select-none">
                         <input
                           type="checkbox"
                           checked={enableBackupHeater}
@@ -3644,12 +3703,12 @@ function CreateQuotationWizardInner() {
                         <span className="text-xs font-bold text-slate-800">
                           Include Electrical Backup Heater
                         </span>
-                      </label>
+                      </label> */}
                     </div>
 
-                    {enableBackupHeater && (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2 border-t border-slate-200/80 animate-in fade-in duration-150">
-                        <div>
+                    
+                      <div className="grid grid-cols-1 gap-3.5 pt-2 border-t border-slate-200/80 animate-in fade-in duration-150">
+                        {/* <div>
                           <label className="text-[11px] font-bold text-slate-700">
                             Backup Heater Specification
                           </label>
@@ -3672,7 +3731,7 @@ function CreateQuotationWizardInner() {
                             placeholder="e.g. Copper Heating Element"
                             className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
                           />
-                        </div>
+                        </div> */}
                         <div>
                           <label className="text-[11px] font-bold text-slate-700">
                             Heating Coil Rating (KW)
@@ -3688,7 +3747,7 @@ function CreateQuotationWizardInner() {
                           />
                         </div>
                       </div>
-                    )}
+                    
                   </div>
 
                   {/* 5. SPACE OCCUPANCY */}
@@ -3724,6 +3783,94 @@ function CreateQuotationWizardInner() {
                       </div>
                     </div>
                   </div>
+
+                  {/* 6. CHARGES SCOPE, PLUMBING & WARRANTY TERMS */}
+                  <div className="bg-slate-50/70 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
+                    <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider m-0 flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-[#1d6fa4]"></span>
+                      6. Scope of Work, Delivery & Warranty Terms
+                    </h4>
+                    <p className="text-[11px] text-slate-500 m-0">
+                      Specify terms, inclusions, or charge descriptions for quotation document generation. (Descriptive fields; excluded from commercial pricing calculations).
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Transportation Charges
+                        </label>
+                        <input
+                          type="text"
+                          value={transportationCharge}
+                          onChange={(e) => setTransportationCharge(e.target.value)}
+                          placeholder="e.g. ₹1,500 inclusive / Included in quoted price"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Installation Charges
+                        </label>
+                        <input
+                          type="text"
+                          value={installationCharge}
+                          onChange={(e) => setInstallationCharge(e.target.value)}
+                          placeholder="e.g. ₹2,000 inclusive of labor / Included"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Packing and Forwarding Charges
+                        </label>
+                        <input
+                          type="text"
+                          value={packingAndForwardingCharge}
+                          onChange={(e) => setPackingAndForwardingCharge(e.target.value)}
+                          placeholder="e.g. Included in the quoted price"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Lifting and Site Handling Labor Charges
+                        </label>
+                        <input
+                          type="text"
+                          value={liftingAndSiteHandlingLaborCharges}
+                          onChange={(e) => setLiftingAndSiteHandlingLaborCharges(e.target.value)}
+                          placeholder="e.g. ₹750 inclusive / Customer Scope"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Necessary Plumbing Works
+                        </label>
+                        <input
+                          type="text"
+                          value={necessaryPlumingWorks}
+                          onChange={(e) => setNecessaryPlumingWorks(e.target.value)}
+                          placeholder="e.g. Necessary plumbing works included up to the specified connection point"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Water Heater Warranty
+                        </label>
+                        <input
+                          type="text"
+                          value={waterHeaterWarranty}
+                          onChange={(e) => {
+                            setWaterHeaterWarranty(e.target.value);
+                            setWarranty(e.target.value);
+                          }}
+                          placeholder="e.g. 5 Years System Warranty"
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -3753,14 +3900,14 @@ function CreateQuotationWizardInner() {
                       </label>
                       <input
                         type="number"
-                        value={wattage}
+                        value={pvPanelWattage}
                         onChange={(e) =>
-                          setWattage(parseInt(e.target.value, 10) || 0)
+                          setPvPanelWattage(parseInt(e.target.value, 10) || 0)
                         }
                         className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
                       />
                     </div>
-                    <div>
+                    {/* <div>
                       <label className="text-[11px] font-bold text-slate-700">
                         PV Panel Wattage (W)
                       </label>
@@ -3772,7 +3919,7 @@ function CreateQuotationWizardInner() {
                         }
                         className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
                       />
-                    </div>
+                    </div> */}
                     <div>
                       <label className="text-[11px] font-bold text-slate-700">
                         Solar Panel Type / Technology
@@ -4128,7 +4275,9 @@ function CreateQuotationWizardInner() {
                       </label>
                       <input
                         type="text"
-                        value={formatRupees(unitPrice * (quantity || 1))}
+                        value={formatRupees(
+                          unitPrice * (quantity || 1),
+                        )}
                         readOnly
                         className="px-3 py-2 border border-slate-200 bg-sky-50 rounded-xl text-xs font-black text-[#1d6fa4] outline-none"
                       />
@@ -5897,14 +6046,66 @@ function CreateQuotationWizardInner() {
                       )}
 
                       {category === "Solar Water Heater" && (
-                        <div>
-                          <span className="text-slate-400 font-medium block text-[10.5px]">
-                            Water Heater System Warranty
-                          </span>
-                          <span className="font-semibold text-slate-800">
-                            {renderVal(warranty)}
-                          </span>
-                        </div>
+                        <>
+                          <div>
+                            <span className="text-slate-400 font-medium block text-[10.5px]">
+                              Water Heater System Warranty
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {renderVal(waterHeaterWarranty || warranty)}
+                            </span>
+                          </div>
+                          {transportationCharge && transportationCharge.trim() && (
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                Transportation Charges
+                              </span>
+                              <span className="font-semibold text-slate-800">
+                                {transportationCharge}
+                              </span>
+                            </div>
+                          )}
+                          {installationCharge && installationCharge.trim() && (
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                Installation Charges
+                              </span>
+                              <span className="font-semibold text-slate-800">
+                                {installationCharge}
+                              </span>
+                            </div>
+                          )}
+                          {packingAndForwardingCharge && packingAndForwardingCharge.trim() && (
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                Packing & Forwarding Charges
+                              </span>
+                              <span className="font-semibold text-slate-800">
+                                {packingAndForwardingCharge}
+                              </span>
+                            </div>
+                          )}
+                          {liftingAndSiteHandlingLaborCharges && liftingAndSiteHandlingLaborCharges.trim() && (
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                Lifting & Site Handling Labor Charges
+                              </span>
+                              <span className="font-semibold text-slate-800">
+                                {liftingAndSiteHandlingLaborCharges}
+                              </span>
+                            </div>
+                          )}
+                          {necessaryPlumingWorks && necessaryPlumingWorks.trim() && (
+                            <div>
+                              <span className="text-slate-400 font-medium block text-[10.5px]">
+                                Necessary Plumbing Works
+                              </span>
+                              <span className="font-semibold text-slate-800">
+                                {necessaryPlumingWorks}
+                              </span>
+                            </div>
+                          )}
+                        </>
                       )}
 
                       {category === "Solar Street Light" && (

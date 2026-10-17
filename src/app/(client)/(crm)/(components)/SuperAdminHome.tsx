@@ -913,7 +913,12 @@ export default function SuperAdminHome({
   // }, [paymentsData]);
 
   const collectionsTrendList = useMemo(() => {
-    const list = [];
+    const list: Array<{
+      name: string;
+      month: number;
+      year: number;
+      amount: number;
+    }> = [];
 
     for (let i = 5; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);

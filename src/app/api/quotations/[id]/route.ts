@@ -227,6 +227,12 @@ function mapDbQuotationToFe(q: any) {
     heatingCoilKw: wh.heatingCoilKw ? Number(wh.heatingCoilKw) : null,
     deliveryTerms: wh.deliveryTerms || "",
     spaceOccupied: wh.spaceOccupied || "",
+    transportationCharge: wh.transportationCharge != null ? String(wh.transportationCharge) : "",
+    installationCharge: wh.installationCharge != null ? String(wh.installationCharge) : (wh.installationCharges != null ? String(wh.installationCharges) : ""),
+    packingAndForwardingCharge: wh.packingAndForwardingCharge != null ? String(wh.packingAndForwardingCharge) : "",
+    liftingAndSiteHandlingLaborCharges: wh.liftingAndSiteHandlingLaborCharges != null ? String(wh.liftingAndSiteHandlingLaborCharges) : "",
+    necessaryPlumingWorks: wh.necessaryPlumingWorks || "",
+    waterHeaterWarranty: wh.waterHeaterWarranty || wh.warranty || "",
 
     // Street Light Specifications
     lumens: sl.lumens ? Number(sl.lumens) : null,
@@ -1508,7 +1514,13 @@ export async function PATCH(
               spaceOccupied: body.spaceOccupied || null,
               paymentTerms: body.paymentTerms || null,
               deliveryTerms: body.deliveryTerms || null,
-              warranty: body.warranty || null,
+              warranty: body.waterHeaterWarranty || body.warranty || null,
+              transportationCharge: body.transportationCharge !== undefined && body.transportationCharge !== null && body.transportationCharge !== "" ? String(body.transportationCharge).trim() : null,
+              installationCharge: body.installationCharge !== undefined && body.installationCharge !== null && body.installationCharge !== "" ? String(body.installationCharge).trim() : (body.installationCharges !== undefined && body.installationCharges !== null && body.installationCharges !== "" ? String(body.installationCharges).trim() : null),
+              packingAndForwardingCharge: body.packingAndForwardingCharge !== undefined && body.packingAndForwardingCharge !== null && body.packingAndForwardingCharge !== "" ? String(body.packingAndForwardingCharge).trim() : null,
+              liftingAndSiteHandlingLaborCharges: body.liftingAndSiteHandlingLaborCharges !== undefined && body.liftingAndSiteHandlingLaborCharges !== null && body.liftingAndSiteHandlingLaborCharges !== "" ? String(body.liftingAndSiteHandlingLaborCharges).trim() : null,
+              necessaryPlumingWorks: body.necessaryPlumingWorks ? String(body.necessaryPlumingWorks).trim() : null,
+              waterHeaterWarranty: body.waterHeaterWarranty ? String(body.waterHeaterWarranty).trim() : (body.warranty ? String(body.warranty).trim() : null),
             },
             update: {
               ...(body.submittedTo !== undefined && {
@@ -1608,6 +1620,26 @@ export async function PATCH(
                 deliveryTerms: body.deliveryTerms,
               }),
               ...(body.warranty !== undefined && { warranty: body.warranty }),
+              ...(body.waterHeaterWarranty !== undefined && {
+                waterHeaterWarranty: body.waterHeaterWarranty,
+                warranty: body.waterHeaterWarranty,
+              }),
+              ...(body.transportationCharge !== undefined && {
+                transportationCharge: body.transportationCharge !== null && body.transportationCharge !== "" ? String(body.transportationCharge).trim() : null,
+              }),
+              ...(body.installationCharge !== undefined && {
+                installationCharge: body.installationCharge !== null && body.installationCharge !== "" ? String(body.installationCharge).trim() : null,
+                installationCharges: body.installationCharge !== null && !isNaN(Number(body.installationCharge)) ? Number(body.installationCharge) : null,
+              }),
+              ...(body.packingAndForwardingCharge !== undefined && {
+                packingAndForwardingCharge: body.packingAndForwardingCharge !== null && body.packingAndForwardingCharge !== "" ? String(body.packingAndForwardingCharge).trim() : null,
+              }),
+              ...(body.liftingAndSiteHandlingLaborCharges !== undefined && {
+                liftingAndSiteHandlingLaborCharges: body.liftingAndSiteHandlingLaborCharges !== null && body.liftingAndSiteHandlingLaborCharges !== "" ? String(body.liftingAndSiteHandlingLaborCharges).trim() : null,
+              }),
+              ...(body.necessaryPlumingWorks !== undefined && {
+                necessaryPlumingWorks: body.necessaryPlumingWorks ? String(body.necessaryPlumingWorks).trim() : null,
+              }),
             },
           });
         }
