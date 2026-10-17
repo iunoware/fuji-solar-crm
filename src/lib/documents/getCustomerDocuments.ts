@@ -29,7 +29,7 @@ export async function getCustomerDocuments(customerId: string) {
   const mainProject = customer.projects?.[0] || null;
 
   const assignedDocuments = customer.customerDocuments.map(cd => {
-    const isCompleted = cd.documentValue !== undefined && cd.documentValue.trim() !== "";
+    const isCompleted = Boolean(cd.documentValue && cd.documentValue.trim() !== "");
     const isOthers = cd.document.name === "Others";
     
     // For "Others" category, remarks is used to store the customDocumentName.

@@ -222,7 +222,7 @@ export default function CityAdminHome({
       .filter((q) => q.status === "DRAFT" || q.status === "ISSUED").length;
 
     const pendingPay = cityInvoices.filter(
-      (inv) => inv.status === "PENDING" || inv.status === "PARTIALLY_PAID",
+      (inv: any) => inv.status === "PENDING" || inv.status === "PARTIALLY_PAID",
     ).length;
 
     const installationsToday = cityProjects
@@ -279,9 +279,6 @@ export default function CityAdminHome({
             values[d.getMonth()] += 1;
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [4, 5, 3, 6, 8, 12, 10, 11, 14, 15, 13, 16];
-        }
       } else if (activeChartTab === "Projects") {
         cityProjects.forEach((p) => {
           const d = new Date(p.createdAt);
@@ -289,22 +286,13 @@ export default function CityAdminHome({
             values[d.getMonth()] += 1;
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [1, 2, 1, 3, 4, 6, 5, 7, 8, 9, 6, 10];
-        }
       } else if (activeChartTab === "Revenue") {
-        cityPayments.forEach((p) => {
+        cityPayments.forEach((p: any) => {
           const d = new Date(p.paidAt);
           if (d.getFullYear() === now.getFullYear()) {
             values[d.getMonth()] += Number(p.amount);
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [
-            30000, 45000, 32000, 60000, 85000, 120000, 95000, 110000, 130000,
-            150000, 115000, 180000,
-          ];
-        }
       } else {
         cityProjects
           .flatMap((p) => p.installations || [])
@@ -314,9 +302,6 @@ export default function CityAdminHome({
               values[d.getMonth()] += 1;
             }
           });
-        if (values.every((v) => v === 0)) {
-          values = [1, 1, 2, 2, 3, 4, 3, 5, 5, 6, 4, 7];
-        }
       }
     } else if (chartInterval === "Month") {
       labels = ["Week 1", "Week 2", "Week 3", "Week 4"];
@@ -334,9 +319,6 @@ export default function CityAdminHome({
             values[w] += 1;
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [2, 4, 3, 5];
-        }
       } else if (activeChartTab === "Projects") {
         cityProjects.forEach((p) => {
           const d = new Date(p.createdAt);
@@ -345,20 +327,14 @@ export default function CityAdminHome({
             values[w] += 1;
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [1, 2, 1, 3];
-        }
       } else if (activeChartTab === "Revenue") {
-        cityPayments.forEach((p) => {
+        cityPayments.forEach((p: any) => {
           const d = new Date(p.paidAt);
           if (filterCurrentMonth(d)) {
             const w = Math.min(3, Math.floor((d.getDate() - 1) / 7));
             values[w] += Number(p.amount);
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [15000, 32000, 22000, 48000];
-        }
       } else {
         cityProjects
           .flatMap((p) => p.installations || [])
@@ -369,9 +345,6 @@ export default function CityAdminHome({
               values[w] += 1;
             }
           });
-        if (values.every((v) => v === 0)) {
-          values = [1, 1, 2, 2];
-        }
       }
     } else {
       labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -396,9 +369,6 @@ export default function CityAdminHome({
             values[getDayIdx(d)] += 1;
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [1, 0, 2, 1, 1, 0, 0];
-        }
       } else if (activeChartTab === "Projects") {
         cityProjects.forEach((p) => {
           const d = new Date(p.createdAt);
@@ -406,19 +376,13 @@ export default function CityAdminHome({
             values[getDayIdx(d)] += 1;
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [0, 1, 0, 1, 0, 0, 0];
-        }
       } else if (activeChartTab === "Revenue") {
-        cityPayments.forEach((p) => {
+        cityPayments.forEach((p: any) => {
           const d = new Date(p.paidAt);
           if (d >= startOfWeek) {
             values[getDayIdx(d)] += Number(p.amount);
           }
         });
-        if (values.every((v) => v === 0)) {
-          values = [5000, 12000, 0, 8000, 15000, 0, 0];
-        }
       } else {
         cityProjects
           .flatMap((p) => p.installations || [])
@@ -428,9 +392,6 @@ export default function CityAdminHome({
               values[getDayIdx(d)] += 1;
             }
           });
-        if (values.every((v) => v === 0)) {
-          values = [0, 0, 1, 0, 1, 0, 0];
-        }
       }
     }
 
@@ -587,9 +548,9 @@ export default function CityAdminHome({
   const pendingPaymentsList = useMemo(() => {
     return cityInvoices
       .filter(
-        (inv) => inv.status === "PENDING" || inv.status === "PARTIALLY_PAID",
+        (inv: any) => inv.status === "PENDING" || inv.status === "PARTIALLY_PAID",
       )
-      .map((inv) => ({
+      .map((inv: any) => ({
         id: inv.id,
         invoiceNumber: inv.invoiceNumber,
         customerName: inv.project?.customer?.name || "Unknown Customer",
@@ -701,7 +662,7 @@ export default function CityAdminHome({
 
     // Overdue Payments
     const overdueInvoices = cityInvoices.filter(
-      (inv) =>
+      (inv: any) =>
         inv.status === "PENDING" &&
         new Date(inv.createdAt).getTime() <
           now.getTime() - 15 * 24 * 60 * 60 * 1000,
@@ -742,7 +703,7 @@ export default function CityAdminHome({
       });
     });
 
-    cityPayments.slice(0, 5).forEach((pay) => {
+    cityPayments.slice(0, 5).forEach((pay: any) => {
       list.push({
         id: `payment-${pay.id}`,
         title: "Inbound Payment Logged",

@@ -232,6 +232,12 @@ export const PLACEHOLDERS = {
     "heating_coil_kw",
     "delivery_terms",
     "installation_charges",
+    "transportation_charge",
+    "installation_charge",
+    "packing_and_forwarding_charge",
+    "lifting_and_site_handling_labor_charges",
+    "necessary_pluming_works",
+    "water_heater_warranty",
     "heater_warranty",
     "water_heater_type",
     "outer_finish_color",
@@ -1310,6 +1316,44 @@ export const PLACEHOLDER_REGISTRY: Record<string, PlaceholderMetadata> = {
     category: "system",
     description: "Space occupancy / installation area",
     exampleValue: "300 Sq. Ft.",
+  },
+
+  // Solar Water Heater Additional Charges & Scope
+  transportation_charge: {
+    key: "transportation_charge",
+    category: "system",
+    description: "Transportation charges for solar water heater",
+    exampleValue: "₹ 2,000.00",
+  },
+  installation_charge: {
+    key: "installation_charge",
+    category: "system",
+    description: "Installation charges for solar water heater",
+    exampleValue: "₹ 3,000.00",
+  },
+  packing_and_forwarding_charge: {
+    key: "packing_and_forwarding_charge",
+    category: "system",
+    description: "Packing and forwarding charges for solar water heater",
+    exampleValue: "₹ 1,500.00",
+  },
+  lifting_and_site_handling_labor_charges: {
+    key: "lifting_and_site_handling_labor_charges",
+    category: "system",
+    description: "Lifting and site handling labor charges for solar water heater",
+    exampleValue: "₹ 1,000.00",
+  },
+  necessary_pluming_works: {
+    key: "necessary_pluming_works",
+    category: "system",
+    description: "Necessary plumbing works description or scope for solar water heater",
+    exampleValue: "By Customer / Included as per site layout",
+  },
+  water_heater_warranty: {
+    key: "water_heater_warranty",
+    category: "system",
+    description: "Water heater warranty duration and terms",
+    exampleValue: "5 Years Comprehensive Warranty",
   },
 
   // Street Light

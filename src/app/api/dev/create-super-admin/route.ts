@@ -5,6 +5,10 @@ import { hashPassword } from "@/lib/auth/password";
 export const runtime = "nodejs";
 
 export async function GET() {
+  if (process.env.NODE_ENV === "production") {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   try {
     const email = "info@fujisolar.in";
     const password = "Fujisolar@123";

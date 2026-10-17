@@ -1,30 +1,13 @@
-// import { NextRequest, NextResponse } from "next/server";
-// import prisma from "@/db/prisma";
-// import {
-//   ConversationPlatform,
-//   ConversationStatus,
-//   MessageDirection,
-// } from "@prisma/client";
+import { NextResponse } from "next/server";
 
-// function mocksAreEnabled() {
-//   return (
-//     process.env.NODE_ENV === "development" &&
-//     process.env.ENABLE_CONVERSATION_MOCKS === "true"
-//   );
-// }
+export async function POST() {
+  return NextResponse.json(
+    { error: "Mock conversations are disabled" },
+    { status: 404 },
+  );
+}
 
-// /**
-//  * POST /api/dev/mock-conversation
-//  *
-//  * Creates or refreshes a dummy Instagram conversation in the local database.
-//  */
-// export async function POST(request: NextRequest) {
-//   if (!mocksAreEnabled()) {
-//     return NextResponse.json(
-//       { error: "Mock conversations are disabled" },
-//       { status: 404 },
-//     );
-//   }
+// export async function POST_DISABLED(request: NextRequest) {
 
 //   try {
 //     const body = await request.json().catch(() => ({}));

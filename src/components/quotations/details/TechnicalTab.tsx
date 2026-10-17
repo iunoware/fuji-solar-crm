@@ -279,13 +279,48 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
 
             <div className="flex flex-col gap-0.5">
               <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Overall Warranty</span>
-              <span className="font-bold text-sky-700 mt-1">{quotation.heaterWarranty || "5 Years Brand Warranty"}</span>
+              <span className="font-bold text-sky-700 mt-1">{(quotation as any).waterHeaterWarranty || quotation.heaterWarranty || (quotation as any).waterHeaterQuotation?.waterHeaterWarranty || "5 Years Brand Warranty"}</span>
             </div>
 
             <div className="flex flex-col gap-0.5">
               <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Space Occupied</span>
               <span className="font-semibold text-slate-800 mt-1">{(quotation as any).spaceOccupied || (quotation as any).waterHeaterQuotation?.spaceOccupied || "N/A"}</span>
             </div>
+
+            {((quotation as any).transportationCharge || (quotation as any).waterHeaterQuotation?.transportationCharge) && (
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Transportation Charges</span>
+                <span className="font-semibold text-slate-800 mt-1">{(quotation as any).transportationCharge || (quotation as any).waterHeaterQuotation?.transportationCharge}</span>
+              </div>
+            )}
+
+            {((quotation as any).installationCharge || (quotation as any).waterHeaterQuotation?.installationCharge) && (
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Installation Charges</span>
+                <span className="font-semibold text-slate-800 mt-1">{(quotation as any).installationCharge || (quotation as any).waterHeaterQuotation?.installationCharge}</span>
+              </div>
+            )}
+
+            {((quotation as any).packingAndForwardingCharge || (quotation as any).waterHeaterQuotation?.packingAndForwardingCharge) && (
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Packing & Forwarding Charges</span>
+                <span className="font-semibold text-slate-800 mt-1">{(quotation as any).packingAndForwardingCharge || (quotation as any).waterHeaterQuotation?.packingAndForwardingCharge}</span>
+              </div>
+            )}
+
+            {((quotation as any).liftingAndSiteHandlingLaborCharges || (quotation as any).waterHeaterQuotation?.liftingAndSiteHandlingLaborCharges) && (
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Lifting & Site Handling Charges</span>
+                <span className="font-semibold text-slate-800 mt-1">{(quotation as any).liftingAndSiteHandlingLaborCharges || (quotation as any).waterHeaterQuotation?.liftingAndSiteHandlingLaborCharges}</span>
+              </div>
+            )}
+
+            {((quotation as any).necessaryPlumingWorks || (quotation as any).waterHeaterQuotation?.necessaryPlumingWorks) && (
+              <div className="flex flex-col gap-0.5 col-span-2 md:col-span-3">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Necessary Plumbing Works</span>
+                <span className="font-semibold text-slate-800 mt-1">{(quotation as any).necessaryPlumingWorks || (quotation as any).waterHeaterQuotation?.necessaryPlumingWorks}</span>
+              </div>
+            )}
           </div>
         </div>
       )}

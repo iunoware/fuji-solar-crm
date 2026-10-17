@@ -329,8 +329,18 @@ export async function POST(
                     heatingCoilKw: wh.heatingCoilKw,
                     paymentTerms: wh.paymentTerms,
                     deliveryTerms: wh.deliveryTerms,
-                    warranty: wh.warranty,
+                    warranty: wh.waterHeaterWarranty || wh.warranty,
                     spaceOccupied: wh.spaceOccupied,
+                    transportationCharge: wh.transportationCharge,
+                    installationCharge:
+                      wh.installationCharge ||
+                      (wh.installationCharges != null
+                        ? wh.installationCharges.toString()
+                        : null),
+                    packingAndForwardingCharge: wh.packingAndForwardingCharge,
+                    liftingAndSiteHandlingLaborCharges: wh.liftingAndSiteHandlingLaborCharges,
+                    necessaryPlumingWorks: wh.necessaryPlumingWorks,
+                    waterHeaterWarranty: wh.waterHeaterWarranty || wh.warranty,
                   },
                 },
               }),
