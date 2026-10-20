@@ -3,6 +3,7 @@
 import { FileText, MoreVertical, Eye, Check, X, Edit, MessageSquare, AlertCircle } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { formatRupees } from "@/lib/quotation-utils";
 
 interface Quotation {
   id: string;
@@ -145,7 +146,11 @@ export default function ApprovalList({
                         </span>
                       )}
                       <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-bold leading-none">
-                        {item.version}
+                        {item.version
+                          ? String(item.version).toUpperCase().startsWith("V")
+                            ? String(item.version).toUpperCase()
+                            : `V${item.version}`
+                          : "V1"}
                       </span>
                     </div>
                   </td>
@@ -165,7 +170,7 @@ export default function ApprovalList({
 
                   {/* Amount */}
                   <td className="py-3.5 px-5 text-slate-950 font-black text-sm">
-                    ₹{item.totalAmount.toLocaleString("en-IN")}
+                    {formatRupees(item.totalAmount)}
                   </td>
 
                   {/* Status */}
@@ -179,6 +184,14 @@ export default function ApprovalList({
                       
                       {item.status === "Pending Approval" && (
                         <>
+                          <button
+                            onClick={() => router.push(`/quotations/new?editAndApprove=${item.id}`)}
+                            title="Edit & Approve"
+                            className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors border-none bg-transparent cursor-pointer inline-flex"
+                          >
+                            <Edit size={14} className="stroke-[2.5]" />
+                          </button>
+
                           <button
                             onClick={() => onApproveClick(item)}
                             title="Approve Quotation"
@@ -222,6 +235,12 @@ export default function ApprovalList({
                             {item.status === "Pending Approval" && (
                               <>
                                 <div className="border-t border-slate-100 my-1 select-none" />
+                                <button
+                                  onClick={() => { router.push(`/quotations/new?editAndApprove=${item.id}`); setActiveMenuId(null); }}
+                                  className="w-full px-3 py-1.5 hover:bg-blue-50 text-[11px] font-bold text-blue-700 flex items-center gap-2 cursor-pointer border-none bg-transparent"
+                                >
+                                  <Edit size={12} /> Edit & Approve
+                                </button>
                                 <button
                                   onClick={() => { onApproveClick(item); setActiveMenuId(null); }}
                                   className="w-full px-3 py-1.5 hover:bg-emerald-50 text-[11px] font-bold text-emerald-700 flex items-center gap-2 cursor-pointer border-none bg-transparent"

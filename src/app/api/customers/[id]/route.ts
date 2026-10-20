@@ -639,7 +639,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       companyName,
       gstNumber,
       contactPersonName,
-      contactPersonDesignation,
+      // contactPersonDesignation,
       broughtByAgentName,
       latitude,
       longitude,
@@ -813,16 +813,16 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       }
     }
 
-    if (contactPersonDesignation !== undefined) {
-      const trimmedDesignation = contactPersonDesignation ? contactPersonDesignation.trim() : null;
-      if (trimmedDesignation && trimmedDesignation.length > 150) {
-        return NextResponse.json({ error: "Contact Person Designation must not exceed 150 characters" }, { status: 400 });
-      }
-      if (trimmedDesignation !== existing.contactPersonDesignation) {
-        updateData.contactPersonDesignation = trimmedDesignation;
-        changedFields.push("Contact Person Designation");
-      }
-    }
+    // if (contactPersonDesignation !== undefined) {
+    //   const trimmedDesignation = contactPersonDesignation ? contactPersonDesignation.trim() : null;
+    //   if (trimmedDesignation && trimmedDesignation.length > 150) {
+    //     return NextResponse.json({ error: "Contact Person Designation must not exceed 150 characters" }, { status: 400 });
+    //   }
+    //   if (trimmedDesignation !== existing.contactPersonDesignation) {
+    //     updateData.contactPersonDesignation = trimmedDesignation;
+    //     changedFields.push("Contact Person Designation");
+    //   }
+    // }
 
     // 11. Agent / Referral Name
     if (broughtByAgentName !== undefined) {
@@ -1060,7 +1060,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
         companyName: true,
         gstNumber: true,
         contactPersonName: true,
-        contactPersonDesignation: true,
+        // contactPersonDesignation: true,
         broughtByAgentName: true,
         latitude: true,
         longitude: true,

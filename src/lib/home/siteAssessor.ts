@@ -463,7 +463,7 @@ export async function getSiteAssessorDashboardData(user: any) {
     }),
   ]);
 
-  const projects = customers.flatMap((customer) => {
+  const projects = customers.flatMap((customer): any[] => {
     const mappedAssessments = customer.siteAssessments.map((assessment) => ({
       ...assessment,
       status: assessment.completedAt ? "COMPLETED" : "PENDING",

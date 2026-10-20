@@ -184,12 +184,12 @@ export function sanitizeTableLoopBoundaries(docXml: string): string {
     if (docTblEnd !== -1) {
       // Strip any stray documents_needed loop tags outside this table
       const beforeTbl = xml.substring(0, docTblStart)
-        .replace(/\{{1,2}[\s\S]*?#\s*(documents_needed|documentsNeeded|documents_list|required_documents)[\s\S]*?\}{1,2}/gi, "")
-        .replace(/\{{1,2}[\s\S]*?\/\s*(documents_needed|documentsNeeded|documents_list|required_documents)[\s\S]*?\}{1,2}/gi, "");
+        .replace(/\{{1,2}[^}]*?#\s*(documents_needed|documentsNeeded|documents_list|required_documents)[^}]*?\}{1,2}/gi, "")
+        .replace(/\{{1,2}[^}]*?\/\s*(documents_needed|documentsNeeded|documents_list|required_documents)[^}]*?\}{1,2}/gi, "");
 
       const afterTbl = xml.substring(docTblEnd + 8)
-        .replace(/\{{1,2}[\s\S]*?#\s*(documents_needed|documentsNeeded|documents_list|required_documents)[\s\S]*?\}{1,2}/gi, "")
-        .replace(/\{{1,2}[\s\S]*?\/\s*(documents_needed|documentsNeeded|documents_list|required_documents)[\s\S]*?\}{1,2}/gi, "");
+        .replace(/\{{1,2}[^}]*?#\s*(documents_needed|documentsNeeded|documents_list|required_documents)[^}]*?\}{1,2}/gi, "")
+        .replace(/\{{1,2}[^}]*?\/\s*(documents_needed|documentsNeeded|documents_list|required_documents)[^}]*?\}{1,2}/gi, "");
 
       let tblXml = xml.substring(docTblStart, docTblEnd + 8);
 
@@ -204,32 +204,26 @@ export function sanitizeTableLoopBoundaries(docXml: string): string {
         const hasCloseLoop = /\{{1,2}\s*\/\s*(documents_needed|documentsNeeded|documents_list|documents|required_documents)\s*\}{1,2}/i.test(rowXml);
 
         if (!hasOpenLoop || !hasCloseLoop) {
-          // Strip existing loop tags in this row
-          rowXml = rowXml
-            .replace(/\{{1,2}[\s\S]*?[#\/]\s*(components|documents_needed|documentsNeeded|documents_list|documents|required_documents)[\s\S]*?\}{1,2}/gi, "");
-
           const tcMatches = Array.from(rowXml.matchAll(/<w:tc[\s>][\s\S]*?<\/w:tc>/g));
           if (tcMatches.length >= 2) {
-            let cleanCell1 = tcMatches[0][0];
-            let cleanCell2 = tcMatches[1][0];
+            const cell1Xml = tcMatches[0][0];
+            const cell2Xml = tcMatches[1][0];
 
-            if (!cleanCell1.includes("{{s_no}}") && !cleanCell1.includes("{{index}}")) {
-              cleanCell1 = cleanCell1.replace(/(<w:t(?:\s[^>]*)?>)([\s\S]*?)(<\/w:t>)/, "$1{{#documents_needed}}{{s_no}}$3");
-            } else {
-              cleanCell1 = cleanCell1.replace(/(<w:t(?:\s[^>]*)?>)/, "$1{{#documents_needed}}");
-            }
+            const tcPr1 = (cell1Xml.match(/<w:tcPr>[\s\S]*?<\/w:tcPr>/) || [""])[0];
+            const pPr1 = (cell1Xml.match(/<w:pPr>[\s\S]*?<\/w:pPr>/) || [""])[0];
+            const rPr1 = (cell1Xml.match(/<w:rPr>[\s\S]*?<\/w:rPr>/) || [""])[0];
 
-            if (!cleanCell2.includes("{{document_name}}")) {
-              cleanCell2 = cleanCell2.replace(/(<w:t(?:\s[^>]*)?>)([\s\S]*?)(<\/w:t>)/, "$1{{document_name}}{{/documents_needed}}$3");
-            } else {
-              cleanCell2 = cleanCell2.replace(/(<\/w:t>)(?![\s\S]*<\/w:t>)/, "{{/documents_needed}}$1");
-            }
+            const tcPr2 = (cell2Xml.match(/<w:tcPr>[\s\S]*?<\/w:tcPr>/) || [""])[0];
+            const pPr2 = (cell2Xml.match(/<w:pPr>[\s\S]*?<\/w:pPr>/) || [""])[0];
+            const rPr2 = (cell2Xml.match(/<w:rPr>[\s\S]*?<\/w:rPr>/) || [""])[0];
+
+            const newCell1 = `<w:tc>${tcPr1}<w:p>${pPr1}<w:r>${rPr1}<w:t>{{#documents_needed}}{{s_no}}</w:t></w:r></w:p></w:tc>`;
+            const newCell2 = `<w:tc>${tcPr2}<w:p>${pPr2}<w:r>${rPr2}<w:t>{{document_name}}</w:t></w:r><w:r>${rPr2}<w:t>{{/documents_needed}}</w:t></w:r></w:p></w:tc>`;
 
             rowXml =
               rowXml.substring(0, tcMatches[0].index) +
-              cleanCell1 +
-              rowXml.substring(tcMatches[0].index! + tcMatches[0][0].length, tcMatches[1].index) +
-              cleanCell2 +
+              newCell1 +
+              newCell2 +
               rowXml.substring(tcMatches[1].index! + tcMatches[1][0].length);
           }
         }

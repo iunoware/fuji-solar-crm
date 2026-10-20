@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 import { PdfService } from "@/lib/pdf/PdfService";
+import { generateReadablePdfFilename } from "@/lib/pdf/pdf-filename";
 import { promises as fs } from "fs";
 import path from "path";
 
@@ -18,6 +19,7 @@ export async function GET(
       "MANAGER",
       "CITY_ADMIN",
       "SITE_ENGINEER",
+      "SITE_ASSESSOR",
     );
     const { id } = await props.params;
 
@@ -33,7 +35,25 @@ export async function GET(
       );
     }
 
-    // PDF Download for internal verification allowed in any status (generating PDF does not approve quotation)
+    // Role-based permissions enforcement:
+    // City Admin can ONLY download APPROVED quotations they are authorized to access
+    if (user.role === "CITY_ADMIN") {
+      if (quotation.status !== "APPROVED") {
+        return NextResponse.json(
+          { error: "City Admin can only download approved quotations." },
+          { status: 403 },
+        );
+      }
+
+      const isCreator = quotation.createdById === user.id;
+      const isCityMatch = user.cityId ? quotation.customer?.cityId === user.cityId : true;
+      if (!isCreator && !isCityMatch) {
+        return NextResponse.json(
+          { error: "Access denied. You are not authorized to access this quotation." },
+          { status: 403 },
+        );
+      }
+    }
 
     // 1. Look for existing current PDF document
     const pdfDoc = await prisma.quotationDocument.findFirst({
@@ -94,10 +114,16 @@ export async function GET(
       });
     });
 
+    const readableFileName = generateReadablePdfFilename(
+      quotation.category,
+      quotation.variant,
+      quotation.customerName || quotation.customer?.name,
+    );
+
     return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${fileName}"`,
+        "Content-Disposition": `attachment; filename="${readableFileName}"`,
         "X-File-Path": `/uploads/pdfs/${fileName}`,
       },
     });

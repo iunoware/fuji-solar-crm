@@ -1433,3 +1433,1633 @@ enum ContractorWorkType {
   ELECTRICAL
   OTHER
 }
+<<<<<<< HEAD
+=======
+
+//  CITY 
+
+model City {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique @db.VarChar(100)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users              User[]
+  customers          Customer[]
+  reminders          Reminder[]
+  tasks              Task[]
+  marketingCampaigns MarketingCampaign[]
+
+  @@map("cities")
+}
+
+//  USER 
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  cityId       String?   @db.Uuid
+  city         City?     @relation(fields: [cityId], references: [id])
+  name         String    @db.VarChar(150)
+  email        String    @unique @db.VarChar(255)
+  phone        String?   @unique @db.VarChar(20)
+  passwordHash String
+  role         UserRole
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+  deletedBy    String?   @db.Uuid
+
+  assignedCustomers Customer[]       @relation("CustomerAssignedUser")
+  createdRemarks    CustomerRemark[]
+
+  createdReminders   Reminder[] @relation("ReminderCreatedBy")
+  assignedReminders  Reminder[] @relation("ReminderAssignedTo")
+  completedReminders Reminder[] @relation("ReminderCompletedBy")
+
+  pipelineChanges         PipelineHistory[]
+  projectStatusChanges    ProjectStatusHistory[]
+  assignedSiteVisits      SiteVisit[]
+  assignedProjects        Project[]
+  assignedServiceRequests ServiceRequest[]
+  activityLogs            ActivityLog[]
+
+  inventoryTransactions InventoryTransaction[]
+  materialIssues        MaterialIssue[]
+  deletedInventories    Inventory[]            @relation("InventoryDeletedBy")
+  passwordResetCodes    PasswordResetCode[]
+
+  createdTasks   Task[] @relation("TaskCreatedBy")
+  assignedTasks  Task[] @relation("TaskAssignedTo")
+  completedTasks Task[] @relation("TaskCompletedBy")
+
+  marketingCampaigns MarketingCampaign[]
+
+  siteAssessorCustomers    Customer[]       @relation("CustomerSiteAssessor")
+  submittedSiteAssessments SiteAssessment[] @relation("SiteAssessmentAssessedBy")
+
+  // Quotations approved by this user
+  approvedQuotations  Quotation[] @relation("QuotationApprovedBy")
+  rejectedQuotations  Quotation[] @relation("QuotationRejectedBy")
+  createdQuotations   Quotation[] @relation("QuotationCreatedBy")
+  generatedQuotations Quotation[] @relation("QuotationGeneratedBy")
+
+  uploadedTemplates  QuotationTemplate[]        @relation("TemplateUploadedBy")
+  quotationComments  QuotationComment[]         @relation("CommentUser")
+  quotationApprovals QuotationApprovalHistory[] @relation("ApprovalHistoryUser")
+
+  generatedDocuments QuotationDocument[] @relation("DocumentGeneratedBy")
+  verifiedDocuments  QuotationDocument[] @relation("DocumentVerifiedBy")
+  releasedDocuments  QuotationDocument[] @relation("DocumentReleasedBy")
+  archivedDocuments  QuotationDocument[] @relation("DocumentArchivedBy")
+
+  leadActivities LeadActivity[]
+
+  submittedCompletionReports  ProjectCompletionReport[] @relation("CompletionReportSubmittedBy")
+  engineeredCompletionReports ProjectCompletionReport[] @relation("CompletionReportSiteEngineer")
+
+  @@index([cityId])
+  @@index([role])
+  @@map("users")
+}
+
+//  CHANNEL PARTNER 
+
+model ChannelPartner {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(150)
+  phone     String?  @unique @db.VarChar(20)
+  email     String?  @unique @db.VarChar(255)
+  address   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Banking / payment details
+  bankName          String? @db.VarChar(150)
+  accountHolderName String? @db.VarChar(150)
+  accountNumber     String? @db.VarChar(50)
+  ifscCode          String? @db.VarChar(20)
+  branchName        String? @db.VarChar(150)
+  upiId             String? @db.VarChar(100)
+
+  customers Customer[]
+
+  @@map("channel_partners")
+}
+
+//  SCHEME 
+
+model Scheme {
+  id          String     @id @default(uuid()) @db.Uuid
+  name        String     @unique @db.VarChar(150)
+  description String?
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  customers   Customer[]
+
+  @@map("schemes")
+}
+
+//  CUSTOMER 
+
+model Customer {
+  id                   String          @id @default(uuid()) @db.Uuid
+  assignedUserId       String          @db.Uuid
+  assignedUser         User            @relation("CustomerAssignedUser", fields: [assignedUserId], references: [id])
+  cityId               String          @db.Uuid
+  city                 City            @relation(fields: [cityId], references: [id])
+  channelPartnerId     String?         @db.Uuid
+  channelPartner       ChannelPartner? @relation(fields: [channelPartnerId], references: [id])
+  schemeId             String?         @db.Uuid
+  scheme               Scheme?         @relation(fields: [schemeId], references: [id])
+  source               LeadSource
+  name                 String          @db.VarChar(150)
+  phone                String          @unique @db.VarChar(20)
+  email                String?         @db.VarChar(255)
+  address              String?
+  billingAddress       String?         @db.Text
+  ebNumber             String?         @db.VarChar(100)
+  broughtByAgentName   String?         @db.VarChar(150)
+  state                String?         @db.VarChar(100)
+  pincode              String?         @db.VarChar(20)
+  latitude             Decimal?        @db.Decimal(10, 7)
+  longitude            Decimal?        @db.Decimal(10, 7)
+  currentStage         PipelineStage   @default(LEAD_REGISTRATION)
+  customerType         CustomerType    @default(RESIDENTIAL)
+  companyName          String?         @db.VarChar(255)
+  gstNumber            String?         @db.VarChar(50)
+  contactPersonName    String?         @db.VarChar(150)
+  // contactPersonDesignation String?         @db.VarChar(150)
+  convertedToProjectAt DateTime?
+  lostAt               DateTime?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  deletedAt            DateTime?
+
+  siteAssessorId         String?                   @db.Uuid
+  siteAssessor           User?                     @relation("CustomerSiteAssessor", fields: [siteAssessorId], references: [id])
+  siteAssessorAssignedAt DateTime?
+  siteAssessments        SiteAssessment[]
+  completionReports      ProjectCompletionReport[]
+
+  remarks           CustomerRemark[]
+  reminders         Reminder[]
+  pipelineHistory   PipelineHistory[]
+  projects          Project[]
+  customerDocuments CustomerDocument[]
+  conversations     Conversation[]
+  leadActivities    LeadActivity[]
+  quotations        Quotation[]
+  invoices          Invoice[]
+
+  @@index([assignedUserId])
+  @@index([cityId])
+  @@index([currentStage])
+  @@map("customers")
+}
+
+//  CUSTOMER REMARK 
+
+model CustomerRemark {
+  id          String   @id @default(uuid()) @db.Uuid
+  customerId  String   @db.Uuid
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  createdById String   @db.Uuid
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  remark      String
+  createdAt   DateTime @default(now())
+
+  @@index([customerId])
+  @@map("customer_remarks")
+}
+
+//  REMINDER 
+
+model Reminder {
+  id String @id @default(uuid()) @db.Uuid
+
+  cityId String? @db.Uuid
+  city   City?   @relation(fields: [cityId], references: [id], onDelete: SetNull)
+
+  customerId String?   @db.Uuid
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  projectId String?  @db.Uuid
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  createdById String @db.Uuid
+  createdBy   User   @relation("ReminderCreatedBy", fields: [createdById], references: [id])
+
+  assignedToId String @db.Uuid
+  assignedTo   User   @relation("ReminderAssignedTo", fields: [assignedToId], references: [id])
+
+  completedById String? @db.Uuid
+  completedBy   User?   @relation("ReminderCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+
+  type     ReminderType     @default(GENERAL)
+  priority ReminderPriority @default(NORMAL)
+  status   ReminderStatus   @default(PENDING)
+
+  title       String  @db.VarChar(255)
+  description String?
+
+  dueAt DateTime
+
+  completedAt DateTime?
+  cancelledAt DateTime?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([cityId])
+  @@index([customerId])
+  @@index([projectId])
+  @@index([createdById])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([dueAt])
+  @@index([assignedToId, status, dueAt])
+  @@map("reminders")
+}
+
+//  PIPELINE HISTORY 
+
+model PipelineHistory {
+  id          String         @id @default(uuid()) @db.Uuid
+  customerId  String         @db.Uuid
+  customer    Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  fromStage   PipelineStage?
+  toStage     PipelineStage
+  changedById String         @db.Uuid
+  changedBy   User           @relation(fields: [changedById], references: [id])
+  changedAt   DateTime       @default(now())
+  note        String         @default("")
+
+  @@index([customerId])
+  @@map("pipeline_history")
+}
+
+//  PROJECT 
+
+model Project {
+  id String @id @default(uuid()) @db.Uuid
+
+  customerId String   @db.Uuid
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  assignedEngineerId String? @db.Uuid
+  assignedEngineer   User?   @relation(fields: [assignedEngineerId], references: [id])
+
+  projectCode String @unique @db.VarChar(50)
+  projectName String @db.VarChar(255)
+
+  systemKw Decimal @db.Decimal(10, 2)
+
+  siteAssessment SiteAssessment?
+
+  status ProjectStatus @default(ACTIVE)
+
+  // Installation type kept as free text; client has not confirmed enum values.
+  installationType String?
+
+  // Structure type: NORMAL or TALL (confirmed by client).
+  structureType StructureType?
+
+  // Timeline
+  expectedStartDate      DateTime?
+  expectedCompletionDate DateTime?
+  actualStartDate        DateTime?
+  actualCompletionDate   DateTime?
+  // Delay is calculated in application code using expectedCompletionDate vs actualCompletionDate.
+
+  notes    String?
+  priority String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  statusHistory           ProjectStatusHistory[]
+  siteVisits              SiteVisit[]
+  installations           Installation[]
+  quotationId             String?                   @unique @db.Uuid
+  quotation               Quotation?                @relation(fields: [quotationId], references: [id])
+  invoices                Invoice[]
+  materialReconciliations MaterialReconciliation[]
+  materialIssues          MaterialIssue[]
+  serviceRequests         ServiceRequest[]
+  reminders               Reminder[]
+  tasks                   Task[]
+  contractorWorks         ProjectContractorWork[]
+  completionReports       ProjectCompletionReport[]
+
+  @@index([customerId])
+  @@index([assignedEngineerId])
+  @@index([status])
+  @@map("projects")
+}
+
+//  PROJECT STATUS HISTORY 
+
+model ProjectStatusHistory {
+  id String @id @default(uuid()) @db.Uuid
+
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  oldStatus ProjectStatus?
+  newStatus ProjectStatus
+
+  changedById String @db.Uuid
+  changedBy   User   @relation(fields: [changedById], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([projectId])
+  @@map("project_status_history")
+}
+
+//  SITE VISIT 
+
+model SiteVisit {
+  id String @id @default(uuid()) @db.Uuid
+
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  assignedToId String @db.Uuid
+  assignedTo   User   @relation(fields: [assignedToId], references: [id])
+
+  visitDate DateTime
+
+  status VisitStatus @default(SCHEDULED)
+
+  remarks String?
+
+  completedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([projectId])
+  @@index([assignedToId])
+  @@map("site_visits")
+}
+
+//  SITE ASSESSMENT 
+
+model SiteAssessment {
+  id         String   @id @default(uuid()) @db.Uuid
+  customerId String   @db.Uuid
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  projectId String?  @unique @db.Uuid
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  assessedById String @db.Uuid
+  assessedBy   User   @relation("SiteAssessmentAssessedBy", fields: [assessedById], references: [id])
+
+  buildingOwnerName         String  @db.VarChar(255)
+  area                      String  @db.VarChar(255)
+  entranceFacing            String  @db.VarChar(100)
+  numberOfFloors            Int
+  mainBoxLocation           String  @db.VarChar(255)
+  inverterPlacement         String  @db.VarChar(255)
+  roofAreaSqFt              Float
+  shadowIssue               String  @db.VarChar(50)
+  structureRequirement      String  @db.VarChar(100)
+  structureDirection        String  @db.VarChar(100)
+  earthPitSpace             String  @db.VarChar(100)
+  panelUploadingFeasibility String  @db.VarChar(100)
+  recommendedSystemCapacity String  @db.VarChar(100)
+  customerInstructions      String? @db.Text
+  transitionNote            String  @db.Text
+
+  completedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([assessedById])
+  @@map("site_assessments")
+}
+
+//  PROJECT COMPLETION REPORT 
+
+model ProjectCompletionReport {
+  id         String   @id @default(uuid()) @db.Uuid
+  customerId String   @db.Uuid
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  projectId String?  @db.Uuid
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  submittedById String @db.Uuid
+  submittedBy   User   @relation("CompletionReportSubmittedBy", fields: [submittedById], references: [id])
+
+  // Customer & Project Info
+  customerName        String   @db.VarChar(150)
+  address             String?  @db.Text
+  mobileNumber        String   @db.VarChar(20)
+  capacity            String   @db.VarChar(100)
+  installationDate    DateTime
+  serviceConnectionNo String?  @db.VarChar(100)
+  invoiceNumber       String?  @db.VarChar(100)
+  serviceTariff       String?  @db.VarChar(100)
+
+  // Solar System Details (ON GRID / OFF GRID / SWP)
+  systemType            String   @db.VarChar(100)
+  systemMake            String?  @db.VarChar(150)
+  systemCapacity        String   @db.VarChar(100)
+  totalPanels           Int?
+  panelSerialNumbers    String[] @default([])
+  seriesConfiguration   String?  @db.VarChar(100)
+  parallelConfiguration String?  @db.VarChar(100)
+
+  // Technical & Inverter Details
+  inverterMakeModel     String?  @db.VarChar(150)
+  inverterCapacity      String?  @db.VarChar(100)
+  dcCableSpec           String?  @db.VarChar(100)
+  acCableSpec           String?  @db.VarChar(100)
+  numberOfMppt          String?  @db.VarChar(50)
+  voc                   String?  @db.VarChar(50)
+  vmp                   String?  @db.VarChar(50)
+  maxCurrentAc          String?  @db.VarChar(50)
+  maxCurrentDc          String?  @db.VarChar(50)
+  phase                 String?  @db.VarChar(20)
+  vac                   String?  @db.VarChar(50)
+  inverterSerialNumbers String[] @default([])
+
+  // Battery Details (Optional)
+  batteryMake          String?  @db.VarChar(150)
+  batteryCapacity      String?  @db.VarChar(100)
+  numberOfBatteries    Int?
+  batterySerialNumbers String[] @default([])
+
+  // Installation Checklist (Yes / No / Details)
+  photoWithCustomer    Boolean @default(false)
+  photoWithoutCustomer Boolean @default(false)
+  rmsDetails           String? @db.VarChar(255)
+  structureDetails     String? @db.VarChar(255)
+  earthDetails         String? @db.VarChar(255)
+
+  // Portal Details (Credentials)
+  portalUserId   String? @db.VarChar(150)
+  portalPassword String? @db.VarChar(150)
+
+  // Site Team Details
+  siteInChargeName String? @db.VarChar(150)
+  siteEngineerId   String? @db.Uuid
+  siteEngineer     User?   @relation("CompletionReportSiteEngineer", fields: [siteEngineerId], references: [id], onDelete: SetNull)
+  teamMember1      String? @db.VarChar(150)
+  teamMember2      String? @db.VarChar(150)
+  teamMember3      String? @db.VarChar(150)
+  vehicleDetails   String? @db.VarChar(255)
+
+  transitionNote String   @db.Text
+  completedAt    DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([projectId])
+  @@index([submittedById])
+  @@map("project_completion_reports")
+}
+
+//  INSTALLATION 
+
+model Installation {
+  id String @id @default(uuid()) @db.Uuid
+
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  installationDate DateTime
+
+  status InstallationStatus @default(SCHEDULED)
+
+  remarks String?
+
+  completedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([projectId])
+  @@map("installations")
+}
+
+//  SERVICE REQUEST 
+
+model ServiceRequest {
+  id String @id @default(uuid()) @db.Uuid
+
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  title String @db.VarChar(255)
+
+  description String?
+
+  status ServiceStatus @default(OPEN)
+
+  assignedToId String? @db.Uuid
+  assignedTo   User?   @relation(fields: [assignedToId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  completedAt DateTime?
+
+  @@index([projectId])
+  @@index([assignedToId])
+  @@map("service_requests")
+}
+
+//  DOCUMENT MASTER 
+
+model DocumentMaster {
+  id String @id @default(uuid()) @db.Uuid
+
+  name String @db.VarChar(255)
+
+  inputType DocumentInputType
+
+  isRequired Boolean @default(false)
+
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  customerDocuments CustomerDocument[]
+
+  @@map("documents_master")
+}
+
+//  CUSTOMER DOCUMENT 
+
+model CustomerDocument {
+  id String @id @default(uuid()) @db.Uuid
+
+  customerId String   @db.Uuid
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  documentId String         @db.Uuid
+  document   DocumentMaster @relation(fields: [documentId], references: [id])
+
+  customDocumentName String?
+
+  documentValue String?
+
+  isRequired Boolean @default(true)
+
+  isCompleted Boolean @default(false)
+
+  remarks String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([documentId])
+  @@map("customer_documents")
+}
+
+//  MATERIAL RECONCILIATION 
+
+model MaterialReconciliation {
+  id String @id @default(uuid()) @db.Uuid
+
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  materialId String   @db.Uuid
+  material   Material @relation(fields: [materialId], references: [id])
+
+  requiredQty  Decimal @db.Decimal(10, 2)
+  issuedQty    Decimal @db.Decimal(10, 2)
+  usedQty      Decimal @db.Decimal(10, 2)
+  remainingQty Decimal @db.Decimal(10, 2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+  @@index([materialId])
+  @@map("material_reconciliation")
+}
+
+//  INVOICE 
+
+model Invoice {
+  id String @id @default(uuid()) @db.Uuid
+
+  projectId String?  @db.Uuid
+  project   Project? @relation(fields: [projectId], references: [id])
+
+  customerId String?   @db.Uuid
+  customer   Customer? @relation(fields: [customerId], references: [id])
+
+  quotationId String?    @db.Uuid
+  quotation   Quotation? @relation(fields: [quotationId], references: [id])
+
+  invoiceNumber String @db.VarChar(100)
+
+  version         Int     @default(1)
+  isLatestVersion Boolean @default(true)
+
+  // Amount is after tax (label set in UI).
+  amount Decimal @db.Decimal(12, 2)
+
+  invoiceDate DateTime?
+
+  status InvoiceStatus @default(PENDING)
+
+  pdfUrl String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  payments Payment[]
+
+  @@unique([invoiceNumber, version])
+  @@index([projectId])
+  @@map("invoices")
+}
+
+//  PAYMENT 
+
+model Payment {
+  id String @id @default(uuid()) @db.Uuid
+
+  invoiceId String  @db.Uuid
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  amount        Decimal     @db.Decimal(12, 2)
+  paymentMode   PaymentMode
+  transactionId String?
+  receiptNumber String?     @db.VarChar(100)
+
+  paidAt DateTime
+
+  createdAt DateTime @default(now())
+
+  @@index([invoiceId])
+  @@map("payments")
+}
+
+//  ACTIVITY LOG 
+
+model ActivityLog {
+  id String @id @default(uuid()) @db.Uuid
+
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id])
+
+  entityType String @db.VarChar(100)
+  entityId   String @db.Uuid
+
+  action ActivityAction
+
+  oldData  Json?
+  newData  Json?
+  metadata Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([entityType])
+  @@index([entityId])
+  @@map("activity_logs")
+}
+
+//  INVENTORY 
+// cityId is now optional — inventory HQ is Madurai.
+// Existing city-linked records remain valid.
+// New records can be created without a city (cityId = null).
+// @@unique([cityId, materialId]) removed to avoid migration failures with null cityId
+// and to allow HQ + city records for the same material during transition.
+// Duplicate prevention is enforced in application code.
+
+model Inventory {
+  id         String @id @default(uuid()) @db.Uuid
+  materialId String @unique @db.Uuid
+
+  material Material @relation(fields: [materialId], references: [id])
+
+  quantity     Decimal  @default(0) @db.Decimal(12, 2)
+  purchaseCost Decimal? @db.Decimal(12, 2)
+  minimumStock Decimal? @db.Decimal(12, 2)
+
+  isActive    Boolean  @default(true)
+  stockInDate DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  deletedAt    DateTime?
+  deletedById  String?   @db.Uuid
+  deleteReason String?
+
+  deletedBy User? @relation("InventoryDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+
+  transactions InventoryTransaction[]
+  issueItems   MaterialIssueItem[]
+
+  @@index([quantity])
+  @@index([deletedAt])
+  @@index([deletedById])
+  @@map("inventory")
+}
+
+//  INVENTORY TRANSACTION 
+
+model InventoryTransaction {
+  id String @id @default(uuid()) @db.Uuid
+
+  inventoryId String    @db.Uuid
+  inventory   Inventory @relation(fields: [inventoryId], references: [id])
+
+  materialIssueId String?        @db.Uuid
+  materialIssue   MaterialIssue? @relation(fields: [materialIssueId], references: [id], onDelete: SetNull)
+
+  type     InventoryTransactionType
+  quantity Decimal                  @db.Decimal(12, 2)
+  remarks  String?
+
+  createdById String @db.Uuid
+  createdBy   User   @relation(fields: [createdById], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([inventoryId])
+  @@index([materialIssueId])
+  @@index([createdById])
+  @@index([createdAt])
+  @@map("inventory_transactions")
+}
+
+//  MATERIAL ISSUE 
+// Records a batch of materials issued to a project.
+// Includes delivery and receipt details.
+
+model MaterialIssue {
+  id          String @id @default(uuid()) @db.Uuid
+  issueNumber String @unique @db.VarChar(100)
+
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id])
+
+  issuedById String @db.Uuid
+  issuedBy   User   @relation(fields: [issuedById], references: [id])
+
+  issuedAt DateTime @default(now())
+
+  // Delivery details
+  deliveryPersonName  String? @db.VarChar(150)
+  deliveryPersonPhone String? @db.VarChar(20)
+  deliveryVehicleNo   String? @db.VarChar(50)
+  deliveryAddress     String?
+
+  // Receiver details
+  receivedByName  String? @db.VarChar(150)
+  receivedByPhone String? @db.VarChar(20)
+
+  remarks String?
+
+  items        MaterialIssueItem[]
+  transactions InventoryTransaction[]
+
+  @@index([projectId])
+  @@index([issuedAt])
+  @@map("material_issues")
+}
+
+//  MATERIAL ISSUE ITEM 
+
+model MaterialIssueItem {
+  id String @id @default(uuid()) @db.Uuid
+
+  issueId String        @db.Uuid
+  issue   MaterialIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  inventoryId String    @db.Uuid
+  inventory   Inventory @relation(fields: [inventoryId], references: [id])
+
+  issuedQty   Decimal @db.Decimal(12, 2)
+  usedQty     Decimal @default(0) @db.Decimal(12, 2)
+  returnedQty Decimal @default(0) @db.Decimal(12, 2)
+
+  @@unique([issueId, inventoryId])
+  @@index([issueId])
+  @@index([inventoryId])
+  @@map("material_issue_items")
+}
+
+//  MATERIAL 
+
+model Material {
+  id         String @id @default(uuid()) @db.Uuid
+  categoryId String @db.Uuid
+  brandId    String @db.Uuid
+
+  category MaterialCategory @relation(fields: [categoryId], references: [id])
+  brand    Brand            @relation(fields: [brandId], references: [id])
+
+  name     String  @db.VarChar(255)
+  unit     String  @db.VarChar(50)
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  inventory               Inventory[]
+  materialReconciliations MaterialReconciliation[]
+
+  @@unique([categoryId, brandId, name])
+  @@index([categoryId])
+  @@index([brandId])
+  @@map("materials")
+}
+
+//  MATERIAL CATEGORY 
+
+model MaterialCategory {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique @db.VarChar(100)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  brands    Brand[]
+  materials Material[]
+
+  @@map("material_categories")
+}
+
+//  BRAND 
+
+model Brand {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique @db.VarChar(150)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  categories MaterialCategory[]
+  materials  Material[]
+
+  @@map("brands")
+}
+
+//  PROJECT CONTRACTOR WORK 
+// Tracks outsourced work on a project (structure fitting, wiring, electrical, etc.).
+// Contractor details are stored inline — no separate Contractor master table.
+
+model ProjectContractorWork {
+  id String @id @default(uuid()) @db.Uuid
+
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  workType ContractorWorkType
+
+  contractorName  String  @db.VarChar(150)
+  companyName     String? @db.VarChar(150)
+  phone           String? @db.VarChar(20)
+  address         String?
+  workDescription String?
+
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  remarks String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+  @@map("project_contractor_works")
+}
+
+//  CONVERSATION 
+
+model Conversation {
+  id             String               @id @default(uuid()) @db.Uuid
+  platform       ConversationPlatform
+  platformUserId String
+  username       String?
+  displayName    String?
+  customerId     String?              @db.Uuid
+  customer       Customer?            @relation(fields: [customerId], references: [id])
+  status         ConversationStatus   @default(NEW)
+  unreadCount    Int                  @default(0)
+  lastMessageAt  DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  messages       Message[]
+
+  @@unique([platform, platformUserId])
+  @@index([customerId])
+  @@map("conversations")
+}
+
+//  MESSAGE 
+
+model Message {
+  id             String           @id @default(uuid()) @db.Uuid
+  conversationId String           @db.Uuid
+  conversation   Conversation     @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String?
+  metaMessageId  String?          @unique
+  direction      MessageDirection
+  text           String
+  createdAt      DateTime         @default(now())
+
+  @@index([conversationId])
+  @@index([createdAt])
+  @@index([senderId])
+  @@map("messages")
+}
+
+//  PASSWORD RESET CODE 
+
+model PasswordResetCode {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id])
+
+  email    String @db.VarChar(255)
+  codeHash String
+
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([email])
+  @@index([expiresAt])
+  @@map("password_reset_codes")
+}
+
+//  TASK 
+
+model Task {
+  id String @id @default(uuid()) @db.Uuid
+
+  cityId String @db.Uuid
+  city   City   @relation(fields: [cityId], references: [id])
+
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id])
+
+  createdById String @db.Uuid
+  createdBy   User   @relation("TaskCreatedBy", fields: [createdById], references: [id])
+
+  assignedToId String @db.Uuid
+  assignedTo   User   @relation("TaskAssignedTo", fields: [assignedToId], references: [id])
+
+  completedById String? @db.Uuid
+  completedBy   User?   @relation("TaskCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+
+  title       String  @db.VarChar(255)
+  description String?
+
+  priority ReminderPriority @default(NORMAL)
+  status   ReminderStatus   @default(PENDING)
+
+  dueAt DateTime?
+
+  completedAt DateTime?
+  cancelledAt DateTime?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([cityId])
+  @@index([projectId])
+  @@index([createdById])
+  @@index([assignedToId])
+  @@index([status])
+  @@map("tasks")
+}
+
+//  MARKETING CAMPAIGN 
+
+model MarketingCampaign {
+  id String @id @default(uuid()) @db.Uuid
+
+  name String @db.VarChar(255)
+
+  source LeadSource
+
+  cityId String? @db.Uuid
+  city   City?   @relation(fields: [cityId], references: [id], onDelete: SetNull)
+
+  amount Decimal @db.Decimal(12, 2)
+
+  startDate DateTime
+
+  endDate DateTime?
+
+  status CampaignStatus @default(ACTIVE)
+
+  notes String?
+
+  createdById String @db.Uuid
+  createdBy   User   @relation(fields: [createdById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([source])
+  @@index([cityId])
+  @@index([status])
+  @@index([startDate])
+  @@map("marketing_campaigns")
+}
+
+//  LEAD ACTIVITY (AUDIT LOG)
+
+model LeadActivity {
+  id        String         @id @default(uuid()) @db.Uuid
+  leadId    String         @db.Uuid
+  lead      Customer       @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  userId    String         @db.Uuid
+  user      User           @relation(fields: [userId], references: [id])
+  action    String // e.g. STAGE_CHANGED, LEAD_CREATED, LEAD_UPDATED, etc.
+  fromStage PipelineStage?
+  toStage   PipelineStage?
+  notes     String?        @db.Text
+  createdAt DateTime       @default(now())
+
+  @@index([leadId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("lead_activities")
+}
+
+//  QUOTATION 
+// Versioning: each revision creates a new row with an incremented version number.
+// isLatestVersion=true marks the currently active quotation.
+// After approval: status=APPROVED and isLocked=true — no further edits allowed.
+// History is maintained via quotationNumber + version + isLatestVersion.
+
+//  QUOTATION TEMPLATE 
+
+model QuotationTemplate {
+  id String @id @default(uuid()) @db.Uuid
+
+  name String @unique
+
+  category     QuotationCategory
+  variant      SolarSystemVariant?
+  customerType CustomerType        @default(RESIDENTIAL)
+  productModel String?             @db.VarChar(150)
+
+  fileName String
+  filePath String
+
+  version Int @default(1)
+
+  isActive Boolean @default(true)
+
+  uploadedById String @db.Uuid
+  uploadedBy   User   @relation("TemplateUploadedBy", fields: [uploadedById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  quotations Quotation[]
+  documents  QuotationDocument[]
+
+  @@index([category])
+  @@index([variant])
+  @@index([customerType])
+  @@index([productModel])
+  @@index([uploadedById])
+  @@map("quotation_templates")
+}
+
+model Quotation {
+  id String @id @default(uuid()) @db.Uuid
+
+  customerId String   @db.Uuid
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  projectId String?  @unique @db.Uuid
+  project   Project?
+
+  // Quotation Details
+  quotationNumber String @db.VarChar(100)
+
+  category QuotationCategory
+  variant  SolarSystemVariant?
+
+  version         Int     @default(1)
+  isLatestVersion Boolean @default(true)
+
+  revisionCode  String? @db.VarChar(50)
+  revisionNotes String?
+
+  status         QuotationStatus @default(DRAFT)
+  documentStatus DocumentStatus  @default(NOT_GENERATED)
+  quotationDate  DateTime?
+  issuedAt       DateTime?
+
+  // Historical Customer & Document Snapshot
+  customerType        CustomerType @default(RESIDENTIAL)
+  companyName         String?      @db.VarChar(255)
+  gstNumber           String?      @db.VarChar(50)
+  contactPersonName   String?      @db.VarChar(150)
+  // contactPersonDesignation String?      @db.VarChar(150)
+  customerName        String?      @db.VarChar(255)
+  customerPhone       String?      @db.VarChar(50)
+  customerEmail       String?      @db.VarChar(255)
+  customerAddress     String?      @db.Text
+  installationAddress String?      @db.Text
+  customerCity        String?      @db.VarChar(100)
+  offerValidity       String?      @db.VarChar(50)
+  preparedBy          String?      @db.VarChar(100)
+
+  // Commercial Single Source of Truth
+  amount            Decimal  @db.Decimal(12, 2)
+  discount          Decimal  @default(0) @db.Decimal(12, 2)
+  gst               Decimal  @default(0) @db.Decimal(12, 2)
+  gstAmount         Decimal  @default(0) @db.Decimal(12, 2)
+  additionalCharges Decimal  @default(0) @db.Decimal(12, 2)
+  applySubsidy      Boolean  @default(false)
+  subsidyScheme     String?  @db.VarChar(150)
+  subsidyAmount     Decimal  @default(0) @db.Decimal(12, 2)
+  taxableAmount     Decimal  @default(0) @db.Decimal(12, 2)
+  totalProjectCost  Decimal  @default(0) @db.Decimal(12, 2)
+  finalAmount       Decimal  @db.Decimal(12, 2)
+  amountInWords     String?  @db.Text
+  ratePerKw         Decimal? @db.Decimal(12, 2)
+  unitPrice         Decimal? @db.Decimal(12, 2)
+  quantity          Int      @default(1)
+  paymentTerms      String?  @db.Text
+
+  // Approval
+  isLocked Boolean   @default(false)
+  lockedAt DateTime?
+
+  approvedById String? @db.Uuid
+  approvedBy   User?   @relation("QuotationApprovedBy", fields: [approvedById], references: [id])
+
+  approvedAt    DateTime?
+  approvalNotes String?
+
+  rejectedById    String?   @db.Uuid
+  rejectedBy      User?     @relation("QuotationRejectedBy", fields: [rejectedById], references: [id])
+  rejectedAt      DateTime?
+  rejectionReason String?   @db.Text
+
+  // Revisions & Version Hierarchy
+  parentQuotationId String?     @db.Uuid
+  parentQuotation   Quotation?  @relation("QuotationRevisions", fields: [parentQuotationId], references: [id], onDelete: SetNull)
+  revisions         Quotation[] @relation("QuotationRevisions")
+
+  // Generated PDF
+  pdfUrl         String?
+  pdfGeneratedAt DateTime?
+  generatedById  String?   @db.Uuid
+  generatedBy    User?     @relation("QuotationGeneratedBy", fields: [generatedById], references: [id])
+
+  // Template Used
+  templateId String?            @db.Uuid
+  template   QuotationTemplate? @relation(fields: [templateId], references: [id])
+
+  // Remarks
+  notes           String?
+  internalRemarks String?
+  documentsNeeded String? @db.Text
+
+  createdById String @db.Uuid
+  createdBy   User   @relation("QuotationCreatedBy", fields: [createdById], references: [id])
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  // Product Specifications (1:1 Relations)
+  solarSystemQuotation SolarSystemQuotation?
+  waterPumpQuotation   WaterPumpQuotation?
+  waterHeaterQuotation WaterHeaterQuotation?
+  streetLightQuotation StreetLightQuotation?
+
+  // Dynamic Structure Relations (1:N Relations)
+  components QuotationComponent[]
+  timelines  QuotationTimeline[]
+
+  // Core Relations
+  items           QuotationItem[]
+  invoices        Invoice[]
+  comments        QuotationComment[]         @relation("QuotationComments")
+  approvalHistory QuotationApprovalHistory[] @relation("QuotationApprovalHistory")
+  documents       QuotationDocument[]
+
+  @@unique([quotationNumber, version])
+  @@index([customerId])
+  @@index([category])
+  @@index([variant])
+  @@index([status])
+  @@index([documentStatus])
+  @@index([approvedById])
+  @@index([templateId])
+  @@index([isLatestVersion])
+  @@map("quotations")
+}
+
+model QuotationDocument {
+  id          String    @id @default(uuid()) @db.Uuid
+  quotationId String    @db.Uuid
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  version    Int            @default(1)
+  fileFormat String         @default("DOCX")
+  fileName   String
+  filePath   String
+  status     DocumentStatus @default(UNDER_REVIEW)
+  isCurrent  Boolean        @default(true)
+  isLocked   Boolean        @default(false)
+
+  templateId      String?            @db.Uuid
+  template        QuotationTemplate? @relation(fields: [templateId], references: [id])
+  templateVersion Int?
+  templateName    String?
+
+  generatedById String @db.Uuid
+  generatedBy   User   @relation("DocumentGeneratedBy", fields: [generatedById], references: [id])
+
+  verifiedById String?   @db.Uuid
+  verifiedBy   User?     @relation("DocumentVerifiedBy", fields: [verifiedById], references: [id])
+  verifiedAt   DateTime?
+
+  releasedById String?   @db.Uuid
+  releasedBy   User?     @relation("DocumentReleasedBy", fields: [releasedById], references: [id])
+  releasedAt   DateTime?
+
+  archivedById String?   @db.Uuid
+  archivedBy   User?     @relation("DocumentArchivedBy", fields: [archivedById], references: [id])
+  archivedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([quotationId])
+  @@index([status])
+  @@index([isCurrent])
+  @@map("quotation_documents")
+}
+
+//  QUOTATION ITEM 
+
+model QuotationItem {
+  id String @id @default(uuid()) @db.Uuid
+
+  quotationId String    @db.Uuid
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  itemName  String  @db.VarChar(255)
+  quantity  Decimal @db.Decimal(10, 2)
+  unitPrice Decimal @db.Decimal(12, 2)
+  total     Decimal @db.Decimal(12, 2)
+
+  @@index([quotationId])
+  @@map("quotation_items")
+}
+
+//  QUOTATION COMMENT 
+
+model QuotationComment {
+  id          String    @id @default(uuid()) @db.Uuid
+  quotationId String    @db.Uuid
+  quotation   Quotation @relation("QuotationComments", fields: [quotationId], references: [id], onDelete: Cascade)
+  userId      String    @db.Uuid
+  user        User      @relation("CommentUser", fields: [userId], references: [id])
+  comment     String
+  createdAt   DateTime  @default(now())
+
+  @@index([quotationId])
+  @@index([userId])
+  @@map("quotation_comments")
+}
+
+//  QUOTATION APPROVAL HISTORY 
+
+model QuotationApprovalHistory {
+  id            String    @id @default(uuid()) @db.Uuid
+  quotationId   String    @db.Uuid
+  quotation     Quotation @relation("QuotationApprovalHistory", fields: [quotationId], references: [id], onDelete: Cascade)
+  performedById String    @db.Uuid
+  performedBy   User      @relation("ApprovalHistoryUser", fields: [performedById], references: [id])
+  action        String
+  remarks       String?
+  createdAt     DateTime  @default(now())
+
+  @@index([quotationId])
+  @@index([performedById])
+  @@map("quotation_approval_history")
+}
+
+// ── PRODUCT-SPECIFIC QUOTATION SPECIFICATIONS ────────────────────────────────
+
+model SolarSystemQuotation {
+  id          String    @id @default(uuid()) @db.Uuid
+  quotationId String    @unique @db.Uuid
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  // Basic Details
+  systemCapacity String? @db.VarChar(100)
+  subsidyScheme  String? @db.VarChar(150)
+  serialNumber   String? @db.VarChar(100)
+  submittedTo    String? @db.VarChar(255)
+  address        String? @db.Text
+  contactNumber  String? @db.VarChar(50)
+  ebNumber       String? @db.VarChar(100)
+  tariff         String? @db.VarChar(100)
+
+  // Project Summary
+  plantCapacity               String? @db.VarChar(100)
+  moduleTechnology            String? @db.VarChar(150)
+  mountingStructureTechnology String? @db.VarChar(150)
+  projectType                 String? @db.VarChar(100)
+  requiredSpace               String? @db.VarChar(100)
+  schemeType                  String? @db.VarChar(100)
+  reference                   String? @db.VarChar(255)
+
+  // ROI
+  forecastedSolarGeneration Decimal? @db.Decimal(12, 2)
+  energyRatePerAnnum        Decimal? @db.Decimal(12, 2)
+  dailyGenerationPerKw      Decimal? @default(5.00) @db.Decimal(12, 2)
+  forecastedPaybackMonths   Int?
+  ebBillBeforeSolar         Decimal? @db.Decimal(12, 2)
+  ebBillAfterSolar          String?  @db.VarChar(255)
+  plantLife                 Int?
+  monthlySavings            Decimal? @db.Decimal(12, 2)
+
+  // Client Scope
+  acCableScope       Boolean? @default(false)
+  govtApprovalScope  Boolean? @default(false)
+  civilWorkScope     Boolean? @default(false)
+  wifiScope          Boolean? @default(false)
+  unloadingScope     Boolean? @default(false)
+  governmentApproval String?  @db.Text
+  civilWork          String?  @db.Text
+  includingCivilWork String?  @default("Yes") @db.VarChar(20)
+
+  // Commercial
+  systemSize        String?  @db.VarChar(100)
+  quantity          Int?     @default(1)
+  nos               String?  @default("01") @db.VarChar(20)
+  ratePerKw         Decimal? @db.Decimal(12, 2)
+  gst               Decimal? @db.Decimal(12, 2)
+  additionalCharges Decimal? @db.Decimal(12, 2)
+  totalAmount       Decimal? @db.Decimal(12, 2)
+  subsidyAmount     Decimal? @db.Decimal(12, 2)
+  offerValidity     String?  @db.VarChar(100)
+
+  // Warranty
+  moduleProductWarranty     String? @db.VarChar(150)
+  modulePerformanceWarranty String? @db.VarChar(150)
+  inverterWarranty          String? @db.VarChar(150)
+
+  // Prepared By
+  preparedBy String? @db.VarChar(150)
+
+  // Battery Fields (NULL for ONGRID, populated for OFFGRID and HYBRID)
+  batteryMake        String? @db.VarChar(150)
+  batteryDescription String? @db.Text
+  batteryQuantity    Int?
+
+  // Commercial / Electrical Fields
+  sanctionedLoad      Decimal? @db.Decimal(10, 2)
+  sanctionedLoadUnit  String?  @db.VarChar(20)
+  exportConfiguration String?  @db.VarChar(50)
+  zeroExportDevice    String?  @db.VarChar(50)
+
+  // EB Sanction Upgrade Fields (Hybrid / Connection Upgrades)
+  ebSanctionUpgradeRequired Boolean? @default(false)
+  currentEbSanctionedLoad   Decimal? @db.Decimal(10, 2)
+  requiredEbSanctionedLoad  Decimal? @db.Decimal(10, 2)
+  sanctionLoadUpgradeFee    Decimal? @db.Decimal(12, 2)
+  ebBillFrequency           String?  @default("Monthly") @db.VarChar(20)
+
+  // EB Sanction Notes & Bank Loan
+  ebSanctionLeft  String?  @default("EB sanction load 5kw") @db.VarChar(255)
+  ebSanctionRight String?  @default("NO") @db.VarChar(255)
+  bankLoan        Boolean? @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("solar_system_quotations")
+}
+
+model WaterPumpQuotation {
+  id          String    @id @default(uuid()) @db.Uuid
+  quotationId String    @unique @db.Uuid
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  // Basic Details
+  submittedTo   String? @db.VarChar(255)
+  address       String? @db.Text
+  contactNumber String? @db.VarChar(50)
+  preparedBy    String? @db.VarChar(150)
+
+  // Pump Details
+  pumpCapacity     String?  @db.VarChar(100)
+  pumpHead         String?  @db.VarChar(100)
+  pumpType         String?  @db.VarChar(100)
+  phaseConnection  String?  @db.VarChar(50)
+  headInMeters     Decimal? @db.Decimal(10, 2)
+  dischargeLpd     Decimal? @db.Decimal(12, 2)
+  motorRatingHp    Decimal? @db.Decimal(10, 2)
+  panelWattage     Int?
+  panelQuantity    Int?
+  pumpQuantity     Int?     @default(1)
+  pvModuleCapacity String?  @db.VarChar(100)
+  controllerType   String?  @db.VarChar(100)
+  plantCost        Decimal? @db.Decimal(12, 2)
+  solarCameraCost  Decimal? @db.Decimal(12, 2)
+
+  // Annexure I
+  annexureText String? @db.Text
+
+  // Unit Consists
+  unitConsists String? @db.Text
+
+  // GI Structure Height & Sets
+  giStructureHeight String? @db.VarChar(100)
+  giStructureSets   Int?    @default(4)
+
+  // Scope
+  civilScope    String? @db.Text
+  plumbingScope String? @db.Text
+
+  // Terms & Warranty & Details
+  paymentTerms  String? @db.Text
+  warranty      String? @db.VarChar(255)
+  timeRequired  String? @db.VarChar(100)
+  spaceRequired String? @db.VarChar(100)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("water_pump_quotations")
+}
+
+model WaterHeaterQuotation {
+  id          String    @id @default(uuid()) @db.Uuid
+  quotationId String    @unique @db.Uuid
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  // Basic Details
+  submittedTo   String? @db.VarChar(255)
+  address       String? @db.Text
+  contactNumber String? @db.VarChar(50)
+  preparedBy    String? @db.VarChar(150)
+
+  // Product Details
+  pvPanelType       String? @db.VarChar(100)
+  capacityLpd       Int?
+  collectorType     String? @db.VarChar(150)
+  innerTankMaterial String? @db.VarChar(150)
+  outerTankMaterial String? @db.VarChar(150)
+  insulation        String? @db.VarChar(150)
+  standFrame        String? @db.VarChar(150)
+  backupHeater      String? @db.VarChar(100)
+
+  // Commercial Summary
+  systemCost          Decimal? @db.Decimal(12, 2)
+  gst                 Decimal? @db.Decimal(12, 2)
+  installationCharges Decimal? @db.Decimal(12, 2)
+  totalAmount         Decimal? @db.Decimal(12, 2)
+  offerValidity       String?  @db.VarChar(100)
+
+  // Heating Coil
+  heatingCoil   String?  @db.VarChar(150)
+  heatingCoilKw Decimal? @db.Decimal(10, 2)
+
+  // Terms & Warranty
+  paymentTerms  String? @db.Text
+  deliveryTerms String? @db.Text
+  warranty      String? @db.VarChar(255)
+
+  // Extended Technical Specifications
+  waterHeaterType       String? @db.VarChar(150)
+  outerFinishColor      String? @db.VarChar(100)
+  tankTesting           String? @db.VarChar(150)
+  workingPressure       String? @db.VarChar(100)
+  numberOfTubes         String? @db.VarChar(100)
+  tubeDimensions        String? @db.VarChar(100)
+  tubeLength            String? @db.VarChar(100)
+  selectiveCoating      String? @db.VarChar(255)
+  glassTubeConstruction String? @db.VarChar(255)
+  solarAbsorbance       String? @db.VarChar(100)
+  solarEmittance        String? @db.VarChar(100)
+  vacuumPressure        String? @db.VarChar(100)
+  ratedPressure         String? @db.VarChar(100)
+  stagnationTemperature String? @db.VarChar(100)
+  tankDiameter          String? @db.VarChar(100)
+  spaceRequired         String? @db.VarChar(255)
+  spaceOccupied         String? @db.VarChar(255)
+
+  // Solar Water Heater Specific Charges & Scope
+  transportationCharge               String?  @db.VarChar(255)
+  installationCharge                 String?  @db.VarChar(255)
+  packingAndForwardingCharge         String?  @db.VarChar(255)
+  liftingAndSiteHandlingLaborCharges String?  @db.VarChar(255)
+  necessaryPlumingWorks              String?  @db.Text
+  waterHeaterWarranty                String?  @db.VarChar(255)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("water_heater_quotations")
+}
+
+model StreetLightQuotation {
+  id          String    @id @default(uuid()) @db.Uuid
+  quotationId String    @unique @db.Uuid
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  // Basic Details
+  submittedTo   String? @db.VarChar(255)
+  address       String? @db.Text
+  contactNumber String? @db.VarChar(50)
+  preparedBy    String? @db.VarChar(150)
+
+  // Commercial Offer
+  unitPrice     Decimal? @db.Decimal(12, 2)
+  quantity      Int?     @default(1)
+  gst           Decimal? @db.Decimal(12, 2)
+  totalAmount   Decimal? @db.Decimal(12, 2)
+  offerValidity String?  @db.VarChar(100)
+
+  // Product Specifications
+  lumens         Int?
+  wattage        Int?
+  pvPanelWattage Int?
+  pvPanelType    String? @db.VarChar(100)
+  poleHeight     String? @db.VarChar(100)
+  autonomyDays   Int?
+  luminaireType  String? @db.VarChar(150)
+
+  // Payment & Warranty & Specs
+  paymentTerms             String? @db.Text
+  warranty                 String? @db.VarChar(255)
+  batterySpecs             String? @db.VarChar(150)
+  batteryLife              String? @db.VarChar(100)
+  ledLife                  String? @db.VarChar(100)
+  transportAndInstallation String? @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("street_light_quotations")
+}
+
+// ── REUSABLE DYNAMIC STRUCTURE TABLES ───────────────────────────────────────
+
+model QuotationComponent {
+  id          String    @id @default(uuid()) @db.Uuid
+  quotationId String    @db.Uuid
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  componentName String  @db.VarChar(150)
+  make          String? @db.VarChar(150)
+  description   String? @db.Text
+  quantity      String? @db.VarChar(100)
+  displayOrder  Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([quotationId])
+  @@map("quotation_components")
+}
+
+model QuotationTimeline {
+  id          String    @id @default(uuid()) @db.Uuid
+  quotationId String    @db.Uuid
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  stageName    String @db.VarChar(150)
+  durationDays Int
+  displayOrder Int    @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([quotationId])
+  @@map("quotation_timelines")
+}
+>>>>>>> 174899f85109ca9e4fc1974c1e3630473caa6e31

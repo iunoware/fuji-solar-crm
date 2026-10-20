@@ -9,6 +9,8 @@ import {
   CommercialCalculationResult,
   CommercialFieldDiscrepancy,
   CommercialValidationResult,
+  RoiCalculationInputs,
+  RoiCalculationResult,
   formatRupees,
   formatEnergyRate,
   numberToWordsIndian,
@@ -26,6 +28,8 @@ export type {
   CommercialCalculationResult,
   CommercialFieldDiscrepancy,
   CommercialValidationResult,
+  RoiCalculationInputs,
+  RoiCalculationResult,
 };
 
 // ── Legacy Helper Wrappers (Delegated to CommercialCalculationService) ────────

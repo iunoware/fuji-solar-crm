@@ -169,7 +169,7 @@ export async function GET(request: NextRequest) {
       { header: "Lead / Customer ID", key: "id", width: 36 },
       { header: "Customer Name", key: "name", width: 24 },
       { header: "Mobile Number", key: "phone", width: 16 },
-      { header: "Contact Person / Designation", key: "contactPerson", width: 24 },
+      // { header: "Contact Person / Designation", key: "contactPerson", width: 24 },
       { header: "Email", key: "email", width: 26 },
       { header: "City", key: "city", width: 18 },
       { header: "Address", key: "address", width: 30 },
@@ -200,9 +200,7 @@ export async function GET(request: NextRequest) {
       const capacityInfo = assessmentCapacity || projectCapacity || "—";
 
       // Contact person info
-      const contactPerson = [c.contactPersonName, c.contactPersonDesignation]
-        .filter(Boolean)
-        .join(" - ") || "—";
+      const contactPerson = c.contactPersonName || "—";
 
       // Latest notes formatted
       const notes = c.remarks?.length

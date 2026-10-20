@@ -6,6 +6,7 @@ import { PdfStorage, StorageLocation } from "./PdfStorage";
 import { promises as fs } from "fs";
 import path from "path";
 import { convertDocxToPdf } from "@/lib/docx-engine/convertDocxToPdf";
+import { generateReadablePdfFilename } from "./pdf-filename";
 
 export interface IPdfService {
   generateQuotationPdf(
@@ -95,6 +96,12 @@ export class PdfService implements IPdfService {
     // 5. Read generated PDF buffer from disk
     const pdfBuffer = await fs.readFile(storage.absolutePath);
 
+    const readableFileName = generateReadablePdfFilename(
+      quotation.category,
+      quotation.variant,
+      quotation.customerName || customer.name,
+    );
+
     // 6. Execute Database Transaction for Consistency
     const docRecord = await prisma.$transaction(async (tx) => {
       await tx.quotationDocument.updateMany({
@@ -107,7 +114,7 @@ export class PdfService implements IPdfService {
           quotationId,
           version: nextVersion,
           fileFormat: "PDF",
-          fileName: path.basename(storage.absolutePath),
+          fileName: readableFileName,
           filePath: storage.relativePath,
           status: "VERIFIED",
           isCurrent: true,
@@ -142,7 +149,7 @@ export class PdfService implements IPdfService {
           entityId: quotationId,
           action: "EXPORT",
           metadata: {
-            file: path.basename(storage.absolutePath),
+            file: readableFileName,
             format: "PDF",
             version: nextVersion,
             quotationNumber: quotation.quotationNumber,
@@ -171,7 +178,7 @@ export class PdfService implements IPdfService {
       storage,
       metadata,
       pdfBuffer,
-      fileName: path.basename(storage.absolutePath),
+      fileName: readableFileName,
     };
   }
 }

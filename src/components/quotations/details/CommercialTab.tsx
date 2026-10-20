@@ -7,6 +7,7 @@ import {
   CreditCard,
   Notebook
 } from "lucide-react";
+import { formatRupees } from "@/lib/commercial-engine";
 
 interface CommercialTabProps {
   quotation: {
@@ -74,12 +75,12 @@ export default function CommercialTab({ quotation }: CommercialTabProps) {
                     </span>
                   </div>
                 </td>
-                <td className="py-2.5 px-4 text-right font-bold">₹{subtotalAmt.toLocaleString("en-IN")}</td>
+                <td className="py-2.5 px-4 text-right font-bold">{formatRupees(subtotalAmt)}</td>
               </tr>
               {discountAmt > 0 && (
                 <tr className="text-red-650 bg-red-50/10">
                   <td className="py-2.5 px-4 font-semibold">Special Commercial Discount Applied</td>
-                  <td className="py-2.5 px-4 text-right font-bold">- ₹{discountAmt.toLocaleString("en-IN")}</td>
+                  <td className="py-2.5 px-4 text-right font-bold">- {formatRupees(discountAmt)}</td>
                 </tr>
               )}
               <tr>
@@ -89,25 +90,25 @@ export default function CommercialTab({ quotation }: CommercialTabProps) {
                     <span className="text-[9.5px] text-slate-400 font-medium">Standard solar taxes at {taxPercent}% calculated base</span>
                   </div>
                 </td>
-                <td className="py-2.5 px-4 text-right font-semibold">₹{gstAmt.toLocaleString("en-IN")}</td>
+                <td className="py-2.5 px-4 text-right font-semibold">{formatRupees(gstAmt)}</td>
               </tr>
               {extraAmt > 0 && (
                 <tr>
                   <td className="py-2.5 px-4 font-semibold">Transportation, Structuring & Commissioning</td>
-                  <td className="py-2.5 px-4 text-right font-semibold">₹{extraAmt.toLocaleString("en-IN")}</td>
+                  <td className="py-2.5 px-4 text-right font-semibold">{formatRupees(extraAmt)}</td>
                 </tr>
               )}
               {subsidyAmt > 0 && (
                 <tr className="text-emerald-700 bg-emerald-50/20">
                   <td className="py-2.5 px-4 font-semibold">Government Subsidy Benefit (Deduction)</td>
-                  <td className="py-2.5 px-4 text-right font-bold">- ₹{subsidyAmt.toLocaleString("en-IN")}</td>
+                  <td className="py-2.5 px-4 text-right font-bold">- {formatRupees(subsidyAmt)}</td>
                 </tr>
               )}
               
               {/* Grand Total */}
               <tr className="bg-slate-50/50 text-slate-850 font-black text-sm border-t border-slate-200">
                 <td className="py-3 px-4 font-extrabold text-slate-900">Total Net Amount Payable</td>
-                <td className="py-3 px-4 text-right text-lg text-[#1d6fa4] font-black">₹{grandTotalAmt.toLocaleString("en-IN")}</td>
+                <td className="py-3 px-4 text-right text-lg text-[#1d6fa4] font-black">{formatRupees(grandTotalAmt)}</td>
               </tr>
             </tbody>
           </table>

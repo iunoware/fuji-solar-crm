@@ -16,7 +16,7 @@ export async function POST(
 
     const quotation = await prisma.quotation.findFirst({
       where: { id, deletedAt: null },
-      select: { status: true },
+      include: { customer: true },
     });
 
     if (!quotation) {
@@ -26,7 +26,24 @@ export async function POST(
       );
     }
 
-    // Pre-approval PDF generation allowed for internal verification without approving quotation
+    // Role-based permissions enforcement
+    if (user.role === "CITY_ADMIN") {
+      if (quotation.status !== "APPROVED") {
+        return NextResponse.json(
+          { error: "City Admin can only download approved quotations." },
+          { status: 403 },
+        );
+      }
+
+      const isCreator = quotation.createdById === user.id;
+      const isCityMatch = user.cityId ? quotation.customer?.cityId === user.cityId : true;
+      if (!isCreator && !isCityMatch) {
+        return NextResponse.json(
+          { error: "Access denied. You are not authorized to download this quotation." },
+          { status: 403 },
+        );
+      }
+    }
 
     const pdfService = new PdfService();
     const result = await pdfService.generateQuotationPdf(id, user.id);

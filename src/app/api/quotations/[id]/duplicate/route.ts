@@ -93,6 +93,9 @@ function mapDbQuotationToFe(q: any) {
     annualGeneration: sol.forecastedSolarGeneration
       ? Number(sol.forecastedSolarGeneration)
       : 0,
+    dailyGenerationPerKw: sol.dailyGenerationPerKw
+      ? Number(sol.dailyGenerationPerKw)
+      : 5,
     monthlySavings:
       sol.ebBillBeforeSolar && sol.ebBillAfterSolar && !isNaN(Number(sol.ebBillAfterSolar))
         ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar)
@@ -234,6 +237,7 @@ export async function POST(
                     schemeType: sol.schemeType,
                     reference: sol.reference,
                     forecastedSolarGeneration: sol.forecastedSolarGeneration,
+                    dailyGenerationPerKw: sol.dailyGenerationPerKw ?? 5,
                     energyRatePerAnnum: sol.energyRatePerAnnum,
                     forecastedPaybackMonths: sol.forecastedPaybackMonths,
                     ebBillBeforeSolar: sol.ebBillBeforeSolar,
@@ -325,8 +329,18 @@ export async function POST(
                     heatingCoilKw: wh.heatingCoilKw,
                     paymentTerms: wh.paymentTerms,
                     deliveryTerms: wh.deliveryTerms,
-                    warranty: wh.warranty,
+                    warranty: wh.waterHeaterWarranty || wh.warranty,
                     spaceOccupied: wh.spaceOccupied,
+                    transportationCharge: wh.transportationCharge,
+                    installationCharge:
+                      wh.installationCharge ||
+                      (wh.installationCharges != null
+                        ? wh.installationCharges.toString()
+                        : null),
+                    packingAndForwardingCharge: wh.packingAndForwardingCharge,
+                    liftingAndSiteHandlingLaborCharges: wh.liftingAndSiteHandlingLaborCharges,
+                    necessaryPlumingWorks: wh.necessaryPlumingWorks,
+                    waterHeaterWarranty: wh.waterHeaterWarranty || wh.warranty,
                   },
                 },
               }),

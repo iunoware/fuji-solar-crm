@@ -2,6 +2,7 @@
 
 import { User, CheckSquare, Layers, DollarSign, Send, Check, X, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
+import { formatRupees } from "@/lib/quotation-utils";
 
 interface Quotation {
   id: string;
@@ -89,7 +90,7 @@ export default function ApprovalSummary({
           <div className="bg-amber-500/5 border border-amber-500/10 rounded-xl p-3.5 mt-1 text-xs">
             <span className="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Estimated Proposal Amount</span>
             <span className="text-2xl font-black text-amber-700 block tracking-tight mt-1 leading-none">
-              ₹{selectedItem.totalAmount.toLocaleString("en-IN")}
+              {formatRupees(selectedItem.totalAmount)}
             </span>
           </div>
 
