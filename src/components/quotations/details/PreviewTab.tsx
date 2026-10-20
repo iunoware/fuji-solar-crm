@@ -194,23 +194,107 @@ export default function PreviewTab({ quotation, onDownload }: PreviewTabProps) {
                       <span>Product System Category</span>
                       <span className="font-bold text-slate-900">{quotation.category}</span>
                     </div>
-                    {quotation.systemSizeKw && (
-                      <div className="flex justify-between py-1">
-                        <span>Solar Array Capacity</span>
-                        <span className="font-semibold text-slate-850">{quotation.systemSizeKw} kW</span>
-                      </div>
+
+                    {quotation.category === "Solar System" && (
+                      <>
+                        {quotation.systemSizeKw ? (
+                          <div className="flex justify-between py-1">
+                            <span>Solar Array Capacity</span>
+                            <span className="font-semibold text-slate-850">{quotation.systemSizeKw} kW</span>
+                          </div>
+                        ) : null}
+                        {quotation.panelBrand ? (
+                          <div className="flex justify-between py-1">
+                            <span>Solar Panels Brand</span>
+                            <span className="font-semibold text-slate-850">
+                              {quotation.panelQuantity ? `${quotation.panelQuantity}x ` : ""}{quotation.panelBrand}
+                            </span>
+                          </div>
+                        ) : null}
+                        {quotation.inverterBrand ? (
+                          <div className="flex justify-between py-1">
+                            <span>Inverter Brand</span>
+                            <span className="font-semibold text-slate-850">
+                              {quotation.inverterBrand} {(quotation as any).inverterModel || ""}
+                            </span>
+                          </div>
+                        ) : null}
+                      </>
                     )}
-                    {quotation.panelBrand && (
-                      <div className="flex justify-between py-1">
-                        <span>Solar Panels brand</span>
-                        <span className="font-semibold text-slate-850">{quotation.panelQuantity}x {quotation.panelBrand}</span>
-                      </div>
+
+                    {quotation.category === "Solar Water Pump" && (
+                      <>
+                        <div className="flex justify-between py-1">
+                          <span>Pump Capacity</span>
+                          <span className="font-semibold text-slate-850">{(quotation as any).pumpCapacity || "—"}</span>
+                        </div>
+                        {(quotation as any).pumpHead ? (
+                          <div className="flex justify-between py-1">
+                            <span>Pump Head / Height</span>
+                            <span className="font-semibold text-slate-850">{(quotation as any).pumpHead}</span>
+                          </div>
+                        ) : null}
+                        {(quotation as any).pvModuleCapacity ? (
+                          <div className="flex justify-between py-1">
+                            <span>Solar PV Module</span>
+                            <span className="font-semibold text-slate-850">{(quotation as any).pvModuleCapacity}</span>
+                          </div>
+                        ) : null}
+                      </>
                     )}
-                    {quotation.inverterBrand && (
-                      <div className="flex justify-between py-1">
-                        <span>Inverter brand</span>
-                        <span className="font-semibold text-slate-850">{quotation.inverterBrand}</span>
-                      </div>
+
+                    {quotation.category === "Solar Water Heater" && (
+                      <>
+                        <div className="flex justify-between py-1">
+                          <span>Storage Tank Capacity</span>
+                          <span className="font-semibold text-slate-850">
+                            {(quotation as any).capacityLpd ? `${(quotation as any).capacityLpd} LPD` : (quotation as any).heaterCapacity || "—"}
+                          </span>
+                        </div>
+                        {(quotation as any).innerTankMaterial || (quotation as any).tankType ? (
+                          <div className="flex justify-between py-1">
+                            <span>Inner Tank Material</span>
+                            <span className="font-semibold text-slate-850">
+                              {(quotation as any).innerTankMaterial || (quotation as any).tankType}
+                            </span>
+                          </div>
+                        ) : null}
+                        {(quotation as any).collectorType || (quotation as any).numberOfTubes ? (
+                          <div className="flex justify-between py-1">
+                            <span>Solar Collector</span>
+                            <span className="font-semibold text-slate-850">
+                              {(quotation as any).numberOfTubes ? `${(quotation as any).numberOfTubes} Tubes` : (quotation as any).collectorType}
+                            </span>
+                          </div>
+                        ) : null}
+                      </>
+                    )}
+
+                    {quotation.category === "Solar Street Light" && (
+                      <>
+                        <div className="flex justify-between py-1">
+                          <span>Luminaire Output</span>
+                          <span className="font-semibold text-slate-850">
+                            {(quotation as any).wattage ? `${(quotation as any).wattage}W LED` : (quotation as any).lightLedWattage || "—"}
+                          </span>
+                        </div>
+                        {(quotation as any).batterySpecs || (quotation as any).lightBattery ? (
+                          <div className="flex justify-between py-1">
+                            <span>Battery Specs</span>
+                            <span className="font-semibold text-slate-850">
+                              {(quotation as any).batterySpecs || (quotation as any).lightBattery}
+                            </span>
+                          </div>
+                        ) : null}
+                        {(quotation as any).poleHeight || (quotation as any).lightPole ? (
+                          <div className="flex justify-between py-1">
+                            <span>Light Pole Height</span>
+                            <span className="font-semibold text-slate-850">
+                              {(quotation as any).poleHeight || (quotation as any).lightPole}
+                            </span>
+                          </div>
+                        ) : null}
+                      </>
                     )}
                   </div>
                 </div>
@@ -248,16 +332,14 @@ export default function PreviewTab({ quotation, onDownload }: PreviewTabProps) {
                 <div className="flex flex-col gap-1 border-b border-slate-100 pb-3">
                   <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Payment Milestones</span>
                   <p className="m-0 font-semibold text-slate-800">
-                    40% Advance on order confirm, 50% on material delivery, 10% on successful installation & DISCOM net-meter signoff.
+                    {(quotation as any).paymentTerms || "40% Advance on order confirmation, 50% on material delivery, 10% on successful installation & DISCOM net-meter signoff."}
                   </p>
                 </div>
 
                 <div className="flex flex-col gap-1 border-b border-slate-100 pb-3">
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Warranty Guideline coverages</span>
+                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Warranty Guidelines</span>
                   <p className="m-0 font-medium">
-                    - 5 Years overall system breakdown warranty.<br />
-                    - 10 Years warranty on the growatt/solis solar grid inverters.<br />
-                    - 25 Years linear performance output warranty on solar cells/panels.
+                    {(quotation as any).warrantySummary || (quotation as any).warranty || "Standard comprehensive system warranty with product-specific manufacturer warranties as listed."}
                   </p>
                 </div>
 
@@ -266,7 +348,7 @@ export default function PreviewTab({ quotation, onDownload }: PreviewTabProps) {
                   <p className="m-0 text-[10px] text-slate-500 leading-relaxed">
                     1. Site structural stability and clearance for installation are the responsibility of the client.<br />
                     2. Net metering approvals depend on state grid DISCOM processing cycles.<br />
-                    3. Quotation is valid for 15 days from the date of release.
+                    3. Quotation is valid for {quotation.validity || "30 days"} from the date of release.
                   </p>
                 </div>
               </div>

@@ -71,7 +71,13 @@ export default function CommercialTab({ quotation }: CommercialTabProps) {
                   <div className="flex flex-col gap-0.5">
                     <span className="font-semibold text-slate-800">Base Product / Capacity Cost</span>
                     <span className="text-[9.5px] text-slate-400 font-medium">
-                      {quotation.category} {quotation.systemSizeKw ? `(${quotation.systemSizeKw} kW Capacity)` : ""}
+                      {quotation.category === "Solar Street Light"
+                        ? `${(quotation as any).quantity ? `${(quotation as any).quantity} Nos.` : "1 Nos."} ${(quotation as any).unitPrice ? `@ ${formatRupees(Number((quotation as any).unitPrice))}/unit` : ""}`.trim()
+                        : quotation.category === "Solar Water Pump"
+                          ? `Solar Water Pump ${(quotation as any).pumpCapacity ? `(${(quotation as any).pumpCapacity})` : ""}`.trim()
+                          : quotation.category === "Solar Water Heater"
+                            ? `Solar Water Heater ${(quotation as any).capacityLpd ? `(${(quotation as any).capacityLpd} LPD)` : (quotation as any).heaterCapacity ? `(${(quotation as any).heaterCapacity})` : ""}`.trim()
+                            : `${quotation.category} ${quotation.systemSizeKw ? `(${quotation.systemSizeKw} kW Capacity)` : ""} ${(quotation as any).ratePerKw ? `@ ${formatRupees(Number((quotation as any).ratePerKw))}/kW` : ""}`.trim()}
                     </span>
                   </div>
                 </td>
@@ -128,12 +134,12 @@ export default function CommercialTab({ quotation }: CommercialTabProps) {
           <div className="flex flex-col gap-2">
             <div className="flex justify-between items-baseline">
               <span className="text-slate-400 font-bold">Offer Validity</span>
-              <span className="text-slate-800 font-semibold">{quotation.validity}</span>
+              <span className="text-slate-850 font-semibold">{quotation.validity || "—"}</span>
             </div>
             <div className="flex flex-col gap-1 mt-1.5">
               <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Payment Schedule:</span>
               <p className="m-0 text-slate-700 leading-relaxed font-semibold bg-slate-50 border border-slate-100 rounded-lg p-2.5 mt-1">
-                {quotation.paymentTerms}
+                {quotation.paymentTerms || "As per standard milestone terms upon confirmation."}
               </p>
             </div>
           </div>
@@ -150,20 +156,20 @@ export default function CommercialTab({ quotation }: CommercialTabProps) {
             <div className="flex justify-between items-baseline">
               <span className="text-slate-400 font-bold">Estimated Assembly Schedule</span>
               <span className="text-slate-850 font-bold text-emerald-700 bg-emerald-50 border border-emerald-100/50 px-1.5 py-0.5 rounded">
-                30 Days from Signoff
+                {(quotation as any).timeRequired || "As per project signoff schedule"}
               </span>
             </div>
             <div className="flex flex-col gap-1 mt-1.5">
               <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Warranty Guidelines:</span>
               <p className="m-0 text-slate-700 leading-relaxed font-semibold bg-slate-50 border border-slate-100 rounded-lg p-2.5 mt-1">
-                {quotation.warrantySummary || "Standard 5 Years comprehensive system warranty with product-specific coverages."}
+                {quotation.warrantySummary || (quotation as any).warranty || "Standard product warranty as per quotation technical specifications."}
               </p>
             </div>
           </div>
         </div>
 
         {/* Notes banner */}
-        {(quotation.notes || quotation.internalRemarks) && (
+        {/* {(quotation.notes || quotation.internalRemarks) && (
           <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col gap-3.5 md:col-span-2">
             <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2 m-0 flex items-center gap-1.5 select-none">
               <Notebook size={13.5} className="text-[#1d6fa4]" />
@@ -190,7 +196,7 @@ export default function CommercialTab({ quotation }: CommercialTabProps) {
               )}
             </div>
           </div>
-        )}
+        )} */}
 
       </div>
 
