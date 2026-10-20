@@ -9,7 +9,7 @@ const globalForPrisma = globalThis as unknown as {
 function createPrismaClient() {
   const pool = new pg.Pool({
     user: process.env.PGUSER || "postgres",
-    password: process.env.PGPASSWORD || "Umar@179",
+    password: process.env.PGPASSWORD || "Praveen-png",
     host: process.env.PGHOST || "localhost",
     port: process.env.PGPORT ? parseInt(process.env.PGPORT) : 5432,
     database: process.env.PGDATABASE || "fujicrm",
