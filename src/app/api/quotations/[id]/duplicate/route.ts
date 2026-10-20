@@ -89,13 +89,13 @@ function mapDbQuotationToFe(q: any) {
     gst: Number(q.gst || 0),
     totalAmount: Number(q.finalAmount || 0),
     paymentTerms: wp.paymentTerms || wh.paymentTerms || sl.paymentTerms || "",
-    validity: sol.offerValidity || wh.offerValidity || sl.offerValidity || "",
+    validity: q.offerValidity || sol.offerValidity || wh.offerValidity || sl.offerValidity || "30 Days",
     annualGeneration: sol.forecastedSolarGeneration
       ? Number(sol.forecastedSolarGeneration)
       : 0,
     dailyGenerationPerKw: sol.dailyGenerationPerKw
       ? Number(sol.dailyGenerationPerKw)
-      : 5,
+      : null,
     monthlySavings:
       sol.ebBillBeforeSolar && sol.ebBillAfterSolar && !isNaN(Number(sol.ebBillAfterSolar))
         ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar)
@@ -103,13 +103,16 @@ function mapDbQuotationToFe(q: any) {
     paybackPeriod: sol.forecastedPaybackMonths
       ? Number(sol.forecastedPaybackMonths)
       : 0,
-    plantLife: 25,
+    plantLife: sol.plantLife ? Number(sol.plantLife) : null,
     notes: q.notes || "",
     internalRemarks: q.internalRemarks || "",
     template: q.templateId ? "Uploaded Template" : "Standard Template",
     createdBy: q.createdBy?.name || "System",
     createdRole: q.createdBy ? dbRoleToFeRole(q.createdBy.role) : "System",
     createdDate: formatQuotationDate(q.createdAt),
+    createdAt: q.createdAt ? q.createdAt.toISOString() : "",
+    lastUpdated: q.updatedAt ? q.updatedAt.toISOString() : (q.createdAt ? q.createdAt.toISOString() : ""),
+    updatedAt: q.updatedAt ? q.updatedAt.toISOString() : (q.createdAt ? q.createdAt.toISOString() : ""),
     status: dbStatusToFeStatus(q.status),
     documentStatus: q.documentStatus || "NOT_GENERATED",
     approvedBy: q.approvedBy?.name || "",

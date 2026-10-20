@@ -6,6 +6,49 @@ import os from "os";
 
 const execFileAsync = promisify(execFile);
 
+// Mutex queue to serialize Word COM conversion requests on Windows to prevent concurrent collision
+let windowsWordConversionLock = Promise.resolve();
+
+async function runWindowsWordConversion(
+  absoluteDocxPath: string,
+  targetPdfPath: string
+): Promise<void> {
+  const scriptPath = path.join(
+    process.cwd(),
+    "src",
+    "lib",
+    "docx-engine",
+    "convertDocxToPdf.ps1"
+  );
+
+  const targetDir = path.dirname(targetPdfPath);
+  await fs.mkdir(targetDir, { recursive: true });
+
+  try {
+    await execFileAsync(
+      "powershell",
+      [
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        scriptPath,
+        "-docxPath",
+        absoluteDocxPath,
+        "-pdfPath",
+        targetPdfPath,
+      ],
+      { timeout: 90000 }
+    );
+  } catch (err: any) {
+    console.error("❌ Word COM PDF conversion error:", err);
+    throw new Error(
+      `Failed to convert generated DOCX template to PDF via Word COM: ${
+        err?.message || err
+      }`
+    );
+  }
+}
+
 /**
  * Converts a DOCX file to PDF using platform-native converters.
  * - Windows: Uses PowerShell + MS Word COM object
@@ -22,33 +65,13 @@ export async function convertDocxToPdf(
 
   if (platform === "win32") {
     console.log("DOCX → PDF: using PowerShell/Word on Windows");
-    const scriptPath = path.join(
-      process.cwd(),
-      "src",
-      "lib",
-      "docx-engine",
-      "convertDocxToPdf.ps1"
+    // Acquire mutex to ensure sequential execution of Word COM operations
+    const currentTask = windowsWordConversionLock.then(() =>
+      runWindowsWordConversion(absoluteDocxPath, targetPdfPath)
     );
-
-    try {
-      await execFileAsync("powershell", [
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-        scriptPath,
-        "-docxPath",
-        absoluteDocxPath,
-        "-pdfPath",
-        targetPdfPath,
-      ]);
-    } catch (err: any) {
-      console.error("❌ Word COM PDF conversion error:", err);
-      throw new Error(
-        `Failed to convert generated DOCX template to PDF via Word COM: ${
-          err?.message || err
-        }`
-      );
-    }
+    // Chain lock so next request proceeds even if this one fails
+    windowsWordConversionLock = currentTask.catch(() => {});
+    await currentTask;
   } else if (platform === "linux") {
     console.log("DOCX → PDF: using LibreOffice on Linux");
 
@@ -167,6 +190,13 @@ export async function convertDocxToPdf(
   if (!pdfExists) {
     throw new Error(
       `PDF conversion completed, but destination file '${targetPdfPath}' was not created.`
+    );
+  }
+
+  const pdfStats = await fs.stat(targetPdfPath);
+  if (pdfStats.size === 0) {
+    throw new Error(
+      `PDF conversion completed, but destination file '${targetPdfPath}' is empty (0 bytes).`
     );
   }
 }
