@@ -73,13 +73,41 @@ export default function SummaryPanel({
           <span className="text-slate-800 font-bold truncate max-w-[140px]">{quotation.category}</span>
         </div>
 
-        {/* Variant */}
-        {quotation.category === "Solar System" && (
+        {/* Variant / Capacity */}
+        {quotation.category === "Solar System" && quotation.variant && quotation.variant !== "N/A" && quotation.variant !== "—" && (
           <div className="flex justify-between items-baseline">
             <span className="text-slate-400 font-bold flex items-center gap-1">
               <Zap size={12} /> Grid Variant
             </span>
             <span className="text-slate-800 font-bold truncate max-w-[140px]">{quotation.variant}</span>
+          </div>
+        )}
+        {quotation.category === "Solar Water Pump" && (quotation as any).pumpCapacity && (
+          <div className="flex justify-between items-baseline">
+            <span className="text-slate-400 font-bold flex items-center gap-1">
+              <Zap size={12} /> Pump Capacity
+            </span>
+            <span className="text-slate-800 font-bold truncate max-w-[140px]">{(quotation as any).pumpCapacity}</span>
+          </div>
+        )}
+        {quotation.category === "Solar Water Heater" && ((quotation as any).capacityLpd || (quotation as any).heaterCapacity) && (
+          <div className="flex justify-between items-baseline">
+            <span className="text-slate-400 font-bold flex items-center gap-1">
+              <Zap size={12} /> Tank Capacity
+            </span>
+            <span className="text-slate-800 font-bold truncate max-w-[140px]">
+              {(quotation as any).capacityLpd ? `${(quotation as any).capacityLpd} LPD` : (quotation as any).heaterCapacity}
+            </span>
+          </div>
+        )}
+        {quotation.category === "Solar Street Light" && ((quotation as any).wattage || (quotation as any).lightLedWattage) && (
+          <div className="flex justify-between items-baseline">
+            <span className="text-slate-400 font-bold flex items-center gap-1">
+              <Zap size={12} /> Light Output
+            </span>
+            <span className="text-slate-800 font-bold truncate max-w-[140px]">
+              {(quotation as any).wattage ? `${(quotation as any).wattage}W LED` : (quotation as any).lightLedWattage}
+            </span>
           </div>
         )}
 

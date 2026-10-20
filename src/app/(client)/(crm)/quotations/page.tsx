@@ -64,7 +64,9 @@ interface Quotation {
   createdBy: string;
   createdRole: string;
   createdDate: string;
-  lastUpdated: string;
+  createdAt?: string;
+  lastUpdated?: string;
+  updatedAt?: string;
   status:
     | "Draft"
     | "Pending Approval"
@@ -75,6 +77,23 @@ interface Quotation {
     | "Cancelled";
   comments: QuotationComment[];
   history: QuotationHistory[];
+}
+
+function formatLastUpdated(timestamp?: string | null) {
+  if (!timestamp) return null;
+  const d = new Date(timestamp);
+  if (isNaN(d.getTime())) return null;
+
+  const dateStr = d.toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const hours = String(d.getHours()).padStart(2, "0");
+  const minutes = String(d.getMinutes()).padStart(2, "0");
+  const timeStr = `${hours}:${minutes}`;
+
+  return { dateStr, timeStr };
 }
 
 export default function QuotationsPage() {
@@ -301,10 +320,12 @@ export default function QuotationsPage() {
     }
 
     // 7. Date Range
-    if (startDateFilter && q.createdDate < startDateFilter) {
+    const rawDate = q.lastUpdated || q.updatedAt || q.createdAt;
+    const itemDate = rawDate ? new Date(rawDate).toISOString().split("T")[0] : "";
+    if (startDateFilter && itemDate && itemDate < startDateFilter) {
       return false;
     }
-    if (endDateFilter && q.createdDate > endDateFilter) {
+    if (endDateFilter && itemDate && itemDate > endDateFilter) {
       return false;
     }
 
@@ -327,14 +348,16 @@ export default function QuotationsPage() {
   // Sort application
   const sortedQuotations = [...filteredQuotations].sort((a, b) => {
     switch (sortByFilter) {
-      case "newest":
-        return (
-          new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime()
-        );
-      case "oldest":
-        return (
-          new Date(a.createdDate).getTime() - new Date(b.createdDate).getTime()
-        );
+      case "newest": {
+        const timeB = new Date(b.lastUpdated || b.updatedAt || b.createdAt || 0).getTime() || 0;
+        const timeA = new Date(a.lastUpdated || a.updatedAt || a.createdAt || 0).getTime() || 0;
+        return timeB - timeA;
+      }
+      case "oldest": {
+        const timeA = new Date(a.lastUpdated || a.updatedAt || a.createdAt || 0).getTime() || 0;
+        const timeB = new Date(b.lastUpdated || b.updatedAt || b.createdAt || 0).getTime() || 0;
+        return timeA - timeB;
+      }
       case "amount-desc":
         return b.totalAmount - a.totalAmount;
       case "amount-asc":
@@ -1258,21 +1281,30 @@ export default function QuotationsPage() {
 
                         {/* Last Updated */}
                         <td className="py-3.5 px-5 text-slate-500 font-medium whitespace-nowrap">
-                          <div className="flex flex-col gap-0.5">
-                            <span className="text-[11px] font-semibold text-slate-650">
-                              {new Date(q.createdDate).toLocaleDateString(
-                                "en-US",
-                                {
-                                  day: "numeric",
-                                  month: "short",
-                                  year: "numeric",
-                                },
-                              )}
-                            </span>
-                            <span className="text-[9px] text-slate-400 font-medium uppercase">
-                              Updated {q.lastUpdated?.split(" ")[1] || "10:00"}
-                            </span>
-                          </div>
+                          {(() => {
+                            const formatted = formatLastUpdated(
+                              q.lastUpdated || q.updatedAt || q.createdAt,
+                            );
+                            if (!formatted) {
+                              return (
+                                <div className="flex flex-col gap-0.5">
+                                  <span className="text-[11px] font-semibold text-slate-650">
+                                    —
+                                  </span>
+                                </div>
+                              );
+                            }
+                            return (
+                              <div className="flex flex-col gap-0.5">
+                                <span className="text-[11px] font-semibold text-slate-650">
+                                  {formatted.dateStr}
+                                </span>
+                                <span className="text-[9px] text-slate-400 font-medium uppercase">
+                                  Updated {formatted.timeStr}
+                                </span>
+                              </div>
+                            );
+                          })()}
                         </td>
 
                         {/* Status */}

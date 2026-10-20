@@ -60,6 +60,9 @@ interface Quotation {
   structureType: string;
   batteryIncluded: boolean;
   batteryCapacity?: string;
+  batteryMake?: string;
+  batteryDescription?: string;
+  batteryQuantity?: number | null;
   ratePerKw: number;
   discount: number;
   gst: number;
@@ -71,7 +74,7 @@ interface Quotation {
   annualGeneration: number;
   monthlySavings: number;
   paybackPeriod: number;
-  plantLife: number;
+  plantLife?: number | null;
   notes: string;
   internalRemarks: string;
   template: string;
@@ -99,25 +102,96 @@ interface Quotation {
     | "Solar Water Heater"
     | "Solar Water Pump"
     | "Solar Street Light";
-  variant: "On Grid" | "Off Grid" | "Hybrid" | "N/A";
+  variant: "On Grid" | "Off Grid" | "Hybrid" | "N/A" | "—";
   version: string;
 
-  // Custom Product specs
+  // Commercial / Electrical fields
+  companyName?: string;
+  customerType?: string;
+  contactPersonName?: string;
+  sanctionedLoad?: number | null;
+  sanctionedLoadUnit?: string;
+  exportConfiguration?: string;
+  zeroExportDevice?: string;
+  ebSanctionUpgradeRequired?: boolean;
+  currentEbSanctionedLoad?: number | null;
+  requiredEbSanctionedLoad?: number | null;
+  sanctionLoadUpgradeFee?: number | null;
+  ebBillFrequency?: string;
+  bankLoan?: boolean;
+  acCableScope?: boolean;
+  govtApprovalScope?: boolean;
+  civilWorkScope?: boolean;
+  wifiScope?: boolean;
+  unloadingScope?: boolean;
+
+  // Custom Product specs & aliases
   heaterCapacity?: string;
+  capacityLpd?: number | null;
   tankType?: string;
-  tubeType?: string;
+  innerTankMaterial?: string;
+  outerTankMaterial?: string;
+  outerFinishColor?: string;
+  insulation?: string;
   standMaterial?: string;
+  standFrame?: string;
+  collectorType?: string;
+  numberOfTubes?: string;
+  tubeType?: string;
+  waterHeaterType?: string;
+  backupHeater?: string;
+  heatingCoil?: string;
+  heatingCoilKw?: number | null;
+  deliveryTerms?: string;
+  spaceOccupied?: string;
+  waterHeaterWarranty?: string;
   heaterWarranty?: string;
+
   pumpType?: string;
+  pumpCapacity?: string;
+  pumpHead?: string;
+  headInMeters?: number | null;
+  dischargeLpd?: number | null;
+  motorRatingHp?: number | null;
+  phaseConnection?: string;
+  giStructureHeight?: string;
+  giStructureSets?: number | null;
+  pvModuleCapacity?: string;
+  controllerType?: string;
+  civilScope?: string;
+  plumbingScope?: string;
+  plantCost?: number | null;
+  solarCameraCost?: number | null;
+  unitConsists?: string;
+  annexureText?: string;
   pumpMotor?: string;
   pipeDetails?: string;
   pumpWarranty?: string;
+
   lightPole?: string;
+  poleHeight?: string;
   lightBattery?: string;
+  batterySpecs?: string;
+  batteryLife?: string;
   lightPanel?: string;
+  pvPanelWattage?: number | null;
+  pvPanelType?: string;
   lightLedWattage?: string;
+  wattage?: number | null;
+  lumens?: number | null;
+  luminaireType?: string;
   lightBackup?: string;
+  autonomyDays?: number | null;
+  ledLife?: string;
+  streetLightWarranty?: string;
+  transportAndInstallation?: string;
+
+  warranty?: string;
   warrantySummary?: string;
+  timeRequired?: string;
+  spaceRequired?: string;
+  components?: any[];
+  timelines?: any[];
 }
 
 export default function ViewQuotationPage() {
@@ -360,7 +434,7 @@ export default function ViewQuotationPage() {
     }
   };
 
-  if (isLoading || !quotation) {
+  if (isLoading) {
     return (
       <div className="min-h-screen grid place-items-center bg-slate-50 text-slate-900 forced-light">
         <div className="text-center p-8 bg-white border border-slate-150 rounded-xl shadow-xs">
@@ -371,6 +445,30 @@ export default function ViewQuotationPage() {
           <h2 className="text-xs font-bold text-slate-800 m-0">
             Loading quotation details...
           </h2>
+        </div>
+      </div>
+    );
+  }
+
+  if (!quotation) {
+    return (
+      <div className="min-h-screen grid place-items-center bg-slate-50 text-slate-900 forced-light p-6">
+        <div className="text-center p-8 bg-white border border-slate-200 rounded-2xl shadow-sm max-w-md w-full flex flex-col items-center">
+          <div className="h-12 w-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mb-3">
+            <Info size={24} />
+          </div>
+          <h2 className="text-base font-bold text-slate-900 mb-1">
+            Quotation Not Found
+          </h2>
+          <p className="text-xs text-slate-500 mb-6 max-w-xs">
+            The requested quotation record does not exist or has been removed from the system.
+          </p>
+          <Link
+            href="/quotations"
+            className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#1d6fa4] text-white text-xs font-bold hover:bg-[#15537c] transition shadow-xs"
+          >
+            Return to Quotations List
+          </Link>
         </div>
       </div>
     );

@@ -85,13 +85,13 @@ function mapDbQuotationToFe(q: any) {
 
   const panelBrand = sol.moduleTechnology || panelComp?.make || "";
   const panelWattage = panelComp?.description
-    ? parseInt(String(panelComp.description).replace(/\D/g, ""), 10) || 540
-    : 540;
+    ? parseInt(String(panelComp.description).replace(/\D/g, ""), 10) || 0
+    : 0;
   const panelQuantity = panelComp?.quantity
-    ? parseInt(String(panelComp.quantity).replace(/\D/g, ""), 10) || 10
-    : 10;
-  const inverterBrand = inverterComp?.make || "Growatt";
-  const inverterModel = inverterComp?.description || "MIN 5000TL-X";
+    ? parseInt(String(panelComp.quantity).replace(/\D/g, ""), 10) || 0
+    : 0;
+  const inverterBrand = inverterComp?.make || "";
+  const inverterModel = inverterComp?.description || "";
 
   return {
     id: q.id,
@@ -113,8 +113,6 @@ function mapDbQuotationToFe(q: any) {
     gstNumber: q.gstNumber || q.customer?.gstNumber || "",
     contactPersonName:
       q.contactPersonName || q.customer?.contactPersonName || "",
-    // contactPersonDesignation:
-    //   q.contactPersonDesignation || q.customer?.contactPersonDesignation || "",
     ebNumber: sol.ebNumber || "",
     quotationDate: formatQuotationDate(q.issuedAt || q.createdAt),
     projectType: sol.projectType || "Residential",
@@ -128,8 +126,18 @@ function mapDbQuotationToFe(q: any) {
       ? Number(sol.systemCapacity)
       : Number(sol.systemSize || 0),
     panelBrand,
-    panelWattage: feCategory === "Solar Water Pump" && wp.panelWattage !== undefined && wp.panelWattage !== null ? Number(wp.panelWattage) : panelWattage,
-    panelQuantity: feCategory === "Solar Water Pump" && wp.panelQuantity !== undefined && wp.panelQuantity !== null ? Number(wp.panelQuantity) : panelQuantity,
+    panelWattage:
+      feCategory === "Solar Water Pump" &&
+        wp.panelWattage !== undefined &&
+        wp.panelWattage !== null
+        ? Number(wp.panelWattage)
+        : panelWattage || (sol.panelWattage ? Number(sol.panelWattage) : 0),
+    panelQuantity:
+      feCategory === "Solar Water Pump" &&
+        wp.panelQuantity !== undefined &&
+        wp.panelQuantity !== null
+        ? Number(wp.panelQuantity)
+        : panelQuantity || (sol.panelQuantity ? Number(sol.panelQuantity) : 0),
     inverterBrand,
     inverterModel,
     structureType: sol.mountingStructureTechnology || "",
@@ -141,7 +149,7 @@ function mapDbQuotationToFe(q: any) {
     // Additional Technical Specs
     tariff: sol.tariff || "",
     plantCapacity: sol.plantCapacity || "",
-    requiredSpace: sol.requiredSpace || "",
+    requiredSpace: sol.requiredSpace || wp.spaceRequired || wh.spaceRequired || "",
     schemeType: sol.schemeType || "",
     reference: sol.reference || "",
     serialNumber: sol.serialNumber || "",
@@ -151,7 +159,7 @@ function mapDbQuotationToFe(q: any) {
     nos: sol.nos || String(q.quantity || 1).padStart(2, "0"),
     dailyGenerationPerKw: sol.dailyGenerationPerKw
       ? Number(sol.dailyGenerationPerKw)
-      : 5,
+      : null,
     energyRatePerAnnum: sol.energyRatePerAnnum
       ? Number(sol.energyRatePerAnnum)
       : null,
@@ -181,9 +189,14 @@ function mapDbQuotationToFe(q: any) {
       ? Number(sol.sanctionLoadUpgradeFee)
       : null,
     ebBillFrequency: sol.ebBillFrequency || "Monthly",
-    ebSanctionLeft: sol.ebSanctionLeft ?? "EB sanction load 5kw",
-    ebSanctionRight: sol.ebSanctionRight ?? "NO",
+    ebSanctionLeft: sol.ebSanctionLeft ?? "",
+    ebSanctionRight: sol.ebSanctionRight ?? "",
     bankLoan: Boolean(sol.bankLoan),
+    acCableScope: Boolean(sol.acCableScope),
+    govtApprovalScope: Boolean(sol.govtApprovalScope),
+    civilWorkScope: Boolean(sol.civilWorkScope),
+    wifiScope: Boolean(sol.wifiScope),
+    unloadingScope: Boolean(sol.unloadingScope),
 
     // Water Pump Specifications
     pumpCapacity: wp.pumpCapacity || "",
@@ -194,7 +207,7 @@ function mapDbQuotationToFe(q: any) {
     motorRatingHp: wp.motorRatingHp ? Number(wp.motorRatingHp) : null,
     pumpQuantity: wp.pumpQuantity ? Number(wp.pumpQuantity) : 1,
     phaseConnection: wp.phaseConnection || "3 Phase",
-    giStructureSets: wp.giStructureSets ? Number(wp.giStructureSets) : 4,
+    giStructureSets: wp.giStructureSets ? Number(wp.giStructureSets) : (wp.giStructureHeight ? 4 : null),
     pvModuleCapacity: wp.pvModuleCapacity || "",
     controllerType: wp.controllerType || "",
     plantCost: wp.plantCost ? Number(wp.plantCost) : Number(q.amount || 0),
@@ -204,41 +217,89 @@ function mapDbQuotationToFe(q: any) {
     giStructureHeight: wp.giStructureHeight || "",
     civilScope: wp.civilScope || "",
     plumbingScope: wp.plumbingScope || "",
-    warranty: wp.warranty || wh.warranty || "",
+    pumpWarranty: wp.warranty || "",
+    pumpMotor: wp.motorRatingHp ? `${wp.motorRatingHp} HP` : "",
+    pipeDetails: wp.giStructureHeight || "",
     timeRequired: wp.timeRequired || "",
-    spaceRequired: wp.spaceRequired || "",
+    spaceRequired: wp.spaceRequired || wh.spaceRequired || sol.requiredSpace || "",
 
     // Water Heater Specifications
     capacityLpd: wh.capacityLpd ? Number(wh.capacityLpd) : null,
+    heaterCapacity: wh.capacityLpd ? `${wh.capacityLpd} LPD` : "",
     collectorType: wh.collectorType || "",
     innerTankMaterial: wh.innerTankMaterial || "",
+    tankType: wh.innerTankMaterial || "",
     outerTankMaterial: wh.outerTankMaterial || "",
+    outerFinishColor: wh.outerFinishColor || "",
     insulation: wh.insulation || "",
     standFrame: wh.standFrame || "",
+    standMaterial: wh.standFrame || "",
     backupHeater: wh.backupHeater || "",
     heatingCoil: wh.heatingCoil || "",
     heatingCoilKw: wh.heatingCoilKw ? Number(wh.heatingCoilKw) : null,
     deliveryTerms: wh.deliveryTerms || "",
     spaceOccupied: wh.spaceOccupied || "",
+    waterHeaterType: wh.waterHeaterType || "",
+    tankTesting: wh.tankTesting || "",
+    workingPressure: wh.workingPressure || "",
+    numberOfTubes: wh.numberOfTubes || "",
+    tubeDimensions: wh.tubeDimensions || "",
+    tubeLength: wh.tubeLength || "",
+    tubeType: wh.numberOfTubes ? `${wh.numberOfTubes} Tubes (${wh.tubeDimensions || "58/1800mm"})` : (wh.collectorType || ""),
+    selectiveCoating: wh.selectiveCoating || "",
+    glassTubeConstruction: wh.glassTubeConstruction || "",
+    solarAbsorbance: wh.solarAbsorbance || "",
+    solarEmittance: wh.solarEmittance || "",
+    vacuumPressure: wh.vacuumPressure || "",
+    ratedPressure: wh.ratedPressure || "",
+    stagnationTemperature: wh.stagnationTemperature || "",
+    tankDiameter: wh.tankDiameter || "",
     transportationCharge: wh.transportationCharge != null ? String(wh.transportationCharge) : "",
     installationCharge: wh.installationCharge != null ? String(wh.installationCharge) : (wh.installationCharges != null ? String(wh.installationCharges) : ""),
     packingAndForwardingCharge: wh.packingAndForwardingCharge != null ? String(wh.packingAndForwardingCharge) : "",
     liftingAndSiteHandlingLaborCharges: wh.liftingAndSiteHandlingLaborCharges != null ? String(wh.liftingAndSiteHandlingLaborCharges) : "",
     necessaryPlumingWorks: wh.necessaryPlumingWorks || "",
     waterHeaterWarranty: wh.waterHeaterWarranty || wh.warranty || "",
+    heaterWarranty: wh.waterHeaterWarranty || wh.warranty || "",
 
     // Street Light Specifications
     lumens: sl.lumens ? Number(sl.lumens) : null,
     wattage: sl.wattage ? Number(sl.wattage) : null,
     pvPanelWattage: sl.pvPanelWattage ? Number(sl.pvPanelWattage) : null,
-    pvPanelType: sl.pvPanelType || "Mono",
+    pvPanelType: sl.pvPanelType || "",
     poleHeight: sl.poleHeight || "",
+    lightPole: sl.poleHeight || "",
     autonomyDays: sl.autonomyDays ? Number(sl.autonomyDays) : null,
+    lightBackup: sl.autonomyDays ? `${sl.autonomyDays} Days Autonomy` : "",
     luminaireType: sl.luminaireType || "",
+    lightLedWattage: sl.wattage ? `${sl.wattage}W LED` : (sl.lumens ? `${sl.lumens} Lumens` : ""),
     batterySpecs: sl.batterySpecs || "",
+    lightBattery: sl.batterySpecs || "",
     batteryLife: sl.batteryLife || "",
     ledLife: sl.ledLife || "",
+    lightPanel: sl.pvPanelWattage ? `${sl.pvPanelWattage}W Panel (${sl.pvPanelType || "Solar"})` : "",
     transportAndInstallation: sl.transportAndInstallation || "",
+    streetLightWarranty: sl.warranty || "",
+
+    // Common / Consolidated Warranty
+    warranty:
+      feCategory === "Solar Water Pump"
+        ? wp.warranty || ""
+        : feCategory === "Solar Water Heater"
+          ? wh.waterHeaterWarranty || wh.warranty || ""
+          : feCategory === "Solar Street Light"
+            ? sl.warranty || ""
+            : sol.modulePerformanceWarranty || sol.inverterWarranty || "",
+    warrantySummary:
+      feCategory === "Solar Water Pump"
+        ? wp.warranty || "Standard Pump Warranty"
+        : feCategory === "Solar Water Heater"
+          ? wh.waterHeaterWarranty || wh.warranty || "Standard Water Heater Warranty"
+          : feCategory === "Solar Street Light"
+            ? sl.warranty || "Standard Street Light Warranty"
+            : sol.inverterWarranty && sol.modulePerformanceWarranty
+              ? `${sol.inverterWarranty} / ${sol.modulePerformanceWarranty}`
+              : sol.inverterWarranty || sol.modulePerformanceWarranty || "Standard System Warranty",
 
     // Commercial Single Source of Truth DTO (Originating ONLY from Quotation)
     subtotal: Number(q.amount || 0),
@@ -286,13 +347,18 @@ function mapDbQuotationToFe(q: any) {
     forecastedPaybackMonths: sol.forecastedPaybackMonths
       ? Number(sol.forecastedPaybackMonths)
       : 0,
-    plantLife: sol.plantLife ? Number(sol.plantLife) : 25,
+    plantLife: sol.plantLife ? Number(sol.plantLife) : null,
+    validity: q.offerValidity || sol.offerValidity || wh.offerValidity || sl.offerValidity || "30 Days",
+    offerValidity: q.offerValidity || sol.offerValidity || wh.offerValidity || sl.offerValidity || "",
     notes: q.notes || "",
     internalRemarks: q.internalRemarks || "",
     template: q.templateId ? "Uploaded Template" : "Standard Template",
     createdBy: q.createdBy?.name || "System",
     createdRole: q.createdBy ? dbRoleToFeRole(q.createdBy.role) : "System",
     createdDate: formatQuotationDate(q.createdAt),
+    createdAt: q.createdAt ? q.createdAt.toISOString() : "",
+    lastUpdated: q.updatedAt ? q.updatedAt.toISOString() : (q.createdAt ? q.createdAt.toISOString() : ""),
+    updatedAt: q.updatedAt ? q.updatedAt.toISOString() : (q.createdAt ? q.createdAt.toISOString() : ""),
     status: dbStatusToFeStatus(q.status),
     documentStatus: q.documentStatus || "NOT_GENERATED",
     approvedBy: q.approvedBy?.name || "",

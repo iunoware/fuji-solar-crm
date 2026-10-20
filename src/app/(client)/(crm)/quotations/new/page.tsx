@@ -711,7 +711,7 @@ function CreateQuotationWizardInner() {
           nextVersion: `V${currentVNum + 1}`,
         });
 
-        // 1. Step 1: Customer Snapshot & State — REUSE handleSelectCustomer
+        // 1. Step 1: Customer Snapshot & State - REUSE handleSelectCustomer
         const targetCustomerId = q.customerId || q.customer?.id || "";
         const matchedLead = customers.find(
           (c) =>
@@ -735,7 +735,7 @@ function CreateQuotationWizardInner() {
 
         // 2. Step 2: Category & Variant
         if (q.category) setCategory(q.category);
-        if (q.variant && q.variant !== "—") setVariant(q.variant);
+        if (q.variant && q.variant !== "-") setVariant(q.variant);
 
         // Commercial Fields Mode
         if (q.customerType) {
@@ -2421,7 +2421,7 @@ function CreateQuotationWizardInner() {
                       //   ? [
                       //       {
                       //         id: "Off Grid",
-                      //         title: "Solar Power Plant — Off Grid",
+                      //         title: "Solar Power Plant - Off Grid",
                       //         desc: "Battery backup storage plant",
                       //       },
                       //     ]
@@ -4874,12 +4874,12 @@ function CreateQuotationWizardInner() {
 
                   {/* SECTION 1: CUSTOMER SNAPSHOT & SECTION 2: QUOTATION SUMMARY */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* SECTION 1 — CUSTOMER SNAPSHOT */}
+                    {/* SECTION 1 - CUSTOMER SNAPSHOT */}
                     <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-2">
                       <div className="flex items-center justify-between border-b border-slate-200/60 pb-2">
                         <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5">
                           <User size={13} />
-                          Section 1 — Customer Snapshot
+                          Section 1 - Customer Snapshot
                         </h4>
                         <span className="px-2 py-0.5 bg-slate-200 text-slate-700 rounded text-[10px] font-extrabold uppercase">
                           {renderVal(customerType)}
@@ -4997,12 +4997,12 @@ function CreateQuotationWizardInner() {
                       </div>
                     </div>
 
-                    {/* SECTION 2 — QUOTATION SUMMARY */}
+                    {/* SECTION 2 - QUOTATION SUMMARY */}
                     <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-2">
                       <div className="flex items-center justify-between border-b border-slate-200/60 pb-2">
                         <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5">
                           <FileText size={13} />
-                          Section 2 — Quotation Summary
+                          Section 2 - Quotation Summary
                         </h4>
                       </div>
                       <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-xs">
@@ -5116,12 +5116,12 @@ function CreateQuotationWizardInner() {
                     </div>
                   </div>
 
-                  {/* SECTION 3 — TECHNICAL SUMMARY (Dynamic Per Product Category) */}
+                  {/* SECTION 3 - TECHNICAL SUMMARY (Dynamic Per Product Category) */}
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-2">
                     <div className="flex items-center justify-between border-b border-slate-200/60 pb-2">
                       <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5">
                         <Zap size={13} />
-                        Section 3 — Technical Specifications ({category})
+                        Section 3 - Technical Specifications ({category})
                       </h4>
                       <span className="px-2 py-0.5 bg-sky-100 text-[#1d6fa4] rounded text-[10px] font-bold uppercase tracking-wide">
                         {category === "Solar System"
@@ -5293,7 +5293,7 @@ function CreateQuotationWizardInner() {
                                   .includes("sq")
                                 ? requiredSpace
                                 : `${requiredSpace} sq.ft`
-                              : "—"}
+                              : "-"}
                           </span>
                         </div>
                         <div>
@@ -5314,7 +5314,7 @@ function CreateQuotationWizardInner() {
                               ebBillBeforeSolar !== null &&
                               ebBillBeforeSolar !== undefined
                                 ? formatRupees(Number(ebBillBeforeSolar))
-                                : "—"}
+                                : "-"}
                             </span>
                           </div>
                         )}
@@ -5327,7 +5327,7 @@ function CreateQuotationWizardInner() {
                             ebBillAfterSolar !== null &&
                             ebBillAfterSolar !== undefined
                               ? formatEbBillAfterSolar(ebBillAfterSolar)
-                              : "—"}
+                              : "-"}
                           </span>
                         </div>
                         <div>
@@ -5397,7 +5397,7 @@ function CreateQuotationWizardInner() {
                           </div>
                         </div>
 
-                        {/* Battery Specs — ONLY for Off-Grid variant */}
+                        {/* Battery Specs - ONLY for Off-Grid variant */}
                         {variant === "Off Grid" && (
                           <>
                             <div>
@@ -5431,7 +5431,7 @@ function CreateQuotationWizardInner() {
                           </>
                         )}
 
-                        {/* Export Configuration — Commercial only */}
+                        {/* Export Configuration - Commercial only */}
                         {customerType === "Commercial" && (
                           <div>
                             <span className="text-slate-400 font-medium block text-[10.5px]">
@@ -5454,7 +5454,7 @@ function CreateQuotationWizardInner() {
                             </div>
                           )}
 
-                        {/* EB Sanction Notes — if entered in Step 3 */}
+                        {/* EB Sanction Notes - if entered in Step 3 */}
                         {(ebSanctionLeft || ebSanctionRight) && (
                           <div className="col-span-2 md:col-span-4 bg-white/60 p-2.5 rounded-lg border border-slate-200">
                             <span className="text-slate-500 font-bold block text-[10.5px] uppercase tracking-wide mb-1">
@@ -5776,12 +5776,12 @@ function CreateQuotationWizardInner() {
                     )}
                   </div>
 
-                  {/* SECTION 4 — COMMERCIAL SUMMARY */}
+                  {/* SECTION 4 - COMMERCIAL SUMMARY */}
                   <div className="bg-slate-900 text-white rounded-xl p-4 flex flex-col gap-3">
                     <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
                       <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-sky-400 flex items-center gap-1.5">
                         <DollarSign size={13} />
-                        Section 4 — Commercial Breakdown
+                        Section 4 - Commercial Breakdown
                       </h4>
                       <span className="text-xs text-slate-400 font-semibold">
                         Single Source of Truth
@@ -5857,7 +5857,7 @@ function CreateQuotationWizardInner() {
                             (Informational Only)
                           </span>
                           <span className="text-slate-300 text-[11px] font-medium block mt-0.5">
-                            Scheme: {renderVal(subsidyScheme)} — Credited
+                            Scheme: {renderVal(subsidyScheme)} - Credited
                             directly by Govt. to customer bank account.
                             Quotation Total remains{" "}
                             {activeCommercial.formatted.grandTotal}.
@@ -5900,19 +5900,19 @@ function CreateQuotationWizardInner() {
                     ) : null}
                   </div>
 
-                  {/* SECTION 5 — COMPONENT SUMMARY / GENERAL TECHNICAL SPECIFICATIONS & SECTION 6 — TIMELINE SUMMARY */}
+                  {/* SECTION 5 - COMPONENT SUMMARY / GENERAL TECHNICAL SPECIFICATIONS & SECTION 6 - TIMELINE SUMMARY */}
                   {(category === "Solar System" ||
                     category === "Solar Water Pump") && (
                     <div
                       className={`grid grid-cols-1 ${category === "Solar System" ? "md:grid-cols-2" : ""} gap-4`}
                     >
-                      {/* SECTION 5 — COMPONENT SUMMARY / GENERAL TECHNICAL SPECIFICATIONS */}
+                      {/* SECTION 5 - COMPONENT SUMMARY / GENERAL TECHNICAL SPECIFICATIONS */}
                       <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-2">
                         <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5 border-b border-slate-200/60 pb-2">
                           <Layers size={13} />
                           {category === "Solar Water Pump"
-                            ? `Section 5 — General Technical Specifications (${componentsList.length})`
-                            : `Section 5 — Component Summary (${componentsList.length})`}
+                            ? `Section 5 - General Technical Specifications (${componentsList.length})`
+                            : `Section 5 - Component Summary (${componentsList.length})`}
                         </h4>
                         {componentsList.length > 0 ? (
                           <div className="overflow-x-auto">
@@ -5958,12 +5958,12 @@ function CreateQuotationWizardInner() {
                         )}
                       </div>
 
-                      {/* SECTION 6 — TIMELINE SUMMARY (Solar System only) */}
+                      {/* SECTION 6 - TIMELINE SUMMARY (Solar System only) */}
                       {category === "Solar System" && (
                         <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-2 h-fit">
                           <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5 border-b border-slate-200/60 pb-2">
                             <Clock size={13} />
-                            Section 6 — Timeline Summary (6 Columns)
+                            Section 6 - Timeline Summary (6 Columns)
                           </h4>
                           {timelinesList.length > 0 ? (
                             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-1">
@@ -5994,11 +5994,11 @@ function CreateQuotationWizardInner() {
                     </div>
                   )}
 
-                  {/* SECTION 7 — SUMMARY WARRANTY & TERMS CARD */}
+                  {/* SECTION 7 - SUMMARY WARRANTY & TERMS CARD */}
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-2">
                     <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5 border-b border-slate-200/60 pb-2">
                       <ShieldCheck size={14} />
-                      Section 7 — Warranty Clauses &amp; Terms
+                      Section 7 - Warranty Clauses &amp; Terms
                     </h4>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                       {category === "Solar System" && (
@@ -6034,7 +6034,7 @@ function CreateQuotationWizardInner() {
                         </>
                       )}
 
-                      {category === "Solar Water Pump" && (
+                      {/* {category === "Solar Water Pump" && (
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
                             Pump &amp; System Warranty
@@ -6043,7 +6043,7 @@ function CreateQuotationWizardInner() {
                             {renderVal(warranty)}
                           </span>
                         </div>
-                      )}
+                      )} */}
 
                       {category === "Solar Water Heater" && (
                         <>
@@ -6133,7 +6133,7 @@ function CreateQuotationWizardInner() {
                     </div>
                   </div>
 
-                  {/* SECTION 7.5 — LIST OF DOCUMENTS NEEDED SUMMARY */}
+                  {/* SECTION 7.5 - LIST OF DOCUMENTS NEEDED SUMMARY */}
                   {documentsNeeded.filter((d) => d && d.trim()).length > 0 && (
                     <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-2">
                       <div className="flex items-center justify-between border-b border-slate-200/60 pb-2">
@@ -6172,12 +6172,12 @@ function CreateQuotationWizardInner() {
                     </div>
                   )}
 
-                  {/* SECTION 8 — APPROVAL READINESS & REVIEW STATUS */}
+                  {/* SECTION 8 - APPROVAL READINESS & REVIEW STATUS */}
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
                     <div className="flex items-center justify-between border-b border-slate-200/60 pb-2.5">
                       <h4 className="font-black text-[11px] uppercase tracking-wider m-0 text-[#1d6fa4] flex items-center gap-1.5">
                         <ShieldCheck size={14} />
-                        Section 8 — Approval Readiness & Review Status
+                        Section 8 - Approval Readiness & Review Status
                       </h4>
                       <span className="px-2.5 py-1 bg-emerald-100 border border-emerald-300 text-emerald-800 rounded-full text-[10.5px] font-black flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
