@@ -1222,7 +1222,7 @@ export default function Leads() {
       </div>
 
       {/* SECTION 3 — STATS ROW */}
-      <div className="grid grid-cols-4 divide-x divide-gray-100 border-b border-gray-100 shrink-0 bg-white ">
+      <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-gray-100 border-b border-gray-100 shrink-0 bg-white ">
         {/* Card 1: Total Leads */}
         <div className="p-3.5 px-4 flex flex-col justify-center">
           <span className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-0.5">
@@ -1286,7 +1286,7 @@ export default function Leads() {
 
       {/* SECTION 4 — TABLE */}
       <div className="flex-1 min-h-0 overflow-auto bg-gray-50/50">
-        <table className="w-full text-left border-collapse table-fixed ">
+        <table className="w-full text-left border-collapse table-fixed min-w-[760px]">
           <thead className="sticky top-0 bg-white border-b border-gray-200 z-10">
             <tr className="bg-gray-50/75 backdrop-blur-[2px]">
               {/* Checkbox Header */}

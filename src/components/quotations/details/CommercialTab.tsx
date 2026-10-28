@@ -57,7 +57,7 @@ export default function CommercialTab({ quotation }: CommercialTabProps) {
           Itemized Financial Breakdown
         </h3>
 
-        <div className="border border-slate-150 rounded-xl overflow-hidden text-xs">
+        <div className="border border-slate-150 rounded-xl overflow-x-auto text-xs">
           <table className="w-full text-left">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold select-none">

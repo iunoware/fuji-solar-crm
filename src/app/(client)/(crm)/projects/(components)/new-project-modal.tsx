@@ -1145,7 +1145,7 @@ export default function NewProjectModal({
               </div>
             ) : (
               <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-                <div className="max-h-72 overflow-y-auto">
+                <div className="max-h-72 overflow-auto">
                   <table className="w-full min-w-190 border-collapse text-left text-xs">
                     <thead className="sticky top-0 z-10 bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500">
                       <tr>
