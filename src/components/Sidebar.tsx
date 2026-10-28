@@ -33,6 +33,7 @@ import {
   ChevronLeft,
   Target,
   UserCheck,
+  LogOut,
 } from "lucide-react";
 import axios from "axios";
 import { useNotifications } from "@/context/NotificationContext";
@@ -502,18 +503,26 @@ export default function Sidebar() {
   }
 
   useEffect(() => {
+    let lastWidth = typeof window !== "undefined" ? window.innerWidth : 1024;
+
     const handleResize = () => {
-      if (window.innerWidth <= 768) {
-        setIsCollapsed(true);
-        setIsMobile(true);
-      } else if (window.innerWidth <= 900) {
-        setIsCollapsed(true);
-        setIsMobile(false);
-      } else {
-        setIsCollapsed(true);
-        setIsMobile(false);
+      const currentWidth = window.innerWidth;
+      const isMobileView = currentWidth <= 768;
+
+      setIsMobile(isMobileView);
+
+      // Only toggle collapse when switching between mobile and desktop breakpoints.
+      // On mobile devices, vertical scrolling triggers window resize when URL bars
+      // expand/collapse; do not collapse the sidebar if width has not changed.
+      if (lastWidth !== currentWidth) {
+        const wasMobile = lastWidth <= 768;
+        if (wasMobile !== isMobileView) {
+          setIsCollapsed(true);
+        }
+        lastWidth = currentWidth;
       }
     };
+
     handleResize();
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
@@ -528,7 +537,7 @@ export default function Sidebar() {
       {/* 1. MOBILE FLOATING BUTTON - ALWAYS RENDERED, Tailwind media classes control visibility */}
       <button
         className={`fixed top-3.5 left-4 z-9999 bg-white text-[#e2231a] border border-[#e5e7eb] rounded-lg p-2 cursor-pointer shadow-md items-center justify-center hidden max-[768px]:flex ${
-          !isCollapsed ? "max-[768px]:hidden!" : ""
+          !isCollapsed ? "max-[768px]:hidden" : ""
         }`}
         onClick={() => setIsCollapsed(false)}
       >
@@ -545,7 +554,7 @@ export default function Sidebar() {
 
       {/* 3. THE SIDEBAR */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 h-screen bg-linear-to-b from-[#2c2c2c] to-[#111111] p-4.5 flex flex-col shrink-0 transition-all duration-300 ease-in-out overflow-hidden whitespace-nowrap z-9998 md:relative md:top-auto md:bottom-auto md:left-auto md:z-auto ${
+        className={`fixed inset-y-0 left-0 h-dvh max-h-dvh bg-linear-to-b from-[#2c2c2c] to-[#111111] p-4.5 pb-[max(1.125rem,env(safe-area-inset-bottom))] flex flex-col shrink-0 transition-all duration-300 ease-in-out overflow-hidden whitespace-nowrap z-9998 md:relative md:inset-auto md:h-screen md:max-h-screen md:pb-4.5 md:z-40 ${
           isCollapsed
             ? "w-20 px-3 max-[768px]:-translate-x-full max-[768px]:w-64"
             : "w-64"
@@ -613,7 +622,7 @@ export default function Sidebar() {
         </div>
 
         {/* Navigation Section - Internally scrollable */}
-        <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden flex flex-col gap-1 pr-0.5">
+        <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden flex flex-col gap-1 pr-0.5 overscroll-contain">
           {sections.map((section, sectionIndex) => (
             <div key={sectionIndex} className="flex flex-col">
               {/* Section Header */}
@@ -713,10 +722,10 @@ export default function Sidebar() {
         </nav>
 
         {/* User Profile Section - Pinned at Bottom */}
-        <div className="shrink-0 mt-auto flex flex-col gap-2 border-t border-white/5 pt-4">
+        <div className="shrink-0 mt-auto flex flex-col gap-2 border-t border-white/5 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <Link
             href="/profile"
-            className={`flex items-center gap-3 bg-white/5 p-3 rounded-[10px] no-underline cursor-pointer border border-transparent transition-all ${
+            className={`flex items-center gap-3 bg-white/5 p-3 rounded-[10px] no-underline cursor-pointer border border-transparent transition-all hover:bg-white/10 ${
               isCollapsed
                 ? "p-0 py-3 justify-center max-[768px]:p-3 max-[768px]:justify-start"
                 : ""
@@ -724,18 +733,20 @@ export default function Sidebar() {
             onClick={handleLinkClick}
           >
             <div className="relative w-7 h-7 grid place-items-center bg-gray-50 rounded-full shrink-0">
-              <span className="text-black">{currentUser?.name[0]}</span>
+              <span className="text-black font-semibold text-xs">
+                {currentUser?.name ? currentUser.name[0].toUpperCase() : "U"}
+              </span>
             </div>
 
             <div
-              className={`profile-info ${isCollapsed ? "hidden max-[768px]:block" : "block"}`}
+              className={`profile-info min-w-0 ${isCollapsed ? "hidden max-[768px]:block" : "block"}`}
             >
               <h4
-                className={`text-xs font-semibold text-white m-0 ${!currentUser?.name && "animate-pulse"} `}
+                className={`text-xs font-semibold text-white m-0 truncate ${!currentUser?.name && "animate-pulse"} `}
               >
                 {currentUser?.name || "Loading..."}
               </h4>
-              <span className="truncate text-xs text-gray-400">
+              <span className="truncate text-xs text-gray-400 block">
                 {currentUser
                   ? currentUser.city?.name
                     ? `${roleLabels[currentUser.role]} • ${currentUser.city.name}`
@@ -746,9 +757,18 @@ export default function Sidebar() {
           </Link>
           <button
             onClick={handleLogout}
-            className="bg-transparent border border-white/10 text-red-500 py-2 rounded-lg cursor-pointer text-xs font-semibold hover:bg-white/5 transition-colors"
+            type="button"
+            className={`flex items-center justify-center gap-2 bg-transparent border border-white/10 text-red-500 py-2.5 rounded-lg cursor-pointer text-xs font-semibold hover:bg-white/5 transition-colors ${
+              isCollapsed
+                ? "p-2 max-[768px]:py-2.5 max-[768px]:px-3"
+                : "px-3"
+            }`}
+            title="Logout"
           >
-            Logout
+            <LogOut size={16} className="shrink-0" />
+            <span className={isCollapsed ? "hidden max-[768px]:inline" : "inline"}>
+              Logout
+            </span>
           </button>
         </div>
       </aside>

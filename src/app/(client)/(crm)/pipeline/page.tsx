@@ -1825,7 +1825,7 @@ export default function Pipeline() {
         </div>
 
         {/* SECTION 2 — STATS ROW */}
-        <div className="grid grid-cols-5 gap-4 px-6 py-4 shrink-0 bg-[#F5F7FA] ">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 px-4 sm:px-6 py-3.5 sm:py-4 shrink-0 bg-[#F5F7FA] ">
           {/* Total Deals */}
           <div className="p-4 bg-white rounded-xl shadow-xs border border-gray-200 flex items-center justify-between transition-all hover:shadow-sm">
             <div className="flex flex-col min-w-0">

@@ -909,7 +909,7 @@ function PaymentDetailsDrawer({
             )}
           </section>
 
-          <section className="grid grid-cols-3 gap-3">
+          <section className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
             <MiniAmount label="Invoice" value={summary.invoiceAmount} />
             <MiniAmount label="Paid" value={summary.paidAmount} />
             <MiniAmount label="Balance" value={summary.balanceAmount} />
@@ -1170,7 +1170,7 @@ function PaymentModal({
           </div>
 
           {summary && (
-            <div className="grid grid-cols-3 gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3">
               <MiniInfo label="Invoice" value={formatCurrency(summary.invoiceAmount)} />
               <MiniInfo label="Paid" value={formatCurrency(summary.paidAmount)} />
               <MiniInfo
