@@ -31,19 +31,19 @@ export default function ActionBar({
   const status = quotation.status;
 
   return (
-    <footer className="fixed bottom-0 left-0 right-0 border-t border-slate-200 bg-white/95 backdrop-blur-xs py-3.5 px-6 shadow-md z-45">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+    <footer className="sticky bottom-0 border-t border-slate-200 bg-white/95 backdrop-blur-xs py-3 px-4 sm:px-6 shadow-md z-30 mt-auto pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
         {/* Back Link */}
         <Link
           href="/quotations"
-          className="inline-flex items-center gap-1.5 px-4.5 py-2 border border-slate-200 bg-white text-slate-650 hover:bg-slate-50 hover:text-slate-900 rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-sm decoration-transparent"
+          className="inline-flex items-center gap-1.5 px-3.5 sm:px-4.5 py-2 border border-slate-200 bg-white text-slate-650 hover:bg-slate-50 hover:text-slate-900 rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-sm decoration-transparent shrink-0"
         >
           <ArrowLeft size={13.5} className="stroke-[2.5]" />
           Back to List
         </Link>
 
         {/* Dynamic Context Buttons */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Always Available Action: Generate / View PDF for verification (Super Admin / Manager, or Approved for City Admin) */}
           {(isSuperAdmin || status === "Approved" || status === "Sent") && (
             <button

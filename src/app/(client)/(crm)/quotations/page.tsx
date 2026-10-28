@@ -321,7 +321,9 @@ export default function QuotationsPage() {
 
     // 7. Date Range
     const rawDate = q.lastUpdated || q.updatedAt || q.createdAt;
-    const itemDate = rawDate ? new Date(rawDate).toISOString().split("T")[0] : "";
+    const itemDate = rawDate
+      ? new Date(rawDate).toISOString().split("T")[0]
+      : "";
     if (startDateFilter && itemDate && itemDate < startDateFilter) {
       return false;
     }
@@ -349,13 +351,25 @@ export default function QuotationsPage() {
   const sortedQuotations = [...filteredQuotations].sort((a, b) => {
     switch (sortByFilter) {
       case "newest": {
-        const timeB = new Date(b.lastUpdated || b.updatedAt || b.createdAt || 0).getTime() || 0;
-        const timeA = new Date(a.lastUpdated || a.updatedAt || a.createdAt || 0).getTime() || 0;
+        const timeB =
+          new Date(
+            b.lastUpdated || b.updatedAt || b.createdAt || 0,
+          ).getTime() || 0;
+        const timeA =
+          new Date(
+            a.lastUpdated || a.updatedAt || a.createdAt || 0,
+          ).getTime() || 0;
         return timeB - timeA;
       }
       case "oldest": {
-        const timeA = new Date(a.lastUpdated || a.updatedAt || a.createdAt || 0).getTime() || 0;
-        const timeB = new Date(b.lastUpdated || b.updatedAt || b.createdAt || 0).getTime() || 0;
+        const timeA =
+          new Date(
+            a.lastUpdated || a.updatedAt || a.createdAt || 0,
+          ).getTime() || 0;
+        const timeB =
+          new Date(
+            b.lastUpdated || b.updatedAt || b.createdAt || 0,
+          ).getTime() || 0;
         return timeA - timeB;
       }
       case "amount-desc":
@@ -494,7 +508,7 @@ export default function QuotationsPage() {
   return (
     <div className="forced-light bg-[#f8fafc] text-slate-900 min-h-screen w-full flex flex-col font-sans pb-12">
       {/* 1. Page Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md px-6 py-4 shadow-sm shrink-0 transition-all duration-200">
+      <header className=" top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md px-6 py-4 shadow-sm shrink-0 transition-all duration-200">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex w-100 items-start gap-3.5">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-[#1d6fa4] border border-sky-100/50 shadow-inner">
@@ -1212,19 +1226,23 @@ export default function QuotationsPage() {
 
                         {/* Category */}
                         <td className="py-3.5 px-5 whitespace-nowrap">
-                          <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-extrabold leading-none border ${
-                      q.customerType === "Commercial"
-                        ? "bg-purple-50 border-purple-200 text-purple-800"
-                        : "bg-sky-50 border-sky-200 text-sky-800"
-                    }`}>
-                      {q.customerType || "Residential"}
-                    </span>
-                          <span className={getCategoryBadge(q.category)}>{q.category}</span>
-                    {q.category === "Solar System" && (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-violet-50 border border-violet-100 text-violet-750 text-[10px] font-extrabold leading-none">
-                        {q.variant}
-                      </span>
-                    )}
+                          <span
+                            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-extrabold leading-none border ${
+                              q.customerType === "Commercial"
+                                ? "bg-purple-50 border-purple-200 text-purple-800"
+                                : "bg-sky-50 border-sky-200 text-sky-800"
+                            }`}
+                          >
+                            {q.customerType || "Residential"}
+                          </span>
+                          <span className={getCategoryBadge(q.category)}>
+                            {q.category}
+                          </span>
+                          {q.category === "Solar System" && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-violet-50 border border-violet-100 text-violet-750 text-[10px] font-extrabold leading-none">
+                              {q.variant}
+                            </span>
+                          )}
                         </td>
 
                         {/* Variant */}
@@ -1327,7 +1345,9 @@ export default function QuotationsPage() {
                               router.push(`/quotations/${q.id}`)
                             }
                             onEditAndApprove={() =>
-                              router.push(`/quotations/new?editAndApprove=${q.id}`)
+                              router.push(
+                                `/quotations/new?editAndApprove=${q.id}`,
+                              )
                             }
                             onDownloadPdf={() => handleGeneratePdf(q)}
                             onDelete={() => setDeleteTarget(q)}
@@ -1451,7 +1471,8 @@ export default function QuotationsPage() {
               <div className="bg-amber-50 border border-amber-200 text-amber-800 p-2.5 rounded-xl text-[11px] font-semibold flex items-center gap-1.5">
                 <AlertCircle size={14} className="text-amber-600 shrink-0" />
                 <span>
-                  Approved quotations are only able to delete by super admins & managers for compliance.
+                  Approved quotations are only able to delete by super admins &
+                  managers for compliance.
                 </span>
               </div>
             )}
@@ -1665,8 +1686,8 @@ function QuotationActionMenu({
                 {isGeneratingPdf
                   ? "Downloading..."
                   : !canDownload
-                  ? "Download (Approval Req)"
-                  : "Download PDF"}
+                    ? "Download (Approval Req)"
+                    : "Download PDF"}
               </button>
             </div>
 

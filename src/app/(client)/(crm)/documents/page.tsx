@@ -868,7 +868,7 @@ export default function CustomerDocumentsPage() {
                       </div>
                     ) : (
                       /* Documents Table List */
-                      <div className="bg-white border border-gray-150 rounded-xl overflow-hidden shadow-xs">
+                      <div className="bg-white border border-gray-150 rounded-xl overflow-x-auto shadow-xs">
                         <table className="min-w-full divide-y divide-gray-150 text-left text-xs font-medium">
                           <thead className="bg-slate-50 text-[10px] font-extrabold text-gray-455 uppercase">
                             <tr>

@@ -329,7 +329,7 @@ export default function DispatchSlipModal({
         </div>
 
         {/* PRINTABLE SLIP PREVIEW AREA */}
-        <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-100">
+        <div className="flex-1 overflow-auto p-4 md:p-6 bg-slate-100">
           <div
             ref={printRef}
             className="slip-outer bg-white p-6 rounded-lg shadow-sm border-2 border-black max-w-3xl mx-auto"
@@ -583,7 +583,7 @@ export default function DispatchSlipModal({
             </div>
 
             {/* SIGNATURE SECTION */}
-            <div className="signature-grid grid grid-cols-4 gap-3 mt-10 pt-2">
+            <div className="signature-grid grid grid-cols-2 sm:grid-cols-4 gap-3 mt-10 pt-2">
               <div className="sig-cell border-t border-black pt-1.5 text-center">
                 <div className="sig-title font-extrabold text-xs text-black">
                   Prepared By

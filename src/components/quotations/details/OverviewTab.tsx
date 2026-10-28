@@ -188,6 +188,13 @@ export default function OverviewTab({ quotation }: OverviewTabProps) {
               </div>
             )}
             <div className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">System Size Capacity</span>
+              <span className="font-semibold text-slate-850 mt-1">
+                {/* {quotation.createdBy} <span className="text-[9px] uppercase font-bold text-gray-400 ml-1">({quotation.createdRole})</span> */}
+                {quotation.systemSizeKw ? `${quotation.systemSizeKw} kW` : "—"}
+              </span>
+            </div>
+            <div className="flex flex-col gap-0.5">
               <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Active Version</span>
               <span className="font-bold text-slate-700 mt-1">{quotation.version}</span>
             </div>
@@ -195,7 +202,7 @@ export default function OverviewTab({ quotation }: OverviewTabProps) {
               <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Offer Validity</span>
               <span className="font-semibold text-slate-850 mt-1">{quotation.validity}</span>
             </div>
-            <div className="flex flex-col gap-0.5 col-span-1 sm:col-span-2">
+            <div className="flex flex-col gap-0.5">
               <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">Created By</span>
               <span className="font-semibold text-slate-850 mt-1">
                 {quotation.createdBy} <span className="text-[9px] uppercase font-bold text-gray-400 ml-1">({quotation.createdRole})</span>

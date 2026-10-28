@@ -810,7 +810,7 @@ export default function ProjectDetailsDrawer({
                 </h4>
 
                 {latestInvoice ? (
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
                       <div className="text-[9px] font-bold uppercase text-slate-500">
                         Invoice
@@ -1012,7 +1012,7 @@ export default function ProjectDetailsDrawer({
                   </div>
                 ) : installationProgress ? (
                   <>
-                    <div className="mt-4 grid grid-cols-3 gap-2">
+                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
                         <div className="text-[9px] font-bold uppercase text-slate-500">
                           Completed
@@ -1152,7 +1152,7 @@ export default function ProjectDetailsDrawer({
                     </p>
                   </div>
                 ) : (
-                  <div className="overflow-hidden rounded-xl border border-slate-200">
+                  <div className="overflow-x-auto rounded-xl border border-slate-200">
                     <table className="w-full border-collapse text-left text-xs">
                       <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
                         <tr>
@@ -1249,7 +1249,7 @@ export default function ProjectDetailsDrawer({
                         )}
 
                         {/* Items in this issue */}
-                        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+                        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
                           <table className="w-full text-left text-xs">
                             <thead className="bg-slate-100 text-[9px] uppercase tracking-wider text-slate-500">
                               <tr>

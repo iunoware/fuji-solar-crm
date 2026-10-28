@@ -475,9 +475,9 @@ export default function ViewQuotationPage() {
   }
 
   return (
-    <div className="forced-light bg-[#f8fafc] text-slate-900 min-h-screen w-full flex flex-col font-sans pb-24">
+    <div className="forced-light bg-[#f8fafc] text-slate-900 min-h-full flex-1 w-full flex flex-col font-sans">
       {/* View Header wrapper */}
-      <div className="bg-white border-b border-slate-200 px-6 py-4 shadow-sm shrink-0">
+      <div className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 sm:py-4 shadow-sm shrink-0">
         <div className="mx-auto max-w-7xl">
           <Header
             quotation={quotation}
@@ -488,7 +488,7 @@ export default function ViewQuotationPage() {
       </div>
 
       {/* Main Container view */}
-      <div className="mx-auto max-w-7xl w-full px-6 mt-5 flex-1 flex flex-col gap-5">
+      <div className="mx-auto max-w-7xl w-full px-4 sm:px-6 mt-4 sm:mt-5 flex-1 flex flex-col gap-4 sm:gap-5 pb-6">
         {/* Pending Approval Top Banner */}
         {quotation.status === "Pending Approval" && (
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs select-none shadow-sm">

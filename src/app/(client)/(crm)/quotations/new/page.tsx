@@ -2933,7 +2933,7 @@ function CreateQuotationWizardInner() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="bg-slate-50/60 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
                       <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider m-0">
-                        SCOPE OF WORK
+                        CLIENT'S SCOPE OF WORK
                       </h4>
                       <div className="flex flex-col gap-2.5">
                         {/* 1. AC Cables */}
@@ -3788,7 +3788,7 @@ function CreateQuotationWizardInner() {
                   <div className="bg-slate-50/70 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
                     <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider m-0 flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full bg-[#1d6fa4]"></span>
-                      6. Scope of Work, Delivery & Warranty Terms
+                      6. Client's Scope of Work, Delivery & Warranty Terms
                     </h4>
                     <p className="text-[11px] text-slate-500 m-0">
                       Specify terms, inclusions, or charge descriptions for quotation document generation. (Descriptive fields; excluded from commercial pricing calculations).
@@ -5341,7 +5341,7 @@ function CreateQuotationWizardInner() {
 
                         <div className="col-span-full mt-2 pt-3 border-t border-slate-200">
                           <span className="text-[11px] font-black text-slate-800 uppercase tracking-wider block mb-2">
-                            SCOPE OF WORK
+                            CLIENT'S SCOPE OF WORK
                           </span>
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                             <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200/60 text-xs">
