@@ -251,16 +251,16 @@ export default function Sidebar() {
           title: "Leads",
           icon: <Users size={18} className="shrink-0" />,
         },
-        {
-          link: "/marketing",
-          title: "Marketing",
-          icon: <Target size={18} className="shrink-0" />,
-        },
-        {
-          link: "/conversations",
-          title: "Conversations",
-          icon: <MessageSquare size={18} className="shrink-0" />,
-        },
+        // {
+        //   link: "/marketing",
+        //   title: "Marketing",
+        //   icon: <Target size={18} className="shrink-0" />,
+        // },
+        // {
+        //   link: "/conversations",
+        //   title: "Conversations",
+        //   icon: <MessageSquare size={18} className="shrink-0" />,
+        // },
         {
           link: "/pipeline",
           title: "Pipeline",
