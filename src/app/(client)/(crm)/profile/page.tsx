@@ -23,6 +23,8 @@ type ProfileUser = {
   phone: string | null;
   role: "SUPER_ADMIN" | "MANAGER" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
   cityId: string | null;
+  // city: string;
+  cityName: string;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -202,6 +204,7 @@ export default function ProfilePage() {
 
             <div className="mt-6 space-y-3 border-t border-gray-100 pt-5">
               <InfoRow label="Role" value={roleLabels[profile.role]} />
+              <InfoRow label="City" value={profile.cityName ? profile.cityName : "-"} />
               <InfoRow
                 label="Created"
                 value={new Date(profile.createdAt).toLocaleDateString("en-IN")}

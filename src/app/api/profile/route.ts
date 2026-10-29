@@ -96,6 +96,7 @@ export async function GET() {
         phone: true,
         role: true,
         cityId: true,
+        city: { select: { id: true, name: true } },
         isActive: true,
         createdAt: true,
         updatedAt: true,
@@ -106,7 +107,8 @@ export async function GET() {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    return NextResponse.json(user);
+    // return NextResponse.json(user);
+    return NextResponse.json({ ...user, cityName: user.city?.name ?? null });
   } catch (error: unknown) {
     const authResponse = authErrorResponse(error);
     if (authResponse) return authResponse;
@@ -207,6 +209,7 @@ export async function PATCH(request: Request) {
         phone: true,
         role: true,
         cityId: true,
+        city: { select: { id: true, name: true } },
         isActive: true,
         createdAt: true,
         updatedAt: true,
@@ -214,6 +217,7 @@ export async function PATCH(request: Request) {
     });
 
     return NextResponse.json(updatedUser);
+    // return NextResponse.json({ ...updatedUser, cityName: user.city?.name ?? null });
   } catch (error: unknown) {
     const authResponse = authErrorResponse(error);
     if (authResponse) return authResponse;

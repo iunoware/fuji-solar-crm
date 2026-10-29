@@ -396,7 +396,7 @@ export async function getSiteAssessorDashboardData(user: any) {
 
     prisma.city.findMany({
       where: {
-        id: user.cityId || undefined,
+        // id: user.cityId || undefined,
         isActive: true,
       },
       orderBy: {

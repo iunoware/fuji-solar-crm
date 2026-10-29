@@ -1,0 +1,339 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+"use client";
+
+import { X } from "lucide-react";
+
+export type CompletionReportValues = Record<string, any>;
+
+type Field = {
+  key: string;
+  label: string;
+  type?: "text" | "number" | "date";
+  required?: boolean;
+  options?: { value: string; label: string }[];
+};
+
+type Section = {
+  title: string;
+  fields: Field[];
+  extra?: "panels" | "inverters" | "batteries" | "checklist";
+  batteryOnly?: boolean;
+};
+
+const SECTIONS: Section[] = [
+  {
+    title: "1. Customer Details",
+    fields: [
+      { key: "customerName", label: "Customer Name", required: true },
+      { key: "mobileNumber", label: "Mobile Number", required: true },
+      {
+        key: "installationDate",
+        label: "Installation Date",
+        type: "date",
+        required: true,
+      },
+      { key: "address", label: "Address" },
+      { key: "capacity", label: "Capacity", required: true },
+      { key: "serviceConnectionNo", label: "Service Connection Number" },
+      { key: "invoiceNumber", label: "Invoice Number" },
+      { key: "serviceTariff", label: "Service Tariff" },
+    ],
+  },
+  {
+    title: "2. Solar System Details",
+    extra: "panels",
+    fields: [
+      {
+        key: "systemType",
+        label: "System Type",
+        required: true,
+        options: [
+          { value: "ONGRID", label: "ON GRID" },
+          { value: "OFFGRID", label: "OFF GRID" },
+          { value: "HYBRID", label: "HYBRID" },
+          { value: "SOLAR_WATER_PUMP", label: "SOLAR WATER PUMP" },
+        ],
+      },
+      { key: "systemMake", label: "System / Panel Make" },
+      { key: "systemCapacity", label: "System Capacity" },
+      { key: "totalPanels", label: "Total Number of Panels", type: "number" },
+      { key: "seriesConfiguration", label: "Series Configuration" },
+      { key: "parallelConfiguration", label: "Parallel Configuration" },
+    ],
+  },
+  {
+    title: "3. Inverter Details",
+    extra: "inverters",
+    fields: [
+      { key: "inverterMakeModel", label: "Inverter Make & Model" },
+      { key: "inverterCapacity", label: "Inverter Capacity" },
+      { key: "numberOfMppt", label: "Number of MPPT" },
+      { key: "maxCurrentAc", label: "Max Current (AC)" },
+      { key: "maxCurrentDc", label: "Max Current (DC)" },
+      { key: "vac", label: "VAC (Voltage AC)" },
+      { key: "dcCableSpec", label: "DC Cable Spec" },
+      { key: "acCableSpec", label: "AC Cable Spec" },
+      {
+        key: "phase",
+        label: "Phase",
+        options: [
+          { value: "1PH", label: "1 Phase (1PH)" },
+          { value: "3PH", label: "3 Phase (3PH)" },
+        ],
+      },
+      { key: "voc", label: "Voc (Open Circuit Voltage)" },
+      { key: "vmp", label: "Vmp (Max Power Voltage)" },
+    ],
+  },
+  {
+    title: "4. Battery Details (Off Grid / Hybrid)",
+    batteryOnly: true,
+    extra: "batteries",
+    fields: [
+      { key: "batteryMake", label: "Battery Make" },
+      { key: "batteryCapacity", label: "Battery Capacity" },
+      { key: "numberOfBatteries", label: "Number of Batteries", type: "number" },
+    ],
+  },
+  {
+    title: "5. Installation Checklist",
+    extra: "checklist",
+    fields: [
+      { key: "rmsDetails", label: "RMS Details" },
+      { key: "structureDetails", label: "Structure Details" },
+      { key: "earthDetails", label: "Earth Details" },
+    ],
+  },
+  {
+    title: "6. Monitoring Portal Credentials",
+    fields: [
+      { key: "portalUserId", label: "Portal User ID" },
+      { key: "portalPassword", label: "Portal Password" },
+    ],
+  },
+  {
+    title: "7. Site Team Details",
+    fields: [
+      { key: "siteInChargeName", label: "Site In-Charge Name" },
+      { key: "teamMember1", label: "Team Member 1" },
+      { key: "teamMember2", label: "Team Member 2" },
+      { key: "teamMember3", label: "Team Member 3" },
+      { key: "vehicleDetails", label: "Vehicle Details" },
+    ],
+  },
+];
+
+const inputClass =
+  "w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] bg-white text-slate-900 font-medium";
+const labelClass = "text-[10px] font-bold text-slate-400 uppercase tracking-wider";
+
+// Starting values when the form opens (filled from the project)
+export function makeInitialReport(p: {
+  name: string;
+  phone: string;
+  address: string | null;
+  systemKw: number;
+}) {
+  const kw = `${p.systemKw} kW`;
+
+  return {
+    customerName: p.name,
+    mobileNumber: p.phone,
+    address: p.address ?? "",
+    capacity: kw,
+    installationDate: new Date().toISOString().split("T")[0],
+    serviceConnectionNo: "",
+    invoiceNumber: "",
+    serviceTariff: "Residential",
+    systemType: "ONGRID",
+    systemMake: "",
+    systemCapacity: kw,
+    totalPanels: "",
+    seriesConfiguration: "",
+    parallelConfiguration: "",
+    inverterMakeModel: "",
+    inverterCapacity: kw,
+    dcCableSpec: "4 sq mm Twin Core Solar Cable",
+    acCableSpec: "6 sq mm 4 Core Armoured Cable",
+    numberOfMppt: "2",
+    voc: "",
+    vmp: "",
+    maxCurrentAc: "",
+    maxCurrentDc: "",
+    phase: "1PH",
+    vac: "230V",
+    batteryMake: "",
+    batteryCapacity: "",
+    numberOfBatteries: "",
+    photoWithCustomer: true,
+    photoWithoutCustomer: true,
+    rmsDetails: "Installed & RMS Active",
+    structureDetails: "GI Structure Mounted & Anchored",
+    earthDetails: "Dual Earth Pit & Lightning Arrester Done",
+    portalUserId: "",
+    portalPassword: "",
+    siteInChargeName: "",
+    teamMember1: "",
+    teamMember2: "",
+    teamMember3: "",
+    vehicleDetails: "",
+    panelSerialNumbers: [""] as string[],
+    inverterSerialNumbers: [""] as string[],
+    batterySerialNumbers: [""] as string[],
+  };
+}
+
+function SerialList({
+  label,
+  items,
+  onChange,
+}: {
+  label: string;
+  items: string[];
+  onChange: (items: string[]) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <span className={labelClass}>{label}</span>
+        <button
+          type="button"
+          onClick={() => onChange([...items, ""])}
+          className="cursor-pointer border-none bg-transparent text-[10px] font-bold text-[#1d6fa4]"
+        >
+          + Add
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {items.map((item, i) => (
+          <div key={i} className="flex items-center gap-1">
+            <input
+              value={item}
+              placeholder={`#${i + 1}`}
+              onChange={(e) =>
+                onChange(items.map((x, j) => (j === i ? e.target.value : x)))
+              }
+              className={inputClass}
+            />
+            {items.length > 1 && (
+              <button
+                type="button"
+                onClick={() => onChange(items.filter((_, j) => j !== i))}
+                className="cursor-pointer border-none bg-transparent text-slate-400 hover:text-red-500"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function CompletionReportForm({
+  values,
+  onChange,
+}: {
+  values: CompletionReportValues;
+  onChange: (next: CompletionReportValues) => void;
+}) {
+  const set = (key: string, value: any) => onChange({ ...values, [key]: value });
+  const isBatterySystem =
+    values.systemType === "OFFGRID" || values.systemType === "HYBRID";
+
+  return (
+    <div className="space-y-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <h4 className="m-0 text-sm font-bold text-slate-900">Project Completion Report</h4>
+
+      {SECTIONS.map((section) => {
+        if (section.batteryOnly && !isBatterySystem) return null;
+
+        return (
+          <div key={section.title} className="space-y-3 border-b border-slate-200 pb-4">
+            <h5 className="m-0 text-[11px] font-bold uppercase tracking-wider text-[#1d6fa4]">
+              {section.title}
+            </h5>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              {section.fields.map((f) => (
+                <label key={f.key} className="flex flex-col gap-1">
+                  <span className={labelClass}>
+                    {f.label} {f.required && <span className="text-red-500">*</span>}
+                  </span>
+
+                  {f.options ? (
+                    <select
+                      value={values[f.key]}
+                      onChange={(e) => set(f.key, e.target.value)}
+                      className={inputClass}
+                    >
+                      {f.options.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type={f.type || "text"}
+                      value={values[f.key]}
+                      onChange={(e) => set(f.key, e.target.value)}
+                      className={inputClass}
+                    />
+                  )}
+                </label>
+              ))}
+            </div>
+
+            {section.extra === "panels" && (
+              <SerialList
+                label="Panel Serial Numbers"
+                items={values.panelSerialNumbers}
+                onChange={(items) => set("panelSerialNumbers", items)}
+              />
+            )}
+
+            {section.extra === "inverters" && (
+              <SerialList
+                label="Inverter Serial Numbers"
+                items={values.inverterSerialNumbers}
+                onChange={(items) => set("inverterSerialNumbers", items)}
+              />
+            )}
+
+            {section.extra === "batteries" && (
+              <SerialList
+                label="Battery Serial Numbers"
+                items={values.batterySerialNumbers}
+                onChange={(items) => set("batterySerialNumbers", items)}
+              />
+            )}
+
+            {section.extra === "checklist" && (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={values.photoWithCustomer}
+                    onChange={(e) => set("photoWithCustomer", e.target.checked)}
+                  />
+                  System photo with customer verified
+                </label>
+                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={values.photoWithoutCustomer}
+                    onChange={(e) => set("photoWithoutCustomer", e.target.checked)}
+                  />
+                  System photo without customer
+                </label>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

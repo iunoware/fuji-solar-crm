@@ -43,11 +43,20 @@ export async function GET() {
     const customers = await prisma.customer.findMany({
       where: {
         deletedAt: null,
-        ...((user.role === UserRole.SITE_ENGINEER ||
-          user.role === UserRole.SITE_ASSESSOR) &&
-        user.cityId
-          ? { cityId: user.cityId }
-          : {}),
+        ...(user.role === UserRole.SITE_ENGINEER && {
+          projects: { some: { assignedEngineerId: user.id, deletedAt: null } },
+        }),
+
+        ...(user.role === UserRole.SITE_ASSESSOR && {
+          siteAssessorId: user.id,
+        }),
+
+        // ...((user.role === UserRole.SITE_ENGINEER ||
+        //   user.role === UserRole.SITE_ASSESSOR) &&
+        // user.cityId
+        //   ? { cityId: user.cityId }
+        //   : {}),
+
         ...(user.role !== UserRole.SUPER_ADMIN &&
           user.role !== UserRole.MANAGER &&
           user.role !== UserRole.CITY_ADMIN && {
@@ -142,7 +151,7 @@ export async function GET() {
     // Fetch site engineers for project re-assignment
     const engineers = await prisma.user.findMany({
       where: {
-        role: UserRole.SITE_ENGINEER,
+        role: { not: UserRole.SUPER_ADMIN },
         isActive: true,
       },
       select: {
