@@ -3,7 +3,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState, Suspense } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  Suspense,
+} from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import {
@@ -195,10 +201,13 @@ function buildProgressMap(projects: ProjectItem[]) {
   return nextProgressMap;
 }
 
-function getDefaultModalStage(progress: ProjectProgress): WorkflowStageId | null {
+function getDefaultModalStage(
+  progress: ProjectProgress,
+): WorkflowStageId | null {
   return (
-    WORKFLOW_STAGES.find((stage) => !progress.completedStageIds.includes(stage.id))?.id ??
-    null
+    WORKFLOW_STAGES.find(
+      (stage) => !progress.completedStageIds.includes(stage.id),
+    )?.id ?? null
   );
 }
 
@@ -218,7 +227,10 @@ function groupProgressTimeline(timeline: ProgressTimelineItem[]) {
     if (existingGroup) {
       existingGroup.notes.push(item);
 
-      if (new Date(item.date).getTime() > new Date(existingGroup.latestDate).getTime()) {
+      if (
+        new Date(item.date).getTime() >
+        new Date(existingGroup.latestDate).getTime()
+      ) {
         existingGroup.latestDate = item.date;
       }
 
@@ -235,7 +247,8 @@ function groupProgressTimeline(timeline: ProgressTimelineItem[]) {
 
   return Array.from(groupMap.values()).sort(
     (first, second) =>
-      new Date(second.latestDate).getTime() - new Date(first.latestDate).getTime(),
+      new Date(second.latestDate).getTime() -
+      new Date(first.latestDate).getTime(),
   );
 }
 
@@ -249,52 +262,122 @@ function isProjectDelayedAt(project: ProjectItem, referenceTime: number) {
   return dueDate < referenceTime;
 }
 
+type TaskTab = "ASSESSMENTS" | "PROJECTS";
+
+function PageLoader() {
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center">
+      <Loader2 className="animate-spin text-[#1d6fa4]" size={28} />
+    </div>
+  );
+}
+
 export default function MyProjectsWrapper() {
-  const [profile, setProfile] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // useSearchParams (used for the ?customerId= deep link) needs a Suspense boundary
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <MyTasksPage />
+    </Suspense>
+  );
+}
 
-  useEffect(() => {
-    let isMounted = true;
-    axios
-      .get("/api/profile")
-      .then((res) => {
-        if (!isMounted) return;
-        setProfile(res.data);
-      })
-      .catch((err) => {
-        console.error("Error loading profile:", err);
-      })
-      .finally(() => {
-        if (isMounted) setIsLoading(false);
-      });
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+function MyTasksPage() {
+  const searchParams = useSearchParams();
+  const hasDeepLink = Boolean(searchParams.get("customerId"));
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-[#f8fafc]">
-        <Loader2 className="animate-spin text-[#1d6fa4]" size={32} />
+  // null = that section has not finished loading yet
+  const [assessmentCount, setAssessmentCount] = useState<number | null>(null);
+  const [projectCount, setProjectCount] = useState<number | null>(null);
+  const [chosenTab, setChosenTab] = useState<TaskTab | null>(
+    hasDeepLink ? "ASSESSMENTS" : null,
+  );
+
+  const isReady = assessmentCount !== null && projectCount !== null;
+  const hasAssessments = (assessmentCount ?? 0) > 0;
+  const hasProjects = (projectCount ?? 0) > 0;
+
+  // The user's pick wins, but only if that tab actually has something in it
+  const activeTab: TaskTab | null =
+    chosenTab === "ASSESSMENTS" && hasAssessments
+      ? "ASSESSMENTS"
+      : chosenTab === "PROJECTS" && hasProjects
+        ? "PROJECTS"
+        : hasAssessments
+          ? "ASSESSMENTS"
+          : hasProjects
+            ? "PROJECTS"
+            : null;
+
+  return (
+    <div className="min-h-screen bg-[#f8fafc] p-6 pb-24 text-gray-800">
+      <header className="mb-6">
+        <h1 className="text-xl font-extrabold tracking-tight text-slate-950">
+          My Projects
+        </h1>
+        <p className="mt-1 text-xs font-semibold text-slate-500">
+          Site assessments and installation projects assigned to you
+        </p>
+      </header>
+
+      {/* Tabs only appear when the user has BOTH kinds of work */}
+      {hasAssessments && hasProjects && (
+        <div className="mb-6 flex w-fit items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+          {(
+            [
+              {
+                id: "ASSESSMENTS",
+                label: "Site Assessments",
+                count: assessmentCount,
+              },
+              {
+                id: "PROJECTS",
+                label: "Installation Projects",
+                count: projectCount,
+              },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setChosenTab(tab.id)}
+              className={`cursor-pointer rounded-lg border-none px-4 py-2 text-xs font-bold transition ${
+                activeTab === tab.id
+                  ? "bg-[#1d6fa4] text-white shadow-sm"
+                  : "bg-transparent text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              {tab.label} ({tab.count})
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!isReady && <PageLoader />}
+
+      {isReady && !activeTab && (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-100 bg-white p-12 text-center shadow-sm">
+          <Briefcase size={40} className="mb-3 text-slate-300" />
+          <p className="text-sm font-bold text-slate-500">
+            Nothing assigned to you yet
+          </p>
+          <p className="mt-1 max-w-sm text-xs text-slate-400">
+            Site assessments and installation projects will show up here once
+            they are assigned to you.
+          </p>
+        </div>
+      )}
+
+      {/* Both sections stay MOUNTED so each one can load its data and report its count.
+          The inactive one is just hidden. */}
+      <div className={activeTab === "ASSESSMENTS" ? "" : "hidden"}>
+        <SiteAssessorProjectsPage onCountChange={setAssessmentCount} />
       </div>
-    );
-  }
 
-  if (profile?.role === "SITE_ASSESSOR") {
-    return (
-      <Suspense
-        fallback={
-          <div className="flex items-center justify-center min-h-screen bg-[#f8fafc]">
-            <Loader2 className="animate-spin text-[#1d6fa4]" size={32} />
-          </div>
-        }
-      >
-        <SiteAssessorProjectsPage profile={profile} />
-      </Suspense>
-    );
-  }
-
-  return <SiteEngineerProjectsPage />;
+      <div className={activeTab === "PROJECTS" ? "" : "hidden"}>
+        <SiteEngineerProjectsPage onCountChange={setProjectCount} />
+      </div>
+    </div>
+  );
 }
 
 function ReadOnlyAssessmentField({
@@ -324,7 +407,11 @@ function ReadOnlyAssessmentField({
   );
 }
 
-function SiteAssessorProjectsPage({ profile }: { profile: any }) {
+function SiteAssessorProjectsPage({
+  onCountChange,
+}: {
+  onCountChange: (count: number) => void;
+}) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const customerIdParam = searchParams.get("customerId");
@@ -334,9 +421,12 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
   const [selectedProject, setSelectedProject] = useState<any | null>(null);
   const [isAssessmentModalOpen, setIsAssessmentModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isViewAssessmentModalOpen, setIsViewAssessmentModalOpen] = useState(false);
+  const [isViewAssessmentModalOpen, setIsViewAssessmentModalOpen] =
+    useState(false);
 
-  const [statusTab, setStatusTab] = useState<"CURRENT" | "COMPLETED">("CURRENT");
+  const [statusTab, setStatusTab] = useState<"CURRENT" | "COMPLETED">(
+    "CURRENT",
+  );
 
   // Unified Site Assessment form fields including capacity and transitionNote
   const [siteAssessmentForm, setSiteAssessmentForm] = useState({
@@ -365,17 +455,21 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
       );
     }
 
-    return projects.filter((project) => project.currentStage === "SITE_VISIT_SCHEDULED");
+    return projects.filter(
+      (project) => project.currentStage === "SITE_VISIT_SCHEDULED",
+    );
   }, [projects, statusTab]);
 
   const currentProjectsCount = useMemo(() => {
-    return projects.filter((project) => project.currentStage === "SITE_VISIT_SCHEDULED")
-      .length;
+    return projects.filter(
+      (project) => project.currentStage === "SITE_VISIT_SCHEDULED",
+    ).length;
   }, [projects]);
 
   const completedProjectsCount = useMemo(() => {
-    return projects.filter((project) => project.currentStage === "SITE_VISIT_COMPLETED")
-      .length;
+    return projects.filter(
+      (project) => project.currentStage === "SITE_VISIT_COMPLETED",
+    ).length;
   }, [projects]);
 
   const handleInputChange = (field: string, val: string) => {
@@ -394,7 +488,9 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
 
       // Deep link support
       if (customerIdParam) {
-        const found = fetchedProjects.find((p: any) => p.id === customerIdParam);
+        const found = fetchedProjects.find(
+          (p: any) => p.id === customerIdParam,
+        );
         // if (found) {
         if (found && found.currentStage === "SITE_VISIT_SCHEDULED") {
           setSelectedProject(found);
@@ -430,6 +526,10 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
   useEffect(() => {
     fetchProjects();
   }, [fetchProjects]);
+
+  useEffect(() => {
+    if (!isLoading) onCountChange(projects.length);
+  }, [isLoading, projects.length, onCountChange]);
 
   const handleOpenAssessment = (project: any) => {
     setSelectedProject(project);
@@ -469,13 +569,15 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
       area: assessment.area || "",
       entranceFacing: assessment.entranceFacing || "",
       numberOfFloors:
-        assessment.numberOfFloors !== null && assessment.numberOfFloors !== undefined
+        assessment.numberOfFloors !== null &&
+        assessment.numberOfFloors !== undefined
           ? String(assessment.numberOfFloors)
           : "",
       mainBoxLocation: assessment.mainBoxLocation || "",
       inverterPlacement: assessment.inverterPlacement || "",
       roofAreaSqFt:
-        assessment.roofAreaSqFt !== null && assessment.roofAreaSqFt !== undefined
+        assessment.roofAreaSqFt !== null &&
+        assessment.roofAreaSqFt !== undefined
           ? String(assessment.roofAreaSqFt)
           : "",
       shadowIssue: assessment.shadowIssue || "",
@@ -542,7 +644,10 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
       toast.error("Structure Direction is required.");
       return;
     }
-    if (f.recommendedSystemCapacity === "Custom" && !f.customSystemCapacity.trim()) {
+    if (
+      f.recommendedSystemCapacity === "Custom" &&
+      !f.customSystemCapacity.trim()
+    ) {
       toast.error("Please enter the custom system capacity.");
       return;
     }
@@ -609,9 +714,9 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#f8fafc] text-gray-800 p-6 pb-24 animate-in fade-in duration-200">
+    <div className="relative text-gray-800 animate-in fade-in duration-200">
       {/* HEADER */}
-      <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-8 bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
+      {/* <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-8 bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
         <div>
           <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1d6fa4] bg-[#e0f2fe] px-2.5 py-1 rounded-full">
             Site Assessor Workspace
@@ -631,7 +736,7 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
         >
           Refresh Projects
         </button>
-      </header>
+      </header> */}
 
       {/* PROJECTS LIST */}
       <div className="mb-6 flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 w-fit shadow-sm">
@@ -645,6 +750,13 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
           }`}
         >
           Current ({currentProjectsCount})
+        </button>
+
+        <button
+          onClick={fetchProjects}
+          className="flex items-center gap-1.5 px-3 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl text-xs font-bold transition-all cursor-pointer bg-white"
+        >
+          Refresh Projects
         </button>
 
         <button
@@ -698,7 +810,9 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                     </h3>
                     <p className="text-[11px] text-slate-400 font-medium mt-0.5">
                       Phone:{" "}
-                      <span className="text-slate-500 font-bold">{project.phone}</span>
+                      <span className="text-slate-500 font-bold">
+                        {project.phone}
+                      </span>
                     </p>
                   </div>
                   {/* <span className="text-[9px] font-extrabold uppercase tracking-wider text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md">
@@ -722,7 +836,9 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                     <span className="text-slate-400 font-bold uppercase text-[9px]">
                       City
                     </span>
-                    <span className="font-semibold text-slate-800">{project.city}</span>
+                    <span className="font-semibold text-slate-800">
+                      {project.city}
+                    </span>
                   </div>
 
                   {project.address && (
@@ -741,7 +857,9 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                       System Capacity
                     </span>
                     <span className="font-semibold text-slate-800">
-                      {project.systemCapacity ? `${project.systemCapacity} kW` : "—"}
+                      {project.systemCapacity
+                        ? `${project.systemCapacity} kW`
+                        : "—"}
                     </span>
                   </div>
 
@@ -836,7 +954,8 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Building Owner Name <span className="text-red-500">*</span>
+                      Building Owner Name{" "}
+                      <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -850,14 +969,17 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                   </div>
                   <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Situated At (Area/Locality) <span className="text-red-500">*</span>
+                      Situated At (Area/Locality){" "}
+                      <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
                       required
                       value={siteAssessmentForm.area}
                       placeholder="e.g. Indiranagar Sector 2"
-                      onChange={(e) => handleInputChange("area", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("area", e.target.value)
+                      }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                     />
                   </div>
@@ -919,7 +1041,9 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                       required
                       placeholder="e.g. 1200"
                       value={siteAssessmentForm.roofAreaSqFt}
-                      onChange={(e) => handleInputChange("roofAreaSqFt", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("roofAreaSqFt", e.target.value)
+                      }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                     />
                   </div>
@@ -929,7 +1053,9 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                     </label>
                     <select
                       value={siteAssessmentForm.shadowIssue}
-                      onChange={(e) => handleInputChange("shadowIssue", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("shadowIssue", e.target.value)
+                      }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
                     >
                       <option value="No">No (Shadow Free)</option>
@@ -939,16 +1065,22 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                   </div>
                   <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Structure Height Requirement <span className="text-red-500">*</span>
+                      Structure Height Requirement{" "}
+                      <span className="text-red-500">*</span>
                     </label>
                     <select
                       value={siteAssessmentForm.structureRequirement}
                       onChange={(e) =>
-                        handleInputChange("structureRequirement", e.target.value)
+                        handleInputChange(
+                          "structureRequirement",
+                          e.target.value,
+                        )
                       }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
                     >
-                      <option value="Normal (3'-5')">Normal (3&apos;-5&apos;)</option>
+                      <option value="Normal (3'-5')">
+                        Normal (3&apos;-5&apos;)
+                      </option>
                       <option value="Elevated (above 6')">
                         Elevated (above 6&apos;)
                       </option>
@@ -1017,7 +1149,9 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                     </label>
                     <select
                       value={siteAssessmentForm.earthPitSpace}
-                      onChange={(e) => handleInputChange("earthPitSpace", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("earthPitSpace", e.target.value)
+                      }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
                     >
                       <option value="Suitable">Suitable</option>
@@ -1032,7 +1166,10 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                     <select
                       value={siteAssessmentForm.panelUploadingFeasibility}
                       onChange={(e) =>
-                        handleInputChange("panelUploadingFeasibility", e.target.value)
+                        handleInputChange(
+                          "panelUploadingFeasibility",
+                          e.target.value,
+                        )
                       }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
                     >
@@ -1052,12 +1189,16 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Recommended System Capacity <span className="text-red-500">*</span>
+                      Recommended System Capacity{" "}
+                      <span className="text-red-500">*</span>
                     </label>
                     <select
                       value={siteAssessmentForm.recommendedSystemCapacity}
                       onChange={(e) =>
-                        handleInputChange("recommendedSystemCapacity", e.target.value)
+                        handleInputChange(
+                          "recommendedSystemCapacity",
+                          e.target.value,
+                        )
                       }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
                     >
@@ -1072,10 +1213,12 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                       <option value="Custom">Custom</option>
                     </select>
                   </div>
-                  {siteAssessmentForm.recommendedSystemCapacity === "Custom" && (
+                  {siteAssessmentForm.recommendedSystemCapacity ===
+                    "Custom" && (
                     <div className="flex flex-col gap-1">
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                        Enter Custom Capacity <span className="text-red-500">*</span>
+                        Enter Custom Capacity{" "}
+                        <span className="text-red-500">*</span>
                       </label>
                       <input
                         type="text"
@@ -1083,7 +1226,10 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                         required
                         value={siteAssessmentForm.customSystemCapacity}
                         onChange={(e) =>
-                          handleInputChange("customSystemCapacity", e.target.value)
+                          handleInputChange(
+                            "customSystemCapacity",
+                            e.target.value,
+                          )
                         }
                         className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                       />
@@ -1116,13 +1262,16 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
               {/* SECTION 7: Transition Note */}
               <div className="flex flex-col gap-2">
                 <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  Transition Comment (Note) <span className="text-red-500">*</span>
+                  Transition Comment (Note){" "}
+                  <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   value={siteAssessmentForm.transitionNote}
                   required
                   rows={3}
-                  onChange={(e) => handleInputChange("transitionNote", e.target.value)}
+                  onChange={(e) =>
+                    handleInputChange("transitionNote", e.target.value)
+                  }
                   placeholder="Summarize the audit outcome (minimum 10 characters)..."
                   className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                 />
@@ -1135,7 +1284,8 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                         : "text-amber-600"
                     }
                   >
-                    {siteAssessmentForm.transitionNote.trim().length} / 10 characters
+                    {siteAssessmentForm.transitionNote.trim().length} / 10
+                    characters
                   </span>
                 </div>
               </div>
@@ -1152,7 +1302,8 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
               <button
                 type="submit"
                 disabled={
-                  isSubmitting || siteAssessmentForm.transitionNote.trim().length < 10
+                  isSubmitting ||
+                  siteAssessmentForm.transitionNote.trim().length < 10
                 }
                 className="px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white rounded-xl font-bold text-xs border-none cursor-pointer shadow-xs transition-all flex items-center gap-1.5"
               >
@@ -1206,7 +1357,10 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
                   </span>
                 </div>
 
-                <fieldset disabled className="border-none p-0 m-0 flex flex-col gap-6">
+                <fieldset
+                  disabled
+                  className="border-none p-0 m-0 flex flex-col gap-6"
+                >
                   {/* CUSTOMER INFORMATION */}
                   <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
                     <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
@@ -1369,7 +1523,11 @@ function SiteAssessorProjectsPage({ profile }: { profile: any }) {
   );
 }
 
-function SiteEngineerProjectsPage() {
+function SiteEngineerProjectsPage({
+  onCountChange,
+}: {
+  onCountChange: (count: number) => void;
+}) {
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [currentEngineer, setCurrentEngineer] = useState<
     ProjectsResponse["currentEngineer"] | null
@@ -1381,18 +1539,22 @@ function SiteEngineerProjectsPage() {
   const [loadError, setLoadError] = useState("");
   const [referenceTime, setReferenceTime] = useState(0);
 
-  const [statusTab, setStatusTab] = useState<"ALL" | "ACTIVE" | "COMPLETED" | "DELAYED">(
-    "ALL",
-  );
+  const [statusTab, setStatusTab] = useState<
+    "ALL" | "ACTIVE" | "COMPLETED" | "DELAYED"
+  >("ALL");
   const [cityFilter, setCityFilter] = useState("all");
   const [capacityFilter, setCapacityFilter] = useState("all");
   const [dueDateFilter, setDueDateFilter] = useState("all");
 
-  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
+    null,
+  );
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<ProgressMode>("COMPLETE_STAGE");
-  const [modalStageId, setModalStageId] = useState<WorkflowStageId>("SITE_VISIT");
-  const [modalStatus, setModalStatus] = useState<EditableProjectStatus>("ACTIVE");
+  const [modalStageId, setModalStageId] =
+    useState<WorkflowStageId>("SITE_VISIT");
+  const [modalStatus, setModalStatus] =
+    useState<EditableProjectStatus>("ACTIVE");
   const [modalRemarks, setModalRemarks] = useState("");
 
   const [projectProgressMap, setProjectProgressMap] = useState<
@@ -1428,7 +1590,9 @@ function SiteEngineerProjectsPage() {
       setAccessDenied(false);
       setLoadError("");
 
-      const response = await axios.get<ProjectsResponse>("/api/site-engineer/projects");
+      const response = await axios.get<ProjectsResponse>(
+        "/api/site-engineer/projects",
+      );
 
       applyProjectsResponse(response.data);
     } catch (error) {
@@ -1464,6 +1628,10 @@ function SiteEngineerProjectsPage() {
     };
   }, [applyProjectsResponse, handleLoadError]);
 
+  useEffect(() => {
+    if (!isLoading) onCountChange(projects.length);
+  }, [isLoading, projects.length, onCountChange]);
+
   const isProjectDelayed = useCallback(
     (project: ProjectItem) => isProjectDelayedAt(project, referenceTime),
     [referenceTime],
@@ -1479,14 +1647,17 @@ function SiteEngineerProjectsPage() {
     return {
       assigned: projects.length,
       active: projects.filter(
-        (project) => project.status === "ACTIVE" || project.status === "ON_HOLD",
+        (project) =>
+          project.status === "ACTIVE" || project.status === "ON_HOLD",
       ).length,
       dueToday: projects.filter(
         (project) =>
-          todayKey && project.expectedCompletionDate?.split("T")[0] === todayKey,
+          todayKey &&
+          project.expectedCompletionDate?.split("T")[0] === todayKey,
       ).length,
       delayed: projects.filter(isProjectDelayed).length,
-      completed: projects.filter((project) => project.status === "COMPLETED").length,
+      completed: projects.filter((project) => project.status === "COMPLETED")
+        .length,
     };
   }, [projects, isProjectDelayed, todayKey]);
 
@@ -1523,7 +1694,8 @@ function SiteEngineerProjectsPage() {
       if (dueDateFilter === "week") {
         if (!project.expectedCompletionDate || !referenceTime) return false;
 
-        const diff = new Date(project.expectedCompletionDate).getTime() - referenceTime;
+        const diff =
+          new Date(project.expectedCompletionDate).getTime() - referenceTime;
 
         return diff >= 0 && diff <= 7 * 24 * 60 * 60 * 1000;
       }
@@ -1542,7 +1714,9 @@ function SiteEngineerProjectsPage() {
 
   const cityOptions = useMemo(() => {
     const cities = new Set(
-      projects.map((project) => project.customer.city?.name).filter(Boolean) as string[],
+      projects
+        .map((project) => project.customer.city?.name)
+        .filter(Boolean) as string[],
     );
 
     return Array.from(cities);
@@ -1573,7 +1747,8 @@ function SiteEngineerProjectsPage() {
   );
 
   const openProgressModal = (project: ProjectItem) => {
-    const progress = projectProgressMap[project.id] ?? project.progress ?? emptyProgress;
+    const progress =
+      projectProgressMap[project.id] ?? project.progress ?? emptyProgress;
     const nextStageId = getDefaultModalStage(progress);
 
     if (!nextStageId) {
@@ -1591,7 +1766,10 @@ function SiteEngineerProjectsPage() {
     setIsUpdateModalOpen(true);
   };
 
-  const openStageNoteModal = (project: ProjectItem, stageId: WorkflowStageId) => {
+  const openStageNoteModal = (
+    project: ProjectItem,
+    stageId: WorkflowStageId,
+  ) => {
     setSelectedProject(project);
     setModalMode("ADD_NOTE");
     setModalStageId(stageId);
@@ -1614,7 +1792,9 @@ function SiteEngineerProjectsPage() {
     if (!selectedProject || isSaving) return;
 
     const progress =
-      projectProgressMap[selectedProject.id] ?? selectedProject.progress ?? emptyProgress;
+      projectProgressMap[selectedProject.id] ??
+      selectedProject.progress ??
+      emptyProgress;
 
     if (
       modalMode === "COMPLETE_STAGE" &&
@@ -1624,7 +1804,10 @@ function SiteEngineerProjectsPage() {
       return;
     }
 
-    if (modalMode === "ADD_NOTE" && !progress.completedStageIds.includes(modalStageId)) {
+    if (
+      modalMode === "ADD_NOTE" &&
+      !progress.completedStageIds.includes(modalStageId)
+    ) {
       toast.error("Complete this stage before adding extra notes.");
       return;
     }
@@ -1663,7 +1846,9 @@ function SiteEngineerProjectsPage() {
       setReferenceTime(new Date().getTime());
 
       toast.success(
-        modalMode === "ADD_NOTE" ? "Stage note added" : "Project progress updated",
+        modalMode === "ADD_NOTE"
+          ? "Stage note added"
+          : "Project progress updated",
       );
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -1674,14 +1859,15 @@ function SiteEngineerProjectsPage() {
 
   if (accessDenied) {
     return (
-      <div className="grid min-h-screen place-items-center bg-slate-50 px-6 py-10 text-slate-900 scheme:light">
+      <div className="grid min-h-[40vh] place-items-center bg-slate-50 px-6 py-10 text-slate-900 scheme:light">
         <div className="mx-auto max-w-xl rounded-2xl border border-red-100 bg-white p-8 text-center shadow-sm">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
             <ShieldAlert size={24} />
           </div>
           <h1 className="text-lg font-bold text-slate-950">Access denied</h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            You don&apos;t have permission to access the Site Engineer Projects page.
+            You don&apos;t have permission to access the Site Engineer Projects
+            page.
           </p>
         </div>
       </div>
@@ -1690,7 +1876,7 @@ function SiteEngineerProjectsPage() {
 
   if (isLoading) {
     return (
-      <div className="grid min-h-screen place-items-center bg-slate-50 text-slate-900 scheme:light">
+      <div className="grid min-h-[40vh] place-items-center bg-slate-50 text-slate-900 scheme:light">
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm font-bold text-slate-700 shadow-sm">
           <Loader2 size={18} className="animate-spin text-[#1d6fa4]" />
           Loading assigned projects
@@ -1701,12 +1887,14 @@ function SiteEngineerProjectsPage() {
 
   if (loadError) {
     return (
-      <div className="grid min-h-screen place-items-center bg-slate-50 px-6 py-10 text-slate-900 scheme:light">
+      <div className="grid min-h-[40vh] place-items-center bg-slate-50 px-6 py-10 text-slate-900 scheme:light">
         <div className="mx-auto max-w-xl rounded-2xl border border-rose-100 bg-white p-8 text-center shadow-sm">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 text-rose-600">
             <AlertCircle size={24} />
           </div>
-          <h1 className="text-lg font-bold text-slate-950">Failed to load projects</h1>
+          <h1 className="text-lg font-bold text-slate-950">
+            Failed to load projects
+          </h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">{loadError}</p>
           <button
             type="button"
@@ -1721,8 +1909,8 @@ function SiteEngineerProjectsPage() {
   }
 
   return (
-    <div className="flex min-h-full select-none flex-col gap-6 bg-slate-50 p-6 pb-12 text-slate-900 scheme:light">
-      <header className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
+    <div className="flex select-none flex-col gap-6 text-slate-900 scheme:light">
+      {/* <header className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
         <div>
           <h1 className="text-xl font-extrabold tracking-tight text-slate-950">
             My Projects
@@ -1741,7 +1929,7 @@ function SiteEngineerProjectsPage() {
             {displayText(currentEngineer?.name)}
           </span>
         </div>
-      </header>
+      </header> */}
 
       {selectedProject ? (
         <div className="flex flex-col gap-6">
@@ -1837,14 +2025,18 @@ function SiteEngineerProjectsPage() {
               <div className="rounded-[20px] border border-slate-200 bg-white p-6 shadow-sm">
                 <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-950">Completed Work</h3>
+                    <h3 className="text-sm font-bold text-slate-950">
+                      Completed Work
+                    </h3>
                     <p className="mt-1 text-[10px] font-semibold text-slate-500">
-                      Completed stages are grouped here. Use Add note for extra updates.
+                      Completed stages are grouped here. Use Add note for extra
+                      updates.
                     </p>
                   </div>
 
                   <span className="rounded-full bg-[#1d6fa4]/10 px-3 py-1 text-[10px] font-extrabold text-[#1d6fa4]">
-                    {selectedProgress.completedStages}/{selectedProgress.totalStages} done
+                    {selectedProgress.completedStages}/
+                    {selectedProgress.totalStages} done
                   </span>
                 </div>
 
@@ -1859,7 +2051,9 @@ function SiteEngineerProjectsPage() {
                   <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
                     <div
                       className="h-full bg-[#1d6fa4] transition-all duration-300"
-                      style={{ width: `${selectedProgress.completionPercent}%` }}
+                      style={{
+                        width: `${selectedProgress.completionPercent}%`,
+                      }}
                     />
                   </div>
                 </div>
@@ -1930,14 +2124,16 @@ function SiteEngineerProjectsPage() {
 
                 <div className="mt-4 space-y-2">
                   {WORKFLOW_STAGES.filter(
-                    (stage) => !selectedProgress.completedStageIds.includes(stage.id),
+                    (stage) =>
+                      !selectedProgress.completedStageIds.includes(stage.id),
                   ).length === 0 ? (
                     <p className="rounded-xl border border-emerald-100 bg-emerald-50 p-4 text-xs font-bold text-emerald-700">
                       All project stages are completed.
                     </p>
                   ) : (
                     WORKFLOW_STAGES.filter(
-                      (stage) => !selectedProgress.completedStageIds.includes(stage.id),
+                      (stage) =>
+                        !selectedProgress.completedStageIds.includes(stage.id),
                     ).map((stage) => (
                       <div
                         key={stage.id}
@@ -2015,7 +2211,9 @@ function SiteEngineerProjectsPage() {
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                       {item.label}
                     </span>
-                    <span className={`rounded-lg bg-slate-50 p-1.5 ${item.color}`}>
+                    <span
+                      className={`rounded-lg bg-slate-50 p-1.5 ${item.color}`}
+                    >
                       <Icon size={14} />
                     </span>
                   </div>
@@ -2037,20 +2235,22 @@ function SiteEngineerProjectsPage() {
           <section className="flex flex-col gap-4 rounded-[20px] border border-slate-200 bg-white p-4 text-slate-900 shadow-sm">
             <div className="flex flex-col items-start justify-between gap-3 md:flex-row md:items-center">
               <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 text-[11px] font-bold">
-                {(["ALL", "ACTIVE", "COMPLETED", "DELAYED"] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => setStatusTab(tab)}
-                    className={`cursor-pointer rounded-lg border-none px-3 py-1.5 transition ${
-                      statusTab === tab
-                        ? "bg-[#1d6fa4] text-white shadow-sm"
-                        : "text-slate-600 hover:text-slate-950"
-                    }`}
-                  >
-                    {tab === "ALL" ? "All Projects" : tab}
-                  </button>
-                ))}
+                {(["ALL", "ACTIVE", "COMPLETED", "DELAYED"] as const).map(
+                  (tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setStatusTab(tab)}
+                      className={`cursor-pointer rounded-lg border-none px-3 py-1.5 transition ${
+                        statusTab === tab
+                          ? "bg-[#1d6fa4] text-white shadow-sm"
+                          : "text-slate-600 hover:text-slate-950"
+                      }`}
+                    >
+                      {tab === "ALL" ? "All Projects" : tab}
+                    </button>
+                  ),
+                )}
               </div>
 
               <div className="grid w-full grid-cols-3 gap-3 md:w-auto">
@@ -2098,7 +2298,8 @@ function SiteEngineerProjectsPage() {
               </div>
             ) : (
               filteredGridProjects.map((project) => {
-                const progress = projectProgressMap[project.id] ?? emptyProgress;
+                const progress =
+                  projectProgressMap[project.id] ?? emptyProgress;
                 const percent = progress.completionPercent;
                 const delayed = isProjectDelayed(project);
 
@@ -2137,7 +2338,9 @@ function SiteEngineerProjectsPage() {
 
                       <div className="mt-1.5 flex items-center gap-2 text-xs font-semibold text-slate-600">
                         <User size={13} className="shrink-0 text-slate-400" />
-                        <span className="truncate">{project.customer.name}</span>
+                        <span className="truncate">
+                          {project.customer.name}
+                        </span>
                       </div>
 
                       <div className="mt-1 flex items-center gap-2 text-xs font-semibold text-slate-600">
@@ -2170,7 +2373,8 @@ function SiteEngineerProjectsPage() {
                       <div className="mt-4 space-y-1.5">
                         <div className="flex items-center justify-between text-[10px] font-bold text-slate-500">
                           <span>
-                            {progress.completedStages}/{progress.totalStages} tasks done
+                            {progress.completedStages}/{progress.totalStages}{" "}
+                            tasks done
                           </span>
                           <span className="text-[#1d6fa4]">{percent}%</span>
                         </div>
@@ -2218,7 +2422,9 @@ function SiteEngineerProjectsPage() {
           <div className="w-full max-w-md rounded-[20px] border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <h3 className="text-sm font-bold text-slate-950">
-                {modalMode === "ADD_NOTE" ? "Add Stage Note" : "Update Project Progress"}
+                {modalMode === "ADD_NOTE"
+                  ? "Add Stage Note"
+                  : "Update Project Progress"}
               </h3>
 
               <button
@@ -2272,7 +2478,9 @@ function SiteEngineerProjectsPage() {
                   <select
                     value={modalStatus}
                     onChange={(event) =>
-                      setModalStatus(event.target.value as EditableProjectStatus)
+                      setModalStatus(
+                        event.target.value as EditableProjectStatus,
+                      )
                     }
                     className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#1d6fa4]"
                   >

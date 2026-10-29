@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, MoreVertical, Eye, Check, X, Edit, MessageSquare, AlertCircle } from "lucide-react";
+import { FileText, MoreVertical, Eye, Check, X, Edit } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { formatRupees } from "@/lib/quotation-utils";
@@ -223,7 +223,7 @@ export default function ApprovalList({
                         {activeMenuId === item.id && (
                           <div
                             ref={menuRef}
-                            className="absolute right-0 top-full mt-1 z-40 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 min-w-[140px] text-left animate-in zoom-in-95 duration-100"
+                            className="absolute right-0 top-full mt-1 z-40 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 min-w-35 text-left animate-in zoom-in-95 duration-100"
                           >
                             <button
                               onClick={() => { handleRowClick(item); setActiveMenuId(null); }}
@@ -234,7 +234,7 @@ export default function ApprovalList({
 
                             {item.status === "Pending Approval" && (
                               <>
-                                <div className="border-t border-slate-100 my-1 select-none" />
+                                <div className="border-t z-1000 border-slate-100 my-1 select-none" />
                                 <button
                                   onClick={() => { router.push(`/quotations/new?editAndApprove=${item.id}`); setActiveMenuId(null); }}
                                   className="w-full px-3 py-1.5 hover:bg-blue-50 text-[11px] font-bold text-blue-700 flex items-center gap-2 cursor-pointer border-none bg-transparent"
