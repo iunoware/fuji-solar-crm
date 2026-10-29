@@ -39,23 +39,49 @@ export async function GET() {
       "SITE_ASSESSOR",
     );
 
+    const isFieldStaff =
+      user.role === UserRole.SITE_ENGINEER || user.role === UserRole.SITE_ASSESSOR;
+
     // Fetch all customers with their projects, city, salesperson, site visits, installations, invoices, and timeline history
     const customers = await prisma.customer.findMany({
+      // where: {
+      //   deletedAt: null,
+      //   ...(user.role === UserRole.SITE_ENGINEER && {
+      //     projects: { some: { assignedEngineerId: user.id, deletedAt: null } },
+      //   }),
+
+      //   ...(user.role === UserRole.SITE_ASSESSOR && {
+      //     siteAssessorId: user.id,
+      //   }),
+
+      //   // ...((user.role === UserRole.SITE_ENGINEER ||
+      //   //   user.role === UserRole.SITE_ASSESSOR) &&
+      //   // user.cityId
+      //   //   ? { cityId: user.cityId }
+      //   //   : {}),
+
+      //   ...(user.role !== UserRole.SUPER_ADMIN &&
+      //     user.role !== UserRole.MANAGER &&
+      //     user.role !== UserRole.CITY_ADMIN && {
+      //       currentStage: { not: PipelineStage.LEAD_REGISTRATION },
+      //     }),
+      // },
+
       where: {
         deletedAt: null,
-        ...(user.role === UserRole.SITE_ENGINEER && {
-          projects: { some: { assignedEngineerId: user.id, deletedAt: null } },
-        }),
 
-        ...(user.role === UserRole.SITE_ASSESSOR && {
-          siteAssessorId: user.id,
+        ...(isFieldStaff && {
+          OR: [
+            // Assessment work assigned to this user
+            { siteAssessorId: user.id },
+            // Engineering work assigned to this user
+            {
+              projects: {
+                some: { assignedEngineerId: user.id, deletedAt: null },
+              },
+            },
+          ],
         }),
-
-        // ...((user.role === UserRole.SITE_ENGINEER ||
-        //   user.role === UserRole.SITE_ASSESSOR) &&
-        // user.cityId
-        //   ? { cityId: user.cityId }
-        //   : {}),
 
         ...(user.role !== UserRole.SUPER_ADMIN &&
           user.role !== UserRole.MANAGER &&
@@ -63,6 +89,7 @@ export async function GET() {
           currentStage: { not: PipelineStage.LEAD_REGISTRATION },
         }),
       },
+
       include: {
         city: true,
         assignedUser: true, // Sales person
@@ -151,6 +178,7 @@ export async function GET() {
     // Fetch site engineers for project re-assignment
     const engineers = await prisma.user.findMany({
       where: {
+        // role: { not: UserRole.SUPER_ADMIN && UserRole.CITY_ADMIN },
         role: { not: UserRole.SUPER_ADMIN },
         isActive: true,
       },
@@ -216,7 +244,8 @@ export async function PATCH(request: Request) {
       where: { id: customerId },
       include: {
         projects: {
-          where: { deletedAt: null, status: "ACTIVE" as ProjectStatus },
+          // where: { deletedAt: null, status: "ACTIVE" as ProjectStatus },
+          where: { deletedAt: null, status: { not: "CANCELLED" as ProjectStatus } },
         },
       },
     });

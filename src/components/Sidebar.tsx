@@ -300,7 +300,7 @@ export default function Sidebar() {
         {
           link: "/my-projects",
           title: "My Projects",
-          icon: <CheckSquare size={18} className="shrink-0" />,
+          icon: <Folders size={18} className="shrink-0" />,
         },
         {
           link: "/tasks",
@@ -667,9 +667,9 @@ export default function Sidebar() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const handleLinkClick = () => {
-    setIsCollapsed(true);
-  };
+  // const handleLinkClick = () => {
+  //   setIsCollapsed(true);
+  // };
 
   return (
     <section>
@@ -790,7 +790,7 @@ export default function Sidebar() {
                     <div key={itemIndex} className="flex flex-col gap-1">
                       <Link
                         href={item.link}
-                        onClick={handleLinkClick}
+                        // onClick={handleLinkClick}
                         className={`flex items-center gap-3 px-4 py-3.5 rounded-xl no-underline transition-all text-sm border-l-4 ${
                           isActive && !hasSubItems
                             ? "bg-[#3d3d3d] text-white border-[#e2231a] rounded-l-none rounded-r-xl"
@@ -832,7 +832,7 @@ export default function Sidebar() {
                               <Link
                                 key={subIndex}
                                 href={subItem.link}
-                                onClick={handleLinkClick}
+                                // onClick={handleLinkClick}
                                 className={`py-1.5 px-2 text-xs no-underline transition-all rounded-lg flex items-center gap-2 ${
                                   isSubActive
                                     ? "text-white bg-white/10 font-semibold"
@@ -863,7 +863,7 @@ export default function Sidebar() {
                 ? "p-0 py-3 justify-center max-[768px]:p-3 max-[768px]:justify-start"
                 : ""
             }`}
-            onClick={handleLinkClick}
+            // onClick={handleLinkClick}
           >
             <div className="relative w-7 h-7 grid place-items-center bg-gray-50 rounded-full shrink-0">
               <span className="text-black font-semibold text-xs">

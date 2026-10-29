@@ -45,12 +45,15 @@ export async function GET(
             },
           },
         },
+
         assignedEngineer: true,
+
         contractorWorks: {
           orderBy: {
             createdAt: "desc",
           },
         },
+
         statusHistory: {
           include: {
             changedBy: true,
@@ -59,11 +62,13 @@ export async function GET(
             createdAt: "desc",
           },
         },
+
         quotation: {
           include: {
             items: true,
           },
         },
+
         invoices: {
           include: {
             payments: true,
@@ -72,6 +77,7 @@ export async function GET(
             createdAt: "desc",
           },
         },
+
         siteVisits: {
           include: {
             assignedTo: true,
@@ -80,11 +86,13 @@ export async function GET(
             visitDate: "desc",
           },
         },
+
         installations: {
           orderBy: {
             installationDate: "desc",
           },
         },
+
         siteAssessment: {
           include: {
             assessedBy: {
@@ -96,6 +104,7 @@ export async function GET(
             },
           },
         },
+
         materialReconciliations: {
           include: {
             material: {
@@ -106,6 +115,7 @@ export async function GET(
             },
           },
         },
+
         materialIssues: {
           include: {
             issuedBy: {
@@ -135,6 +145,7 @@ export async function GET(
             issuedAt: "desc" as const,
           },
         },
+
         reminders: {
           include: {
             createdBy: true,
