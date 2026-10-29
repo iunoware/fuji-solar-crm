@@ -686,19 +686,6 @@ export async function PATCH(request: Request, { params }: RouteParams) {
         );
       }
       if (trimmedPhone !== existing.phone) {
-        const phoneDuplicate = await prisma.customer.findFirst({
-          where: {
-            phone: trimmedPhone,
-            id: { not: id },
-            deletedAt: null,
-          },
-        });
-        if (phoneDuplicate) {
-          return NextResponse.json(
-            { error: "Another customer already exists with this phone number" },
-            { status: 400 },
-          );
-        }
         updateData.phone = trimmedPhone;
         changedFields.push("Phone");
       }

@@ -363,7 +363,7 @@ model Customer {
   scheme               Scheme?         @relation(fields: [schemeId], references: [id])
   source               LeadSource
   name                 String          @db.VarChar(150)
-  phone                String          @unique @db.VarChar(20)
+  phone                String          @db.VarChar(20)
   email                String?         @db.VarChar(255)
   address              String?
   billingAddress       String?         @db.Text
@@ -404,6 +404,7 @@ model Customer {
   @@index([assignedUserId])
   @@index([cityId])
   @@index([currentStage])
+  @@index([phone])
   @@map("customers")
 }
  

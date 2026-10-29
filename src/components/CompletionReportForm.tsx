@@ -124,8 +124,8 @@ const SECTIONS: Section[] = [
 ];
 
 const inputClass =
-  "w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] bg-white text-slate-900 font-medium";
-const labelClass = "text-[10px] font-bold text-slate-400 uppercase tracking-wider";
+  "w-full min-w-0 px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] bg-white text-slate-900 font-medium";
+const labelClass = "text-[10px] font-bold text-slate-400 uppercase tracking-wider break-words";
 
 // Starting values when the form opens (filled from the project)
 export function makeInitialReport(p: {
@@ -194,20 +194,20 @@ function SerialList({
 }) {
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <span className={labelClass}>{label}</span>
         <button
           type="button"
           onClick={() => onChange([...items, ""])}
-          className="cursor-pointer border-none bg-transparent text-[10px] font-bold text-[#1d6fa4]"
+          className="shrink-0 cursor-pointer border-none bg-transparent text-[10px] font-bold text-[#1d6fa4] hover:underline"
         >
           + Add
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item, i) => (
-          <div key={i} className="flex items-center gap-1">
+          <div key={i} className="flex min-w-0 items-center gap-1">
             <input
               value={item}
               placeholder={`#${i + 1}`}
@@ -220,7 +220,8 @@ function SerialList({
               <button
                 type="button"
                 onClick={() => onChange(items.filter((_, j) => j !== i))}
-                className="cursor-pointer border-none bg-transparent text-slate-400 hover:text-red-500"
+                className="shrink-0 cursor-pointer border-none bg-transparent p-1 text-slate-400 hover:text-red-500"
+                aria-label="Remove item"
               >
                 <X size={14} />
               </button>
@@ -244,21 +245,21 @@ export default function CompletionReportForm({
     values.systemType === "OFFGRID" || values.systemType === "HYBRID";
 
   return (
-    <div className="space-y-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
-      <h4 className="m-0 text-sm font-bold text-slate-900">Project Completion Report</h4>
+    <div className="space-y-5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:p-4">
+      <h4 className="m-0 text-sm font-bold text-slate-900 break-words">Project Completion Report</h4>
 
       {SECTIONS.map((section) => {
         if (section.batteryOnly && !isBatterySystem) return null;
 
         return (
           <div key={section.title} className="space-y-3 border-b border-slate-200 pb-4">
-            <h5 className="m-0 text-[11px] font-bold uppercase tracking-wider text-[#1d6fa4]">
+            <h5 className="m-0 text-[11px] font-bold uppercase tracking-wider text-[#1d6fa4] break-words">
               {section.title}
             </h5>
 
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {section.fields.map((f) => (
-                <label key={f.key} className="flex flex-col gap-1">
+                <label key={f.key} className="flex min-w-0 flex-col gap-1">
                   <span className={labelClass}>
                     {f.label} {f.required && <span className="text-red-500">*</span>}
                   </span>
@@ -312,22 +313,24 @@ export default function CompletionReportForm({
             )}
 
             {section.extra === "checklist" && (
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="flex cursor-pointer items-start gap-2 text-xs font-semibold text-slate-700">
                   <input
                     type="checkbox"
                     checked={values.photoWithCustomer}
                     onChange={(e) => set("photoWithCustomer", e.target.checked)}
+                    className="mt-0.5 shrink-0"
                   />
-                  System photo with customer verified
+                  <span className="break-words">System photo with customer verified</span>
                 </label>
-                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <label className="flex cursor-pointer items-start gap-2 text-xs font-semibold text-slate-700">
                   <input
                     type="checkbox"
                     checked={values.photoWithoutCustomer}
                     onChange={(e) => set("photoWithoutCustomer", e.target.checked)}
+                    className="mt-0.5 shrink-0"
                   />
-                  System photo without customer
+                  <span className="break-words">System photo without customer</span>
                 </label>
               </div>
             )}
