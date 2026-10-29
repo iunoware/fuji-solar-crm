@@ -654,7 +654,6 @@ export default function ProjectsPage() {
         onClose={() => setActiveDetailProject(null)}
         onProjectUpdated={handleProjectUpdated}
       />
-
     </div>
   );
 }
