@@ -212,7 +212,9 @@ export async function GET(request: Request) {
 
     const engineers = await prisma.user.findMany({
       where: {
-        role: UserRole.SITE_ENGINEER,
+        // role: UserRole.SITE_ENGINEER,
+        // role: { not: UserRole.SUPER_ADMIN && UserRole.CITY_ADMIN },
+        role: { not: UserRole.SUPER_ADMIN },
         isActive: true,
         deletedAt: null,
       },
@@ -230,7 +232,9 @@ export async function GET(request: Request) {
 
     const siteAssessors = await prisma.user.findMany({
       where: {
-        role: UserRole.SITE_ASSESSOR,
+        // role: UserRole.SITE_ASSESSOR,
+        // role: { not: UserRole.SUPER_ADMIN && UserRole.CITY_ADMIN },
+        role: { not: UserRole.SUPER_ADMIN },
         isActive: true,
         deletedAt: null,
       },
@@ -1098,7 +1102,9 @@ export async function PATCH(request: Request) {
       const engineer = await prisma.user.findFirst({
         where: {
           id: assignedEngineerId,
-          role: UserRole.SITE_ENGINEER,
+          // role: UserRole.SITE_ENGINEER,
+          // role: { not: UserRole.SUPER_ADMIN && UserRole.CITY_ADMIN },
+          role: { not: UserRole.SUPER_ADMIN },
           isActive: true,
           deletedAt: null,
         },
@@ -1118,7 +1124,9 @@ export async function PATCH(request: Request) {
       const siteAssessor = await prisma.user.findFirst({
         where: {
           id: siteAssessorId,
-          role: UserRole.SITE_ASSESSOR,
+          // role: UserRole.SITE_ASSESSOR,
+          // role: { not: UserRole.SUPER_ADMIN && UserRole.CITY_ADMIN },
+          role: { not: UserRole.SUPER_ADMIN },
           isActive: true,
           deletedAt: null,
         },
