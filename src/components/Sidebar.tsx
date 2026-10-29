@@ -22,6 +22,7 @@ import {
   FolderKanban,
   CheckSquare,
   Files,
+  Folders,
   // Package,
   Boxes,
   ReceiptText,
@@ -59,12 +60,7 @@ type CurrentUser = {
   id: string;
   name: string;
   email: string;
-  role:
-    | "SUPER_ADMIN"
-    | "MANAGER"
-    | "CITY_ADMIN"
-    | "SITE_ENGINEER"
-    | "SITE_ASSESSOR";
+  role: "SUPER_ADMIN" | "MANAGER" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
   cityId: string | null;
   city: {
     id: string;
@@ -372,7 +368,7 @@ export default function Sidebar() {
         {
           link: "/my-projects",
           title: "My Projects",
-          icon: <CheckSquare size={18} className="shrink-0" />,
+          icon: <Folders size={18} className="shrink-0" />,
         },
         {
           link: "/documents",
@@ -430,7 +426,7 @@ export default function Sidebar() {
         {
           link: "/my-projects",
           title: "My Projects",
-          icon: <CheckSquare size={18} className="shrink-0" />,
+          icon: <Folders size={18} className="shrink-0" />,
         },
       ],
     },
@@ -580,9 +576,7 @@ export default function Sidebar() {
           <div
             className={`logo-text ${isCollapsed ? "hidden max-[768px]:block" : "block"}`}
           >
-            <h2 className="text-white text-xl font-bold m-0 leading-tight">
-              Fuji Solar
-            </h2>
+            <h2 className="text-white text-xl font-bold m-0 leading-tight">Fuji Solar</h2>
             <span className="text-[#8e9ab1] text-[11px] tracking-wider uppercase font-semibold">
               CRM + ERP
             </span>
@@ -639,9 +633,7 @@ export default function Sidebar() {
               <div className="flex flex-col gap-1">
                 {section.items.map((item, itemIndex) => {
                   const isActive =
-                    item.link === "/"
-                      ? pathname === "/"
-                      : pathname.startsWith(item.link);
+                    item.link === "/" ? pathname === "/" : pathname.startsWith(item.link);
 
                   const hasSubItems = item.subItems && item.subItems.length > 0;
 
@@ -704,9 +696,7 @@ export default function Sidebar() {
                                     : "text-[#a8b1c2] hover:text-white hover:bg-white/5"
                                 }`}
                               >
-                                <span className="text-[10px] text-white/30">
-                                  ├─
-                                </span>
+                                <span className="text-[10px] text-white/30">├─</span>
                                 <span>{subItem.title}</span>
                               </Link>
                             );
@@ -759,9 +749,7 @@ export default function Sidebar() {
             onClick={handleLogout}
             type="button"
             className={`flex items-center justify-center gap-2 bg-transparent border border-white/10 text-red-500 py-2.5 rounded-lg cursor-pointer text-xs font-semibold hover:bg-white/5 transition-colors ${
-              isCollapsed
-                ? "p-2 max-[768px]:py-2.5 max-[768px]:px-3"
-                : "px-3"
+              isCollapsed ? "p-2 max-[768px]:py-2.5 max-[768px]:px-3" : "px-3"
             }`}
             title="Logout"
           >

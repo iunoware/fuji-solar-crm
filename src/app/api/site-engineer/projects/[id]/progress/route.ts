@@ -5,6 +5,10 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 import {
+  buildCompletionReportData,
+  validateCompletionReport,
+} from "@/lib/completion-report";
+import {
   buildProjectProgress,
   getStageIdFromMetadata,
   getTargetPipelineStage,
@@ -94,7 +98,13 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const currentUser = await requireRole("SITE_ENGINEER");
+    const currentUser = await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ENGINEER",
+      "SITE_ASSESSOR",
+    );
     const { id } = await params;
     const body = await readJsonBody(request);
 
@@ -127,6 +137,14 @@ export async function POST(
       throw new ApiError(400, "Invalid workflow stage");
     }
 
+    const isCompleting = mode === "COMPLETE_STAGE" && stageId === "COMPLETED";
+    const completionReportData = body.completionReportData;
+
+    if (isCompleting) {
+      const reportError = validateCompletionReport(completionReportData);
+      if (reportError) throw new ApiError(400, reportError);
+    }
+
     const project = await prisma.project.findFirst({
       where: {
         id,
@@ -134,7 +152,7 @@ export async function POST(
         assignedEngineerId: currentUser.id,
         customer: {
           deletedAt: null,
-          ...(currentUser.cityId ? { cityId: currentUser.cityId } : {}),
+          // ...(currentUser.cityId ? { cityId: currentUser.cityId } : {}),
         },
       },
       include: projectInclude,
@@ -173,6 +191,25 @@ export async function POST(
 
     const result = await prisma.$transaction(async (tx) => {
       if (mode === "COMPLETE_STAGE") {
+        if (isCompleting) {
+          const reportData = buildCompletionReportData(completionReportData, remarks);
+
+          await tx.projectCompletionReport.create({
+            data: {
+              customerId: project.customerId,
+              projectId: project.id,
+              submittedById: currentUser.id,
+              ...reportData,
+              siteEngineerId: project.assignedEngineerId,
+            },
+          });
+
+          await tx.project.update({
+            where: { id: project.id },
+            data: { actualCompletionDate: reportData.installationDate },
+          });
+        }
+
         if (project.status !== projectStatus) {
           await tx.project.update({
             where: {

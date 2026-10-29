@@ -30,7 +30,13 @@ function authErrorResponse(error: unknown) {
 
 export async function GET() {
   try {
-    const currentUser = await requireRole("SITE_ENGINEER");
+    const currentUser = await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ENGINEER",
+      "SITE_ASSESSOR",
+    );
 
     const projects = await prisma.project.findMany({
       where: {
@@ -38,7 +44,7 @@ export async function GET() {
         assignedEngineerId: currentUser.id,
         customer: {
           deletedAt: null,
-          ...(currentUser.cityId ? { cityId: currentUser.cityId } : {}),
+          // ...(currentUser.cityId ? { cityId: currentUser.cityId } : {}),
         },
       },
       include: projectInclude,
