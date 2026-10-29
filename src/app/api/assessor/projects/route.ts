@@ -8,18 +8,21 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const user = await requireRole("SITE_ASSESSOR", "SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
+    const user = await requireRole(
+  "SUPER_ADMIN", "MANAGER", "CITY_ADMIN", "SITE_ENGINEER", "SITE_ASSESSOR",
+);
 
-    const whereClause: any = {
-      currentStage: {
-        in: [PipelineStage.SITE_VISIT_SCHEDULED, PipelineStage.SITE_VISIT_COMPLETED],
-      },
-      deletedAt: null,
-    };
+  const whereClause: any = {
+  currentStage: {
+    in: [PipelineStage.SITE_VISIT_SCHEDULED, PipelineStage.SITE_VISIT_COMPLETED],
+  },
+  deletedAt: null,
+  siteAssessorId: user.id, 
+};
 
-    if (user.role === UserRole.SITE_ASSESSOR) {
-      whereClause.siteAssessorId = user.id;
-    }
+    // if (user.role === UserRole.SITE_ASSESSOR) {
+    //   whereClause.siteAssessorId = user.id;
+    // }
 
     const customers = await prisma.customer.findMany({
       where: whereClause,
