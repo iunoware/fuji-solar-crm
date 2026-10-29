@@ -1,6 +1,10 @@
 // src\app\api\site-engineer\projects\[id]\progress\route.ts
 
-import { ActivityAction, InstallationStatus, ProjectStatus } from "@prisma/client";
+import {
+  ActivityAction,
+  InstallationStatus,
+  ProjectStatus,
+} from "@prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
@@ -94,7 +98,13 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const currentUser = await requireRole("SITE_ENGINEER");
+    const currentUser = await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ENGINEER",
+      "SITE_ASSESSOR",
+    );
     const { id } = await params;
     const body = await readJsonBody(request);
 
@@ -113,7 +123,10 @@ export async function POST(
     let projectStatus = requestedStatus;
     const remarks = readRemarks(body.remarks);
 
-    if (mode === "COMPLETE_STAGE" && projectStatus === ProjectStatus.COMPLETED) {
+    if (
+      mode === "COMPLETE_STAGE" &&
+      projectStatus === ProjectStatus.COMPLETED
+    ) {
       stageId = "COMPLETED";
     }
 
@@ -134,7 +147,7 @@ export async function POST(
         assignedEngineerId: currentUser.id,
         customer: {
           deletedAt: null,
-          ...(currentUser.cityId ? { cityId: currentUser.cityId } : {}),
+          // ...(currentUser.cityId ? { cityId: currentUser.cityId } : {}),
         },
       },
       include: projectInclude,
@@ -166,7 +179,10 @@ export async function POST(
     }
 
     if (mode === "ADD_NOTE" && !stageAlreadyCompleted) {
-      throw new ApiError(400, "Complete this stage before adding extra notes to it.");
+      throw new ApiError(
+        400,
+        "Complete this stage before adding extra notes to it.",
+      );
     }
 
     const statusForLog = mode === "ADD_NOTE" ? project.status : projectStatus;
@@ -193,11 +209,17 @@ export async function POST(
           });
         }
 
-        const targetPipelineStage = getTargetPipelineStage(stageId, projectStatus);
+        const targetPipelineStage = getTargetPipelineStage(
+          stageId,
+          projectStatus,
+        );
 
         if (
           targetPipelineStage &&
-          shouldAdvancePipeline(project.customer.currentStage, targetPipelineStage)
+          shouldAdvancePipeline(
+            project.customer.currentStage,
+            targetPipelineStage,
+          )
         ) {
           await tx.customer.update({
             where: {
@@ -230,7 +252,10 @@ export async function POST(
           });
         }
 
-        if (isInstallationStage(stageId) || projectStatus === ProjectStatus.COMPLETED) {
+        if (
+          isInstallationStage(stageId) ||
+          projectStatus === ProjectStatus.COMPLETED
+        ) {
           const now = new Date();
           const latestInstallation = await tx.installation.findFirst({
             where: {
@@ -332,7 +357,10 @@ export async function POST(
     if (authResponse) return authResponse;
 
     if (error instanceof ApiError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
     }
 
     console.error("Site engineer project progress POST error:", error);
