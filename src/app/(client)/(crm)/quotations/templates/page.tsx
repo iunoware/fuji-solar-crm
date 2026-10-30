@@ -110,9 +110,9 @@ export default function QuotationTemplatesPage() {
       const res = await fetch(`/api/quotations/templates/${id}/toggle`, {
         method: "POST",
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || "Failed to toggle template status.");
+        throw new Error(data.error || `Failed to toggle template status (${res.status}).`);
       }
       toast.success(`Template status updated.`);
       fetchTemplates();
@@ -135,9 +135,9 @@ export default function QuotationTemplatesPage() {
       const res = await fetch(`/api/quotations/templates/${deletingTemplate.id}`, {
         method: "DELETE",
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || "Failed to delete template.");
+        throw new Error(data.error || `Failed to delete template (${res.status}).`);
       }
       toast.success(`Template deleted successfully`);
       if (selectedDrawerTemplate && selectedDrawerTemplate.id === deletingTemplate.id) {
@@ -215,14 +215,22 @@ export default function QuotationTemplatesPage() {
 
     try {
       toast.loading("Replacing template file...", { id: "replace-toast" });
-      const res = await fetch(`/api/quotations/templates/${replacingTemplate.id}/replace`, {
+      let res = await fetch(`/api/quotations/templates/${replacingTemplate.id}/replace`, {
         method: "POST",
         body: formData,
       });
 
-      const data = await res.json();
+      if (res.status === 404) {
+        // Fallback to PUT on the template base route
+        res = await fetch(`/api/quotations/templates/${replacingTemplate.id}`, {
+          method: "PUT",
+          body: formData,
+        });
+      }
+
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || "Failed to replace template file.");
+        throw new Error(data.error || `Failed to replace template file (${res.status}).`);
       }
 
       toast.success("Template file replaced successfully!", { id: "replace-toast" });
