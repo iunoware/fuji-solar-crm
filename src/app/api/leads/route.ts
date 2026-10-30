@@ -166,17 +166,6 @@ export async function POST(request: Request) {
 
     const finalAssignedUserId = assignedUserId || user.id;
 
-    const existing = await prisma.customer.findFirst({
-      where: { phone: phone.trim(), deletedAt: null },
-    });
-
-    if (existing) {
-      return NextResponse.json(
-        { error: "Customer with this phone number already exists" },
-        { status: 400 },
-      );
-    }
-
     const stage = mapLegacyStageToDbStage(currentStage);
 
     const lead = await prisma.customer.create({

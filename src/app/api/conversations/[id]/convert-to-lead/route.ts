@@ -65,7 +65,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     }
 
     // 5. Prevent duplicate lead creation by phone
-    let lead = await prisma.customer.findUnique({
+    let lead = await prisma.customer.findFirst({
       where: { phone },
     });
 

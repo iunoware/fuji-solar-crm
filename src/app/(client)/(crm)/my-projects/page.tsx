@@ -30,6 +30,10 @@ import {
   X,
 } from "lucide-react";
 import { useSearchParams, useRouter } from "next/navigation";
+import CompletionReportForm, {
+  makeInitialReport,
+  CompletionReportValues,
+} from "@/components/CompletionReportForm";
 
 type ProjectStatus = "ACTIVE" | "ON_HOLD" | "COMPLETED" | "CANCELLED";
 type EditableProjectStatus = "ACTIVE" | "ON_HOLD" | "COMPLETED";
@@ -77,6 +81,8 @@ interface ProjectItem {
   status: ProjectStatus;
   createdAt: string;
   updatedAt: string;
+  invoiceNumber: string | null;
+  hasCompletionReport: boolean;
   expectedStartDate: string | null;
   expectedCompletionDate: string | null;
   notes: string | null;
@@ -312,7 +318,7 @@ function MyTasksPage() {
     <div className="min-h-screen bg-[#f8fafc] p-6 pb-24 text-gray-800">
       <header className="mb-6">
         <h1 className="text-xl font-extrabold tracking-tight text-slate-950">
-          My Projects
+          My Work
         </h1>
         <p className="mt-1 text-xs font-semibold text-slate-500">
           Site assessments and installation projects assigned to you
@@ -321,7 +327,7 @@ function MyTasksPage() {
 
       {/* Tabs only appear when the user has BOTH kinds of work */}
       {hasAssessments && hasProjects && (
-        <div className="mb-6 flex w-fit items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+        <div className="mb-6 flex flex-wrap items-center gap-6 border-b border-slate-200">
           {(
             [
               {
@@ -340,13 +346,22 @@ function MyTasksPage() {
               key={tab.id}
               type="button"
               onClick={() => setChosenTab(tab.id)}
-              className={`cursor-pointer rounded-lg border-none px-4 py-2 text-xs font-bold transition ${
+              className={`-mb-px flex cursor-pointer items-center gap-2 border-b-2 bg-transparent pb-3 pt-1 text-sm font-bold transition ${
                 activeTab === tab.id
-                  ? "bg-[#1d6fa4] text-white shadow-sm"
-                  : "bg-transparent text-slate-600 hover:bg-slate-50"
+                  ? "border-[#1d6fa4] text-[#1d6fa4]"
+                  : "border-transparent text-slate-500 hover:text-slate-800"
               }`}
             >
-              {tab.label} ({tab.count})
+              <span>{tab.label}</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                  activeTab === tab.id
+                    ? "bg-[#1d6fa4]/10 text-[#1d6fa4]"
+                    : "bg-slate-100 text-slate-500"
+                }`}
+              >
+                {tab.count}
+              </span>
             </button>
           ))}
         </div>
@@ -471,6 +486,55 @@ function SiteAssessorProjectsPage({
       (project) => project.currentStage === "SITE_VISIT_COMPLETED",
     ).length;
   }, [projects]);
+
+  const kpis = useMemo(() => {
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth();
+    const currentDate = now.getDate();
+
+    let assignedToday = 0;
+    let completedThisMonth = 0;
+
+    for (const project of projects) {
+      if (
+        project.currentStage === "SITE_VISIT_SCHEDULED" &&
+        project.assignedDate
+      ) {
+        const d = new Date(project.assignedDate);
+        if (
+          !isNaN(d.getTime()) &&
+          d.getFullYear() === currentYear &&
+          d.getMonth() === currentMonth &&
+          d.getDate() === currentDate
+        ) {
+          assignedToday++;
+        }
+      }
+
+      if (
+        project.currentStage === "SITE_VISIT_COMPLETED" &&
+        project.completedAt
+      ) {
+        const d = new Date(project.completedAt);
+        if (
+          !isNaN(d.getTime()) &&
+          d.getFullYear() === currentYear &&
+          d.getMonth() === currentMonth
+        ) {
+          completedThisMonth++;
+        }
+      }
+    }
+
+    return {
+      assigned: projects.length,
+      pending: currentProjectsCount,
+      assignedToday,
+      completed: completedProjectsCount,
+      completedThisMonth,
+    };
+  }, [projects, currentProjectsCount, completedProjectsCount]);
 
   const handleInputChange = (field: string, val: string) => {
     setSiteAssessmentForm((prev) => ({
@@ -715,60 +779,102 @@ function SiteAssessorProjectsPage({
 
   return (
     <div className="relative text-gray-800 animate-in fade-in duration-200">
-      {/* HEADER */}
-      {/* <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-8 bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
-        <div>
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1d6fa4] bg-[#e0f2fe] px-2.5 py-1 rounded-full">
-            Site Assessor Workspace
-          </span>
-          <h1 className="text-xl font-black text-slate-900 tracking-tight mt-2.5">
-            My Assigned Projects
-          </h1>
-          <p className="text-xs text-slate-400 font-medium mt-1">
-            Manage technical site audits and checklist parameter reporting for assigned
-            visits.
-          </p>
+      {/* KPI CARDS */}
+      <section className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          {
+            label: "Assigned Visits",
+            value: kpis.assigned,
+            helper: "Total site visits assigned",
+            icon: Briefcase,
+            color: "text-slate-500",
+          },
+          {
+            label: "Pending Visits",
+            value: kpis.pending,
+            helper: "Awaiting your assessment",
+            icon: Clock,
+            color: "text-amber-600",
+          },
+          {
+            label: "Assigned Today",
+            value: kpis.assignedToday,
+            helper: "New visits received today",
+            icon: Calendar,
+            color: "text-[#1d6fa4]",
+          },
+          {
+            label: "Completed",
+            value: kpis.completed,
+            helper: `${kpis.completedThisMonth} this month`,
+            icon: CheckCircle2,
+            color: "text-emerald-600",
+          },
+        ].map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <div
+              key={item.label}
+              className="flex flex-col justify-between rounded-[20px] border border-slate-200 bg-white p-5 text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div className="flex items-start justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  {item.label}
+                </span>
+                <span className={`rounded-lg bg-slate-50 p-1.5 ${item.color}`}>
+                  <Icon size={14} />
+                </span>
+              </div>
+              <div className="mt-3">
+                <span
+                  className={`block text-2xl font-extrabold leading-none ${item.color}`}
+                >
+                  {item.value}
+                </span>
+                <span className="mt-2 block text-[9px] font-bold text-slate-500">
+                  {item.helper}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* FILTER TABS & REFRESH */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+          <button
+            type="button"
+            onClick={() => setStatusTab("CURRENT")}
+            className={`cursor-pointer rounded-lg border-none px-4 py-2 text-xs font-bold transition ${
+              statusTab === "CURRENT"
+                ? "bg-[#1d6fa4] text-white shadow-sm"
+                : "bg-transparent text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            Current ({currentProjectsCount})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setStatusTab("COMPLETED")}
+            className={`cursor-pointer rounded-lg border-none px-4 py-2 text-xs font-bold transition ${
+              statusTab === "COMPLETED"
+                ? "bg-[#1d6fa4] text-white shadow-sm"
+                : "bg-transparent text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            Completed ({completedProjectsCount})
+          </button>
         </div>
 
         <button
+          type="button"
           onClick={fetchProjects}
-          className="flex items-center gap-1.5 px-3 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl text-xs font-bold transition-all cursor-pointer bg-white"
+          className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 shadow-sm transition hover:bg-slate-50"
         >
           Refresh Projects
-        </button>
-      </header> */}
-
-      {/* PROJECTS LIST */}
-      <div className="mb-6 flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 w-fit shadow-sm">
-        <button
-          type="button"
-          onClick={() => setStatusTab("CURRENT")}
-          className={`rounded-lg border-none px-4 py-2 text-xs font-bold transition cursor-pointer ${
-            statusTab === "CURRENT"
-              ? "bg-[#1d6fa4] text-white shadow-sm"
-              : "bg-transparent text-slate-600 hover:bg-slate-50"
-          }`}
-        >
-          Current ({currentProjectsCount})
-        </button>
-
-        <button
-          onClick={fetchProjects}
-          className="flex items-center gap-1.5 px-3 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl text-xs font-bold transition-all cursor-pointer bg-white"
-        >
-          Refresh Projects
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setStatusTab("COMPLETED")}
-          className={`rounded-lg border-none px-4 py-2 text-xs font-bold transition cursor-pointer ${
-            statusTab === "COMPLETED"
-              ? "bg-[#1d6fa4] text-white shadow-sm"
-              : "bg-transparent text-slate-600 hover:bg-slate-50"
-          }`}
-        >
-          Completed ({completedProjectsCount})
         </button>
       </div>
 
@@ -1532,6 +1638,8 @@ function SiteEngineerProjectsPage({
   const [currentEngineer, setCurrentEngineer] = useState<
     ProjectsResponse["currentEngineer"] | null
   >(null);
+  const [completionReport, setCompletionReport] =
+    useState<CompletionReportValues | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -1746,6 +1854,37 @@ function SiteEngineerProjectsPage({
     [selectedProgress.timeline],
   );
 
+  const needsCompletionReport =
+    isUpdateModalOpen &&
+    !!selectedProject &&
+    !selectedProject.hasCompletionReport &&
+    modalMode === "COMPLETE_STAGE" &&
+    (modalStageId === "COMPLETED" || modalStatus === "COMPLETED");
+
+  useEffect(() => {
+    if (!needsCompletionReport || completionReport || !selectedProject) return;
+
+    setCompletionReport({
+      ...makeInitialReport({
+        name: selectedProject.customer.name,
+        phone: selectedProject.customer.phone,
+        address: selectedProject.customer.address,
+        systemKw: selectedProject.systemKw,
+      }),
+      invoiceNumber: selectedProject.invoiceNumber ?? "",
+    });
+  }, [needsCompletionReport, completionReport, selectedProject]);
+
+  useEffect(() => {
+    if (isUpdateModalOpen) {
+      const originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = originalOverflow;
+      };
+    }
+  }, [isUpdateModalOpen]);
+
   const openProgressModal = (project: ProjectItem) => {
     const progress =
       projectProgressMap[project.id] ?? project.progress ?? emptyProgress;
@@ -1763,6 +1902,7 @@ function SiteEngineerProjectsPage({
     setModalStageId(nextStageId);
     setModalStatus(getEditableStatus(project.status));
     setModalRemarks("");
+    setCompletionReport(null);
     setIsUpdateModalOpen(true);
   };
 
@@ -1775,6 +1915,7 @@ function SiteEngineerProjectsPage({
     setModalStageId(stageId);
     setModalStatus(getEditableStatus(project.status));
     setModalRemarks("");
+    setCompletionReport(null);
     setIsUpdateModalOpen(true);
   };
 
@@ -1784,6 +1925,7 @@ function SiteEngineerProjectsPage({
     setIsUpdateModalOpen(false);
     setModalMode("COMPLETE_STAGE");
     setModalRemarks("");
+    setCompletionReport(null);
   };
 
   const handleUpdateProgressSubmit = async (event: React.FormEvent) => {
@@ -1812,6 +1954,47 @@ function SiteEngineerProjectsPage({
       return;
     }
 
+    let completionReportData: Record<string, any> | undefined;
+
+    if (needsCompletionReport) {
+      const r = completionReport;
+
+      if (!r) {
+        toast.error("The completion report is still loading. Try again.");
+        return;
+      }
+
+      const requiredFields: Array<[string, string]> = [
+        ["customerName", "Customer Name"],
+        ["mobileNumber", "Mobile Number"],
+        ["installationDate", "Installation Date"],
+        ["capacity", "Capacity"],
+        ["systemType", "System Type"],
+      ];
+
+      const missing = requiredFields.find(
+        ([key]) => !String(r[key] ?? "").trim(),
+      );
+
+      if (missing) {
+        toast.error(`${missing[1]} is required in the completion report.`);
+        return;
+      }
+
+      completionReportData = {
+        ...r,
+        panelSerialNumbers: r.panelSerialNumbers.filter((s: string) =>
+          s.trim(),
+        ),
+        inverterSerialNumbers: r.inverterSerialNumbers.filter((s: string) =>
+          s.trim(),
+        ),
+        batterySerialNumbers: r.batterySerialNumbers.filter((s: string) =>
+          s.trim(),
+        ),
+      };
+    }
+
     try {
       setIsSaving(true);
 
@@ -1822,6 +2005,7 @@ function SiteEngineerProjectsPage({
           projectStatus: modalStatus,
           remarks: modalRemarks,
           mode: modalMode,
+          completionReportData,
         },
       );
 
@@ -1843,6 +2027,7 @@ function SiteEngineerProjectsPage({
       setIsUpdateModalOpen(false);
       setModalMode("COMPLETE_STAGE");
       setModalRemarks("");
+      setCompletionReport(null);
       setReferenceTime(new Date().getTime());
 
       toast.success(
@@ -1910,27 +2095,6 @@ function SiteEngineerProjectsPage({
 
   return (
     <div className="flex select-none flex-col gap-6 text-slate-900 scheme:light">
-      {/* <header className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
-        <div>
-          <h1 className="text-xl font-extrabold tracking-tight text-slate-950">
-            My Projects
-          </h1>
-          <p className="mt-1 text-xs font-semibold text-slate-500">
-            Manage assigned installations and update project progress
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-900 shadow-sm">
-          <UserCheck size={14} className="text-[#1d6fa4]" />
-          <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500">
-            Site Engineer
-          </span>
-          <span className="font-extrabold text-slate-950">
-            {displayText(currentEngineer?.name)}
-          </span>
-        </div>
-      </header> */}
-
       {selectedProject ? (
         <div className="flex flex-col gap-6">
           <div className="flex items-center justify-between">
@@ -2418,101 +2582,138 @@ function SiteEngineerProjectsPage({
       )}
 
       {isUpdateModalOpen && selectedProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-[20px] border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <h3 className="text-sm font-bold text-slate-950">
-                {modalMode === "ADD_NOTE"
-                  ? "Add Stage Note"
-                  : "Update Project Progress"}
-              </h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 backdrop-blur-sm sm:p-4">
+          <div
+            className={`flex w-full flex-col overflow-hidden rounded-[20px] border border-slate-200 bg-white text-slate-900 shadow-2xl max-h-[calc(100dvh-24px)] sm:max-h-[calc(100dvh-32px)] ${
+              needsCompletionReport ? "max-w-3xl" : "max-w-md"
+            }`}
+          >
+            {/* Modal Header */}
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
+              <div className="min-w-0 pr-2">
+                <h3 className="truncate text-sm font-bold text-slate-950">
+                  {modalMode === "ADD_NOTE"
+                    ? "Add Stage Note"
+                    : "Update Project Progress"}
+                </h3>
+                <p className="truncate text-[11px] font-semibold text-slate-500">
+                  {selectedProject.projectName} ({selectedProject.projectCode})
+                </p>
+              </div>
 
               <button
                 type="button"
                 onClick={closeUpdateModal}
-                className="cursor-pointer border-none bg-transparent text-slate-400 hover:text-slate-700"
+                className="cursor-pointer rounded-lg p-1 border-none bg-transparent text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition shrink-0"
+                aria-label="Close modal"
               >
                 <X size={16} />
               </button>
             </div>
 
+            {/* Modal Form */}
             <form
               onSubmit={handleUpdateProgressSubmit}
-              className="mt-4 space-y-4 text-xs text-slate-900"
+              className="flex flex-1 flex-col min-h-0 overflow-hidden text-xs text-slate-900"
             >
-              <div>
-                <label className="mb-1 block font-bold text-slate-700">
-                  {modalMode === "ADD_NOTE"
-                    ? "Selected Stage *"
-                    : "Pending Installation Stage *"}
-                </label>
-
-                <select
-                  value={modalStageId}
-                  disabled={modalMode === "ADD_NOTE"}
-                  onChange={(event) => {
-                    const nextStage = event.target.value as WorkflowStageId;
-
-                    setModalStageId(nextStage);
-
-                    if (nextStage === "COMPLETED") {
-                      setModalStatus("COMPLETED");
-                    }
-                  }}
-                  className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#1d6fa4] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+              {/* Independently Scrollable Body */}
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 space-y-4">
+                <div
+                  className={
+                    modalMode === "COMPLETE_STAGE"
+                      ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
+                      : "space-y-4"
+                  }
                 >
-                  {modalStageOptions.map((stage) => (
-                    <option key={stage.id} value={stage.id}>
-                      {stage.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  <div className="min-w-0">
+                    <label className="mb-1 block font-bold text-slate-700">
+                      {modalMode === "ADD_NOTE"
+                        ? "Selected Stage *"
+                        : "Pending Installation Stage *"}
+                    </label>
 
-              {modalMode === "COMPLETE_STAGE" && (
-                <div>
+                    <select
+                      value={modalStageId}
+                      disabled={modalMode === "ADD_NOTE"}
+                      onChange={(event) => {
+                        const nextStage = event.target.value as WorkflowStageId;
+
+                        setModalStageId(nextStage);
+
+                        if (nextStage === "COMPLETED") {
+                          setModalStatus("COMPLETED");
+                        }
+                      }}
+                      className="w-full min-w-0 cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#1d6fa4] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+                    >
+                      {modalStageOptions.map((stage) => (
+                        <option key={stage.id} value={stage.id}>
+                          {stage.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {modalMode === "COMPLETE_STAGE" && (
+                    <div className="min-w-0">
+                      <label className="mb-1 block font-bold text-slate-700">
+                        Project Status *
+                      </label>
+
+                      <select
+                        value={modalStatus}
+                        onChange={(event) =>
+                          setModalStatus(
+                            event.target.value as EditableProjectStatus,
+                          )
+                        }
+                        className="w-full min-w-0 cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#1d6fa4]"
+                      >
+                        <option value="ACTIVE">Active</option>
+                        <option value="ON_HOLD">On Hold</option>
+                        <option value="COMPLETED">Completed</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                {needsCompletionReport && completionReport && (
+                  <>
+                    <p className="rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs font-semibold text-amber-800 wrap-break-word">
+                      Completing the project requires a completion report. Fill it
+                      in below.
+                    </p>
+                    <CompletionReportForm
+                      values={completionReport}
+                      onChange={setCompletionReport}
+                    />
+                  </>
+                )}
+
+                <div className="min-w-0">
                   <label className="mb-1 block font-bold text-slate-700">
-                    Project Status *
+                    {modalMode === "ADD_NOTE"
+                      ? "Additional Note *"
+                      : "Remarks / Progress Log *"}
                   </label>
 
-                  <select
-                    value={modalStatus}
-                    onChange={(event) =>
-                      setModalStatus(
-                        event.target.value as EditableProjectStatus,
-                      )
-                    }
-                    className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#1d6fa4]"
-                  >
-                    <option value="ACTIVE">Active</option>
-                    <option value="ON_HOLD">On Hold</option>
-                    <option value="COMPLETED">Completed</option>
-                  </select>
+                  <textarea
+                    required
+                    rows={3}
+                    value={modalRemarks}
+                    onChange={(event) => setModalRemarks(event.target.value)}
+                    className="w-full min-w-0 resize-none rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#1d6fa4]"
+                  />
                 </div>
-              )}
-
-              <div>
-                <label className="mb-1 block font-bold text-slate-700">
-                  {modalMode === "ADD_NOTE"
-                    ? "Additional Note *"
-                    : "Remarks / Progress Log *"}
-                </label>
-
-                <textarea
-                  required
-                  rows={3}
-                  value={modalRemarks}
-                  onChange={(event) => setModalRemarks(event.target.value)}
-                  className="w-full resize-none rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#1d6fa4]"
-                />
               </div>
 
-              <div className="mt-6 flex justify-end gap-3 border-t border-slate-100 pt-4">
+              {/* Modal Footer */}
+              <div className="shrink-0 border-t border-slate-100 bg-white px-5 py-3.5 sm:px-6 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3">
                 <button
                   type="button"
                   onClick={closeUpdateModal}
                   disabled={isSaving}
-                  className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2 font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full sm:w-auto cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2 font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 text-center"
                 >
                   Cancel
                 </button>
@@ -2520,10 +2721,14 @@ function SiteEngineerProjectsPage({
                 <button
                   type="submit"
                   disabled={isSaving || modalStageOptions.length === 0}
-                  className="flex cursor-pointer items-center gap-2 rounded-xl border-none bg-[#1d6fa4] px-5 py-2 font-bold text-white shadow-sm transition hover:bg-[#15537c] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full sm:w-auto flex cursor-pointer items-center justify-center gap-2 rounded-xl border-none bg-[#1d6fa4] px-5 py-2 font-bold text-white shadow-sm transition hover:bg-[#15537c] disabled:cursor-not-allowed disabled:opacity-60 text-center"
                 >
                   {isSaving && <Loader2 size={13} className="animate-spin" />}
-                  {modalMode === "ADD_NOTE" ? "Save Note" : "Save Progress"}
+                  {modalMode === "ADD_NOTE"
+                    ? "Save Note"
+                    : needsCompletionReport
+                      ? "Submit Report & Complete"
+                      : "Save Progress"}
                 </button>
               </div>
             </form>

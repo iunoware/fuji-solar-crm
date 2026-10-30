@@ -2933,7 +2933,7 @@ function CreateQuotationWizardInner() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="bg-slate-50/60 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
                       <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider m-0">
-                        CLIENT'S SCOPE OF WORK
+                        COMPANY&apos;S SCOPE OF WORK
                       </h4>
                       <div className="flex flex-col gap-2.5">
                         {/* 1. AC Cables */}
@@ -4693,7 +4693,7 @@ function CreateQuotationWizardInner() {
                     {/* Forecasted EB Bill After Solar (per bill) */}
                     <div className="flex flex-col gap-1">
                       <label className="text-[11px] font-bold text-slate-700">
-                        Forecasted EB Bill After Solar (per bill)
+                        Forecasted EB Bill Savings After Solar (per bill)
                       </label>
                       <input
                         type="text"
@@ -5341,7 +5341,7 @@ function CreateQuotationWizardInner() {
 
                         <div className="col-span-full mt-2 pt-3 border-t border-slate-200">
                           <span className="text-[11px] font-black text-slate-800 uppercase tracking-wider block mb-2">
-                            CLIENT'S SCOPE OF WORK
+                            COMPANY&apos;S OF WORK
                           </span>
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                             <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200/60 text-xs">

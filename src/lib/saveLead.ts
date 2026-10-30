@@ -14,7 +14,7 @@ interface LeadInput {
 export async function saveLeadToCRM(lead: LeadInput) {
   try {
     // Dedup by phone
-    const existing = await prisma.customer.findUnique({
+    const existing = await prisma.customer.findFirst({
       where: { phone: lead.phone },
     });
 

@@ -6,17 +6,17 @@ export const WORKFLOW_STAGES: Array<{
   id: WorkflowStageId;
   label: string;
 }> = [
-  { id: "SITE_VISIT", label: "Site Visit Completed" },
-  { id: "SURVEY", label: "Survey Completed" },
-  { id: "MATERIAL", label: "Material Received" },
-  { id: "FRAME", label: "Frame Installation" },
-  { id: "PANEL", label: "Panel Installation" },
-  { id: "INVERTER", label: "Inverter Installation" },
-  { id: "WIRING", label: "Wiring Completed" },
-  { id: "TESTING", label: "Testing Completed" },
-  { id: "NET_METER", label: "Net Meter Applied" },
-  { id: "COMPLETED", label: "Project Completed" },
-];
+    { id: "SITE_VISIT", label: "Site Visit Completed" },
+    { id: "SURVEY", label: "Survey Completed" },
+    { id: "MATERIAL", label: "Material Received" },
+    { id: "FRAME", label: "Frame Installation" },
+    { id: "PANEL", label: "Panel Installation" },
+    { id: "INVERTER", label: "Inverter Installation" },
+    { id: "WIRING", label: "Wiring Completed" },
+    { id: "TESTING", label: "Testing Completed" },
+    { id: "NET_METER", label: "Net Meter Applied" },
+    { id: "COMPLETED", label: "Project Completed" },
+  ];
 
 export type WorkflowStageId =
   | "SITE_VISIT"
@@ -64,6 +64,16 @@ export const projectInclude = {
       remarks: true,
       createdAt: true,
     },
+  },
+  invoices: {
+    where: { isLatestVersion: true },
+    orderBy: { createdAt: "desc" },
+    take: 1,
+    select: { invoiceNumber: true },
+  },
+  completionReports: {
+    take: 1,
+    select: { id: true },
   },
 } satisfies Prisma.ProjectInclude;
 
@@ -258,9 +268,9 @@ export function buildProjectProgress(
       date: log.createdAt.toISOString(),
       updatedBy: log.user
         ? {
-            id: log.user.id,
-            name: log.user.name,
-          }
+          id: log.user.id,
+          name: log.user.name,
+        }
         : null,
     });
   });
@@ -293,6 +303,8 @@ export function mapProject(project: ProjectWithRelations, progress?: ProjectProg
     notes: project.notes ?? null,
     priority: project.priority ?? null,
     installationType: project.installationType ?? null,
+    invoiceNumber: project.invoices[0]?.invoiceNumber ?? null,
+    hasCompletionReport: project.completionReports.length > 0,
     assignedEngineerId: project.assignedEngineerId,
     assignedEngineer: project.assignedEngineer,
     customer: {
@@ -304,8 +316,8 @@ export function mapProject(project: ProjectWithRelations, progress?: ProjectProg
       currentStage: project.customer.currentStage,
       city: project.customer.city
         ? {
-            name: project.customer.city.name,
-          }
+          name: project.customer.city.name,
+        }
         : null,
     },
     progress,

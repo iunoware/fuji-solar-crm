@@ -86,8 +86,8 @@ export async function GET() {
         ...(user.role !== UserRole.SUPER_ADMIN &&
           user.role !== UserRole.MANAGER &&
           user.role !== UserRole.CITY_ADMIN && {
-            currentStage: { not: PipelineStage.LEAD_REGISTRATION },
-          }),
+          currentStage: { not: PipelineStage.LEAD_REGISTRATION },
+        }),
       },
 
       include: {
@@ -485,87 +485,99 @@ export async function PATCH(request: Request) {
           throw new Error("Invalid installation date.");
         }
 
-        await tx.projectCompletionReport.create({
-          data: {
-            customerId: customerId,
-            projectId: customer.projects?.[0]?.id || null,
-            submittedById: user.id,
-
-            customerName: completionReportData.customerName,
-            address: completionReportData.address || null,
-            mobileNumber: completionReportData.mobileNumber,
-            capacity: completionReportData.capacity,
-            installationDate: parsedInstDate,
-            serviceConnectionNo: completionReportData.serviceConnectionNo || null,
-            invoiceNumber: completionReportData.invoiceNumber || null,
-            serviceTariff: completionReportData.serviceTariff || null,
-
-            systemType: completionReportData.systemType || "ONGRID",
-            systemMake: completionReportData.systemMake || null,
-            systemCapacity:
-              completionReportData.systemCapacity || completionReportData.capacity,
-            totalPanels: completionReportData.totalPanels
-              ? parseInt(String(completionReportData.totalPanels), 10)
-              : null,
-            panelSerialNumbers: Array.isArray(completionReportData.panelSerialNumbers)
-              ? completionReportData.panelSerialNumbers
-              : [],
-            seriesConfiguration: completionReportData.seriesConfiguration || null,
-            parallelConfiguration: completionReportData.parallelConfiguration || null,
-
-            inverterMakeModel: completionReportData.inverterMakeModel || null,
-            inverterCapacity: completionReportData.inverterCapacity || null,
-            dcCableSpec: completionReportData.dcCableSpec || null,
-            acCableSpec: completionReportData.acCableSpec || null,
-            numberOfMppt: completionReportData.numberOfMppt || null,
-            voc: completionReportData.voc || null,
-            vmp: completionReportData.vmp || null,
-            maxCurrentAc: completionReportData.maxCurrentAc || null,
-            maxCurrentDc: completionReportData.maxCurrentDc || null,
-            phase: completionReportData.phase || null,
-            vac: completionReportData.vac || null,
-            inverterSerialNumbers: Array.isArray(
-              completionReportData.inverterSerialNumbers,
-            )
-              ? completionReportData.inverterSerialNumbers
-              : [],
-
-            batteryMake: completionReportData.batteryMake || null,
-            batteryCapacity: completionReportData.batteryCapacity || null,
-            numberOfBatteries: completionReportData.numberOfBatteries
-              ? parseInt(String(completionReportData.numberOfBatteries), 10)
-              : null,
-            batterySerialNumbers: Array.isArray(completionReportData.batterySerialNumbers)
-              ? completionReportData.batterySerialNumbers
-              : [],
-
-            photoWithCustomer: Boolean(completionReportData.photoWithCustomer),
-            photoWithoutCustomer: Boolean(completionReportData.photoWithoutCustomer),
-            rmsDetails: completionReportData.rmsDetails || null,
-            structureDetails: completionReportData.structureDetails || null,
-            earthDetails: completionReportData.earthDetails || null,
-
-            portalUserId: completionReportData.portalUserId || null,
-            portalPassword: completionReportData.portalPassword || null,
-
-            siteInChargeName: completionReportData.siteInChargeName || null,
-            siteEngineerId: completionReportData.siteEngineerId || null,
-            teamMember1: completionReportData.teamMember1 || null,
-            teamMember2: completionReportData.teamMember2 || null,
-            teamMember3: completionReportData.teamMember3 || null,
-
-            transitionNote: note.trim(),
+        const alreadyReported = await tx.projectCompletionReport.findFirst({
+          where: {
+            customerId,
+            ...(customer.projects?.[0]?.id
+              ? { projectId: customer.projects[0].id }
+              : {}),
           },
+          select: { id: true },
         });
 
-        if (customer.projects?.[0]?.id) {
-          await tx.project.update({
-            where: { id: customer.projects[0].id },
+        if (!alreadyReported) {
+          await tx.projectCompletionReport.create({
             data: {
-              status: "COMPLETED",
-              actualCompletionDate: parsedInstDate,
+              customerId: customerId,
+              projectId: customer.projects?.[0]?.id || null,
+              submittedById: user.id,
+
+              customerName: completionReportData.customerName,
+              address: completionReportData.address || null,
+              mobileNumber: completionReportData.mobileNumber,
+              capacity: completionReportData.capacity,
+              installationDate: parsedInstDate,
+              serviceConnectionNo: completionReportData.serviceConnectionNo || null,
+              invoiceNumber: completionReportData.invoiceNumber || null,
+              serviceTariff: completionReportData.serviceTariff || null,
+
+              systemType: completionReportData.systemType || "ONGRID",
+              systemMake: completionReportData.systemMake || null,
+              systemCapacity:
+                completionReportData.systemCapacity || completionReportData.capacity,
+              totalPanels: completionReportData.totalPanels
+                ? parseInt(String(completionReportData.totalPanels), 10)
+                : null,
+              panelSerialNumbers: Array.isArray(completionReportData.panelSerialNumbers)
+                ? completionReportData.panelSerialNumbers
+                : [],
+              seriesConfiguration: completionReportData.seriesConfiguration || null,
+              parallelConfiguration: completionReportData.parallelConfiguration || null,
+
+              inverterMakeModel: completionReportData.inverterMakeModel || null,
+              inverterCapacity: completionReportData.inverterCapacity || null,
+              dcCableSpec: completionReportData.dcCableSpec || null,
+              acCableSpec: completionReportData.acCableSpec || null,
+              numberOfMppt: completionReportData.numberOfMppt || null,
+              voc: completionReportData.voc || null,
+              vmp: completionReportData.vmp || null,
+              maxCurrentAc: completionReportData.maxCurrentAc || null,
+              maxCurrentDc: completionReportData.maxCurrentDc || null,
+              phase: completionReportData.phase || null,
+              vac: completionReportData.vac || null,
+              inverterSerialNumbers: Array.isArray(
+                completionReportData.inverterSerialNumbers,
+              )
+                ? completionReportData.inverterSerialNumbers
+                : [],
+
+              batteryMake: completionReportData.batteryMake || null,
+              batteryCapacity: completionReportData.batteryCapacity || null,
+              numberOfBatteries: completionReportData.numberOfBatteries
+                ? parseInt(String(completionReportData.numberOfBatteries), 10)
+                : null,
+              batterySerialNumbers: Array.isArray(completionReportData.batterySerialNumbers)
+                ? completionReportData.batterySerialNumbers
+                : [],
+
+              photoWithCustomer: Boolean(completionReportData.photoWithCustomer),
+              photoWithoutCustomer: Boolean(completionReportData.photoWithoutCustomer),
+              rmsDetails: completionReportData.rmsDetails || null,
+              structureDetails: completionReportData.structureDetails || null,
+              earthDetails: completionReportData.earthDetails || null,
+
+              portalUserId: completionReportData.portalUserId || null,
+              portalPassword: completionReportData.portalPassword || null,
+
+              siteInChargeName: completionReportData.siteInChargeName || null,
+              siteEngineerId: completionReportData.siteEngineerId || null,
+              teamMember1: completionReportData.teamMember1 || null,
+              teamMember2: completionReportData.teamMember2 || null,
+              teamMember3: completionReportData.teamMember3 || null,
+
+              transitionNote: note.trim(),
             },
           });
+          // existing: if (customer.projects?.[0]?.id) { await tx.project.update({ ... }); }
+          if (customer.projects?.[0]?.id) {
+            await tx.project.update({
+              where: { id: customer.projects[0].id },
+              data: {
+                status: "COMPLETED",
+                actualCompletionDate: parsedInstDate,
+              },
+            });
+          }
         }
       }
 
@@ -576,11 +588,11 @@ export async function PATCH(request: Request) {
           currentStage: toStage,
           ...(isVisitScheduled
             ? {
-                siteAssessor: siteAssessorId
-                  ? { connect: { id: siteAssessorId } }
-                  : { disconnect: true },
-                siteAssessorAssignedAt: siteAssessorId ? new Date() : null,
-              }
+              siteAssessor: siteAssessorId
+                ? { connect: { id: siteAssessorId } }
+                : { disconnect: true },
+              siteAssessorAssignedAt: siteAssessorId ? new Date() : null,
+            }
             : {}),
           ...(toStage === PipelineStage.LOST ? { lostAt: new Date() } : { lostAt: null }),
         },

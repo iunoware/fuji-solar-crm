@@ -77,6 +77,103 @@ function readProgressMode(value: unknown): ProgressMode {
   return value === "ADD_NOTE" ? "ADD_NOTE" : "COMPLETE_STAGE";
 }
 
+function str(value: unknown) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function optStr(value: unknown) {
+  return str(value) || null;
+}
+
+function optInt(value: unknown) {
+  if (value === null || value === undefined || String(value).trim() === "") {
+    return null;
+  }
+
+  const parsed = parseInt(String(value), 10);
+
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function serialList(value: unknown) {
+  return Array.isArray(value) ? value.map(str).filter(Boolean) : [];
+}
+
+function readCompletionReport(value: unknown) {
+  if (!isRecord(value)) {
+    throw new ApiError(400, "A completion report is required to complete the project");
+  }
+
+  const r = value;
+
+  const customerName = str(r.customerName);
+  const mobileNumber = str(r.mobileNumber);
+  const capacity = str(r.capacity);
+  const systemType = str(r.systemType);
+  const installationDate = new Date(str(r.installationDate));
+
+  if (!customerName) throw new ApiError(400, "Report: Customer Name is required");
+  if (!mobileNumber) throw new ApiError(400, "Report: Mobile Number is required");
+  if (!capacity) throw new ApiError(400, "Report: Capacity is required");
+  if (!systemType) throw new ApiError(400, "Report: System Type is required");
+
+  if (Number.isNaN(installationDate.getTime())) {
+    throw new ApiError(400, "Report: Installation Date is invalid");
+  }
+
+  return {
+    customerName,
+    address: optStr(r.address),
+    mobileNumber,
+    capacity,
+    installationDate,
+    serviceConnectionNo: optStr(r.serviceConnectionNo),
+    invoiceNumber: optStr(r.invoiceNumber),
+    serviceTariff: optStr(r.serviceTariff),
+
+    systemType,
+    systemMake: optStr(r.systemMake),
+    systemCapacity: str(r.systemCapacity) || capacity,
+    totalPanels: optInt(r.totalPanels),
+    panelSerialNumbers: serialList(r.panelSerialNumbers),
+    seriesConfiguration: optStr(r.seriesConfiguration),
+    parallelConfiguration: optStr(r.parallelConfiguration),
+
+    inverterMakeModel: optStr(r.inverterMakeModel),
+    inverterCapacity: optStr(r.inverterCapacity),
+    dcCableSpec: optStr(r.dcCableSpec),
+    acCableSpec: optStr(r.acCableSpec),
+    numberOfMppt: optStr(r.numberOfMppt),
+    voc: optStr(r.voc),
+    vmp: optStr(r.vmp),
+    maxCurrentAc: optStr(r.maxCurrentAc),
+    maxCurrentDc: optStr(r.maxCurrentDc),
+    phase: optStr(r.phase),
+    vac: optStr(r.vac),
+    inverterSerialNumbers: serialList(r.inverterSerialNumbers),
+
+    batteryMake: optStr(r.batteryMake),
+    batteryCapacity: optStr(r.batteryCapacity),
+    numberOfBatteries: optInt(r.numberOfBatteries),
+    batterySerialNumbers: serialList(r.batterySerialNumbers),
+
+    photoWithCustomer: Boolean(r.photoWithCustomer),
+    photoWithoutCustomer: Boolean(r.photoWithoutCustomer),
+    rmsDetails: optStr(r.rmsDetails),
+    structureDetails: optStr(r.structureDetails),
+    earthDetails: optStr(r.earthDetails),
+
+    portalUserId: optStr(r.portalUserId),
+    portalPassword: optStr(r.portalPassword),
+
+    siteInChargeName: optStr(r.siteInChargeName),
+    teamMember1: optStr(r.teamMember1),
+    teamMember2: optStr(r.teamMember2),
+    teamMember3: optStr(r.teamMember3),
+    vehicleDetails: optStr(r.vehicleDetails),
+  };
+}
+
 async function readJsonBody(request: Request) {
   try {
     const body = await request.json();
@@ -187,6 +284,21 @@ export async function POST(
       throw new ApiError(400, "Complete this stage before adding extra notes to it.");
     }
 
+    const isFinalCompletion = mode === "COMPLETE_STAGE" && stageId === "COMPLETED";
+
+    const existingReport = isFinalCompletion
+      ? await prisma.projectCompletionReport.findFirst({
+        where: { projectId: project.id },
+        select: { id: true },
+      })
+      : null;
+
+    // A report is mandatory for final completion, unless one already exists
+    const reportData =
+      isFinalCompletion && !existingReport
+        ? readCompletionReport(body.completionReportData)
+        : null;
+
     const statusForLog = mode === "ADD_NOTE" ? project.status : projectStatus;
 
     const result = await prisma.$transaction(async (tx) => {
@@ -227,6 +339,24 @@ export async function POST(
               newStatus: projectStatus,
               changedById: currentUser.id,
             },
+          });
+        }
+
+        if (reportData) {
+          await tx.projectCompletionReport.create({
+            data: {
+              customerId: project.customerId,
+              projectId: project.id,
+              submittedById: currentUser.id,
+              siteEngineerId: project.assignedEngineerId,
+              ...reportData,
+              transitionNote: remarks,
+            },
+          });
+
+          await tx.project.update({
+            where: { id: project.id },
+            data: { actualCompletionDate: reportData.installationDate },
           });
         }
 
