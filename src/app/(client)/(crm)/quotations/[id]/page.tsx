@@ -113,6 +113,9 @@ interface Quotation {
   sanctionedLoadUnit?: string;
   exportConfiguration?: string;
   zeroExportDevice?: string;
+  ebSanctionNotes?: string;
+  ebSanctionLeft?: string;
+  ebSanctionRight?: string;
   ebSanctionUpgradeRequired?: boolean;
   currentEbSanctionedLoad?: number | null;
   requiredEbSanctionedLoad?: number | null;

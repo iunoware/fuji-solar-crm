@@ -189,6 +189,7 @@ function mapDbQuotationToFe(q: any) {
       ? Number(sol.sanctionLoadUpgradeFee)
       : null,
     ebBillFrequency: sol.ebBillFrequency || "Monthly",
+    ebSanctionNotes: sol.ebSanctionLeft || sol.ebSanctionRight || "",
     ebSanctionLeft: sol.ebSanctionLeft ?? "",
     ebSanctionRight: sol.ebSanctionRight ?? "",
     bankLoan: Boolean(sol.bankLoan),
@@ -1107,8 +1108,16 @@ export async function POST(request: Request) {
                     civilWorkScope: Boolean(body.civilWorkScope ?? (typeof body.civilWork === "boolean" ? body.civilWork : false)),
                     wifiScope: Boolean(body.wifiScope ?? body.wifi),
                     unloadingScope: Boolean(body.unloadingScope ?? body.unloading),
-                    ebSanctionLeft: body.ebSanctionLeft !== undefined ? String(body.ebSanctionLeft) : "EB sanction load 5kw",
-                    ebSanctionRight: body.ebSanctionRight !== undefined ? String(body.ebSanctionRight) : "NO",
+                    ebSanctionLeft:
+                      body.ebSanctionNotes !== undefined
+                        ? String(body.ebSanctionNotes)
+                        : body.ebSanctionLeft !== undefined
+                          ? String(body.ebSanctionLeft)
+                          : "EB sanction load 5kw",
+                    ebSanctionRight:
+                      body.ebSanctionRight !== undefined
+                        ? String(body.ebSanctionRight)
+                        : "NO",
                     bankLoan: Boolean(body.bankLoan),
                     governmentApproval: body.governmentApproval !== undefined ? body.governmentApproval : null,
                     civilWork: body.civilWork !== undefined ? body.civilWork : null,
@@ -1359,7 +1368,20 @@ export async function POST(request: Request) {
               : PipelineStage.QUOTATION_DRAFTED;
           await tx.customer.update({
             where: { id: customer.id },
-            data: { currentStage: targetCustomerStage },
+            data: {
+              currentStage: targetCustomerStage,
+              ...(body.companyName && { companyName: body.companyName }),
+              ...(body.customerType && {
+                customerType:
+                  String(body.customerType).toUpperCase() === "COMMERCIAL"
+                    ? "COMMERCIAL"
+                    : "RESIDENTIAL",
+              }),
+              ...(body.gstNumber && { gstNumber: body.gstNumber }),
+              ...(body.contactPersonName && {
+                contactPersonName: body.contactPersonName,
+              }),
+            },
           });
 
           await tx.pipelineHistory.create({

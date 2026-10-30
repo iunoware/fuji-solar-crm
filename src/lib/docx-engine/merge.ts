@@ -55,6 +55,10 @@ export async function generateQuotationDocx(
         select: {
           id: true,
           name: true,
+          companyName: true,
+          customerType: true,
+          gstNumber: true,
+          contactPersonName: true,
           phone: true,
           email: true,
           address: true,

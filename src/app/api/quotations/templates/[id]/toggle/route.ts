@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(
   request: Request,
   props: { params: Promise<{ id: string }> }

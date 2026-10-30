@@ -150,6 +150,7 @@ function CreateQuotationWizardInner() {
   // Master Customers list & search
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customerSearch, setCustomerSearch] = useState("");
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [showNewCustomerModal, setShowNewCustomerModal] = useState(false);
 
   // Quick Register Customer modal inputs
@@ -182,8 +183,8 @@ function CreateQuotationWizardInner() {
     "kW",
   );
   const [exportConfiguration, setExportConfiguration] = useState<
-    "Net Metering" | "Zero Export" | "Other"
-  >("Net Metering");
+      "Z.E.D" | "NET FEED METERING"
+  >("Z.E.D");
   const [zeroExportDevice, setZeroExportDevice] = useState<
     "Included" | "Not Included"
   >("Included");
@@ -585,6 +586,7 @@ function CreateQuotationWizardInner() {
     if (isSpaceUserOverridden) return;
     const kw = parseFloat(String(systemCapacity).replace(/[^0-9.]/g, "")) || 0;
     if (kw > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setRequiredSpace(String(Math.round(kw * 50)));
     }
   }, [systemCapacity, isSpaceUserOverridden]);
@@ -830,8 +832,8 @@ function CreateQuotationWizardInner() {
         else if (q.unloading !== undefined && typeof q.unloading === "boolean")
           setUnloadingScope(Boolean(q.unloading));
 
-        if (q.ebSanctionLeft !== undefined)
-          setEbSanctionLeft(q.ebSanctionLeft ?? "EB sanction load 5kw");
+        if (q.ebSanctionNotes !== undefined || q.ebSanctionLeft !== undefined)
+          setEbSanctionLeft(q.ebSanctionNotes ?? q.ebSanctionLeft ?? "EB sanction load 5kw");
         if (q.ebSanctionRight !== undefined)
           setEbSanctionRight(q.ebSanctionRight ?? "NO");
         if (q.bankLoan !== undefined) setBankLoan(Boolean(q.bankLoan));
@@ -1407,7 +1409,7 @@ function CreateQuotationWizardInner() {
             toast.error("Please select Export Configuration.");
             return;
           }
-          if (exportConfiguration === "Zero Export" && !zeroExportDevice) {
+          if (exportConfiguration === "Z.E.D" && !zeroExportDevice) {
             toast.error("Please select Zero Export Device status.");
             return;
           }
@@ -1464,9 +1466,9 @@ function CreateQuotationWizardInner() {
           : null,
       sanctionedLoadUnit:
         customerType === "Commercial" ? sanctionedLoadUnit : "kW",
-      exportConfiguration: exportConfiguration || "Net Metering",
+      exportConfiguration: exportConfiguration || "Z.E.D",
       zeroExportDevice:
-        exportConfiguration === "Zero Export" ? zeroExportDevice : null,
+        exportConfiguration === "Z.E.D" ? zeroExportDevice : null,
       ebSanctionUpgradeRequired,
       currentEbSanctionedLoad: ebSanctionUpgradeRequired
         ? currentEbSanctionedLoad !== ""
@@ -1529,6 +1531,7 @@ function CreateQuotationWizardInner() {
       wifi: wifiScope,
       unloadingScope,
       unloading: unloadingScope,
+      ebSanctionNotes: ebSanctionLeft,
       ebSanctionLeft,
       ebSanctionRight,
       bankLoan,
@@ -2595,16 +2598,16 @@ function CreateQuotationWizardInner() {
                             }
                             className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold outline-none cursor-pointer"
                           >
-                            <option value="Net Metering">Net Metering</option>
-                            <option value="Zero Export">Zero Export</option>
+                            {/* <option value="Net Metering">Net Metering</option> */}
+                            <option value="Z.E.D">Z.E.D</option>
                             <option value="NET FEED METERING">
                               NET FEED METERING
                             </option>
                           </select>
                         </div>
                       )}
-                      {customerType === "Commercial" &&
-                        exportConfiguration === "Zero Export" && (
+                      {/* {customerType === "Commercial" &&
+                        exportConfiguration === "Z.E.D" && (
                           <div>
                             <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
                               Zero Export Device{" "}
@@ -2621,7 +2624,7 @@ function CreateQuotationWizardInner() {
                               <option value="Not Included">Not Included</option>
                             </select>
                           </div>
-                        )}
+                        )} */}
                     </div>
                   </div>
 
@@ -3788,7 +3791,7 @@ function CreateQuotationWizardInner() {
                   <div className="bg-slate-50/70 border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
                     <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider m-0 flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full bg-[#1d6fa4]"></span>
-                      6. Client's Scope of Work, Delivery & Warranty Terms
+                      6. Client&apos;s Scope of Work, Delivery & Warranty Terms
                     </h4>
                     <p className="text-[11px] text-slate-500 m-0">
                       Specify terms, inclusions, or charge descriptions for quotation document generation. (Descriptive fields; excluded from commercial pricing calculations).
@@ -5341,7 +5344,7 @@ function CreateQuotationWizardInner() {
 
                         <div className="col-span-full mt-2 pt-3 border-t border-slate-200">
                           <span className="text-[11px] font-black text-slate-800 uppercase tracking-wider block mb-2">
-                            COMPANY&apos;S OF WORK
+                            COMPANY&apos;S SCOPE OF WORK
                           </span>
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                             <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200/60 text-xs">
@@ -5442,7 +5445,7 @@ function CreateQuotationWizardInner() {
                             </span>
                           </div>
                         )}
-                        {customerType === "Commercial" &&
+                        {/* {customerType === "Commercial" &&
                           exportConfiguration === "Zero Export" && (
                             <div>
                               <span className="text-slate-400 font-medium block text-[10.5px]">
@@ -5452,7 +5455,7 @@ function CreateQuotationWizardInner() {
                                 {renderVal(zeroExportDevice)}
                               </span>
                             </div>
-                          )}
+                          )} */}
 
                         {/* EB Sanction Notes - if entered in Step 3 */}
                         {(ebSanctionLeft || ebSanctionRight) && (

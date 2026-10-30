@@ -61,6 +61,7 @@ export interface CustomerSnapshotData {
   customer_type?: string;
   customer_name: string;
   company_name?: string;
+  customer_company_name?: string;
   gst_number?: string;
   contact_person_name?: string;
   // contact_person_designation?: string;
@@ -326,7 +327,8 @@ export interface TimelineItemData {
 }
 
 export interface CompanyData {
-  company_name: string;
+  company_name?: string;
+  seller_company_name: string;
   company_phone: string;
   company_email: string;
   company_address: string;
@@ -391,10 +393,13 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     "COMMERCIAL"
       ? "Commercial"
       : "Residential";
+  const resolvedCompanyName =
+    qAny.companyName || customerObj.companyName || "";
   const customer: CustomerSnapshotData = {
     customer_type: customerTypeVal,
     customer_name: qAny.customerName || customerObj.name || "",
-    company_name: qAny.companyName || customerObj.companyName || "",
+    company_name: resolvedCompanyName,
+    customer_company_name: resolvedCompanyName,
     gst_number: (() => {
       const rawGst = qAny.gstNumber || customerObj.gstNumber || "";
       const trimmed = String(rawGst).trim();
@@ -687,7 +692,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
 
   // 4. Company & Warranty Information
   const company: CompanyData = {
-    company_name: "Fuji Solar",
+    seller_company_name: "Fuji Solar",
     company_phone: "+91 98765 43210",
     company_email: "info@fujisolar.com",
     company_address: "Chennai, Tamil Nadu, India",
@@ -1276,6 +1281,10 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     ...commercial,
     ...company,
     ...technical,
+    // Customer business name for Commercial solar quotations (e.g. BISMI HOTEL)
+    company_name: resolvedCompanyName,
+    customer_company_name: resolvedCompanyName,
+    seller_company_name: "Fuji Solar",
     components,
     timelines,
     total_timeline_days: totalTimelineDays > 0 ? String(totalTimelineDays) : "",

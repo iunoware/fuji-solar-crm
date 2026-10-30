@@ -124,17 +124,26 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
                 </span>
               </div>
 
-              {quotation.sanctionedLoad && (
+              {/* {Boolean(
+                (
+                  quotation.ebSanctionNotes ||
+                  quotation.ebSanctionLeft ||
+                  (quotation.ebSanctionRight && quotation.ebSanctionRight !== "NO"
+                    ? quotation.ebSanctionRight
+                    : "")
+                )?.trim()
+              ) && ( */}
                 <div className="flex flex-col gap-0.5">
                   <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">
-                    Sanctioned Connection Load
+                    EB Sanction Notes
                   </span>
-                  <span className="font-extrabold text-slate-900 mt-1">
-                    {quotation.sanctionedLoad}{" "}
-                    {quotation.sanctionedLoadUnit || "kW"}
+                  <span className="font-semibold text-slate-800 mt-1 whitespace-pre-line">
+                    {/* {quotation.ebSanctionNotes ||
+                      quotation.ebSanctionLeft || */}
+                     {quotation.ebSanctionLeft} / {quotation.ebSanctionRight} 
                   </span>
                 </div>
-              )}
+              {/* )} */}
 
               {quotation.exportConfiguration && (
                 <div className="flex flex-col gap-0.5">
@@ -302,7 +311,7 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
               {/* Client & Scope of Work */}
               <div className="flex flex-col gap-1.5 col-span-2 pt-2 border-t border-slate-100">
                 <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">
-                  COMPANY&apos;S of Work & Approvals
+                  COMPANY&apos;S SCOPE of Work & Approvals
                 </span>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1">
                   <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">

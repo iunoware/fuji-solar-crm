@@ -186,6 +186,7 @@ function mapDbQuotationToFe(q: any) {
       ? Number(sol.sanctionLoadUpgradeFee)
       : null,
     ebBillFrequency: sol.ebBillFrequency || "Monthly",
+    ebSanctionNotes: sol.ebSanctionLeft || sol.ebSanctionRight || "",
     ebSanctionLeft: sol.ebSanctionLeft ?? "",
     ebSanctionRight: sol.ebSanctionRight ?? "",
     bankLoan: Boolean(sol.bankLoan),
@@ -693,11 +694,11 @@ export async function PATCH(
       String(user.role) === "SUPER_ADMIN" || String(user.role) === "MANAGER";
     const isEditAndApprove = Boolean(
       isManagerOrAdmin &&
-        existing.status === "PENDING_APPROVAL" &&
-        (body.isEditAndApprove ||
-          (body.status &&
-            feStatusToDbStatus(body.status) === "APPROVED" &&
-            hasFieldEdits)),
+      existing.status === "PENDING_APPROVAL" &&
+      (body.isEditAndApprove ||
+        (body.status &&
+          feStatusToDbStatus(body.status) === "APPROVED" &&
+          hasFieldEdits)),
     );
 
     if (body.status !== undefined || body.isEditAndApprove) {
@@ -1106,10 +1107,10 @@ export async function PATCH(
           ...(body.documentsNeeded !== undefined && {
             documentsNeeded: Array.isArray(body.documentsNeeded)
               ? JSON.stringify(
-                  body.documentsNeeded
-                    .map((d: any) => String(d).trim())
-                    .filter(Boolean),
-                )
+                body.documentsNeeded
+                  .map((d: any) => String(d).trim())
+                  .filter(Boolean),
+              )
               : body.documentsNeeded
                 ? String(body.documentsNeeded)
                 : null,
@@ -1150,10 +1151,10 @@ export async function PATCH(
                 : null,
               dailyGenerationPerKw:
                 body.dailyGenerationPerKw !== undefined &&
-                body.dailyGenerationPerKw !== null &&
-                body.dailyGenerationPerKw !== "" &&
-                !isNaN(Number(body.dailyGenerationPerKw)) &&
-                Number(body.dailyGenerationPerKw) > 0
+                  body.dailyGenerationPerKw !== null &&
+                  body.dailyGenerationPerKw !== "" &&
+                  !isNaN(Number(body.dailyGenerationPerKw)) &&
+                  Number(body.dailyGenerationPerKw) > 0
                   ? Number(body.dailyGenerationPerKw)
                   : 5,
               energyRatePerAnnum: body.energyRatePerAnnum
@@ -1179,8 +1180,16 @@ export async function PATCH(
               civilWorkScope: Boolean(body.civilWorkScope ?? (typeof body.civilWork === "boolean" ? body.civilWork : false)),
               wifiScope: Boolean(body.wifiScope ?? body.wifi),
               unloadingScope: Boolean(body.unloadingScope ?? body.unloading),
-              ebSanctionLeft: body.ebSanctionLeft !== undefined ? String(body.ebSanctionLeft) : "EB sanction load 5kw",
-              ebSanctionRight: body.ebSanctionRight !== undefined ? String(body.ebSanctionRight) : "NO",
+              ebSanctionLeft:
+                body.ebSanctionNotes !== undefined
+                  ? String(body.ebSanctionNotes)
+                  : body.ebSanctionLeft !== undefined
+                    ? String(body.ebSanctionLeft)
+                    : "EB sanction load 5kw",
+              ebSanctionRight:
+                body.ebSanctionRight !== undefined
+                  ? String(body.ebSanctionRight)
+                  : "NO",
               bankLoan: Boolean(body.bankLoan),
               governmentApproval: body.governmentApproval || null,
               civilWork: body.civilWork || null,
@@ -1268,9 +1277,9 @@ export async function PATCH(
               ...(body.dailyGenerationPerKw !== undefined && {
                 dailyGenerationPerKw:
                   body.dailyGenerationPerKw !== null &&
-                  body.dailyGenerationPerKw !== "" &&
-                  !isNaN(Number(body.dailyGenerationPerKw)) &&
-                  Number(body.dailyGenerationPerKw) > 0
+                    body.dailyGenerationPerKw !== "" &&
+                    !isNaN(Number(body.dailyGenerationPerKw)) &&
+                    Number(body.dailyGenerationPerKw) > 0
                     ? Number(body.dailyGenerationPerKw)
                     : 5,
               }),
@@ -1304,6 +1313,7 @@ export async function PATCH(
               ...(body.wifi !== undefined && body.wifiScope === undefined && { wifiScope: Boolean(body.wifi) }),
               ...(body.unloadingScope !== undefined && { unloadingScope: Boolean(body.unloadingScope) }),
               ...(body.unloading !== undefined && body.unloadingScope === undefined && { unloadingScope: Boolean(body.unloading) }),
+              ...(body.ebSanctionNotes !== undefined && { ebSanctionLeft: String(body.ebSanctionNotes) }),
               ...(body.ebSanctionLeft !== undefined && { ebSanctionLeft: String(body.ebSanctionLeft) }),
               ...(body.ebSanctionRight !== undefined && { ebSanctionRight: String(body.ebSanctionRight) }),
               ...(body.bankLoan !== undefined && { bankLoan: Boolean(body.bankLoan) }),
@@ -1868,6 +1878,25 @@ export async function PATCH(
           metadata: { quotationNumber: u.quotationNumber, action: actionLabel },
         },
       });
+
+      if (body.companyName && !customerObj.companyName) {
+        await tx.customer.update({
+          where: { id: customerObj.id },
+          data: {
+            companyName: body.companyName,
+            ...(body.customerType && {
+              customerType:
+                String(body.customerType).toUpperCase() === "COMMERCIAL"
+                  ? "COMMERCIAL"
+                  : "RESIDENTIAL",
+            }),
+            ...(body.gstNumber && { gstNumber: body.gstNumber }),
+            ...(body.contactPersonName && {
+              contactPersonName: body.contactPersonName,
+            }),
+          },
+        });
+      }
 
       if (
         nextStatus === "APPROVED" ||

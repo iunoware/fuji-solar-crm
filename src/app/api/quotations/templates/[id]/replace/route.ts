@@ -4,7 +4,9 @@ import { requireRole } from "@/lib/auth-guard";
 import fs from "fs";
 import path from "path";
 
-export async function POST(
+export const dynamic = "force-dynamic";
+
+export async function GET(
   request: Request,
   props: { params: Promise<{ id: string }> }
 ) {
@@ -12,7 +14,37 @@ export async function POST(
     await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
     const { id } = await props.params;
 
-    console.log("Template ID:", id);
+    if (!id) {
+      return NextResponse.json({ error: "Template ID required" }, { status: 400 });
+    }
+
+    const template = await prisma.quotationTemplate.findUnique({
+      where: { id },
+      include: { uploadedBy: { select: { name: true } } },
+    });
+
+    if (!template) {
+      return NextResponse.json({ error: "Template not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true, template });
+  } catch (error: any) {
+    const isAuth = error?.message === "UNAUTHORIZED";
+    const isForbidden = error?.message === "FORBIDDEN";
+    return NextResponse.json(
+      { error: error?.message || "Unauthorized" },
+      { status: isAuth ? 401 : isForbidden ? 403 : 500 }
+    );
+  }
+}
+
+export async function POST(
+  request: Request,
+  props: { params: Promise<{ id: string }> }
+) {
+  try {
+    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
+    const { id } = await props.params;
 
     if (!id) {
       return NextResponse.json({ error: "Template file not found" }, { status: 404 });
@@ -23,11 +55,8 @@ export async function POST(
     });
 
     if (!template) {
-      console.log("File Path from DB: Not found in DB");
       return NextResponse.json({ error: "Template file not found" }, { status: 404 });
     }
-
-    console.log("File Path from DB:", template.filePath);
 
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
@@ -68,7 +97,7 @@ export async function POST(
 
     const nextVersion = template.version + 1;
     const sanitizedFileName = file.name.replace(/[^a-zA-Z0-9_\-\.]/g, "_");
-    const uniqueFileName = `${nextVersion}-${sanitizedFileName}`;
+    const uniqueFileName = `${Date.now()}-${nextVersion}-${sanitizedFileName}`;
     const newFilePath = `/uploads/templates/${uniqueFileName}`;
     const absolutePath = path.join(uploadDir, uniqueFileName);
 
@@ -109,9 +138,11 @@ export async function POST(
     });
   } catch (error: any) {
     console.error("❌ Error replacing template file:", error);
+    const isAuth = error?.message === "UNAUTHORIZED";
+    const isForbidden = error?.message === "FORBIDDEN";
     return NextResponse.json(
       { error: error?.message || "Failed to replace template file" },
-      { status: 500 }
+      { status: isAuth ? 401 : isForbidden ? 403 : 500 }
     );
   }
 }
