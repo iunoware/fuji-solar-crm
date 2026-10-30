@@ -2679,7 +2679,7 @@ function SiteEngineerProjectsPage({
 
                 {needsCompletionReport && completionReport && (
                   <>
-                    <p className="rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs font-semibold text-amber-800 break-words">
+                    <p className="rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs font-semibold text-amber-800 wrap-break-word">
                       Completing the project requires a completion report. Fill it
                       in below.
                     </p>

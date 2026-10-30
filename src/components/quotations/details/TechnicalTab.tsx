@@ -302,7 +302,7 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
               {/* Client & Scope of Work */}
               <div className="flex flex-col gap-1.5 col-span-2 pt-2 border-t border-slate-100">
                 <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">
-                  CLIENT'S Scope of Work & Approvals
+                  COMPANY&apos;S of Work & Approvals
                 </span>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1">
                   <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
