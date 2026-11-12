@@ -1,3 +1,7 @@
+// src\app\api\leads\[id]\remarks\route.ts
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
@@ -11,7 +15,13 @@ interface RouteParams {
 export async function POST(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN", "SITE_ENGINEER");
+    const user = await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ASSESSOR",
+      "SITE_ENGINEER",
+    );
 
     const body = await request.json();
     const { remark } = body;

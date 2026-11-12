@@ -1,3 +1,5 @@
+// src\app\api\users\route.ts
+
 import { Prisma, UserRole } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";

@@ -1,3 +1,6 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// src\app\api\leads\[id]\reminders\route.ts
+
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
@@ -19,7 +22,13 @@ function mapReminder(r: any) {
 export async function POST(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
+    const user = await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ASSESSOR",
+      "SITE_ENGINEER",
+    );
 
     const body = await request.json();
     const { title, reminderDate } = body;
@@ -36,7 +45,6 @@ export async function POST(request: Request, { params }: RouteParams) {
     if (!customer || customer.deletedAt) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
-
 
     const reminder = await prisma.reminder.create({
       data: {
@@ -63,7 +71,13 @@ export async function POST(request: Request, { params }: RouteParams) {
 export async function PATCH(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
+    const user = await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ASSESSOR",
+      "SITE_ENGINEER",
+    );
 
     const body = await request.json();
     const { reminderId, isCompleted, reminderDate, title } = body;
@@ -77,7 +91,6 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     if (!customer || customer.deletedAt) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
-
 
     const existingReminder = await prisma.reminder.findUnique({
       where: { id: reminderId },

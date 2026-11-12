@@ -1,3 +1,7 @@
+// src\app\api\leads\export\route.ts
+
+/* eslint-disable @typescript-eslint/no-unused-vars */
+
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { LeadSource, PipelineStage, Prisma, UserRole } from "@prisma/client";
@@ -54,7 +58,13 @@ function getLeadStatusLabel(stage: string, lostAt: Date | null): string {
 
 export async function GET(request: NextRequest) {
   try {
-    await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
+    await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ASSESSOR",
+      "SITE_ENGINEER",
+    );
 
     const searchParams = request.nextUrl.searchParams;
     const search = searchParams.get("search") || "";
@@ -96,7 +106,11 @@ export async function GET(request: NextRequest) {
     }
 
     // 4. Source Filter
-    if (source && source !== "all" && Object.values(LeadSource).includes(source as LeadSource)) {
+    if (
+      source &&
+      source !== "all" &&
+      Object.values(LeadSource).includes(source as LeadSource)
+    ) {
       whereClause.source = source as LeadSource;
     }
 
@@ -204,7 +218,12 @@ export async function GET(request: NextRequest) {
 
       // Latest notes formatted
       const notes = c.remarks?.length
-        ? c.remarks.map((r) => `[${formatDateForExport(r.createdAt)} ${r.createdBy.name}]: ${r.remark}`).join(" | ")
+        ? c.remarks
+            .map(
+              (r) =>
+                `[${formatDateForExport(r.createdAt)} ${r.createdBy.name}]: ${r.remark}`,
+            )
+            .join(" | ")
         : "—";
 
       return {
@@ -241,16 +260,11 @@ export async function GET(request: NextRequest) {
   } catch (error: unknown) {
     console.error("Error exporting leads:", error);
     const message = error instanceof Error ? error.message : "Failed to export lead data";
-    const status =
-      message === "UNAUTHORIZED"
-        ? 401
-        : message === "FORBIDDEN"
-        ? 403
-        : 500;
+    const status = message === "UNAUTHORIZED" ? 401 : message === "FORBIDDEN" ? 403 : 500;
 
     return NextResponse.json(
       { error: message || "Failed to export lead data" },
-      { status }
+      { status },
     );
   }
 }
