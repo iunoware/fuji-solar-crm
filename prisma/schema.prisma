@@ -257,7 +257,8 @@ model User {
   deletedAt    DateTime?
   deletedBy    String?   @db.Uuid
  
-  assignedCustomers Customer[]       @relation("CustomerAssignedUser")
+  assignedCustomers Customer[]   @relation("CustomerAssignedUser")
+  referredCustomers Customer[] @relation("CustomerReferredByUser")
   createdRemarks    CustomerRemark[]
  
   createdReminders   Reminder[] @relation("ReminderCreatedBy")
@@ -368,7 +369,12 @@ model Customer {
   address              String?
   billingAddress       String?         @db.Text
   ebNumber             String?         @db.VarChar(100)
+
   broughtByAgentName   String?         @db.VarChar(150)
+  referredByUserId String? @db.Uuid
+  referredByUser   User?   @relation("CustomerReferredByUser", fields: [referredByUserId], references: [id])
+  referredByName   String? @db.VarChar(150)
+
   state                String?         @db.VarChar(100)
   pincode              String?         @db.VarChar(20)
   latitude             Decimal?        @db.Decimal(10, 7)
@@ -384,6 +390,7 @@ model Customer {
   createdAt            DateTime        @default(now())
   updatedAt            DateTime        @updatedAt
   deletedAt            DateTime?
+  
  
   siteAssessorId         String?                   @db.Uuid
   siteAssessor           User?                     @relation("CustomerSiteAssessor", fields: [siteAssessorId], references: [id])
@@ -402,6 +409,7 @@ model Customer {
   invoices          Invoice[]
  
   @@index([assignedUserId])
+  @@index([referredByUserId])
   @@index([cityId])
   @@index([currentStage])
   @@index([phone])

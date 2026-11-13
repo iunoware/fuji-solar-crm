@@ -547,11 +547,14 @@ export default function SiteEngineerHome({
       {/* HEADER */}
       <header className="bg-white border border-slate-200 rounded-[20px] p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xs">
         <div>
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          {/* <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
             {greeting},
           </span>
-          <h1 className="text-xl font-extrabold text-slate-900 mt-0.5 tracking-tight">
+          <h1 className="text-xl font-semibold text-slate-900 mt-0.5 tracking-tight">
             {profile?.name}
+          </h1> */}
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2 leading-none">
+            {greeting}, <span className="text-[#1d6fa4]">{profile?.name}</span>!
           </h1>
           <p className="text-xs text-gray-450 font-semibold mt-1">
             Today&apos;s Schedule & Assigned Work
@@ -575,7 +578,7 @@ export default function SiteEngineerHome({
             <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Assigned Projects
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
+            <span className="mt-1.5 text-2xl font-bold text-slate-900 leading-none">
               {kpis.assignedCount}
             </span>
             <span className="text-[9px] text-slate-500 font-bold mt-2.5">
@@ -593,7 +596,7 @@ export default function SiteEngineerHome({
             <span className="text-[10px] font-bold text-gray-455 uppercase tracking-wider truncate">
               Today&apos;s Site Visits
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
+            <span className="mt-1.5 text-2xl font-bold text-slate-900 leading-none">
               {kpis.todayVisits}
             </span>
             <span className="text-[9px] text-slate-500 font-bold mt-2.5">
@@ -611,7 +614,7 @@ export default function SiteEngineerHome({
             <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Pending Tasks
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
+            <span className="mt-1.5 text-2xl font-bold text-slate-900 leading-none">
               {kpis.pendingTasksCount}
             </span>
             <span className="text-[9px] text-slate-500 font-bold mt-2.5">
@@ -629,7 +632,7 @@ export default function SiteEngineerHome({
             <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Installations IP
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
+            <span className="mt-1.5 text-2xl font-bold text-slate-900 leading-none">
               {kpis.installationsInProgress}
             </span>
             <span className="text-[9px] text-slate-500 font-bold mt-2.5">
@@ -647,7 +650,7 @@ export default function SiteEngineerHome({
             <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Completed Month
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
+            <span className="mt-1.5 text-2xl font-bold text-slate-900 leading-none">
               {kpis.completedThisMonth}
             </span>
             <span className="text-[9px] text-slate-500 font-bold mt-2.5">
@@ -665,7 +668,7 @@ export default function SiteEngineerHome({
             <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Materials Pending
             </span>
-            <span className="mt-1.5 text-2xl font-extrabold text-slate-900 leading-none">
+            <span className="mt-1.5 text-2xl font-bold text-slate-900 leading-none">
               {kpis.pendingMaterialRequests}
             </span>
             <span className="text-[9px] text-slate-500 font-bold mt-2.5">
@@ -683,7 +686,7 @@ export default function SiteEngineerHome({
         {/* Today's Schedule Timeline */}
         <div className="lg:col-span-2 bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
-            <h3 className="text-sm font-extrabold text-slate-900">
+            <h3 className="text-sm font-bold text-slate-900">
               Today&apos;s Field Schedule
             </h3>
             <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
@@ -711,7 +714,7 @@ export default function SiteEngineerHome({
                       })}
                     </span>
                     <div className="min-w-0">
-                      <span className="font-extrabold text-slate-900 block text-xs">
+                      <span className="font-bold text-slate-900 block text-xs">
                         {item.customerName}
                       </span>
                       <span className="text-[10px] text-gray-450 font-bold block mt-0.5">
@@ -747,9 +750,7 @@ export default function SiteEngineerHome({
         <div className="bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-slate-900">
-                Checklist Reminders
-              </h3>
+              <h3 className="text-sm font-bold text-slate-900">Checklist Reminders</h3>
               <button
                 onClick={() => {
                   if (myProjects.length === 0) {
@@ -823,7 +824,7 @@ export default function SiteEngineerHome({
                     </div>
                   </div>
                   {task.priority === "URGENT" && !task.isCompleted && (
-                    <span className="shrink-0 rounded bg-rose-50 text-rose-600 text-[9px] font-extrabold px-1.5 py-0.5 border border-rose-100">
+                    <span className="shrink-0 rounded bg-rose-50 text-rose-600 text-[9px] font-bold px-1.5 py-0.5 border border-rose-100">
                       URGENT
                     </span>
                   )}
@@ -837,7 +838,7 @@ export default function SiteEngineerHome({
       {/* THIRD ROW: Assigned Projects Cards */}
       <section className="space-y-4">
         <div>
-          <h3 className="text-sm font-extrabold text-slate-900">
+          <h3 className="text-sm font-bold text-slate-900">
             My Assigned Installation Projects
           </h3>
           <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
@@ -864,13 +865,13 @@ export default function SiteEngineerHome({
                       <span className="font-mono text-[9px] font-bold text-slate-500">
                         {proj.projectCode}
                       </span>
-                      <span className="inline-block rounded bg-blue-50 text-[#1d6fa4] px-2 py-0.5 text-[9px] font-extrabold border border-blue-100">
+                      <span className="inline-block rounded bg-blue-50 text-[#1d6fa4] px-2 py-0.5 text-[9px] font-bold border border-blue-100">
                         {proj.systemKw} kW
                       </span>
                     </div>
 
                     <div>
-                      <h4 className="text-xs font-extrabold text-slate-900 truncate">
+                      <h4 className="text-xs font-bold text-slate-900 truncate">
                         {proj.customer?.name}
                       </h4>
                       <p className="text-[10px] font-bold text-gray-450 truncate mt-0.5">
@@ -881,7 +882,7 @@ export default function SiteEngineerHome({
                     <div className="space-y-1">
                       <div className="flex items-center justify-between text-[9px] font-bold text-slate-500">
                         <span>Workflow Progress</span>
-                        <span className="text-slate-900 font-extrabold">{pct}%</span>
+                        <span className="text-slate-900 font-bold">{pct}%</span>
                       </div>
                       <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
                         <div
@@ -924,7 +925,7 @@ export default function SiteEngineerHome({
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-extrabold text-slate-900">
+                <h3 className="text-sm font-bold text-slate-900">
                   Project Installation Workflow Checklist
                 </h3>
                 <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
@@ -974,7 +975,7 @@ export default function SiteEngineerHome({
         {/* Sidebar/Context Notifications */}
         {/* <div className="bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
-            <h3 className="text-sm font-extrabold text-slate-900">
+            <h3 className="text-sm font-bold text-slate-900">
               Operations Notifications
             </h3>
             <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
@@ -998,7 +999,7 @@ export default function SiteEngineerHome({
                     className={`mt-0.5 shrink-0 ${notif.type === "danger" ? "text-rose-500" : notif.type === "warning" ? "text-amber-500" : "text-blue-500"}`}
                   />
                   <div>
-                    <span className="text-[11px] font-extrabold text-slate-900 block">
+                    <span className="text-[11px] font-bold text-slate-900 block">
                       {notif.title}
                     </span>
                     <p className="text-[10px] text-slate-500 font-semibold mt-0.5 leading-normal">
@@ -1016,7 +1017,7 @@ export default function SiteEngineerHome({
       <section className="bg-white border border-slate-200 rounded-[20px] overflow-hidden shadow-xs">
         <div className="p-5 border-b border-slate-200 flex items-center justify-between gap-4">
           <div>
-            <h3 className="text-sm font-extrabold text-slate-900">
+            <h3 className="text-sm font-bold text-slate-900">
               Material Issues & Reconciliations
             </h3>
             <p className="text-[11px] text-gray-455 font-semibold mt-0.5">
@@ -1081,7 +1082,7 @@ export default function SiteEngineerHome({
                       <td className="py-3.5 px-4">0</td>
                       <td className="py-3.5 px-4">{req.quantity}</td>
                       <td className="py-3.5 px-4">
-                        <span className="inline-block rounded-full bg-blue-50 border border-blue-100 px-2.5 py-0.5 text-[9px] font-extrabold text-[#1d6fa4] uppercase">
+                        <span className="inline-block rounded-full bg-blue-50 border border-blue-100 px-2.5 py-0.5 text-[9px] font-bold text-[#1d6fa4] uppercase">
                           Pending Approval
                         </span>
                       </td>
@@ -1124,7 +1125,7 @@ export default function SiteEngineerHome({
                         </td>
                         <td className="py-3.5 px-4">
                           <span
-                            className={`inline-block rounded-full px-2.5 py-0.5 text-[9px] font-extrabold uppercase ${status === "Fully Issued" ? "bg-emerald-50 border border-emerald-100 text-emerald-600" : status === "Partially Issued" ? "bg-amber-50 border border-amber-100 text-amber-600" : "bg-gray-100 text-slate-500"}`}
+                            className={`inline-block rounded-full px-2.5 py-0.5 text-[9px] font-bold uppercase ${status === "Fully Issued" ? "bg-emerald-50 border border-emerald-100 text-emerald-600" : status === "Partially Issued" ? "bg-amber-50 border border-amber-100 text-amber-600" : "bg-gray-100 text-slate-500"}`}
                           >
                             {status}
                           </span>
@@ -1156,7 +1157,7 @@ export default function SiteEngineerHome({
         {/* Recent notes from Admin / Office */}
         <div className="bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
           <div>
-            <h3 className="text-sm font-extrabold text-slate-900">
+            <h3 className="text-sm font-bold text-slate-900">
               Admin Office Remarks & Notes
             </h3>
             <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
@@ -1177,7 +1178,7 @@ export default function SiteEngineerHome({
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="font-extrabold text-slate-900 text-xs">
+                      <span className="font-bold text-slate-900 text-xs">
                         {note.sender}
                       </span>
                       <span className="text-[10px] text-gray-450 block mt-0.5">
@@ -1209,7 +1210,7 @@ export default function SiteEngineerHome({
         {/* Upcoming site visits */}
         <div className="bg-white border border-slate-200 rounded-[20px] overflow-hidden shadow-xs flex flex-col justify-between">
           <div className="p-5 border-b border-slate-200">
-            <h3 className="text-sm font-extrabold text-slate-900">
+            <h3 className="text-sm font-bold text-slate-900">
               Upcoming Site Surveys & Visits
             </h3>
             <p className="text-[11px] text-gray-455 font-semibold mt-0.5">
@@ -1283,7 +1284,7 @@ export default function SiteEngineerHome({
       {/* EIGHTH ROW: Activity Timeline */}
       <section className="bg-white border border-slate-200 rounded-[20px] p-5 shadow-xs flex flex-col justify-between">
         <div>
-          <h3 className="text-sm font-extrabold text-slate-900">
+          <h3 className="text-sm font-bold text-slate-900">
             My Operational Activity Feed
           </h3>
           <p className="text-[11px] text-gray-450 font-semibold mt-0.5">
@@ -1392,7 +1393,7 @@ export default function SiteEngineerHome({
         <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs ">
           <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150 border border-slate-200">
             <div className="mb-5 flex items-center justify-between border-b border-slate-200 pb-3">
-              <h2 className="text-sm font-extrabold text-slate-900">
+              <h2 className="text-sm font-bold text-slate-900">
                 Update Installation Stage Progress
               </h2>
               <button
@@ -1470,7 +1471,7 @@ export default function SiteEngineerHome({
         <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs ">
           <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150 border border-slate-200">
             <div className="mb-5 flex items-center justify-between border-b border-slate-200 pb-3">
-              <h2 className="text-sm font-extrabold text-slate-900">
+              <h2 className="text-sm font-bold text-slate-900">
                 Request Solar Materials From Warehouse
               </h2>
               <button

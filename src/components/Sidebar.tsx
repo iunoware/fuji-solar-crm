@@ -496,13 +496,28 @@ export default function Sidebar() {
       ],
     },
     {
-      title: "WORK",
+      title: "CRM & SALES",
       items: [
+        {
+          link: "/leads",
+          title: "Leads",
+          icon: <Users size={18} className="shrink-0" />,
+        },
         {
           link: "/pipeline",
           title: "Pipeline",
           icon: <GitBranch size={18} className="shrink-0" />,
         },
+      ],
+    },
+    {
+      title: "WORK",
+      items: [
+        // {
+        //   link: "/pipeline",
+        //   title: "Pipeline",
+        //   icon: <GitBranch size={18} className="shrink-0" />,
+        // },
         {
           link: "/my-projects",
           title: "My Projects",
@@ -559,13 +574,28 @@ export default function Sidebar() {
       ],
     },
     {
-      title: "WORK",
+      title: "CRM & SALES",
       items: [
+        {
+          link: "/leads",
+          title: "Leads",
+          icon: <Users size={18} className="shrink-0" />,
+        },
         {
           link: "/pipeline",
           title: "Pipeline",
           icon: <GitBranch size={18} className="shrink-0" />,
         },
+      ],
+    },
+    {
+      title: "WORK",
+      items: [
+        // {
+        //   link: "/pipeline",
+        //   title: "Pipeline",
+        //   icon: <GitBranch size={18} className="shrink-0" />,
+        // },
         {
           link: "/my-projects",
           title: "My Projects",

@@ -1,3 +1,5 @@
+// src\app\(client)\(crm)\inventory\page.tsx
+
 "use client";
 
 import { useState } from "react";
@@ -53,23 +55,8 @@ export default function InventoryPage() {
       </div>
 
       {activeTab === "categories" && <MaterialCategories />}
-
       {activeTab === "brands" && <Brands />}
-
       {activeTab === "materials" && <Materials />}
-
-      {/* {activeTab === "materials" && (
-        <div className="flex min-h-72 flex-col items-center justify-center rounded-xl border border-gray-200 bg-white p-6 text-center">
-          <Package size={32} className="mb-3 text-gray-300" />
-          <h2 className="text-sm font-semibold text-gray-800">
-            {TABS.find((tab) => tab.key === activeTab)?.label} section
-          </h2>
-          <p className="mt-1 text-xs text-gray-400">
-            This section can be connected to its separate component later.
-          </p>
-        </div>
-      )} */}
-
       {activeTab === "inventory" && <Inventory />}
     </div>
   );

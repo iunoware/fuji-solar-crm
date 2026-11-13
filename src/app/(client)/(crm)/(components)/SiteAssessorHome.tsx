@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
@@ -364,12 +365,14 @@ export default function SiteAssessorHome({
       {/* Header */}
       <header className="flex flex-col items-start justify-between gap-4 rounded-[20px] border border-slate-200 bg-white p-6 shadow-sm md:flex-row md:items-center">
         <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+          {/* <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             {greeting},
           </span>
-
-          <h1 className="mt-0.5 text-xl font-extrabold tracking-tight text-slate-900">
+          <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900">
             {profile?.name}
+          </h1> */}
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2 leading-none">
+            {greeting}, <span className="text-[#1d6fa4]">{profile?.name}</span>!
           </h1>
 
           <p className="mt-1 text-xs font-semibold text-slate-500">
@@ -421,7 +424,7 @@ export default function SiteAssessorHome({
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="flex flex-col rounded-[20px] border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
           <div>
-            <h2 className="text-sm font-extrabold text-slate-900">
+            <h2 className="text-sm font-bold text-slate-900">
               Today&apos;s Site Assessment Schedule
             </h2>
 
@@ -445,7 +448,7 @@ export default function SiteAssessorHome({
                     </div>
 
                     <div className="min-w-0">
-                      <h3 className="truncate text-xs font-extrabold text-slate-900">
+                      <h3 className="truncate text-xs font-bold text-slate-900">
                         {project.customer?.name || project.projectName}
                       </h3>
 
@@ -497,7 +500,7 @@ export default function SiteAssessorHome({
 
         <div className="flex flex-col rounded-[20px] border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-extrabold text-slate-900">Tasks & Reminders</h2>
+            <h2 className="text-sm font-bold text-slate-900">Tasks & Reminders</h2>
 
             {/* <button
               type="button"
@@ -590,7 +593,7 @@ export default function SiteAssessorHome({
                   {task.status === "PENDING" &&
                     task.dueAt &&
                     new Date(task.dueAt).getTime() < now.getTime() && (
-                      <span className="shrink-0 rounded bg-rose-50 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-600">
+                      <span className="shrink-0 rounded bg-rose-50 px-1.5 py-0.5 text-[9px] font-bold text-rose-600">
                         OVERDUE
                       </span>
                     )}
@@ -605,7 +608,7 @@ export default function SiteAssessorHome({
       <section className="space-y-4">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
-            <h2 className="text-sm font-extrabold text-slate-900">
+            <h2 className="text-sm font-bold text-slate-900">
               My Assigned Assessment Sites
             </h2>
 
@@ -644,7 +647,7 @@ export default function SiteAssessorHome({
                       </span>
 
                       <span
-                        className={`rounded-full border px-2 py-0.5 text-[9px] font-extrabold ${getStatusClasses(
+                        className={`rounded-full border px-2 py-0.5 text-[9px] font-bold ${getStatusClasses(
                           status,
                         )}`}
                       >
@@ -652,7 +655,7 @@ export default function SiteAssessorHome({
                       </span>
                     </div>
 
-                    <h3 className="mt-4 truncate text-sm font-extrabold text-slate-900">
+                    <h3 className="mt-4 truncate text-sm font-bold text-slate-900">
                       {project.customer?.name || project.projectName}
                     </h3>
 
@@ -714,7 +717,7 @@ export default function SiteAssessorHome({
       <section className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* <div className="overflow-hidden rounded-[20px] border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-200 p-5">
-            <h2 className="text-sm font-extrabold text-slate-900">
+            <h2 className="text-sm font-bold text-slate-900">
               Upcoming Site Assessments
             </h2>
 
@@ -790,7 +793,7 @@ export default function SiteAssessorHome({
         </div> */}
 
         <div className="rounded-[20px] border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-extrabold text-slate-900">Assessment Alerts</h2>
+          <h2 className="text-sm font-bold text-slate-900">Assessment Alerts</h2>
 
           <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
             Items requiring your attention
@@ -841,7 +844,7 @@ export default function SiteAssessorHome({
 
         {/* Recent activity */}
         <section className="rounded-[20px] border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-extrabold text-slate-900">
+          <h2 className="text-sm font-bold text-slate-900">
             My Recent Assessment Activity
           </h2>
 
@@ -918,7 +921,7 @@ function DashboardCard({
           {label}
         </span>
 
-        <span className="mt-1.5 text-2xl font-extrabold leading-none text-slate-900">
+        <span className="mt-1.5 text-2xl font-bold leading-none text-slate-900">
           {value}
         </span>
 
@@ -969,7 +972,7 @@ function AlertCard({ title, description, type }: AlertCardProps) {
       <TriangleAlert size={15} className={`mt-0.5 shrink-0 ${classes[type].icon}`} />
 
       <div>
-        <p className="text-[11px] font-extrabold text-slate-900">{title}</p>
+        <p className="text-[11px] font-bold text-slate-900">{title}</p>
 
         <p className="mt-0.5 text-[10px] font-semibold leading-normal text-slate-500">
           {description}

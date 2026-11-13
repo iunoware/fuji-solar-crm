@@ -1012,11 +1012,11 @@ export default function SuperAdminHome({
   }, [collectionsTrendList]);
 
   return (
-    <div className="relative min-h-screen bg-[#f5f7fb] text-slate-700 p-4 lg:p-6 pb-24 select-none animate-in fade-in duration-200">
+    <div className="relative min-h-screen bg-[#f5f7fb] text-slate-700 p-4 lg:p-6 pb-24 animate-in fade-in duration-200">
       {/* 1. TOP HEADER & GREETING */}
       <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 bg-white border border-slate-200 rounded-2xl p-5 md:p-6 shadow-xs">
         <div>
-          <h1 className="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 leading-none">
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2 leading-none">
             {greeting}, <span className="text-[#1d6fa4]">{profile?.name}</span>!
           </h1>
           <p className="text-xs text-slate-500 font-medium mt-2.5">
@@ -1049,7 +1049,7 @@ export default function SuperAdminHome({
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-extrabold text-slate-900 leading-none">
+            <div className="text-2xl font-bold text-slate-900 leading-none">
               {leads.length}
             </div>
             <div className="flex items-center gap-1 mt-1 text-[10px] font-bold">
@@ -1083,7 +1083,7 @@ export default function SuperAdminHome({
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-extrabold text-slate-900 leading-none">
+            <div className="text-2xl font-bold text-slate-900 leading-none">
               {activeProjectsCount}
             </div>
             <div className="flex items-center gap-1 mt-1 text-[10px] font-semibold text-slate-500">
@@ -1111,7 +1111,7 @@ export default function SuperAdminHome({
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-extrabold text-slate-900 leading-none truncate">
+            <div className="text-2xl font-bold text-slate-900 leading-none truncate">
               {formatCurrency(monthlyRevenue)}
             </div>
             <div className="flex items-center gap-1 mt-1 text-[10px] font-bold">
@@ -1145,7 +1145,7 @@ export default function SuperAdminHome({
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-extrabold text-slate-900 leading-none truncate">
+            <div className="text-2xl font-bold text-slate-900 leading-none truncate">
               {formatCurrency(pendingPayments)}
             </div>
             <div className="flex items-center gap-1 mt-1 text-[10px] font-semibold text-slate-500">
@@ -1171,7 +1171,7 @@ export default function SuperAdminHome({
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-extrabold text-slate-900 leading-none">
+            <div className="text-2xl font-bold text-slate-900 leading-none">
               {installationsThisMonth}
             </div>
             <div className="flex items-center gap-1 mt-1 text-[10px] font-semibold text-slate-500">
@@ -1197,7 +1197,7 @@ export default function SuperAdminHome({
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-extrabold text-slate-900 leading-none">
+            <div className="text-2xl font-bold text-slate-900 leading-none">
               {completedInstallationsCount}
             </div>
             <div className="flex items-center gap-1 mt-1 text-[10px] font-semibold text-slate-500">
@@ -1216,7 +1216,7 @@ export default function SuperAdminHome({
       {/* 3. ROW 2: CHART & PIPELINE STAGES */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         {/* Sales Performance Chart (Span 2) */}
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[360px]">
+        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-90">
           <div>
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-50 pb-3">
               <div className="flex items-center gap-2">
@@ -1248,7 +1248,7 @@ export default function SuperAdminHome({
                   <button
                     key={interval}
                     onClick={() => setSalesTimeInterval(interval)}
-                    className={`px-2.5 py-1 rounded-md cursor-pointer transition-all border-none ${salesTimeInterval === interval ? "bg-[#1d6fa4] text-white shadow-2xs font-extrabold" : "text-slate-500 bg-transparent hover:text-slate-600"}`}
+                    className={`px-2.5 py-1 rounded-md cursor-pointer transition-all border-none ${salesTimeInterval === interval ? "bg-[#1d6fa4] text-white shadow-2xs font-bold" : "text-slate-500 bg-transparent hover:text-slate-600"}`}
                   >
                     {interval}
                   </button>
@@ -1258,7 +1258,7 @@ export default function SuperAdminHome({
           </div>
 
           {/* SVG Line / Area Graph container */}
-          <div className="flex-1 relative w-full mt-4 flex items-end justify-center min-h-0 select-none">
+          <div className="flex-1 relative w-full mt-4 flex items-end justify-center min-h-0 ">
             <svg
               viewBox="0 0 600 220"
               width="100%"
@@ -1339,7 +1339,7 @@ export default function SuperAdminHome({
                       x={pt.x}
                       y={pt.y - 12}
                       textAnchor="middle"
-                      className="text-[9px] font-extrabold fill-slate-600 select-none"
+                      className="text-[9px] font-bold fill-slate-600"
                     >
                       {formattedValue}
                     </text>
@@ -1374,7 +1374,7 @@ export default function SuperAdminHome({
                   x={pt.x}
                   y="205"
                   textAnchor="middle"
-                  className="text-[9px] font-bold tracking-tight select-none fill-gray-400"
+                  className="text-[9px] font-bold tracking-tight fill-gray-400"
                 >
                   {salesChartData.labels[idx]}
                 </text>
@@ -1430,7 +1430,7 @@ export default function SuperAdminHome({
         </div>
 
         {/* Pipeline stage tracker (Right) */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[360px]">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-90">
           <div className="flex items-center justify-between border-b border-gray-50 pb-3 mb-2.5">
             <div className="flex items-center gap-2">
               <span className="p-1 rounded-lg bg-indigo-50 text-indigo-600">
@@ -1446,12 +1446,12 @@ export default function SuperAdminHome({
           <div className="flex-1 overflow-y-auto scrollbar-thin space-y-3.5 pr-1.5">
             {pipelineStagesOverview.map((stage) => (
               <div key={stage.key} className="text-xs">
-                <div className="flex justify-between items-center font-bold text-slate-700 mb-1.5">
+                <div className="flex justify-between items-center font-semibold text-slate-700 mb-1.5">
                   <span className="flex items-center gap-1.5 truncate pr-2">
                     <span className={`h-2 w-2 rounded-full ${stage.color}`} />
                     {stage.label}
                   </span>
-                  <span className="font-extrabold flex items-center gap-1.5 text-slate-900">
+                  <span className="font-semibold flex items-center gap-1.5 text-slate-900">
                     <span>{stage.count}</span>
                     <span className="text-[10px] text-slate-500">
                       ({stage.percentage}%)
@@ -1473,7 +1473,7 @@ export default function SuperAdminHome({
       {/* 4. ROW 3: RECENT LEADS & TASK CHECKLIST */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         {/* Recent Leads Table (Span 2) */}
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[360px]">
+        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-90">
           <div className="flex items-center justify-between border-b border-gray-50 pb-3">
             <div className="flex items-center gap-2">
               <span className="p-1 rounded-lg bg-blue-50 text-[#1d6fa4]">
@@ -1532,7 +1532,7 @@ export default function SuperAdminHome({
                         {lead.city?.name || "Tamil Nadu"}
                       </td>
                       <td className="py-3 px-2">
-                        <span className="bg-gray-100 text-slate-500 px-2 py-0.5 rounded text-[9px] font-extrabold uppercase">
+                        <span className="bg-gray-100 text-slate-500 px-2 py-0.5 rounded text-[9px] font-bold uppercase">
                           {lead.source}
                         </span>
                       </td>
@@ -1541,7 +1541,7 @@ export default function SuperAdminHome({
                           {lead.currentStage.replace("_", " ")}
                         </span>
                       </td>
-                      <td className="py-3 px-2 text-slate-500 truncate max-w-[100px]">
+                      <td className="py-3 px-2 text-slate-500 truncate max-w-25">
                         {lead.assignedUser?.name || "System"}
                       </td>
                       <td className="py-3 pl-2 text-right">
@@ -1561,7 +1561,7 @@ export default function SuperAdminHome({
         </div>
 
         {/* Task checklist (Right) */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[360px]">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-90">
           <div className="flex items-center justify-between border-b border-gray-50 pb-3 mb-2">
             <div className="flex items-center gap-2">
               <span className="p-1 rounded-lg bg-[#1d6fa4]/10 text-[#1d6fa4]">
@@ -1598,7 +1598,7 @@ export default function SuperAdminHome({
                 <button
                   key={tab}
                   onClick={() => setActiveTaskTab(tab)}
-                  className={`flex-1 py-1.5 rounded-md cursor-pointer transition-all border-none ${activeTaskTab === tab ? "bg-white text-slate-700 shadow-2xs font-extrabold" : "text-slate-500 bg-transparent hover:text-slate-600"}`}
+                  className={`flex-1 py-1.5 rounded-md cursor-pointer transition-all border-none ${activeTaskTab === tab ? "bg-white text-slate-700 shadow-2xs font-bold" : "text-slate-500 bg-transparent hover:text-slate-600"}`}
                 >
                   {tab} ({listCount})
                 </button>
@@ -1644,7 +1644,7 @@ export default function SuperAdminHome({
                     </div>
                   </div>
                   {activeTaskTab === "Overdue" && (
-                    <span className="text-[8px] uppercase tracking-wider font-extrabold bg-rose-500/10 text-rose-600 border border-rose-500/20 px-1.5 py-0.5 rounded">
+                    <span className="text-[8px] uppercase tracking-wider font-bold bg-rose-500/10 text-rose-600 border border-rose-500/20 px-1.5 py-0.5 rounded">
                       Overdue
                     </span>
                   )}
@@ -1691,10 +1691,10 @@ export default function SuperAdminHome({
                 >
                   <div>
                     <div className="flex justify-between items-start gap-1">
-                      <h3 className="font-extrabold text-[12px] text-gray-950 truncate pr-2 group-hover:text-[#1d6fa4] transition-colors leading-snug">
+                      <h3 className="font-bold text-[12px] text-gray-950 truncate pr-2 group-hover:text-[#1d6fa4] transition-colors leading-snug">
                         {project.customer.name}
                       </h3>
-                      <span className="text-[9px] uppercase font-extrabold text-slate-500 shrink-0 select-all tracking-wider">
+                      <span className="text-[9px] uppercase font-bold text-slate-500 shrink-0 select-all tracking-wider">
                         {project.projectCode}
                       </span>
                     </div>
@@ -1721,7 +1721,7 @@ export default function SuperAdminHome({
                       <span className="text-slate-500 text-[8.5px] font-semibold leading-none uppercase">
                         Engineer
                       </span>
-                      <span className="text-gray-650 truncate max-w-[80px] mt-0.5 font-extrabold">
+                      <span className="text-gray-650 truncate max-w-20 mt-0.5 font-bold">
                         {project.assignedEngineer?.name || "Unassigned"}
                       </span>
                     </div>
@@ -1742,7 +1742,7 @@ export default function SuperAdminHome({
       {/* 6. ROW 5: COLLECTIONS OVERVIEW & BAR CHART */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         {/* Collections Overview KPI Cards */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[340px]">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-85">
           <div className="flex items-center gap-2 border-b border-gray-50 pb-3 mb-4">
             <span className="p-1 rounded-lg bg-emerald-50 text-emerald-600">
               <PieChart size={16} />
@@ -1752,11 +1752,11 @@ export default function SuperAdminHome({
 
           <div className="flex-1 grid grid-cols-2 gap-4">
             {/* Total Collected */}
-            <div className="bg-[#f5f7fb] border border-slate-200/60 p-3.5 rounded-xl flex flex-col justify-between h-[95px] relative">
+            <div className="bg-[#f5f7fb] border border-slate-200/60 p-3.5 rounded-xl flex flex-col justify-between h-23.75 relative">
               <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider leading-none">
                 Collected
               </span>
-              <div className="text-base font-extrabold text-emerald-600 leading-none truncate mt-2">
+              <div className="text-base font-bold text-emerald-600 leading-none truncate mt-2">
                 {formatCurrency(totalCollected)}
               </div>
               <span className="text-[8px] text-slate-500 font-semibold mt-1">
@@ -1765,11 +1765,11 @@ export default function SuperAdminHome({
             </div>
 
             {/* Pending Collection */}
-            <div className="bg-[#f5f7fb] border border-slate-200/60 p-3.5 rounded-xl flex flex-col justify-between h-[95px] relative">
+            <div className="bg-[#f5f7fb] border border-slate-200/60 p-3.5 rounded-xl flex flex-col justify-between h-23.75 relative">
               <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider leading-none">
                 Pending Balance
               </span>
-              <div className="text-base font-extrabold text-[#1d6fa4] leading-none truncate mt-2">
+              <div className="text-base font-bold text-[#1d6fa4] leading-none truncate mt-2">
                 {formatCurrency(pendingPayments)}
               </div>
               <span className="text-[8px] text-slate-500 font-semibold mt-1">
@@ -1778,11 +1778,11 @@ export default function SuperAdminHome({
             </div>
 
             {/* Overdue Amount */}
-            <div className="bg-[#f5f7fb] border border-slate-200/60 p-3.5 rounded-xl flex flex-col justify-between h-[95px] relative">
+            <div className="bg-[#f5f7fb] border border-slate-200/60 p-3.5 rounded-xl flex flex-col justify-between h-23.75 relative">
               <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider leading-none">
                 Overdue Amount
               </span>
-              <div className="text-base font-extrabold text-rose-500 leading-none truncate mt-2">
+              <div className="text-base font-bold text-rose-500 leading-none truncate mt-2">
                 {formatCurrency(overdueAmount)}
               </div>
               <span className="text-[8px] text-rose-500/80 font-semibold mt-1">
@@ -1791,11 +1791,11 @@ export default function SuperAdminHome({
             </div>
 
             {/* Collection Rate */}
-            <div className="bg-[#f5f7fb] border border-slate-200/60 p-3.5 rounded-xl flex flex-col justify-between h-[95px] relative">
+            <div className="bg-[#f5f7fb] border border-slate-200/60 p-3.5 rounded-xl flex flex-col justify-between h-23.75 relative">
               <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider leading-none">
                 Collection Rate
               </span>
-              <div className="text-xl font-extrabold text-purple-600 leading-none mt-2">
+              <div className="text-xl font-bold text-purple-600 leading-none mt-2">
                 {collectionRate}%
               </div>
               <div className="w-full h-1 bg-gray-100 rounded-full mt-1.5 overflow-hidden">
@@ -1809,7 +1809,7 @@ export default function SuperAdminHome({
         </div>
 
         {/* Collections Bar Chart (Span 2) */}
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-[340px]">
+        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-85">
           <div className="flex items-center gap-2 border-b border-gray-50 pb-3 mb-2">
             <span className="p-1 rounded-lg bg-emerald-50 text-emerald-600">
               <BarChart3 size={16} />
@@ -1819,7 +1819,7 @@ export default function SuperAdminHome({
             </h2>
           </div>
 
-          <div className="flex-1 w-full relative flex items-end justify-center select-none min-h-0 mt-4">
+          <div className="flex-1 w-full relative flex items-end justify-center min-h-0 mt-4">
             <svg
               viewBox="0 0 500 150"
               width="100%"
@@ -1862,7 +1862,7 @@ export default function SuperAdminHome({
                     x={bar.x + bar.w / 2}
                     y={bar.y - 6}
                     textAnchor="middle"
-                    className="text-[8px] font-extrabold tracking-tight opacity-0 group-hover/bar:opacity-100 transition-opacity fill-gray-500"
+                    className="text-[8px] font-bold tracking-tight opacity-0 group-hover/bar:opacity-100 transition-opacity fill-gray-500"
                   >
                     {formatCurrency(bar.amount)}
                   </text> */}
@@ -1872,7 +1872,7 @@ export default function SuperAdminHome({
                     x={bar.x + bar.w / 2}
                     y={bar.y - 6}
                     textAnchor="middle"
-                    className="text-[8px] font-extrabold tracking-tight fill-slate-600 select-none"
+                    className="text-[8px] font-bold tracking-tight fill-slate-600 "
                   >
                     {formatCurrency(bar.amount)}
                   </text>
@@ -1906,7 +1906,7 @@ export default function SuperAdminHome({
       {/* 7. ROW 6: RECENT ACTIVITY TIMELINE & RIGHT SIDEBAR PANEL */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Timeline Log (Span 2) */}
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs h-[390px] flex flex-col justify-between">
+        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs h-97.5 flex flex-col justify-between">
           <div className="flex items-center gap-2 border-b border-gray-50 pb-3 mb-4">
             <span className="p-1 rounded-lg bg-[#1d6fa4]/10 text-[#1d6fa4]">
               <Activity size={16} />
@@ -1927,7 +1927,7 @@ export default function SuperAdminHome({
                 >
                   {/* Vertical Timeline Thread */}
                   {idx < recentActivity.length - 1 && (
-                    <span className="absolute left-[9px] top-4 bottom-0 w-0.5 bg-gray-100" />
+                    <span className="absolute left-2.25 top-4 bottom-0 w-0.5 bg-gray-100" />
                   )}
                   {/* Timeline Node dot */}
                   <span
@@ -1941,7 +1941,7 @@ export default function SuperAdminHome({
 
                   <div className="flex-1 flex flex-col sm:flex-row sm:justify-between sm:items-start gap-1 font-semibold text-xs leading-snug">
                     <div>
-                      <h4 className="font-extrabold text-slate-900 leading-tight">
+                      <h4 className="font-bold text-slate-900 leading-tight">
                         {item.title}
                       </h4>
                       <p className="text-[10px] text-slate-500 font-medium mt-1">
@@ -1950,7 +1950,7 @@ export default function SuperAdminHome({
                     </div>
 
                     <div className="flex items-center gap-1.5 text-[9px] text-slate-500 shrink-0 font-bold">
-                      <span className="truncate max-w-[65px] bg-gray-100 px-1.5 py-0.5 rounded leading-none">
+                      <span className="truncate max-w-16.25 bg-gray-100 px-1.5 py-0.5 rounded leading-none">
                         By {item.user || "System"}
                       </span>
                       <span>•</span>
@@ -1973,7 +1973,7 @@ export default function SuperAdminHome({
         </div>
 
         {/* Sidebar panel (Right) */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs h-[390px] flex flex-col justify-between">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs h-97.5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between border-b border-gray-50 pb-3 mb-4">
               <div className="flex items-center gap-2">
@@ -1988,7 +1988,7 @@ export default function SuperAdminHome({
 
             {/* Upcoming visits list */}
             <div className="mb-4">
-              <h3 className="text-[9.5px] uppercase font-extrabold text-slate-500 tracking-wider mb-2.5 flex justify-between">
+              <h3 className="text-[9.5px] uppercase font-bold text-slate-500 tracking-wider mb-2.5 flex justify-between">
                 <span>Site Visits (Upcoming)</span>
                 <span className="text-[8.5px] bg-zinc-50 px-1.5 py-0.5 rounded font-bold">
                   {upcomingSiteVisits.length}
@@ -2006,7 +2006,7 @@ export default function SuperAdminHome({
                       className="p-2.5 bg-[#f5f7fb] border border-slate-200/60 rounded-xl flex flex-col gap-1 text-[10px] font-semibold"
                     >
                       <div className="flex justify-between items-start font-bold">
-                        <span className="text-slate-900 truncate max-w-[100px]">
+                        <span className="text-slate-900 truncate max-w-25">
                           {visit.customerName}
                         </span>
                         <span className="text-slate-500 shrink-0 font-bold">
@@ -2035,9 +2035,9 @@ export default function SuperAdminHome({
 
             {/* Unread conversations list */}
             <div>
-              <h3 className="text-[9.5px] uppercase font-extrabold text-slate-500 tracking-wider mb-2.5 flex justify-between">
+              <h3 className="text-[9.5px] uppercase font-bold text-slate-500 tracking-wider mb-2.5 flex justify-between">
                 <span>Customer Chats</span>
-                <span className="text-[8.5px] bg-[#1d6fa4]/10 text-[#1d6fa4] px-1.5 py-0.5 rounded font-extrabold">
+                <span className="text-[8.5px] bg-[#1d6fa4]/10 text-[#1d6fa4] px-1.5 py-0.5 rounded font-bold">
                   {unreadConversations.length} new
                 </span>
               </h3>
@@ -2064,7 +2064,7 @@ export default function SuperAdminHome({
                           {chat.lastMessage}
                         </p>
                       </div>
-                      <span className="bg-[#1d6fa4] text-white text-[8px] font-extrabold h-4 w-4 rounded-full flex items-center justify-center shrink-0">
+                      <span className="bg-[#1d6fa4] text-white text-[8px] font-bold h-4 w-4 rounded-full flex items-center justify-center shrink-0">
                         {chat.unreadCount}
                       </span>
                     </Link>
@@ -2080,7 +2080,7 @@ export default function SuperAdminHome({
       {/* <div className="fixed bottom-6 right-6 z-999 flex flex-col items-end gap-2.5">
         {showQuickActions && (
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 shadow-xl flex flex-col gap-2.5 text-xs text-white min-w-[200px] animate-in slide-in-from-bottom-6 duration-205">
-            <h4 className="font-extrabold border-b border-zinc-800 pb-2 mb-1.5 text-[9px] text-zinc-400 uppercase tracking-wider">
+            <h4 className="font-bold border-b border-zinc-800 pb-2 mb-1.5 text-[9px] text-zinc-400 uppercase tracking-wider">
               Quick Actions
             </h4>
 

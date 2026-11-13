@@ -1,15 +1,11 @@
+// src\app\(client)\(crm)\my-projects\page.tsx
+
 /* eslint-disable react-hooks/set-state-in-effect */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  Suspense,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useState, Suspense } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import {
@@ -207,13 +203,10 @@ function buildProgressMap(projects: ProjectItem[]) {
   return nextProgressMap;
 }
 
-function getDefaultModalStage(
-  progress: ProjectProgress,
-): WorkflowStageId | null {
+function getDefaultModalStage(progress: ProjectProgress): WorkflowStageId | null {
   return (
-    WORKFLOW_STAGES.find(
-      (stage) => !progress.completedStageIds.includes(stage.id),
-    )?.id ?? null
+    WORKFLOW_STAGES.find((stage) => !progress.completedStageIds.includes(stage.id))?.id ??
+    null
   );
 }
 
@@ -233,10 +226,7 @@ function groupProgressTimeline(timeline: ProgressTimelineItem[]) {
     if (existingGroup) {
       existingGroup.notes.push(item);
 
-      if (
-        new Date(item.date).getTime() >
-        new Date(existingGroup.latestDate).getTime()
-      ) {
+      if (new Date(item.date).getTime() > new Date(existingGroup.latestDate).getTime()) {
         existingGroup.latestDate = item.date;
       }
 
@@ -253,8 +243,7 @@ function groupProgressTimeline(timeline: ProgressTimelineItem[]) {
 
   return Array.from(groupMap.values()).sort(
     (first, second) =>
-      new Date(second.latestDate).getTime() -
-      new Date(first.latestDate).getTime(),
+      new Date(second.latestDate).getTime() - new Date(first.latestDate).getTime(),
   );
 }
 
@@ -317,9 +306,7 @@ function MyTasksPage() {
   return (
     <div className="min-h-screen bg-[#f8fafc] p-6 pb-24 text-gray-800">
       <header className="mb-6">
-        <h1 className="text-xl font-extrabold tracking-tight text-slate-950">
-          My Work
-        </h1>
+        <h1 className="text-xl font-extrabold tracking-tight text-slate-950">My Work</h1>
         <p className="mt-1 text-xs font-semibold text-slate-500">
           Site assessments and installation projects assigned to you
         </p>
@@ -372,12 +359,10 @@ function MyTasksPage() {
       {isReady && !activeTab && (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-100 bg-white p-12 text-center shadow-sm">
           <Briefcase size={40} className="mb-3 text-slate-300" />
-          <p className="text-sm font-bold text-slate-500">
-            Nothing assigned to you yet
-          </p>
+          <p className="text-sm font-bold text-slate-500">Nothing assigned to you yet</p>
           <p className="mt-1 max-w-sm text-xs text-slate-400">
-            Site assessments and installation projects will show up here once
-            they are assigned to you.
+            Site assessments and installation projects will show up here once they are
+            assigned to you.
           </p>
         </div>
       )}
@@ -436,12 +421,9 @@ function SiteAssessorProjectsPage({
   const [selectedProject, setSelectedProject] = useState<any | null>(null);
   const [isAssessmentModalOpen, setIsAssessmentModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isViewAssessmentModalOpen, setIsViewAssessmentModalOpen] =
-    useState(false);
+  const [isViewAssessmentModalOpen, setIsViewAssessmentModalOpen] = useState(false);
 
-  const [statusTab, setStatusTab] = useState<"CURRENT" | "COMPLETED">(
-    "CURRENT",
-  );
+  const [statusTab, setStatusTab] = useState<"CURRENT" | "COMPLETED">("CURRENT");
 
   // Unified Site Assessment form fields including capacity and transitionNote
   const [siteAssessmentForm, setSiteAssessmentForm] = useState({
@@ -470,21 +452,17 @@ function SiteAssessorProjectsPage({
       );
     }
 
-    return projects.filter(
-      (project) => project.currentStage === "SITE_VISIT_SCHEDULED",
-    );
+    return projects.filter((project) => project.currentStage === "SITE_VISIT_SCHEDULED");
   }, [projects, statusTab]);
 
   const currentProjectsCount = useMemo(() => {
-    return projects.filter(
-      (project) => project.currentStage === "SITE_VISIT_SCHEDULED",
-    ).length;
+    return projects.filter((project) => project.currentStage === "SITE_VISIT_SCHEDULED")
+      .length;
   }, [projects]);
 
   const completedProjectsCount = useMemo(() => {
-    return projects.filter(
-      (project) => project.currentStage === "SITE_VISIT_COMPLETED",
-    ).length;
+    return projects.filter((project) => project.currentStage === "SITE_VISIT_COMPLETED")
+      .length;
   }, [projects]);
 
   const kpis = useMemo(() => {
@@ -497,10 +475,7 @@ function SiteAssessorProjectsPage({
     let completedThisMonth = 0;
 
     for (const project of projects) {
-      if (
-        project.currentStage === "SITE_VISIT_SCHEDULED" &&
-        project.assignedDate
-      ) {
+      if (project.currentStage === "SITE_VISIT_SCHEDULED" && project.assignedDate) {
         const d = new Date(project.assignedDate);
         if (
           !isNaN(d.getTime()) &&
@@ -512,10 +487,7 @@ function SiteAssessorProjectsPage({
         }
       }
 
-      if (
-        project.currentStage === "SITE_VISIT_COMPLETED" &&
-        project.completedAt
-      ) {
+      if (project.currentStage === "SITE_VISIT_COMPLETED" && project.completedAt) {
         const d = new Date(project.completedAt);
         if (
           !isNaN(d.getTime()) &&
@@ -552,9 +524,7 @@ function SiteAssessorProjectsPage({
 
       // Deep link support
       if (customerIdParam) {
-        const found = fetchedProjects.find(
-          (p: any) => p.id === customerIdParam,
-        );
+        const found = fetchedProjects.find((p: any) => p.id === customerIdParam);
         // if (found) {
         if (found && found.currentStage === "SITE_VISIT_SCHEDULED") {
           setSelectedProject(found);
@@ -633,15 +603,13 @@ function SiteAssessorProjectsPage({
       area: assessment.area || "",
       entranceFacing: assessment.entranceFacing || "",
       numberOfFloors:
-        assessment.numberOfFloors !== null &&
-        assessment.numberOfFloors !== undefined
+        assessment.numberOfFloors !== null && assessment.numberOfFloors !== undefined
           ? String(assessment.numberOfFloors)
           : "",
       mainBoxLocation: assessment.mainBoxLocation || "",
       inverterPlacement: assessment.inverterPlacement || "",
       roofAreaSqFt:
-        assessment.roofAreaSqFt !== null &&
-        assessment.roofAreaSqFt !== undefined
+        assessment.roofAreaSqFt !== null && assessment.roofAreaSqFt !== undefined
           ? String(assessment.roofAreaSqFt)
           : "",
       shadowIssue: assessment.shadowIssue || "",
@@ -708,10 +676,7 @@ function SiteAssessorProjectsPage({
       toast.error("Structure Direction is required.");
       return;
     }
-    if (
-      f.recommendedSystemCapacity === "Custom" &&
-      !f.customSystemCapacity.trim()
-    ) {
+    if (f.recommendedSystemCapacity === "Custom" && !f.customSystemCapacity.trim()) {
       toast.error("Please enter the custom system capacity.");
       return;
     }
@@ -916,9 +881,7 @@ function SiteAssessorProjectsPage({
                     </h3>
                     <p className="text-[11px] text-slate-400 font-medium mt-0.5">
                       Phone:{" "}
-                      <span className="text-slate-500 font-bold">
-                        {project.phone}
-                      </span>
+                      <span className="text-slate-500 font-bold">{project.phone}</span>
                     </p>
                   </div>
                   {/* <span className="text-[9px] font-extrabold uppercase tracking-wider text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md">
@@ -942,9 +905,7 @@ function SiteAssessorProjectsPage({
                     <span className="text-slate-400 font-bold uppercase text-[9px]">
                       City
                     </span>
-                    <span className="font-semibold text-slate-800">
-                      {project.city}
-                    </span>
+                    <span className="font-semibold text-slate-800">{project.city}</span>
                   </div>
 
                   {project.address && (
@@ -963,9 +924,7 @@ function SiteAssessorProjectsPage({
                       System Capacity
                     </span>
                     <span className="font-semibold text-slate-800">
-                      {project.systemCapacity
-                        ? `${project.systemCapacity} kW`
-                        : "—"}
+                      {project.systemCapacity ? `${project.systemCapacity} kW` : "—"}
                     </span>
                   </div>
 
@@ -1060,8 +1019,7 @@ function SiteAssessorProjectsPage({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Building Owner Name{" "}
-                      <span className="text-red-500">*</span>
+                      Building Owner Name <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -1075,17 +1033,14 @@ function SiteAssessorProjectsPage({
                   </div>
                   <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Situated At (Area/Locality){" "}
-                      <span className="text-red-500">*</span>
+                      Situated At (Area/Locality) <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
                       required
                       value={siteAssessmentForm.area}
                       placeholder="e.g. Indiranagar Sector 2"
-                      onChange={(e) =>
-                        handleInputChange("area", e.target.value)
-                      }
+                      onChange={(e) => handleInputChange("area", e.target.value)}
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                     />
                   </div>
@@ -1147,9 +1102,7 @@ function SiteAssessorProjectsPage({
                       required
                       placeholder="e.g. 1200"
                       value={siteAssessmentForm.roofAreaSqFt}
-                      onChange={(e) =>
-                        handleInputChange("roofAreaSqFt", e.target.value)
-                      }
+                      onChange={(e) => handleInputChange("roofAreaSqFt", e.target.value)}
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                     />
                   </div>
@@ -1159,9 +1112,7 @@ function SiteAssessorProjectsPage({
                     </label>
                     <select
                       value={siteAssessmentForm.shadowIssue}
-                      onChange={(e) =>
-                        handleInputChange("shadowIssue", e.target.value)
-                      }
+                      onChange={(e) => handleInputChange("shadowIssue", e.target.value)}
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
                     >
                       <option value="No">No (Shadow Free)</option>
@@ -1171,22 +1122,16 @@ function SiteAssessorProjectsPage({
                   </div>
                   <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Structure Height Requirement{" "}
-                      <span className="text-red-500">*</span>
+                      Structure Height Requirement <span className="text-red-500">*</span>
                     </label>
                     <select
                       value={siteAssessmentForm.structureRequirement}
                       onChange={(e) =>
-                        handleInputChange(
-                          "structureRequirement",
-                          e.target.value,
-                        )
+                        handleInputChange("structureRequirement", e.target.value)
                       }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
                     >
-                      <option value="Normal (3'-5')">
-                        Normal (3&apos;-5&apos;)
-                      </option>
+                      <option value="Normal (3'-5')">Normal (3&apos;-5&apos;)</option>
                       <option value="Elevated (above 6')">
                         Elevated (above 6&apos;)
                       </option>
@@ -1255,9 +1200,7 @@ function SiteAssessorProjectsPage({
                     </label>
                     <select
                       value={siteAssessmentForm.earthPitSpace}
-                      onChange={(e) =>
-                        handleInputChange("earthPitSpace", e.target.value)
-                      }
+                      onChange={(e) => handleInputChange("earthPitSpace", e.target.value)}
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
                     >
                       <option value="Suitable">Suitable</option>
@@ -1272,10 +1215,7 @@ function SiteAssessorProjectsPage({
                     <select
                       value={siteAssessmentForm.panelUploadingFeasibility}
                       onChange={(e) =>
-                        handleInputChange(
-                          "panelUploadingFeasibility",
-                          e.target.value,
-                        )
+                        handleInputChange("panelUploadingFeasibility", e.target.value)
                       }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
                     >
@@ -1295,16 +1235,12 @@ function SiteAssessorProjectsPage({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Recommended System Capacity{" "}
-                      <span className="text-red-500">*</span>
+                      Recommended System Capacity <span className="text-red-500">*</span>
                     </label>
                     <select
                       value={siteAssessmentForm.recommendedSystemCapacity}
                       onChange={(e) =>
-                        handleInputChange(
-                          "recommendedSystemCapacity",
-                          e.target.value,
-                        )
+                        handleInputChange("recommendedSystemCapacity", e.target.value)
                       }
                       className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white cursor-pointer font-medium"
                     >
@@ -1319,12 +1255,10 @@ function SiteAssessorProjectsPage({
                       <option value="Custom">Custom</option>
                     </select>
                   </div>
-                  {siteAssessmentForm.recommendedSystemCapacity ===
-                    "Custom" && (
+                  {siteAssessmentForm.recommendedSystemCapacity === "Custom" && (
                     <div className="flex flex-col gap-1">
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                        Enter Custom Capacity{" "}
-                        <span className="text-red-500">*</span>
+                        Enter Custom Capacity <span className="text-red-500">*</span>
                       </label>
                       <input
                         type="text"
@@ -1332,10 +1266,7 @@ function SiteAssessorProjectsPage({
                         required
                         value={siteAssessmentForm.customSystemCapacity}
                         onChange={(e) =>
-                          handleInputChange(
-                            "customSystemCapacity",
-                            e.target.value,
-                          )
+                          handleInputChange("customSystemCapacity", e.target.value)
                         }
                         className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                       />
@@ -1368,16 +1299,13 @@ function SiteAssessorProjectsPage({
               {/* SECTION 7: Transition Note */}
               <div className="flex flex-col gap-2">
                 <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  Transition Comment (Note){" "}
-                  <span className="text-red-500">*</span>
+                  Transition Comment (Note) <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   value={siteAssessmentForm.transitionNote}
                   required
                   rows={3}
-                  onChange={(e) =>
-                    handleInputChange("transitionNote", e.target.value)
-                  }
+                  onChange={(e) => handleInputChange("transitionNote", e.target.value)}
                   placeholder="Summarize the audit outcome (minimum 10 characters)..."
                   className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] transition-all bg-white font-medium"
                 />
@@ -1390,8 +1318,7 @@ function SiteAssessorProjectsPage({
                         : "text-amber-600"
                     }
                   >
-                    {siteAssessmentForm.transitionNote.trim().length} / 10
-                    characters
+                    {siteAssessmentForm.transitionNote.trim().length} / 10 characters
                   </span>
                 </div>
               </div>
@@ -1408,8 +1335,7 @@ function SiteAssessorProjectsPage({
               <button
                 type="submit"
                 disabled={
-                  isSubmitting ||
-                  siteAssessmentForm.transitionNote.trim().length < 10
+                  isSubmitting || siteAssessmentForm.transitionNote.trim().length < 10
                 }
                 className="px-4 py-2 bg-[#1d6fa4] hover:bg-[#15537c] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white rounded-xl font-bold text-xs border-none cursor-pointer shadow-xs transition-all flex items-center gap-1.5"
               >
@@ -1463,10 +1389,7 @@ function SiteAssessorProjectsPage({
                   </span>
                 </div>
 
-                <fieldset
-                  disabled
-                  className="border-none p-0 m-0 flex flex-col gap-6"
-                >
+                <fieldset disabled className="border-none p-0 m-0 flex flex-col gap-6">
                   {/* CUSTOMER INFORMATION */}
                   <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
                     <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
@@ -1638,8 +1561,9 @@ function SiteEngineerProjectsPage({
   const [currentEngineer, setCurrentEngineer] = useState<
     ProjectsResponse["currentEngineer"] | null
   >(null);
-  const [completionReport, setCompletionReport] =
-    useState<CompletionReportValues | null>(null);
+  const [completionReport, setCompletionReport] = useState<CompletionReportValues | null>(
+    null,
+  );
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -1647,22 +1571,19 @@ function SiteEngineerProjectsPage({
   const [loadError, setLoadError] = useState("");
   const [referenceTime, setReferenceTime] = useState(0);
 
-  const [statusTab, setStatusTab] = useState<
-    "ALL" | "ACTIVE" | "COMPLETED" | "DELAYED"
-  >("ALL");
+  const [statusTab, setStatusTab] = useState<"ALL" | "ACTIVE" | "COMPLETED" | "DELAYED">(
+    // "ALL",
+    "ACTIVE",
+  );
   const [cityFilter, setCityFilter] = useState("all");
   const [capacityFilter, setCapacityFilter] = useState("all");
   const [dueDateFilter, setDueDateFilter] = useState("all");
 
-  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
-    null,
-  );
+  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<ProgressMode>("COMPLETE_STAGE");
-  const [modalStageId, setModalStageId] =
-    useState<WorkflowStageId>("SITE_VISIT");
-  const [modalStatus, setModalStatus] =
-    useState<EditableProjectStatus>("ACTIVE");
+  const [modalStageId, setModalStageId] = useState<WorkflowStageId>("SITE_VISIT");
+  const [modalStatus, setModalStatus] = useState<EditableProjectStatus>("ACTIVE");
   const [modalRemarks, setModalRemarks] = useState("");
 
   const [projectProgressMap, setProjectProgressMap] = useState<
@@ -1698,9 +1619,7 @@ function SiteEngineerProjectsPage({
       setAccessDenied(false);
       setLoadError("");
 
-      const response = await axios.get<ProjectsResponse>(
-        "/api/site-engineer/projects",
-      );
+      const response = await axios.get<ProjectsResponse>("/api/site-engineer/projects");
 
       applyProjectsResponse(response.data);
     } catch (error) {
@@ -1755,17 +1674,14 @@ function SiteEngineerProjectsPage({
     return {
       assigned: projects.length,
       active: projects.filter(
-        (project) =>
-          project.status === "ACTIVE" || project.status === "ON_HOLD",
+        (project) => project.status === "ACTIVE" || project.status === "ON_HOLD",
       ).length,
       dueToday: projects.filter(
         (project) =>
-          todayKey &&
-          project.expectedCompletionDate?.split("T")[0] === todayKey,
+          todayKey && project.expectedCompletionDate?.split("T")[0] === todayKey,
       ).length,
       delayed: projects.filter(isProjectDelayed).length,
-      completed: projects.filter((project) => project.status === "COMPLETED")
-        .length,
+      completed: projects.filter((project) => project.status === "COMPLETED").length,
     };
   }, [projects, isProjectDelayed, todayKey]);
 
@@ -1802,8 +1718,7 @@ function SiteEngineerProjectsPage({
       if (dueDateFilter === "week") {
         if (!project.expectedCompletionDate || !referenceTime) return false;
 
-        const diff =
-          new Date(project.expectedCompletionDate).getTime() - referenceTime;
+        const diff = new Date(project.expectedCompletionDate).getTime() - referenceTime;
 
         return diff >= 0 && diff <= 7 * 24 * 60 * 60 * 1000;
       }
@@ -1822,9 +1737,7 @@ function SiteEngineerProjectsPage({
 
   const cityOptions = useMemo(() => {
     const cities = new Set(
-      projects
-        .map((project) => project.customer.city?.name)
-        .filter(Boolean) as string[],
+      projects.map((project) => project.customer.city?.name).filter(Boolean) as string[],
     );
 
     return Array.from(cities);
@@ -1886,8 +1799,7 @@ function SiteEngineerProjectsPage({
   }, [isUpdateModalOpen]);
 
   const openProgressModal = (project: ProjectItem) => {
-    const progress =
-      projectProgressMap[project.id] ?? project.progress ?? emptyProgress;
+    const progress = projectProgressMap[project.id] ?? project.progress ?? emptyProgress;
     const nextStageId = getDefaultModalStage(progress);
 
     if (!nextStageId) {
@@ -1906,10 +1818,7 @@ function SiteEngineerProjectsPage({
     setIsUpdateModalOpen(true);
   };
 
-  const openStageNoteModal = (
-    project: ProjectItem,
-    stageId: WorkflowStageId,
-  ) => {
+  const openStageNoteModal = (project: ProjectItem, stageId: WorkflowStageId) => {
     setSelectedProject(project);
     setModalMode("ADD_NOTE");
     setModalStageId(stageId);
@@ -1934,9 +1843,7 @@ function SiteEngineerProjectsPage({
     if (!selectedProject || isSaving) return;
 
     const progress =
-      projectProgressMap[selectedProject.id] ??
-      selectedProject.progress ??
-      emptyProgress;
+      projectProgressMap[selectedProject.id] ?? selectedProject.progress ?? emptyProgress;
 
     if (
       modalMode === "COMPLETE_STAGE" &&
@@ -1946,10 +1853,7 @@ function SiteEngineerProjectsPage({
       return;
     }
 
-    if (
-      modalMode === "ADD_NOTE" &&
-      !progress.completedStageIds.includes(modalStageId)
-    ) {
+    if (modalMode === "ADD_NOTE" && !progress.completedStageIds.includes(modalStageId)) {
       toast.error("Complete this stage before adding extra notes.");
       return;
     }
@@ -1972,9 +1876,7 @@ function SiteEngineerProjectsPage({
         ["systemType", "System Type"],
       ];
 
-      const missing = requiredFields.find(
-        ([key]) => !String(r[key] ?? "").trim(),
-      );
+      const missing = requiredFields.find(([key]) => !String(r[key] ?? "").trim());
 
       if (missing) {
         toast.error(`${missing[1]} is required in the completion report.`);
@@ -1983,15 +1885,9 @@ function SiteEngineerProjectsPage({
 
       completionReportData = {
         ...r,
-        panelSerialNumbers: r.panelSerialNumbers.filter((s: string) =>
-          s.trim(),
-        ),
-        inverterSerialNumbers: r.inverterSerialNumbers.filter((s: string) =>
-          s.trim(),
-        ),
-        batterySerialNumbers: r.batterySerialNumbers.filter((s: string) =>
-          s.trim(),
-        ),
+        panelSerialNumbers: r.panelSerialNumbers.filter((s: string) => s.trim()),
+        inverterSerialNumbers: r.inverterSerialNumbers.filter((s: string) => s.trim()),
+        batterySerialNumbers: r.batterySerialNumbers.filter((s: string) => s.trim()),
       };
     }
 
@@ -2031,9 +1927,7 @@ function SiteEngineerProjectsPage({
       setReferenceTime(new Date().getTime());
 
       toast.success(
-        modalMode === "ADD_NOTE"
-          ? "Stage note added"
-          : "Project progress updated",
+        modalMode === "ADD_NOTE" ? "Stage note added" : "Project progress updated",
       );
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -2051,8 +1945,7 @@ function SiteEngineerProjectsPage({
           </div>
           <h1 className="text-lg font-bold text-slate-950">Access denied</h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            You don&apos;t have permission to access the Site Engineer Projects
-            page.
+            You don&apos;t have permission to access the Site Engineer Projects page.
           </p>
         </div>
       </div>
@@ -2077,9 +1970,7 @@ function SiteEngineerProjectsPage({
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 text-rose-600">
             <AlertCircle size={24} />
           </div>
-          <h1 className="text-lg font-bold text-slate-950">
-            Failed to load projects
-          </h1>
+          <h1 className="text-lg font-bold text-slate-950">Failed to load projects</h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">{loadError}</p>
           <button
             type="button"
@@ -2189,18 +2080,14 @@ function SiteEngineerProjectsPage({
               <div className="rounded-[20px] border border-slate-200 bg-white p-6 shadow-sm">
                 <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-950">
-                      Completed Work
-                    </h3>
+                    <h3 className="text-sm font-bold text-slate-950">Completed Work</h3>
                     <p className="mt-1 text-[10px] font-semibold text-slate-500">
-                      Completed stages are grouped here. Use Add note for extra
-                      updates.
+                      Completed stages are grouped here. Use Add note for extra updates.
                     </p>
                   </div>
 
                   <span className="rounded-full bg-[#1d6fa4]/10 px-3 py-1 text-[10px] font-extrabold text-[#1d6fa4]">
-                    {selectedProgress.completedStages}/
-                    {selectedProgress.totalStages} done
+                    {selectedProgress.completedStages}/{selectedProgress.totalStages} done
                   </span>
                 </div>
 
@@ -2288,16 +2175,14 @@ function SiteEngineerProjectsPage({
 
                 <div className="mt-4 space-y-2">
                   {WORKFLOW_STAGES.filter(
-                    (stage) =>
-                      !selectedProgress.completedStageIds.includes(stage.id),
+                    (stage) => !selectedProgress.completedStageIds.includes(stage.id),
                   ).length === 0 ? (
                     <p className="rounded-xl border border-emerald-100 bg-emerald-50 p-4 text-xs font-bold text-emerald-700">
                       All project stages are completed.
                     </p>
                   ) : (
                     WORKFLOW_STAGES.filter(
-                      (stage) =>
-                        !selectedProgress.completedStageIds.includes(stage.id),
+                      (stage) => !selectedProgress.completedStageIds.includes(stage.id),
                     ).map((stage) => (
                       <div
                         key={stage.id}
@@ -2375,9 +2260,7 @@ function SiteEngineerProjectsPage({
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                       {item.label}
                     </span>
-                    <span
-                      className={`rounded-lg bg-slate-50 p-1.5 ${item.color}`}
-                    >
+                    <span className={`rounded-lg bg-slate-50 p-1.5 ${item.color}`}>
                       <Icon size={14} />
                     </span>
                   </div>
@@ -2399,22 +2282,20 @@ function SiteEngineerProjectsPage({
           <section className="flex flex-col gap-4 rounded-[20px] border border-slate-200 bg-white p-4 text-slate-900 shadow-sm">
             <div className="flex flex-col items-start justify-between gap-3 md:flex-row md:items-center">
               <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 text-[11px] font-bold">
-                {(["ALL", "ACTIVE", "COMPLETED", "DELAYED"] as const).map(
-                  (tab) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      onClick={() => setStatusTab(tab)}
-                      className={`cursor-pointer rounded-lg border-none px-3 py-1.5 transition ${
-                        statusTab === tab
-                          ? "bg-[#1d6fa4] text-white shadow-sm"
-                          : "text-slate-600 hover:text-slate-950"
-                      }`}
-                    >
-                      {tab === "ALL" ? "All Projects" : tab}
-                    </button>
-                  ),
-                )}
+                {(["ALL", "ACTIVE", "COMPLETED", "DELAYED"] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setStatusTab(tab)}
+                    className={`cursor-pointer rounded-lg border-none px-3 py-1.5 transition ${
+                      statusTab === tab
+                        ? "bg-[#1d6fa4] text-white shadow-sm"
+                        : "text-slate-600 hover:text-slate-950"
+                    }`}
+                  >
+                    {tab === "ALL" ? "All Projects" : tab}
+                  </button>
+                ))}
               </div>
 
               <div className="grid w-full grid-cols-3 gap-3 md:w-auto">
@@ -2462,8 +2343,7 @@ function SiteEngineerProjectsPage({
               </div>
             ) : (
               filteredGridProjects.map((project) => {
-                const progress =
-                  projectProgressMap[project.id] ?? emptyProgress;
+                const progress = projectProgressMap[project.id] ?? emptyProgress;
                 const percent = progress.completionPercent;
                 const delayed = isProjectDelayed(project);
 
@@ -2502,9 +2382,7 @@ function SiteEngineerProjectsPage({
 
                       <div className="mt-1.5 flex items-center gap-2 text-xs font-semibold text-slate-600">
                         <User size={13} className="shrink-0 text-slate-400" />
-                        <span className="truncate">
-                          {project.customer.name}
-                        </span>
+                        <span className="truncate">{project.customer.name}</span>
                       </div>
 
                       <div className="mt-1 flex items-center gap-2 text-xs font-semibold text-slate-600">
@@ -2537,8 +2415,7 @@ function SiteEngineerProjectsPage({
                       <div className="mt-4 space-y-1.5">
                         <div className="flex items-center justify-between text-[10px] font-bold text-slate-500">
                           <span>
-                            {progress.completedStages}/{progress.totalStages}{" "}
-                            tasks done
+                            {progress.completedStages}/{progress.totalStages} tasks done
                           </span>
                           <span className="text-[#1d6fa4]">{percent}%</span>
                         </div>
@@ -2663,9 +2540,7 @@ function SiteEngineerProjectsPage({
                       <select
                         value={modalStatus}
                         onChange={(event) =>
-                          setModalStatus(
-                            event.target.value as EditableProjectStatus,
-                          )
+                          setModalStatus(event.target.value as EditableProjectStatus)
                         }
                         className="w-full min-w-0 cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#1d6fa4]"
                       >
@@ -2680,8 +2555,8 @@ function SiteEngineerProjectsPage({
                 {needsCompletionReport && completionReport && (
                   <>
                     <p className="rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs font-semibold text-amber-800 wrap-break-word">
-                      Completing the project requires a completion report. Fill it
-                      in below.
+                      Completing the project requires a completion report. Fill it in
+                      below.
                     </p>
                     <CompletionReportForm
                       values={completionReport}
