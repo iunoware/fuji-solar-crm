@@ -36,23 +36,17 @@ export async function GET(
     }
 
     // Role-based permissions enforcement:
-    // City Admin can ONLY download APPROVED quotations they are authorized to access
-    if (user.role === "CITY_ADMIN") {
-      if (quotation.status !== "APPROVED") {
-        return NextResponse.json(
-          { error: "City Admin can only download approved quotations." },
-          { status: 403 },
-        );
-      }
+    // Any authorized user (City Admin, Site Engineer, etc.) can download APPROVED quotations.
+    // Non-approved quotations can only be downloaded by Super Admin and Manager.
+    const isSuper = user.role === "SUPER_ADMIN" || user.role === "MANAGER";
+    const isApprovedOrSent =
+      quotation.status === "APPROVED" || quotation.status === "SENT";
 
-      const isCreator = quotation.createdById === user.id;
-      const isCityMatch = user.cityId ? quotation.customer?.cityId === user.cityId : true;
-      if (!isCreator && !isCityMatch) {
-        return NextResponse.json(
-          { error: "Access denied. You are not authorized to access this quotation." },
-          { status: 403 },
-        );
-      }
+    if (!isSuper && !isApprovedOrSent) {
+      return NextResponse.json(
+        { error: "Only approved quotations can be downloaded." },
+        { status: 403 },
+      );
     }
 
     // 1. Look for existing current PDF document

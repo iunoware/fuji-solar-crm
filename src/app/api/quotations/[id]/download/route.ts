@@ -33,23 +33,15 @@ export async function GET(
       );
     }
 
-    // Role-based permissions enforcement
-    if (user.role === "CITY_ADMIN") {
-      if (quotation.status !== "APPROVED") {
-        return NextResponse.json(
-          { error: "City Admin can only download approved quotations." },
-          { status: 403 },
-        );
-      }
+    const isSuper = user.role === "SUPER_ADMIN" || user.role === "MANAGER";
+    const isApprovedOrSent =
+      quotation.status === "APPROVED" || quotation.status === "SENT";
 
-      const isCreator = quotation.createdById === user.id;
-      const isCityMatch = user.cityId ? quotation.customer?.cityId === user.cityId : true;
-      if (!isCreator && !isCityMatch) {
-        return NextResponse.json(
-          { error: "Access denied. You are not authorized to download this quotation." },
-          { status: 403 },
-        );
-      }
+    if (!isSuper && !isApprovedOrSent) {
+      return NextResponse.json(
+        { error: "Only approved quotations can be downloaded." },
+        { status: 403 },
+      );
     }
 
     // Run DOCX generation engine using central placeholder registry & relational model data
@@ -67,7 +59,7 @@ export async function GET(
       },
     });
   } catch (error: any) {
-    console.error("❌ Error downloading quotation DOCX:", error);
+    console.error("Error downloading quotation DOCX:", error);
     return NextResponse.json(
       { error: error?.message || "Failed to download quotation DOCX." },
       { status: 500 },

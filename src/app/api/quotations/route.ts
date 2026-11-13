@@ -1,13 +1,9 @@
+// src\app\api\quotations\route.ts
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
-import {
-  PipelineStage,
-  QuotationCategory,
-  SolarSystemVariant,
-  QuotationStatus,
-} from "@prisma/client";
+import { PipelineStage, QuotationStatus } from "@prisma/client";
 import {
   feStatusToDbStatus,
   dbStatusToFeStatus,
@@ -34,7 +30,9 @@ function mapDbQuotationToFe(q: any) {
   const email =
     (q.customerEmail !== undefined && q.customerEmail !== null
       ? q.customerEmail
-      : (hasSnapshot ? "" : q.customer?.email)) || "";
+      : hasSnapshot
+        ? ""
+        : q.customer?.email) || "";
   const address =
     q.customerAddress ||
     q.installationAddress ||
@@ -106,7 +104,7 @@ function mapDbQuotationToFe(q: any) {
     channelPartner: q.customer?.channelPartner?.name || "",
     customerType:
       q.customerType === "COMMERCIAL" ||
-        String(q.customerType).toUpperCase() === "COMMERCIAL"
+      String(q.customerType).toUpperCase() === "COMMERCIAL"
         ? "Commercial"
         : "Residential",
     companyName: q.companyName || q.customer?.companyName || "",
@@ -128,14 +126,14 @@ function mapDbQuotationToFe(q: any) {
     panelBrand,
     panelWattage:
       feCategory === "Solar Water Pump" &&
-        wp.panelWattage !== undefined &&
-        wp.panelWattage !== null
+      wp.panelWattage !== undefined &&
+      wp.panelWattage !== null
         ? Number(wp.panelWattage)
         : panelWattage || (sol.panelWattage ? Number(sol.panelWattage) : 0),
     panelQuantity:
       feCategory === "Solar Water Pump" &&
-        wp.panelQuantity !== undefined &&
-        wp.panelQuantity !== null
+      wp.panelQuantity !== undefined &&
+      wp.panelQuantity !== null
         ? Number(wp.panelQuantity)
         : panelQuantity || (sol.panelQuantity ? Number(sol.panelQuantity) : 0),
     inverterBrand,
@@ -149,7 +147,8 @@ function mapDbQuotationToFe(q: any) {
     // Additional Technical Specs
     tariff: sol.tariff || "",
     plantCapacity: sol.plantCapacity || "",
-    requiredSpace: sol.requiredSpace || wp.spaceRequired || wh.spaceRequired || "",
+    requiredSpace:
+      sol.requiredSpace || wp.spaceRequired || wh.spaceRequired || "",
     schemeType: sol.schemeType || "",
     reference: sol.reference || "",
     serialNumber: sol.serialNumber || "",
@@ -166,11 +165,12 @@ function mapDbQuotationToFe(q: any) {
     ebBillBeforeSolar: sol.ebBillBeforeSolar
       ? Number(sol.ebBillBeforeSolar)
       : null,
-    ebBillAfterSolar: sol.ebBillAfterSolar !== undefined && sol.ebBillAfterSolar !== null
-      ? String(sol.ebBillAfterSolar)
-      : sol.monthlySavings
-        ? String(sol.monthlySavings)
-        : null,
+    ebBillAfterSolar:
+      sol.ebBillAfterSolar !== undefined && sol.ebBillAfterSolar !== null
+        ? String(sol.ebBillAfterSolar)
+        : sol.monthlySavings
+          ? String(sol.monthlySavings)
+          : null,
     moduleProductWarranty: sol.moduleProductWarranty || "",
     modulePerformanceWarranty: sol.modulePerformanceWarranty || "",
     inverterWarranty: sol.inverterWarranty || "",
@@ -208,7 +208,11 @@ function mapDbQuotationToFe(q: any) {
     motorRatingHp: wp.motorRatingHp ? Number(wp.motorRatingHp) : null,
     pumpQuantity: wp.pumpQuantity ? Number(wp.pumpQuantity) : 1,
     phaseConnection: wp.phaseConnection || "3 Phase",
-    giStructureSets: wp.giStructureSets ? Number(wp.giStructureSets) : (wp.giStructureHeight ? 4 : null),
+    giStructureSets: wp.giStructureSets
+      ? Number(wp.giStructureSets)
+      : wp.giStructureHeight
+        ? 4
+        : null,
     pvModuleCapacity: wp.pvModuleCapacity || "",
     controllerType: wp.controllerType || "",
     plantCost: wp.plantCost ? Number(wp.plantCost) : Number(q.amount || 0),
@@ -222,7 +226,8 @@ function mapDbQuotationToFe(q: any) {
     pumpMotor: wp.motorRatingHp ? `${wp.motorRatingHp} HP` : "",
     pipeDetails: wp.giStructureHeight || "",
     timeRequired: wp.timeRequired || "",
-    spaceRequired: wp.spaceRequired || wh.spaceRequired || sol.requiredSpace || "",
+    spaceRequired:
+      wp.spaceRequired || wh.spaceRequired || sol.requiredSpace || "",
 
     // Water Heater Specifications
     capacityLpd: wh.capacityLpd ? Number(wh.capacityLpd) : null,
@@ -246,7 +251,9 @@ function mapDbQuotationToFe(q: any) {
     numberOfTubes: wh.numberOfTubes || "",
     tubeDimensions: wh.tubeDimensions || "",
     tubeLength: wh.tubeLength || "",
-    tubeType: wh.numberOfTubes ? `${wh.numberOfTubes} Tubes (${wh.tubeDimensions || "58/1800mm"})` : (wh.collectorType || ""),
+    tubeType: wh.numberOfTubes
+      ? `${wh.numberOfTubes} Tubes (${wh.tubeDimensions || "58/1800mm"})`
+      : wh.collectorType || "",
     selectiveCoating: wh.selectiveCoating || "",
     glassTubeConstruction: wh.glassTubeConstruction || "",
     solarAbsorbance: wh.solarAbsorbance || "",
@@ -255,10 +262,22 @@ function mapDbQuotationToFe(q: any) {
     ratedPressure: wh.ratedPressure || "",
     stagnationTemperature: wh.stagnationTemperature || "",
     tankDiameter: wh.tankDiameter || "",
-    transportationCharge: wh.transportationCharge != null ? String(wh.transportationCharge) : "",
-    installationCharge: wh.installationCharge != null ? String(wh.installationCharge) : (wh.installationCharges != null ? String(wh.installationCharges) : ""),
-    packingAndForwardingCharge: wh.packingAndForwardingCharge != null ? String(wh.packingAndForwardingCharge) : "",
-    liftingAndSiteHandlingLaborCharges: wh.liftingAndSiteHandlingLaborCharges != null ? String(wh.liftingAndSiteHandlingLaborCharges) : "",
+    transportationCharge:
+      wh.transportationCharge != null ? String(wh.transportationCharge) : "",
+    installationCharge:
+      wh.installationCharge != null
+        ? String(wh.installationCharge)
+        : wh.installationCharges != null
+          ? String(wh.installationCharges)
+          : "",
+    packingAndForwardingCharge:
+      wh.packingAndForwardingCharge != null
+        ? String(wh.packingAndForwardingCharge)
+        : "",
+    liftingAndSiteHandlingLaborCharges:
+      wh.liftingAndSiteHandlingLaborCharges != null
+        ? String(wh.liftingAndSiteHandlingLaborCharges)
+        : "",
     necessaryPlumingWorks: wh.necessaryPlumingWorks || "",
     waterHeaterWarranty: wh.waterHeaterWarranty || wh.warranty || "",
     heaterWarranty: wh.waterHeaterWarranty || wh.warranty || "",
@@ -273,12 +292,18 @@ function mapDbQuotationToFe(q: any) {
     autonomyDays: sl.autonomyDays ? Number(sl.autonomyDays) : null,
     lightBackup: sl.autonomyDays ? `${sl.autonomyDays} Days Autonomy` : "",
     luminaireType: sl.luminaireType || "",
-    lightLedWattage: sl.wattage ? `${sl.wattage}W LED` : (sl.lumens ? `${sl.lumens} Lumens` : ""),
+    lightLedWattage: sl.wattage
+      ? `${sl.wattage}W LED`
+      : sl.lumens
+        ? `${sl.lumens} Lumens`
+        : "",
     batterySpecs: sl.batterySpecs || "",
     lightBattery: sl.batterySpecs || "",
     batteryLife: sl.batteryLife || "",
     ledLife: sl.ledLife || "",
-    lightPanel: sl.pvPanelWattage ? `${sl.pvPanelWattage}W Panel (${sl.pvPanelType || "Solar"})` : "",
+    lightPanel: sl.pvPanelWattage
+      ? `${sl.pvPanelWattage}W Panel (${sl.pvPanelType || "Solar"})`
+      : "",
     transportAndInstallation: sl.transportAndInstallation || "",
     streetLightWarranty: sl.warranty || "",
 
@@ -295,12 +320,16 @@ function mapDbQuotationToFe(q: any) {
       feCategory === "Solar Water Pump"
         ? wp.warranty || "Standard Pump Warranty"
         : feCategory === "Solar Water Heater"
-          ? wh.waterHeaterWarranty || wh.warranty || "Standard Water Heater Warranty"
+          ? wh.waterHeaterWarranty ||
+            wh.warranty ||
+            "Standard Water Heater Warranty"
           : feCategory === "Solar Street Light"
             ? sl.warranty || "Standard Street Light Warranty"
             : sol.inverterWarranty && sol.modulePerformanceWarranty
               ? `${sol.inverterWarranty} / ${sol.modulePerformanceWarranty}`
-              : sol.inverterWarranty || sol.modulePerformanceWarranty || "Standard System Warranty",
+              : sol.inverterWarranty ||
+                sol.modulePerformanceWarranty ||
+                "Standard System Warranty",
 
     // Commercial Single Source of Truth DTO (Originating ONLY from Quotation)
     subtotal: Number(q.amount || 0),
@@ -315,9 +344,9 @@ function mapDbQuotationToFe(q: any) {
       : 0,
     taxableAmount: Number(
       q.taxableAmount ||
-      Number(q.amount || 0) -
-      Number(q.discount || 0) +
-      Number(q.additionalCharges || 0),
+        Number(q.amount || 0) -
+          Number(q.discount || 0) +
+          Number(q.additionalCharges || 0),
     ),
     totalProjectCost: Number(q.totalProjectCost || 0),
     totalAmount: Number(q.finalAmount || 0),
@@ -339,7 +368,9 @@ function mapDbQuotationToFe(q: any) {
     energyRate: sol.energyRatePerAnnum ? Number(sol.energyRatePerAnnum) : 0,
     monthlySavings: sol.monthlySavings
       ? Number(sol.monthlySavings)
-      : sol.ebBillBeforeSolar && sol.ebBillAfterSolar && !isNaN(Number(sol.ebBillAfterSolar))
+      : sol.ebBillBeforeSolar &&
+          sol.ebBillAfterSolar &&
+          !isNaN(Number(sol.ebBillAfterSolar))
         ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar)
         : 0,
     paybackPeriod: sol.forecastedPaybackMonths
@@ -349,8 +380,18 @@ function mapDbQuotationToFe(q: any) {
       ? Number(sol.forecastedPaybackMonths)
       : 0,
     plantLife: sol.plantLife ? Number(sol.plantLife) : null,
-    validity: q.offerValidity || sol.offerValidity || wh.offerValidity || sl.offerValidity || "30 Days",
-    offerValidity: q.offerValidity || sol.offerValidity || wh.offerValidity || sl.offerValidity || "",
+    validity:
+      q.offerValidity ||
+      sol.offerValidity ||
+      wh.offerValidity ||
+      sl.offerValidity ||
+      "30 Days",
+    offerValidity:
+      q.offerValidity ||
+      sol.offerValidity ||
+      wh.offerValidity ||
+      sl.offerValidity ||
+      "",
     notes: q.notes || "",
     internalRemarks: q.internalRemarks || "",
     template: q.templateId ? "Uploaded Template" : "Standard Template",
@@ -358,8 +399,16 @@ function mapDbQuotationToFe(q: any) {
     createdRole: q.createdBy ? dbRoleToFeRole(q.createdBy.role) : "System",
     createdDate: formatQuotationDate(q.createdAt),
     createdAt: q.createdAt ? q.createdAt.toISOString() : "",
-    lastUpdated: q.updatedAt ? q.updatedAt.toISOString() : (q.createdAt ? q.createdAt.toISOString() : ""),
-    updatedAt: q.updatedAt ? q.updatedAt.toISOString() : (q.createdAt ? q.createdAt.toISOString() : ""),
+    lastUpdated: q.updatedAt
+      ? q.updatedAt.toISOString()
+      : q.createdAt
+        ? q.createdAt.toISOString()
+        : "",
+    updatedAt: q.updatedAt
+      ? q.updatedAt.toISOString()
+      : q.createdAt
+        ? q.createdAt.toISOString()
+        : "",
     status: dbStatusToFeStatus(q.status),
     documentStatus: q.documentStatus || "NOT_GENERATED",
     approvedBy: q.approvedBy?.name || "",
@@ -400,7 +449,7 @@ export async function GET(request: Request) {
         },
         data: { version: 1 },
       });
-    } catch (_dbErr) { }
+    } catch (_dbErr) {}
 
     const { searchParams } = new URL(request.url);
 
@@ -720,7 +769,12 @@ export async function POST(request: Request) {
           if (parentQuotationId) {
             const parentQuo = await tx.quotation.findFirst({
               where: { id: parentQuotationId },
-              select: { id: true, version: true, quotationNumber: true, customerId: true },
+              select: {
+                id: true,
+                version: true,
+                quotationNumber: true,
+                customerId: true,
+              },
             });
             if (parentQuo) {
               const maxVerQuo = await tx.quotation.findFirst({
@@ -731,7 +785,8 @@ export async function POST(request: Request) {
                 orderBy: { version: "desc" },
                 select: { version: true },
               });
-              calculatedVersion = Math.max(parentQuo.version || 1, maxVerQuo?.version || 1) + 1;
+              calculatedVersion =
+                Math.max(parentQuo.version || 1, maxVerQuo?.version || 1) + 1;
               quotationNumber = parentQuo.quotationNumber;
 
               await tx.quotation.updateMany({
@@ -776,20 +831,20 @@ export async function POST(request: Request) {
 
           const plantCostVal = Number(
             wpSpec.plantCost ||
-            body.plantCost ||
-            whSpec.unitPrice ||
-            body.unitPrice ||
-            0,
+              body.plantCost ||
+              whSpec.unitPrice ||
+              body.unitPrice ||
+              0,
           );
           const cameraCostVal = Number(
             wpSpec.solarCameraCost || body.solarCameraCost || 0,
           );
           const unitPriceVal = Number(
             whSpec.unitPrice ||
-            slSpec.rate ||
-            body.unitPrice ||
-            body.plantCost ||
-            0,
+              slSpec.rate ||
+              body.unitPrice ||
+              body.plantCost ||
+              0,
           );
           const subtotalVal = Number(body.subtotal || body.amount || 0);
 
@@ -803,9 +858,9 @@ export async function POST(request: Request) {
 
           const finalQuotedVal = Number(
             body.finalQuotedAmount ||
-            body.finalAmount ||
-            body.totalProjectCost ||
-            0,
+              body.finalAmount ||
+              body.totalProjectCost ||
+              0,
           );
 
           const commCalculation = CommercialCalculationService.calculate({
@@ -833,7 +888,9 @@ export async function POST(request: Request) {
 
           // Template resolution
           let resolvedTemplateId = body.templateId || null;
-          const targetCustomerType = isCommercial ? "COMMERCIAL" : "RESIDENTIAL";
+          const targetCustomerType = isCommercial
+            ? "COMMERCIAL"
+            : "RESIDENTIAL";
 
           if (!resolvedTemplateId) {
             const activeTpl = await tx.quotationTemplate.findFirst({
@@ -862,7 +919,11 @@ export async function POST(request: Request) {
 
           if (!resolvedTemplateId) {
             const fallbackTpl = await tx.quotationTemplate.findFirst({
-              where: { category: dbCategory, customerType: targetCustomerType, isActive: true },
+              where: {
+                category: dbCategory,
+                customerType: targetCustomerType,
+                isActive: true,
+              },
               orderBy: { updatedAt: "desc" },
             });
             resolvedTemplateId = fallbackTpl?.id || null;
@@ -910,7 +971,7 @@ export async function POST(request: Request) {
               // Historical Customer & Document Snapshot
               customerType:
                 String(body.customerType || "Residential").toUpperCase() ===
-                  "COMMERCIAL"
+                "COMMERCIAL"
                   ? "COMMERCIAL"
                   : "RESIDENTIAL",
               companyName: body.companyName || null,
@@ -923,9 +984,10 @@ export async function POST(request: Request) {
                 body.contactNumber || body.customerPhone || customer.phone,
               customerEmail:
                 body.email !== undefined && body.email !== null
-                  ? (body.email.trim() || null)
-                  : body.customerEmail !== undefined && body.customerEmail !== null
-                    ? (body.customerEmail.trim() || null)
+                  ? body.email.trim() || null
+                  : body.customerEmail !== undefined &&
+                      body.customerEmail !== null
+                    ? body.customerEmail.trim() || null
                     : customer.email || null,
               customerAddress:
                 body.address || body.customerAddress || customer.address,
@@ -974,11 +1036,11 @@ export async function POST(request: Request) {
               internalRemarks: body.internalRemarks || null,
               documentsNeeded: Array.isArray(body.documentsNeeded)
                 ? JSON.stringify(
-                  body.documentsNeeded
+                    body.documentsNeeded
 
-                    .map((d: any) => String(d).trim())
-                    .filter(Boolean),
-                )
+                      .map((d: any) => String(d).trim())
+                      .filter(Boolean),
+                  )
                 : body.documentsNeeded
                   ? String(body.documentsNeeded)
                   : null,
@@ -1023,17 +1085,17 @@ export async function POST(request: Request) {
                     ),
                     currentEbSanctionedLoad:
                       body.ebSanctionUpgradeRequired &&
-                        body.currentEbSanctionedLoad
+                      body.currentEbSanctionedLoad
                         ? parseFloat(String(body.currentEbSanctionedLoad))
                         : null,
                     requiredEbSanctionedLoad:
                       body.ebSanctionUpgradeRequired &&
-                        body.requiredEbSanctionedLoad
+                      body.requiredEbSanctionedLoad
                         ? parseFloat(String(body.requiredEbSanctionedLoad))
                         : null,
                     sanctionLoadUpgradeFee:
                       body.ebSanctionUpgradeRequired &&
-                        body.sanctionLoadUpgradeFee
+                      body.sanctionLoadUpgradeFee
                         ? parseFloat(String(body.sanctionLoadUpgradeFee))
                         : null,
                     ebBillFrequency: body.ebBillFrequency || "Monthly",
@@ -1054,8 +1116,8 @@ export async function POST(request: Request) {
                       parseFloat(
                         String(
                           body.forecastedSolarGeneration ||
-                          body.annualGeneration ||
-                          "",
+                            body.annualGeneration ||
+                            "",
                         ),
                       ) || null,
                     dailyGenerationPerKw:
@@ -1074,18 +1136,18 @@ export async function POST(request: Request) {
                       ) || null,
                     forecastedPaybackMonths:
                       body.forecastedPaybackMonths !== undefined &&
-                        body.forecastedPaybackMonths !== null &&
-                        body.forecastedPaybackMonths !== ""
+                      body.forecastedPaybackMonths !== null &&
+                      body.forecastedPaybackMonths !== ""
                         ? Math.round(Number(body.forecastedPaybackMonths))
                         : body.paybackPeriod !== undefined &&
-                          body.paybackPeriod !== null &&
-                          body.paybackPeriod !== ""
+                            body.paybackPeriod !== null &&
+                            body.paybackPeriod !== ""
                           ? Math.round(Number(body.paybackPeriod))
                           : null,
                     plantLife:
                       body.plantLife !== undefined &&
-                        body.plantLife !== null &&
-                        body.plantLife !== ""
+                      body.plantLife !== null &&
+                      body.plantLife !== ""
                         ? Number(body.plantLife)
                         : null,
                     monthlySavings: body.monthlySavings
@@ -1093,21 +1155,33 @@ export async function POST(request: Request) {
                       : null,
                     ebBillBeforeSolar:
                       body.ebBillBeforeSolar !== undefined &&
-                        body.ebBillBeforeSolar !== null &&
-                        body.ebBillBeforeSolar !== ""
+                      body.ebBillBeforeSolar !== null &&
+                      body.ebBillBeforeSolar !== ""
                         ? parseFloat(String(body.ebBillBeforeSolar))
                         : null,
                     ebBillAfterSolar:
                       body.ebBillAfterSolar !== undefined &&
-                        body.ebBillAfterSolar !== null &&
-                        body.ebBillAfterSolar !== ""
+                      body.ebBillAfterSolar !== null &&
+                      body.ebBillAfterSolar !== ""
                         ? String(body.ebBillAfterSolar)
                         : null,
                     acCableScope: Boolean(body.acCableScope ?? body.acCable),
-                    govtApprovalScope: Boolean(body.govtApprovalScope ?? (typeof body.govtApproval === "boolean" ? body.govtApproval : false)),
-                    civilWorkScope: Boolean(body.civilWorkScope ?? (typeof body.civilWork === "boolean" ? body.civilWork : false)),
+                    govtApprovalScope: Boolean(
+                      body.govtApprovalScope ??
+                      (typeof body.govtApproval === "boolean"
+                        ? body.govtApproval
+                        : false),
+                    ),
+                    civilWorkScope: Boolean(
+                      body.civilWorkScope ??
+                      (typeof body.civilWork === "boolean"
+                        ? body.civilWork
+                        : false),
+                    ),
                     wifiScope: Boolean(body.wifiScope ?? body.wifi),
-                    unloadingScope: Boolean(body.unloadingScope ?? body.unloading),
+                    unloadingScope: Boolean(
+                      body.unloadingScope ?? body.unloading,
+                    ),
                     ebSanctionLeft:
                       body.ebSanctionNotes !== undefined
                         ? String(body.ebSanctionNotes)
@@ -1119,10 +1193,22 @@ export async function POST(request: Request) {
                         ? String(body.ebSanctionRight)
                         : "NO",
                     bankLoan: Boolean(body.bankLoan),
-                    governmentApproval: body.governmentApproval !== undefined ? body.governmentApproval : null,
-                    civilWork: body.civilWork !== undefined ? body.civilWork : null,
-                    includingCivilWork: body.includingCivilWork !== undefined ? body.includingCivilWork : null,
-                    nos: body.nos !== undefined ? body.nos : (body.quantity ? String(body.quantity).padStart(2, "0") : null),
+                    governmentApproval:
+                      body.governmentApproval !== undefined
+                        ? body.governmentApproval
+                        : null,
+                    civilWork:
+                      body.civilWork !== undefined ? body.civilWork : null,
+                    includingCivilWork:
+                      body.includingCivilWork !== undefined
+                        ? body.includingCivilWork
+                        : null,
+                    nos:
+                      body.nos !== undefined
+                        ? body.nos
+                        : body.quantity
+                          ? String(body.quantity).padStart(2, "0")
+                          : null,
                     systemSize:
                       body.systemSize || (systemKw ? String(systemKw) : null),
                     quantity: body.quantity ? Number(body.quantity) : 1,
@@ -1181,9 +1267,15 @@ export async function POST(request: Request) {
                     motorRatingHp: body.motorRatingHp
                       ? Number(body.motorRatingHp)
                       : null,
-                    panelWattage: body.panelWattage ? Number(body.panelWattage) : null,
-                    panelQuantity: body.panelQuantity ? Number(body.panelQuantity) : null,
-                    pumpQuantity: body.pumpQuantity ? Number(body.pumpQuantity) : 1,
+                    panelWattage: body.panelWattage
+                      ? Number(body.panelWattage)
+                      : null,
+                    panelQuantity: body.panelQuantity
+                      ? Number(body.panelQuantity)
+                      : null,
+                    pumpQuantity: body.pumpQuantity
+                      ? Number(body.pumpQuantity)
+                      : 1,
                     pvModuleCapacity: body.pvModuleCapacity || null,
                     controllerType: body.controllerType || null,
                     plantCost: plantCostVal ? plantCostVal : null,
@@ -1191,7 +1283,9 @@ export async function POST(request: Request) {
                     annexureText: body.annexureText || null,
                     unitConsists: body.unitConsists || null,
                     giStructureHeight: body.giStructureHeight || null,
-                    giStructureSets: body.giStructureSets ? Number(body.giStructureSets) : 4,
+                    giStructureSets: body.giStructureSets
+                      ? Number(body.giStructureSets)
+                      : 4,
                     civilScope: body.civilScope || null,
                     plumbingScope: body.plumbingScope || null,
                     paymentTerms: body.paymentTerms || null,
@@ -1230,12 +1324,42 @@ export async function POST(request: Request) {
                     paymentTerms: body.paymentTerms || null,
                     deliveryTerms: body.deliveryTerms || null,
                     warranty: body.waterHeaterWarranty || body.warranty || null,
-                    transportationCharge: body.transportationCharge !== undefined && body.transportationCharge !== null && body.transportationCharge !== "" ? String(body.transportationCharge).trim() : null,
-                    installationCharge: body.installationCharge !== undefined && body.installationCharge !== null && body.installationCharge !== "" ? String(body.installationCharge).trim() : (body.installationCharges !== undefined && body.installationCharges !== null && body.installationCharges !== "" ? String(body.installationCharges).trim() : null),
-                    packingAndForwardingCharge: body.packingAndForwardingCharge !== undefined && body.packingAndForwardingCharge !== null && body.packingAndForwardingCharge !== "" ? String(body.packingAndForwardingCharge).trim() : null,
-                    liftingAndSiteHandlingLaborCharges: body.liftingAndSiteHandlingLaborCharges !== undefined && body.liftingAndSiteHandlingLaborCharges !== null && body.liftingAndSiteHandlingLaborCharges !== "" ? String(body.liftingAndSiteHandlingLaborCharges).trim() : null,
-                    necessaryPlumingWorks: body.necessaryPlumingWorks ? String(body.necessaryPlumingWorks).trim() : null,
-                    waterHeaterWarranty: body.waterHeaterWarranty ? String(body.waterHeaterWarranty).trim() : (body.warranty ? String(body.warranty).trim() : null),
+                    transportationCharge:
+                      body.transportationCharge !== undefined &&
+                      body.transportationCharge !== null &&
+                      body.transportationCharge !== ""
+                        ? String(body.transportationCharge).trim()
+                        : null,
+                    installationCharge:
+                      body.installationCharge !== undefined &&
+                      body.installationCharge !== null &&
+                      body.installationCharge !== ""
+                        ? String(body.installationCharge).trim()
+                        : body.installationCharges !== undefined &&
+                            body.installationCharges !== null &&
+                            body.installationCharges !== ""
+                          ? String(body.installationCharges).trim()
+                          : null,
+                    packingAndForwardingCharge:
+                      body.packingAndForwardingCharge !== undefined &&
+                      body.packingAndForwardingCharge !== null &&
+                      body.packingAndForwardingCharge !== ""
+                        ? String(body.packingAndForwardingCharge).trim()
+                        : null,
+                    liftingAndSiteHandlingLaborCharges:
+                      body.liftingAndSiteHandlingLaborCharges !== undefined &&
+                      body.liftingAndSiteHandlingLaborCharges !== null &&
+                      body.liftingAndSiteHandlingLaborCharges !== ""
+                        ? String(body.liftingAndSiteHandlingLaborCharges).trim()
+                        : null,
+                    necessaryPlumingWorks: body.necessaryPlumingWorks
+                      ? String(body.necessaryPlumingWorks).trim()
+                      : null,
+                    waterHeaterWarranty: body.waterHeaterWarranty
+                      ? String(body.waterHeaterWarranty).trim()
+                      : body.warranty
+                        ? String(body.warranty).trim()
+                        : null,
                     waterHeaterType: body.waterHeaterType || null,
                     outerFinishColor: body.outerFinishColor || null,
                     tankTesting: body.tankTesting || null,
@@ -1295,35 +1419,35 @@ export async function POST(request: Request) {
               // Quotation Components (1:N)
               ...(Array.isArray(body.components) &&
                 body.components.length > 0 && {
-                components: {
-                  create: body.components.map((c: any, index: number) => ({
-                    componentName:
-                      c.componentName || c.name || `Component ${index + 1}`,
-                    make: c.make || c.brand || null,
-                    description: c.description || c.spec || null,
-                    quantity: c.quantity ? String(c.quantity) : null,
-                    displayOrder:
-                      c.displayOrder !== undefined
-                        ? Number(c.displayOrder)
-                        : index,
-                  })),
-                },
-              }),
+                  components: {
+                    create: body.components.map((c: any, index: number) => ({
+                      componentName:
+                        c.componentName || c.name || `Component ${index + 1}`,
+                      make: c.make || c.brand || null,
+                      description: c.description || c.spec || null,
+                      quantity: c.quantity ? String(c.quantity) : null,
+                      displayOrder:
+                        c.displayOrder !== undefined
+                          ? Number(c.displayOrder)
+                          : index,
+                    })),
+                  },
+                }),
 
               // Quotation Timelines (1:N)
               ...(Array.isArray(body.timelines) &&
                 body.timelines.length > 0 && {
-                timelines: {
-                  create: body.timelines.map((t: any, index: number) => ({
-                    stageName: t.stageName || t.stage || `Stage ${index + 1}`,
-                    durationDays: Number(t.durationDays || t.days || 0),
-                    displayOrder:
-                      t.displayOrder !== undefined
-                        ? Number(t.displayOrder)
-                        : index,
-                  })),
-                },
-              }),
+                  timelines: {
+                    create: body.timelines.map((t: any, index: number) => ({
+                      stageName: t.stageName || t.stage || `Stage ${index + 1}`,
+                      durationDays: Number(t.durationDays || t.days || 0),
+                      displayOrder:
+                        t.displayOrder !== undefined
+                          ? Number(t.displayOrder)
+                          : index,
+                    })),
+                  },
+                }),
             },
             include: {
               customer: { include: { city: true } },
