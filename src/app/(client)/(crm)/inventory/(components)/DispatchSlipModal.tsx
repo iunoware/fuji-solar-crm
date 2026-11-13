@@ -1,3 +1,4 @@
+// src\app\(client)\(crm)\inventory\(components)\DispatchSlipModal.tsx
 "use client";
 
 import React, { useRef } from "react";

@@ -300,8 +300,10 @@ export default function ViewQuotationPage() {
 
   const handlePdfDownload = async () => {
     if (!quotation) return;
-    if (!isSuperAdmin && quotation.status !== "Approved") {
-      toast.error("City Admin can only download approved quotations.");
+    const isApprovedOrSent =
+      quotation.status === "Approved" || quotation.status === "Sent";
+    if (!isSuperAdmin && !isApprovedOrSent) {
+      toast.error("Download is only available after quotation approval.");
       return;
     }
     const success = await downloadQuotationPdf(
