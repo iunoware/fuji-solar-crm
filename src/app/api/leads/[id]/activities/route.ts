@@ -1,3 +1,7 @@
+// src\app\api\leads\[id]\activities\route.ts
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
@@ -10,7 +14,14 @@ interface RouteParams {
 
 export async function GET(request: Request, { params }: RouteParams) {
   try {
-    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
+    // const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
+    await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ASSESSOR",
+      "SITE_ENGINEER",
+    );
     const { id } = await params;
 
     if (!id) {
@@ -25,7 +36,6 @@ export async function GET(request: Request, { params }: RouteParams) {
     if (!lead || lead.deletedAt) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
-
 
     const activities = await prisma.leadActivity.findMany({
       where: { leadId: id },

@@ -1,23 +1,23 @@
-// import { Package } from "lucide-react";
+// src\app\(client)\(crm)\inventory\(components)\Brands.tsx
 
-// export default function Brands() {
-//   return (
-//     <>
-//       <div className="flex min-h-72 flex-col items-center justify-center rounded-xl border border-gray-200 bg-white p-6 text-center">
-//         <Package size={32} className="mb-3 text-gray-300" />
-//         <h2 className="text-sm font-semibold text-gray-800">Brands section</h2>
-//         <p className="mt-1 text-xs text-gray-400">
-//           This section can be connected to its separate component later.
-//         </p>
-//       </div>
-//     </>
-//   );
-// }
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable react-hooks/set-state-in-effect */
 
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Badge, Check, Download, Edit, Loader2, Plus, Search, Trash2, X } from "lucide-react";
+import {
+  Badge,
+  Check,
+  Download,
+  Edit,
+  Loader2,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 
 interface MaterialCategory {
@@ -36,56 +36,6 @@ interface Brand {
 }
 
 type StatusFilter = "all" | "active" | "inactive";
-
-// const SAMPLE_CATEGORIES: MaterialCategory[] = [
-//   {
-//     id: "category-1",
-//     name: "SOLAR PANEL",
-//     isActive: true,
-//   },
-//   {
-//     id: "category-2",
-//     name: "INVERTER",
-//     isActive: true,
-//   },
-//   {
-//     id: "category-3",
-//     name: "WIRE",
-//     isActive: true,
-//   },
-//   {
-//     id: "category-4",
-//     name: "MOUNTING STRUCTURE",
-//     isActive: true,
-//   },
-// ];
-
-// const SAMPLE_BRANDS: Brand[] = [
-//   {
-//     id: "brand-1",
-//     name: "VIKRAM",
-//     isActive: true,
-//     createdAt: "2026-06-10T10:30:00.000Z",
-//     updatedAt: "2026-06-10T10:30:00.000Z",
-//     categories: [SAMPLE_CATEGORIES[0]],
-//   },
-//   {
-//     id: "brand-2",
-//     name: "HAVELLS",
-//     isActive: true,
-//     createdAt: "2026-06-11T09:15:00.000Z",
-//     updatedAt: "2026-06-11T09:15:00.000Z",
-//     categories: [SAMPLE_CATEGORIES[1], SAMPLE_CATEGORIES[2]],
-//   },
-//   {
-//     id: "brand-3",
-//     name: "POLYCAB",
-//     isActive: false,
-//     createdAt: "2026-06-12T11:45:00.000Z",
-//     updatedAt: "2026-06-12T11:45:00.000Z",
-//     categories: [SAMPLE_CATEGORIES[2]],
-//   },
-// ];
 
 const INPUT_CLASS =
   "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition-colors placeholder:text-gray-400 focus:border-[#1d6fa4]";
@@ -157,30 +107,6 @@ export default function Brands() {
   const [name, setName] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
-
-  // const filteredBrands = useMemo(() => {
-  //   const normalizedSearch = searchQuery.trim().toLowerCase();
-
-  //   return brands.filter((brand) => {
-  //     const matchesSearch =
-  //       !normalizedSearch ||
-  //       brand.name.toLowerCase().includes(normalizedSearch) ||
-  //       brand.categories.some((category) =>
-  //         category.name.toLowerCase().includes(normalizedSearch),
-  //       );
-
-  //     const matchesStatus =
-  //       statusFilter === "all" ||
-  //       (statusFilter === "active" && brand.isActive) ||
-  //       (statusFilter === "inactive" && !brand.isActive);
-
-  //     const matchesCategory =
-  //       categoryFilter === "all" ||
-  //       brand.categories.some((category) => category.id === categoryFilter);
-
-  //     return matchesSearch && matchesStatus && matchesCategory;
-  //   });
-  // }, [brands, searchQuery, statusFilter, categoryFilter]);
 
   const fetchCategories = useCallback(async () => {
     try {
@@ -278,53 +204,6 @@ export default function Brands() {
     );
   }
 
-  // async function handleCreateBrand() {
-  //   const normalizedName = name.trim().toUpperCase();
-
-  //   if (!normalizedName) {
-  //     toast.error("Brand name is required");
-  //     return;
-  //   }
-
-  //   if (selectedCategoryIds.length === 0) {
-  //     toast.error("Select at least one category");
-  //     return;
-  //   }
-
-  //   const duplicateBrand = brands.some(
-  //     (brand) => brand.name.toLowerCase() === normalizedName.toLowerCase(),
-  //   );
-
-  //   if (duplicateBrand) {
-  //     toast.error("Brand already exists");
-  //     return;
-  //   }
-
-  //   setIsSubmitting(true);
-
-  //   try {
-  //     const selectedCategories = categories.filter((category) =>
-  //       selectedCategoryIds.includes(category.id),
-  //     );
-
-  //     const newBrand: Brand = {
-  //       id: `brand-${Date.now()}`,
-  //       name: normalizedName,
-  //       isActive,
-  //       createdAt: new Date().toISOString(),
-  //       updatedAt: new Date().toISOString(),
-  //       categories: selectedCategories,
-  //     };
-
-  //     setBrands((previous) => [newBrand, ...previous]);
-
-  //     toast.success(`${normalizedName} created successfully`);
-
-  //     closeCreateModal();
-  //   } finally {
-  //     setIsSubmitting(false);
-  //   }
-  // }
   async function handleCreateBrand() {
     const normalizedName = name.trim().toUpperCase();
 
@@ -372,60 +251,6 @@ export default function Brands() {
     }
   }
 
-  // async function handleEditBrand() {
-  //   if (!selectedBrand) return;
-
-  //   const normalizedName = name.trim().toUpperCase();
-
-  //   if (!normalizedName) {
-  //     toast.error("Brand name is required");
-  //     return;
-  //   }
-
-  //   if (selectedCategoryIds.length === 0) {
-  //     toast.error("Select at least one category");
-  //     return;
-  //   }
-
-  //   const duplicateBrand = brands.some(
-  //     (brand) =>
-  //       brand.id !== selectedBrand.id &&
-  //       brand.name.toLowerCase() === normalizedName.toLowerCase(),
-  //   );
-
-  //   if (duplicateBrand) {
-  //     toast.error("Brand already exists");
-  //     return;
-  //   }
-
-  //   setIsSubmitting(true);
-
-  //   try {
-  //     const selectedCategories = categories.filter((category) =>
-  //       selectedCategoryIds.includes(category.id),
-  //     );
-
-  //     setBrands((previous) =>
-  //       previous.map((brand) =>
-  //         brand.id === selectedBrand.id
-  //           ? {
-  //               ...brand,
-  //               name: normalizedName,
-  //               isActive,
-  //               categories: selectedCategories,
-  //               updatedAt: new Date().toISOString(),
-  //             }
-  //           : brand,
-  //       ),
-  //     );
-
-  //     toast.success("Brand updated successfully");
-
-  //     closeEditModal();
-  //   } finally {
-  //     setIsSubmitting(false);
-  //   }
-  // }
   async function handleEditBrand() {
     if (!selectedBrand) return;
 
@@ -475,25 +300,6 @@ export default function Brands() {
     }
   }
 
-  // function handleToggleStatus(brand: Brand) {
-  //   const newStatus = !brand.isActive;
-
-  //   setBrands((previous) =>
-  //     previous.map((item) =>
-  //       item.id === brand.id
-  //         ? {
-  //             ...item,
-  //             isActive: newStatus,
-  //             updatedAt: new Date().toISOString(),
-  //           }
-  //         : item,
-  //     ),
-  //   );
-
-  //   toast.success(
-  //     `${brand.name} ${newStatus ? "activated" : "deactivated"} successfully`,
-  //   );
-  // }
   async function handleToggleStatus(brand: Brand) {
     const newStatus = !brand.isActive;
 
@@ -535,16 +341,6 @@ export default function Brands() {
     }
   }
 
-  // function handleDeleteBrand() {
-  //   if (!brandToDelete) return;
-
-  //   setBrands((previous) => previous.filter((brand) => brand.id !== brandToDelete.id));
-
-  //   toast.warning(`${brandToDelete.name} deleted successfully`);
-
-  //   setDeleteModalOpen(false);
-  //   setBrandToDelete(null);
-  // }
   async function handleDeleteBrand() {
     if (!brandToDelete) return;
 
@@ -691,46 +487,6 @@ export default function Brands() {
                 </option>
               ))}
             </select>
-
-            {/* {isCategoryLoading ? (
-              <div className="flex items-center justify-center py-8 text-xs font-semibold text-gray-400">
-                <Loader2 size={16} className="mr-2 animate-spin" />
-                Loading categories...
-              </div>
-            ) : categories.length === 0 ? (
-              <div className="py-8 text-center text-xs text-gray-400">
-                No active categories available
-              </div>
-            ) : (
-              categories.map((category) => {
-                const isSelected = selectedCategoryIds.includes(category.id);
-
-                return (
-                  <button
-                    key={category.id}
-                    type="button"
-                    onClick={() => toggleCategory(category.id)}
-                    className={`mb-1 flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition-colors last:mb-0 ${
-                      isSelected
-                        ? "bg-blue-50 font-semibold text-[#1d6fa4]"
-                        : "bg-white text-gray-700 hover:bg-gray-100"
-                    }`}
-                  >
-                    <span>{category.name}</span>
-
-                    <span
-                      className={`flex h-5 w-5 items-center justify-center rounded border ${
-                        isSelected
-                          ? "border-[#1d6fa4] bg-[#1d6fa4] text-white"
-                          : "border-gray-300 bg-white text-transparent"
-                      }`}
-                    >
-                      <Check size={13} />
-                    </span>
-                  </button>
-                );
-              })
-            )} */}
           </div>
 
           <span className="text-xs font-medium text-gray-500">

@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/purity */
 // this is a demo commit
 // This is to test the hosting
 // Gonna merge this to the main from praveen branch
@@ -687,7 +688,7 @@ export default function HomePage() {
           }}
         >
           <div>
-            <h1 className="text-xl font-extrabold text-gray-900 tracking-tight flex items-center gap-2">
+            <h1 className="text-xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
               {/* <span>👋</span> */}
               {greeting}, <span className="text-[#1d6fa4]">{profile?.name}</span>!
             </h1>
@@ -716,7 +717,7 @@ export default function HomePage() {
               <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
                 New Leads Today
               </span>
-              <span className="mt-2 text-2xl font-extrabold text-gray-900 leading-none">
+              <span className="mt-2 text-2xl font-bold text-gray-900 leading-none">
                 {kpis.newLeadsToday}
               </span>
               <span className="text-[10px] text-gray-400 font-medium mt-2">
@@ -734,7 +735,7 @@ export default function HomePage() {
               <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
                 Pending Follow-ups
               </span>
-              <span className="mt-2 text-2xl font-extrabold text-gray-900 leading-none">
+              <span className="mt-2 text-2xl font-bold text-gray-900 leading-none">
                 {kpis.pendingFollowups}
               </span>
               <span className="text-[10px] text-gray-400 font-medium mt-2">
@@ -752,7 +753,7 @@ export default function HomePage() {
               <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
                 Site Visits Today
               </span>
-              <span className="mt-2 text-2xl font-extrabold text-gray-900 leading-none">
+              <span className="mt-2 text-2xl font-bold text-gray-900 leading-none">
                 {kpis.siteVisitsToday}
               </span>
               <span className="text-[10px] text-gray-400 font-medium mt-2">
@@ -770,7 +771,7 @@ export default function HomePage() {
               <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
                 Tasks Due Today
               </span>
-              <span className="mt-2 text-2xl font-extrabold text-gray-900 leading-none">
+              <span className="mt-2 text-2xl font-bold text-gray-900 leading-none">
                 {kpis.tasksDueToday}
               </span>
               <span className="text-[10px] text-gray-400 font-medium mt-2">
@@ -973,7 +974,7 @@ export default function HomePage() {
                               {lead.city?.name || "Tamil Nadu"}
                             </span>
                           </div>
-                          <span className="inline-block rounded-full border border-blue-100 bg-blue-50 px-2.5 py-0.5 text-[9px] font-extrabold text-blue-700 tracking-wide">
+                          <span className="inline-block rounded-full border border-blue-100 bg-blue-50 px-2.5 py-0.5 text-[9px] font-bold text-blue-700 tracking-wide">
                             {lead.currentStage.replace("_", " ")}
                           </span>
                         </div>
@@ -1091,7 +1092,7 @@ export default function HomePage() {
                             <span className="font-bold text-gray-800 truncate">
                               {conv.customerName}
                             </span>
-                            <span className="text-[9px] font-extrabold uppercase bg-gray-100 text-gray-500 rounded px-1.5 py-0.5">
+                            <span className="text-[9px] font-bold uppercase bg-gray-100 text-gray-500 rounded px-1.5 py-0.5">
                               {conv.platform}
                             </span>
                           </div>
@@ -1099,7 +1100,7 @@ export default function HomePage() {
                             {conv.lastMessage || "Media attachment"}
                           </p>
                         </div>
-                        <span className="h-5 w-5 rounded-full bg-[#1d6fa4] text-white font-extrabold text-[10px] flex items-center justify-center shrink-0">
+                        <span className="h-5 w-5 rounded-full bg-[#1d6fa4] text-white font-bold text-[10px] flex items-center justify-center shrink-0">
                           {conv.unreadCount}
                         </span>
                       </div>
@@ -1259,7 +1260,7 @@ export default function HomePage() {
         <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs ">
           <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150">
             <div className="mb-5 flex items-center justify-between border-b border-gray-100 pb-3">
-              <h2 className="text-sm font-extrabold text-gray-900">
+              <h2 className="text-sm font-bold text-gray-900">
                 Register New Customer Lead
               </h2>
               <button
@@ -1413,7 +1414,7 @@ export default function HomePage() {
         <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs ">
           <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150">
             <div className="mb-5 flex items-center justify-between border-b border-gray-100 pb-3">
-              <h2 className="text-sm font-extrabold text-gray-900">
+              <h2 className="text-sm font-bold text-gray-900">
                 Add Task & Follow-up Reminder
               </h2>
               <button
@@ -1498,7 +1499,7 @@ export default function HomePage() {
         <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs ">
           <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl animate-in zoom-in-95 duration-150">
             <div className="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
-              <h2 className="text-sm font-extrabold text-gray-900">
+              <h2 className="text-sm font-bold text-gray-900">
                 Log Follow-up Call Remarks
               </h2>
               <button
@@ -1514,7 +1515,7 @@ export default function HomePage() {
 
             <form onSubmit={handleLogCallSubmit} className="space-y-4">
               <div className="bg-gray-50 p-3 rounded-xl border border-gray-150">
-                <p className="text-[10px] text-gray-400 font-extrabold uppercase">
+                <p className="text-[10px] text-gray-400 font-bold uppercase">
                   Lead Details
                 </p>
                 <p className="text-xs font-bold text-gray-800 mt-1">

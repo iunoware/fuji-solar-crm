@@ -1,3 +1,5 @@
+// src\app\api\leads\route.ts
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
@@ -23,7 +25,14 @@ function mapLegacyStageToDbStage(stage: string | undefined): PipelineStage {
 
 export async function GET() {
   try {
-    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
+    // const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
+    await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ASSESSOR",
+      "SITE_ENGINEER",
+    );
 
     const customers = await prisma.customer.findMany({
       where: {
@@ -131,7 +140,13 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
+    const user = await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ASSESSOR",
+      "SITE_ENGINEER",
+    );
 
     const body = await request.json();
     const {
@@ -145,8 +160,10 @@ export async function POST(request: Request) {
       address,
       billingAddress,
       channelPartnerId,
-      ebNumber,
+      // ebNumber,
       broughtByAgentName,
+      referredByUserId,
+      referredByName,
     } = body;
 
     if (!name?.trim())
@@ -156,13 +173,34 @@ export async function POST(request: Request) {
     if (!cityId) return NextResponse.json({ error: "City is required" }, { status: 400 });
     if (!source)
       return NextResponse.json({ error: "Source is required" }, { status: 400 });
-    if (!ebNumber?.trim())
-      return NextResponse.json({ error: "EB Number is required" }, { status: 400 });
-    if (source === "IN_OFFICE" && !broughtByAgentName?.trim())
+    // if (!ebNumber?.trim())
+    //   return NextResponse.json({ error: "EB Number is required" }, { status: 400 });
+    if (source === "IN_OFFICE" && !broughtByAgentName?.trim()) {
       return NextResponse.json(
         { error: "Agent name is required when source is In-Office" },
         { status: 400 },
       );
+    }
+
+    if (source === "REFERRAL") {
+      if (!referredByUserId && !referredByName?.trim()) {
+        return NextResponse.json(
+          { error: "Referred By is required when source is Referral" },
+          { status: 400 },
+        );
+      }
+
+      if (referredByUserId) {
+        const referrer = await prisma.user.findFirst({
+          where: { id: referredByUserId, isActive: true, deletedAt: null },
+          select: { id: true },
+        });
+
+        if (!referrer) {
+          return NextResponse.json({ error: "Invalid referral user" }, { status: 400 });
+        }
+      }
+    }
 
     const finalAssignedUserId = assignedUserId || user.id;
 
@@ -180,8 +218,13 @@ export async function POST(request: Request) {
         address: address ? address.trim() : null,
         billingAddress: billingAddress ? billingAddress.trim() : null,
         channelPartnerId: channelPartnerId || null,
-        ebNumber: ebNumber.trim(),
+        // ebNumber: ebNumber.trim(),
         broughtByAgentName: source === "IN_OFFICE" ? broughtByAgentName.trim() : null,
+        referredByUserId: source === "REFERRAL" ? referredByUserId || null : null,
+        referredByName:
+          source === "REFERRAL" && !referredByUserId
+            ? referredByName?.trim() || null
+            : null,
       },
       include: {
         city: true,

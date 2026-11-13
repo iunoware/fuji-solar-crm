@@ -1,3 +1,5 @@
+// src\app\api\leads\[id]\route.ts
+
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
@@ -98,7 +100,13 @@ function checkTransitionPermission(
 export async function GET(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
+    const user = await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ASSESSOR",
+      "SITE_ENGINEER",
+    );
 
     const customer = (await prisma.customer.findUnique({
       where: { id },
@@ -163,7 +171,6 @@ export async function GET(request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
 
-
     const mappedCustomer = {
       ...customer,
       reminders: customer.reminders.map(mapReminder),
@@ -183,7 +190,13 @@ export async function GET(request: Request, { params }: RouteParams) {
 export async function PATCH(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
+    const user = await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ASSESSOR",
+      "SITE_ENGINEER",
+    );
 
     const existing = await prisma.customer.findUnique({ where: { id } });
 
@@ -414,7 +427,13 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 export async function DELETE(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
+    const user = await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ASSESSOR",
+      "SITE_ENGINEER",
+    );
 
     const customer = await prisma.customer.findUnique({ where: { id } });
 
