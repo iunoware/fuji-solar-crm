@@ -468,16 +468,19 @@ export default function Leads() {
       fetch("/api/channel-partners").then((res) => res.json()),
     ])
       .then(async ([leadsRes, citiesData, profileData, partnersData]) => {
+        // if (profileData) {
+        //   setCurrentUser(profileData);
+        //   if (
+        //     profileData.role !== "SUPER_ADMIN" &&
+        //     profileData.role !== "MANAGER" &&
+        //     profileData.role !== "CITY_ADMIN"
+        //   ) {
+        //     router.replace("/dashboard");
+        //     return;
+        //   }
+        // }
         if (profileData) {
           setCurrentUser(profileData);
-          if (
-            profileData.role !== "SUPER_ADMIN" &&
-            profileData.role !== "MANAGER" &&
-            profileData.role !== "CITY_ADMIN"
-          ) {
-            router.replace("/dashboard");
-            return;
-          }
         }
         if (leadsRes.ok) {
           const leadsData = await leadsRes.json();

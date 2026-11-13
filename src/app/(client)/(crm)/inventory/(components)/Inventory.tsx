@@ -1,3 +1,6 @@
+// src\app\(client)\(crm)\inventory\(components)\Inventory.tsx
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";

@@ -1,3 +1,6 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// src\app\(client)\(crm)\inventory\(components)\MaterialCategories.tsx
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -44,9 +47,12 @@ export default function MaterialCategories() {
         status: statusFilter,
       });
 
-      const response = await fetch(`/api/material-categories/export?${params.toString()}`, {
-        method: "GET",
-      });
+      const response = await fetch(
+        `/api/material-categories/export?${params.toString()}`,
+        {
+          method: "GET",
+        },
+      );
 
       if (!response.ok) {
         const payload = (await response.json().catch(() => null)) as {

@@ -1,3 +1,6 @@
+// src\app\(client)\(crm)\inventory\(components)\Materials.tsx
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
