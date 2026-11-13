@@ -245,7 +245,8 @@ export default function QuotationsPage() {
   const handleGeneratePdf = async (q: Quotation) => {
     if (generatingPdfId) return;
 
-    if (!isSuperAdmin && q.status !== "Approved") {
+    const isApprovedOrSent = q.status === "Approved" || q.status === "Sent";
+    if (!isSuperAdmin && !isApprovedOrSent) {
       toast.error("Download is only available after quotation approval.");
       return;
     }
@@ -509,7 +510,8 @@ export default function QuotationsPage() {
     <div className="forced-light bg-[#f8fafc] text-slate-900 min-h-screen w-full flex flex-col font-sans pb-12">
       {/* 1. Page Header */}
       <header className=" top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md px-6 py-4 shadow-sm shrink-0 transition-all duration-200">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="mx-auto flex max-w-screen flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          {/* <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 xl:flex-row xl:flex-nowrap xl:items-center xl:justify-between"> */}
           <div className="flex w-100 items-start gap-3.5">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-[#1d6fa4] border border-sky-100/50 shadow-inner">
               <FileText size={22} className="stroke-[1.75]" />
@@ -525,20 +527,7 @@ export default function QuotationsPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-650 shadow-sm hover:bg-slate-50 hover:text-slate-900 active:scale-95 transition-all duration-150 cursor-pointer disabled:opacity-50"
-            >
-              <RefreshCw
-                size={13}
-                className={isRefreshing ? "animate-spin" : ""}
-              />
-              Refresh
-            </button>
-
+          <div className="flex flex-wrap items-end gap-2">
             <Link
               href="/quotations/templates"
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-650 shadow-sm hover:bg-slate-50 hover:text-slate-900 active:scale-95 transition-all duration-150 cursor-pointer decoration-transparent text-center"
@@ -581,6 +570,17 @@ export default function QuotationsPage() {
               <Plus size={14} className="stroke-[2.5]" />
               New Quotation
             </Link>
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-650 shadow-sm hover:bg-slate-50 hover:text-slate-900 active:scale-95 transition-all duration-150 cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw
+                size={13}
+                className={isRefreshing ? "animate-spin" : ""}
+              />
+            </button>
           </div>
         </div>
       </header>

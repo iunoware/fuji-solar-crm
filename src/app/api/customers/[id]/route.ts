@@ -447,6 +447,7 @@ export async function GET(request: Request, { params }: RouteParams) {
         siteAssessments: {
           include: {
             assessedBy: { select: { id: true, name: true } },
+            project: { select: { id: true, projectCode: true, projectName: true } },
           },
           orderBy: { createdAt: "desc" },
         },
@@ -456,6 +457,7 @@ export async function GET(request: Request, { params }: RouteParams) {
           include: {
             submittedBy: { select: { id: true, name: true } },
             siteEngineer: { select: { id: true, name: true } },
+            project: { select: { id: true, projectCode: true, projectName: true } },
           },
           orderBy: { createdAt: "desc" },
         },
@@ -543,7 +545,15 @@ export async function GET(request: Request, { params }: RouteParams) {
                   include: {
                     inventory: {
                       include: {
-                        material: { select: { id: true, name: true, unit: true } },
+                        material: {
+                          select: {
+                            id: true,
+                            name: true,
+                            unit: true,
+                            category: { select: { id: true, name: true } },
+                            brand: { select: { id: true, name: true } },
+                          },
+                        },
                       },
                     },
                   },

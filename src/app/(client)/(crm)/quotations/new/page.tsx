@@ -1,3 +1,4 @@
+// src\app\(client)\(crm)\quotations\new\page.tsx
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
@@ -32,6 +33,8 @@ import {
   BatteryCharging,
   RotateCcw,
   Trash2,
+  Loader2,
+  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import QuotationComponentsEditor, {
@@ -91,6 +94,39 @@ function CreateQuotationWizardInner() {
     searchParams.get("revisionOf") ||
     searchParams.get("edit");
   const [sourceRevisionInfo, setSourceRevisionInfo] = useState<any>(null);
+  const [sourceQuotation, setSourceQuotation] = useState<any>(null);
+  const [isLoadingQuotation, setIsLoadingQuotation] = useState<boolean>(
+    Boolean(revisionOfId),
+  );
+  const [quotationLoadError, setQuotationLoadError] = useState<string | null>(
+    null,
+  );
+  const [reloadKey, setReloadKey] = useState(0);
+  const appliedQuotationIdRef = useRef<string | null>(null);
+  //   const pathname = usePathname();
+
+  //   const [navigating, setNavigating] = useState<{
+  //     id: string;
+  //     action: "view" | "edit";
+  //   } | null>(null);
+
+  //   // reset if we come back to this page
+  // useEffect(() => setNavigating(null), [pathname]);
+
+  // const goTo = (item: Quotation, action: "view" | "edit", url: string) => {
+  //   if (navigating) return; // ignore double clicks and other buttons
+  //   setNavigating({ id: item.id, action });
+  //   router.push(url);
+  // };
+
+  // const handleRowClick = (item: Quotation) => {
+  //   if (navigating) return;
+  //   onSelect(item);
+  //   goTo(item, "view", `/quotations/${item.id}`);
+  // };
+
+  // const editAndApprove = (item: Quotation) =>
+  //   goTo(item, "edit", `/quotations/new?editAndApprove=${item.id}`);
 
   // User session state
   const [currentUser, setCurrentUser] = useState<{
@@ -183,7 +219,7 @@ function CreateQuotationWizardInner() {
     "kW",
   );
   const [exportConfiguration, setExportConfiguration] = useState<
-      "Z.E.D" | "NET FEED METERING"
+    "Z.E.D" | "NET FEED METERING"
   >("Z.E.D");
   const [zeroExportDevice, setZeroExportDevice] = useState<
     "Included" | "Not Included"
@@ -418,9 +454,14 @@ function CreateQuotationWizardInner() {
   // Solar Water Heater Specific Charges & Scope
   const [transportationCharge, setTransportationCharge] = useState<string>("");
   const [installationCharge, setInstallationCharge] = useState<string>("");
-  const [packingAndForwardingCharge, setPackingAndForwardingCharge] = useState<string>("");
-  const [liftingAndSiteHandlingLaborCharges, setLiftingAndSiteHandlingLaborCharges] = useState<string>("");
-  const [necessaryPlumingWorks, setNecessaryPlumingWorks] = useState<string>("");
+  const [packingAndForwardingCharge, setPackingAndForwardingCharge] =
+    useState<string>("");
+  const [
+    liftingAndSiteHandlingLaborCharges,
+    setLiftingAndSiteHandlingLaborCharges,
+  ] = useState<string>("");
+  const [necessaryPlumingWorks, setNecessaryPlumingWorks] =
+    useState<string>("");
   const [waterHeaterWarranty, setWaterHeaterWarranty] = useState<string>("");
 
   // Street Light Specs
@@ -688,408 +729,896 @@ function CreateQuotationWizardInner() {
   };
 
   // Load Source Quotation for Revision Mode
+  // useEffect(() => {
+  //   if (!revisionOfId) return;
+
+  //   async function loadRevisionSource() {
+  //     try {
+  //       const res = await fetch(`/api/quotations/${revisionOfId}`);
+  //       if (!res.ok) return;
+  //       const q = await res.json();
+
+  //       const currentVNum =
+  //         parseInt(String(q.version || "1").replace(/\D/g, ""), 10) || 1;
+  //       setSourceRevisionInfo({
+  //         id: q.id,
+  //         quotationNumber: q.quotationNumber,
+  //         version: q.version,
+  //         status: q.status,
+  //         createdBy: q.createdBy,
+  //         createdRole: q.createdRole,
+  //         rejectedDate: q.rejectedDate,
+  //         rejectionReason: q.rejectionReason,
+  //         parentQuotationId: q.parentQuotationId,
+  //         isEditAndApprove,
+  //         nextVersion: `V${currentVNum + 1}`,
+  //       });
+
+  //       // 1. Step 1: Customer Snapshot & State - REUSE handleSelectCustomer
+  //       const targetCustomerId = q.customerId || q.customer?.id || "";
+  //       const matchedLead = customers.find(
+  //         (c) =>
+  //           (targetCustomerId && c.id === targetCustomerId) ||
+  //           (q.mobileNumber && c.phone === q.mobileNumber) ||
+  //           (q.customerName && c.name === q.customerName),
+  //       );
+
+  //       const custToSelect: Customer = matchedLead || {
+  //         id: targetCustomerId || `cust-${q.id}`,
+  //         name: q.customerName || q.submittedTo || "",
+  //         phone: q.mobileNumber || q.contactNumber || "",
+  //         email: q.email || "",
+  //         city: q.city || "Chennai",
+  //         address: q.address || "",
+  //         pipelineStage: "Lead",
+  //         channelPartner: q.channelPartner || "Direct",
+  //       };
+
+  //       handleSelectCustomer(custToSelect, true);
+
+  //       // 2. Step 2: Category & Variant
+  //       if (q.category) setCategory(q.category);
+  //       if (q.variant && q.variant !== "-") setVariant(q.variant);
+
+  //       // Commercial Fields Mode
+  //       if (q.customerType) {
+  //         const isComm =
+  //           q.customerType === "COMMERCIAL" || q.customerType === "Commercial";
+  //         handleCustomerTypeChange(isComm ? "Commercial" : "Residential");
+  //       }
+  //       if (q.companyName) setCompanyName(q.companyName);
+  //       if (q.gstNumber) setGstNumber(q.gstNumber);
+  //       if (q.contactPersonName) setContactPersonName(q.contactPersonName);
+  //       // if (q.contactPersonDesignation)
+  //       //   setContactPersonDesignation(q.contactPersonDesignation);
+  //       if (q.sanctionedLoad) setSanctionedLoad(Number(q.sanctionedLoad));
+  //       if (q.sanctionedLoadUnit)
+  //         setSanctionedLoadUnit(q.sanctionedLoadUnit as any);
+  //       if (q.exportConfiguration)
+  //         setExportConfiguration(q.exportConfiguration as any);
+  //       if (q.zeroExportDevice) setZeroExportDevice(q.zeroExportDevice as any);
+  //       if (q.plantLife) setPlantLife(Number(q.plantLife));
+  //       if (q.monthlySavings)
+  //         setMonthlySavingsAfterSolar(Number(q.monthlySavings));
+  //       if (q.ebBillBeforeSolar !== undefined && q.ebBillBeforeSolar !== null)
+  //         setEbBillBeforeSolar(Number(q.ebBillBeforeSolar));
+  //       if (q.ebBillAfterSolar !== undefined && q.ebBillAfterSolar !== null) {
+  //         setEbBillAfterSolar(q.ebBillAfterSolar);
+  //         if (!q.monthlySavings && !isNaN(Number(q.ebBillAfterSolar)))
+  //           setMonthlySavingsAfterSolar(Number(q.ebBillAfterSolar));
+  //       }
+  //       if (q.dailyGenerationPerKw)
+  //         setDailyGenerationPerKw(Number(q.dailyGenerationPerKw));
+  //       else if (q.dailyGeneration)
+  //         setDailyGenerationPerKw(Number(q.dailyGeneration));
+  //       if (q.energyRate) setEnergyRatePerAnnum(Number(q.energyRate));
+  //       if (q.ebSanctionUpgradeRequired !== undefined)
+  //         setEbSanctionUpgradeRequired(Boolean(q.ebSanctionUpgradeRequired));
+  //       if (q.currentEbSanctionedLoad)
+  //         setCurrentEbSanctionedLoad(Number(q.currentEbSanctionedLoad));
+  //       if (q.requiredEbSanctionedLoad)
+  //         setRequiredEbSanctionedLoad(Number(q.requiredEbSanctionedLoad));
+  //       if (q.sanctionLoadUpgradeFee)
+  //         setSanctionLoadUpgradeFee(Number(q.sanctionLoadUpgradeFee));
+  //       if (q.ebBillFrequency) setEbBillFrequency(q.ebBillFrequency as any);
+
+  //       // 3. Step 3: Technical Specs
+  //       if (q.systemSizeKw) {
+  //         setSystemCapacity(`${q.systemSizeKw}`);
+  //         setPlantCapacity(`${q.systemSizeKw}`);
+  //       }
+  //       if (q.subsidyScheme !== undefined)
+  //         setSubsidyScheme(q.subsidyScheme ?? "");
+  //       if (q.ebNumber !== undefined) setEbNumber(q.ebNumber ?? "");
+  //       if (q.tariff !== undefined) setTariff(q.tariff ?? "");
+  //       if (q.panelBrand !== undefined) setModuleTechnology(q.panelBrand ?? "");
+  //       if (q.structureType !== undefined)
+  //         setMountingStructureTechnology(q.structureType ?? "");
+  //       if (q.projectType !== undefined) setProjectType(q.projectType ?? "");
+  //       if (
+  //         q.requiredSpace !== undefined &&
+  //         q.requiredSpace !== null &&
+  //         q.requiredSpace !== ""
+  //       ) {
+  //         setRequiredSpace(String(q.requiredSpace));
+  //         setIsSpaceUserOverridden(true);
+  //       }
+  //       if (q.schemeType !== undefined) setSchemeType(q.schemeType ?? "");
+  //       if (q.reference !== undefined) setReference(q.reference ?? "");
+
+  //       if (q.acCableScope !== undefined)
+  //         setAcCableScope(Boolean(q.acCableScope));
+  //       else if (q.acCable !== undefined && typeof q.acCable === "boolean")
+  //         setAcCableScope(Boolean(q.acCable));
+
+  //       if (q.govtApprovalScope !== undefined)
+  //         setGovtApprovalScope(Boolean(q.govtApprovalScope));
+  //       else if (
+  //         q.govtApproval !== undefined &&
+  //         typeof q.govtApproval === "boolean"
+  //       )
+  //         setGovtApprovalScope(Boolean(q.govtApproval));
+
+  //       if (q.civilWorkScope !== undefined)
+  //         setCivilWorkScope(Boolean(q.civilWorkScope));
+  //       else if (q.civilWork !== undefined && typeof q.civilWork === "boolean")
+  //         setCivilWorkScope(Boolean(q.civilWork));
+
+  //       if (q.wifiScope !== undefined) setWifiScope(Boolean(q.wifiScope));
+  //       else if (q.wifi !== undefined && typeof q.wifi === "boolean")
+  //         setWifiScope(Boolean(q.wifi));
+
+  //       if (q.unloadingScope !== undefined)
+  //         setUnloadingScope(Boolean(q.unloadingScope));
+  //       else if (q.unloading !== undefined && typeof q.unloading === "boolean")
+  //         setUnloadingScope(Boolean(q.unloading));
+
+  //       if (q.ebSanctionNotes !== undefined || q.ebSanctionLeft !== undefined)
+  //         setEbSanctionLeft(q.ebSanctionNotes ?? q.ebSanctionLeft ?? "EB sanction load 5kw");
+  //       if (q.ebSanctionRight !== undefined)
+  //         setEbSanctionRight(q.ebSanctionRight ?? "NO");
+  //       if (q.bankLoan !== undefined) setBankLoan(Boolean(q.bankLoan));
+
+  //       if (q.governmentApproval !== undefined)
+  //         setGovernmentApproval(q.governmentApproval ?? "");
+  //       if (q.civilWork !== undefined) setCivilWork(q.civilWork ?? "");
+  //       if (q.includingCivilWork !== undefined)
+  //         setIncludingCivilWork(q.includingCivilWork ?? "");
+  //       if (q.nos) {
+  //         setNos(q.nos);
+  //         const parsed = parseInt(q.nos, 10);
+  //         if (!isNaN(parsed) && parsed > 0) setQuantity(parsed);
+  //       } else if (q.quantity) {
+  //         setNos(String(q.quantity).padStart(2, "0"));
+  //       }
+  //       if (q.annualGeneration !== undefined)
+  //         setForecastedSolarGeneration(q.annualGeneration ?? "");
+  //       if (
+  //         q.dailyGenerationPerKw !== undefined &&
+  //         q.dailyGenerationPerKw !== null
+  //       )
+  //         setDailyGenerationPerKw(
+  //           q.dailyGenerationPerKw ? Number(q.dailyGenerationPerKw) : 5,
+  //         );
+  //       else if (q.dailyGeneration !== undefined && q.dailyGeneration !== null)
+  //         setDailyGenerationPerKw(
+  //           q.dailyGeneration ? Number(q.dailyGeneration) : 5,
+  //         );
+  //       if (q.energyRatePerAnnum !== undefined)
+  //         setEnergyRatePerAnnum(
+  //           q.energyRatePerAnnum ? Number(q.energyRatePerAnnum) : "",
+  //         );
+  //       if (q.paybackPeriod !== undefined)
+  //         setForecastedPaybackMonths(
+  //           q.paybackPeriod ? Math.round(q.paybackPeriod * 12) : "",
+  //         );
+  //       if (q.moduleProductWarranty !== undefined)
+  //         setModuleProductWarranty(q.moduleProductWarranty ?? "");
+  //       if (q.modulePerformanceWarranty !== undefined)
+  //         setModulePerformanceWarranty(q.modulePerformanceWarranty ?? "");
+  //       if (q.inverterWarranty !== undefined)
+  //         setInverterWarranty(q.inverterWarranty ?? "");
+
+  //       // Battery Specs
+  //       if (q.batteryMake) setBatteryMake(q.batteryMake);
+  //       if (q.batteryDescription) setBatteryDescription(q.batteryDescription);
+  //       if (q.batteryQuantity) setBatteryQuantity(q.batteryQuantity);
+
+  //       // Water Pump Specs
+  //       if (q.pumpCapacity) setPumpCapacity(q.pumpCapacity);
+  //       if (q.pumpHead) setPumpHead(q.pumpHead);
+  //       if (q.pumpType) setPumpType(q.pumpType);
+  //       if (q.headInMeters) setHeadInMeters(Number(q.headInMeters));
+  //       if (q.dischargeLpd) setDischargeLpd(Number(q.dischargeLpd));
+  //       if (q.motorRatingHp) setMotorRatingHp(Number(q.motorRatingHp));
+  //       if (q.pvModuleCapacity) setPvModuleCapacity(q.pvModuleCapacity);
+  //       if (q.controllerType) setControllerType(q.controllerType);
+  //       if (q.annexureText) setAnnexureText(q.annexureText);
+  //       if (q.unitConsists) setUnitConsists(q.unitConsists);
+  //       if (q.giStructureHeight) setGiStructureHeight(q.giStructureHeight);
+  //       if (q.civilScope !== undefined && q.civilScope !== null) {
+  //         setCivilScope(q.civilScope);
+  //         setCivilPlumbingChoice(q.civilScope);
+  //       }
+  //       if (q.plumbingScope !== undefined && q.plumbingScope !== null) {
+  //         setPlumbingScope(q.plumbingScope);
+  //       }
+  //       if (q.warranty) setWarranty(q.warranty);
+  //       if (q.timeRequired) setTimeRequired(q.timeRequired);
+  //       if (q.spaceRequired) setSpaceRequired(q.spaceRequired);
+  //       if (q.plantCost) setPlantCost(q.plantCost);
+  //       if (q.solarCameraCost) setSolarCameraCost(q.solarCameraCost);
+  //       if (q.panelWattage) setPanelWattage(Number(q.panelWattage));
+  //       if (q.panelQuantity) setPanelQuantity(Number(q.panelQuantity));
+  //       if (q.pumpQuantity) setPumpQuantity(Number(q.pumpQuantity));
+  //       if (q.phaseConnection) setPhaseConnection(q.phaseConnection);
+  //       if (q.giStructureSets) setGiStructureSets(Number(q.giStructureSets));
+
+  //       // Water Heater Specs
+  //       if (q.capacityLpd) setCapacityLpd(Number(q.capacityLpd));
+  //       if (q.collectorType) setCollectorType(q.collectorType);
+  //       if (q.innerTankMaterial) setInnerTankMaterial(q.innerTankMaterial);
+  //       if (q.outerTankMaterial) setOuterTankMaterial(q.outerTankMaterial);
+  //       if (q.insulation) setInsulation(q.insulation);
+  //       if (q.standFrame) setStandFrame(q.standFrame);
+  //       if (q.backupHeater) setBackupHeater(q.backupHeater);
+  //       if (q.heatingCoil) setHeatingCoil(q.heatingCoil);
+  //       if (q.heatingCoilKw) setHeatingCoilKw(Number(q.heatingCoilKw));
+  //       if (q.deliveryTerms) setDeliveryTerms(q.deliveryTerms);
+  //       if (q.waterHeaterType) setWaterHeaterType(q.waterHeaterType);
+  //       if (q.outerFinishColor) setOuterFinishColor(q.outerFinishColor);
+  //       if (q.tankTesting) setTankTesting(q.tankTesting);
+  //       if (q.workingPressure) setWorkingPressure(q.workingPressure);
+  //       if (q.numberOfTubes) setNumberOfTubes(q.numberOfTubes);
+  //       if (q.tubeDimensions) setTubeDimensions(q.tubeDimensions);
+  //       if (q.tubeLength) setTubeLength(q.tubeLength);
+  //       if (q.selectiveCoating) setSelectiveCoating(q.selectiveCoating);
+  //       if (q.glassTubeConstruction)
+  //         setGlassTubeConstruction(q.glassTubeConstruction);
+  //       if (q.solarAbsorbance) setSolarAbsorbance(q.solarAbsorbance);
+  //       if (q.solarEmittance) setSolarEmittance(q.solarEmittance);
+  //       if (q.vacuumPressure) setVacuumPressure(q.vacuumPressure);
+  //       if (q.ratedPressure) setRatedPressure(q.ratedPressure);
+  //       if (q.stagnationTemperature)
+  //         setStagnationTemperature(q.stagnationTemperature);
+  //       if (q.tankDiameter) setTankDiameter(q.tankDiameter);
+  //       if (q.spaceOccupied || q.waterHeaterQuotation?.spaceOccupied)
+  //         setSpaceOccupied(
+  //           q.spaceOccupied || q.waterHeaterQuotation?.spaceOccupied,
+  //         );
+
+  //       // Solar Water Heater Specific Charges & Scope
+  //       if (q.transportationCharge !== undefined && q.transportationCharge !== null) {
+  //         setTransportationCharge(String(q.transportationCharge));
+  //       } else if (q.waterHeaterQuotation?.transportationCharge !== undefined && q.waterHeaterQuotation?.transportationCharge !== null) {
+  //         setTransportationCharge(String(q.waterHeaterQuotation.transportationCharge));
+  //       }
+
+  //       if (q.installationCharge !== undefined && q.installationCharge !== null) {
+  //         setInstallationCharge(String(q.installationCharge));
+  //       } else if (q.installationCharges !== undefined && q.installationCharges !== null) {
+  //         setInstallationCharge(String(q.installationCharges));
+  //       } else if (q.waterHeaterQuotation?.installationCharge !== undefined && q.waterHeaterQuotation?.installationCharge !== null) {
+  //         setInstallationCharge(String(q.waterHeaterQuotation.installationCharge));
+  //       } else if (q.waterHeaterQuotation?.installationCharges !== undefined && q.waterHeaterQuotation?.installationCharges !== null) {
+  //         setInstallationCharge(String(q.waterHeaterQuotation.installationCharges));
+  //       }
+
+  //       if (q.packingAndForwardingCharge !== undefined && q.packingAndForwardingCharge !== null) {
+  //         setPackingAndForwardingCharge(String(q.packingAndForwardingCharge));
+  //       } else if (q.waterHeaterQuotation?.packingAndForwardingCharge !== undefined && q.waterHeaterQuotation?.packingAndForwardingCharge !== null) {
+  //         setPackingAndForwardingCharge(String(q.waterHeaterQuotation.packingAndForwardingCharge));
+  //       }
+
+  //       if (q.liftingAndSiteHandlingLaborCharges !== undefined && q.liftingAndSiteHandlingLaborCharges !== null) {
+  //         setLiftingAndSiteHandlingLaborCharges(String(q.liftingAndSiteHandlingLaborCharges));
+  //       } else if (q.waterHeaterQuotation?.liftingAndSiteHandlingLaborCharges !== undefined && q.waterHeaterQuotation?.liftingAndSiteHandlingLaborCharges !== null) {
+  //         setLiftingAndSiteHandlingLaborCharges(String(q.waterHeaterQuotation.liftingAndSiteHandlingLaborCharges));
+  //       }
+
+  //       if (q.necessaryPlumingWorks) {
+  //         setNecessaryPlumingWorks(String(q.necessaryPlumingWorks));
+  //       } else if (q.waterHeaterQuotation?.necessaryPlumingWorks) {
+  //         setNecessaryPlumingWorks(String(q.waterHeaterQuotation.necessaryPlumingWorks));
+  //       }
+
+  //       if (q.waterHeaterWarranty) {
+  //         setWaterHeaterWarranty(q.waterHeaterWarranty);
+  //       } else if (q.waterHeaterQuotation?.waterHeaterWarranty) {
+  //         setWaterHeaterWarranty(q.waterHeaterQuotation.waterHeaterWarranty);
+  //       } else if (q.warranty) {
+  //         setWaterHeaterWarranty(q.warranty);
+  //       } else if (q.waterHeaterQuotation?.warranty) {
+  //         setWaterHeaterWarranty(q.waterHeaterQuotation.warranty);
+  //       }
+
+  //       // Street Light Specs
+  //       if (q.lumens) setLumens(Number(q.lumens));
+  //       if (q.wattage) setWattage(Number(q.wattage));
+  //       if (q.pvPanelWattage) setPvPanelWattage(Number(q.pvPanelWattage));
+  //       if (q.pvPanelType) setPvPanelType(q.pvPanelType);
+  //       if (q.poleHeight) setPoleHeight(q.poleHeight);
+  //       if (q.autonomyDays) setAutonomyDays(Number(q.autonomyDays));
+  //       if (q.luminaireType) setLuminaireType(q.luminaireType);
+  //       if (q.batterySpecs) setBatterySpecs(q.batterySpecs);
+  //       if (q.batteryLife) setBatteryLife(q.batteryLife);
+  //       if (q.ledLife) setLedLife(q.ledLife);
+  //       if (q.transportAndInstallation)
+  //         setTransportAndInstallation(q.transportAndInstallation);
+
+  //       // 4. Step 4: Commercial Values & Financials
+  //       if (q.finalAmount || q.totalProjectCost)
+  //         setFinalQuotedAmount(Number(q.finalAmount || q.totalProjectCost));
+  //       if (q.ratePerKw) setRatePerKw(Number(q.ratePerKw));
+  //       if (q.subtotal || q.amount) setSubtotal(Number(q.subtotal || q.amount));
+  //       if (q.discount !== undefined) setDiscount(Number(q.discount));
+  //       if (q.gst !== undefined) setGst(Number(q.gst));
+  //       if (q.additionalCharges !== undefined)
+  //         setAdditionalCharges(Number(q.additionalCharges));
+  //       if (q.applySubsidy !== undefined)
+  //         setApplySubsidy(Boolean(q.applySubsidy));
+  //       if (q.subsidyScheme) setSubsidyScheme(q.subsidyScheme);
+  //       if (q.subsidyAmount !== undefined)
+  //         setSubsidyAmount(Number(q.subsidyAmount));
+  //       if (q.unitPrice) setUnitPrice(Number(q.unitPrice));
+  //       if (q.quantity) setQuantity(Number(q.quantity));
+  //       // if (q.paymentTerms) setPaymentTerms(q.paymentTerms);
+  //       if (q.validity) setOfferValidity(q.validity);
+  //       if (q.notes) setNotes(q.notes);
+
+  //       if (q.documentsNeeded) {
+  //         if (Array.isArray(q.documentsNeeded)) {
+  //           setDocumentsNeeded(q.documentsNeeded);
+  //         } else if (
+  //           typeof q.documentsNeeded === "string" &&
+  //           q.documentsNeeded.trim()
+  //         ) {
+  //           try {
+  //             const parsed = JSON.parse(q.documentsNeeded);
+  //             if (Array.isArray(parsed) && parsed.length > 0) {
+  //               setDocumentsNeeded(parsed);
+  //             }
+  //           } catch (_e) {}
+  //         }
+  //       }
+
+  //       // Components & Timelines Lists
+  //       if (
+  //         q.components &&
+  //         Array.isArray(q.components) &&
+  //         q.components.length > 0
+  //       ) {
+  //         setComponentsList(
+  //           q.components.map((c: any, idx: number) => ({
+  //             id: c.id || `comp-${idx}`,
+  //             componentName: c.componentName,
+  //             make: c.make || "",
+  //             description: c.description || "",
+  //             quantity: String(c.quantity || "1"),
+  //             displayOrder: c.displayOrder || idx + 1,
+  //           })),
+  //         );
+  //       }
+
+  //       if (
+  //         q.timelines &&
+  //         Array.isArray(q.timelines) &&
+  //         q.timelines.length > 0
+  //       ) {
+  //         setTimelinesList(
+  //           q.timelines.map((t: any, idx: number) => ({
+  //             id: t.id || `time-${idx}`,
+  //             stageName: t.stageName,
+  //             description: t.description || "",
+  //             durationDays: Number(t.durationDays || 1),
+  //             displayOrder: t.displayOrder || idx + 1,
+  //           })),
+  //         );
+  //       }
+
+  //       if (isEditAndApprove) {
+  //         toast.info(
+  //           `Edit & Approve: Pre-filled submitted quotation ${q.quotationNumber} (${q.version})`,
+  //         );
+  //       } else {
+  //         toast.info(
+  //           `Pre-filled revision data from ${q.quotationNumber} (${q.version})`,
+  //         );
+  //       }
+  //     } catch (err) {
+  //       console.error("Failed to load revision source quotation:", err);
+  //     }
+  //   }
+  //   loadRevisionSource();
+  // }, [revisionOfId, customers, isEditAndApprove]);
+  // A. Fetch the source quotation (runs immediately, not tied to customers)
   useEffect(() => {
     if (!revisionOfId) return;
+    const controller = new AbortController();
 
-    async function loadRevisionSource() {
+    setIsLoadingQuotation(true);
+    setQuotationLoadError(null);
+
+    (async () => {
       try {
-        const res = await fetch(`/api/quotations/${revisionOfId}`);
-        if (!res.ok) return;
-        const q = await res.json();
-
-        const currentVNum =
-          parseInt(String(q.version || "1").replace(/\D/g, ""), 10) || 1;
-        setSourceRevisionInfo({
-          id: q.id,
-          quotationNumber: q.quotationNumber,
-          version: q.version,
-          status: q.status,
-          createdBy: q.createdBy,
-          createdRole: q.createdRole,
-          rejectedDate: q.rejectedDate,
-          rejectionReason: q.rejectionReason,
-          parentQuotationId: q.parentQuotationId,
-          isEditAndApprove,
-          nextVersion: `V${currentVNum + 1}`,
+        const res = await fetch(`/api/quotations/${revisionOfId}`, {
+          signal: controller.signal,
         });
+        if (!res.ok) {
+          throw new Error(
+            res.status === 404
+              ? "This quotation was not found."
+              : res.status === 403
+                ? "You do not have access to this quotation."
+                : "Failed to load the quotation.",
+          );
+        }
+        setSourceQuotation(await res.json());
+      } catch (err: any) {
+        if (err?.name === "AbortError") return;
+        setQuotationLoadError(err?.message || "Failed to load the quotation.");
+        setIsLoadingQuotation(false);
+      }
+    })();
 
-        // 1. Step 1: Customer Snapshot & State - REUSE handleSelectCustomer
-        const targetCustomerId = q.customerId || q.customer?.id || "";
-        const matchedLead = customers.find(
-          (c) =>
-            (targetCustomerId && c.id === targetCustomerId) ||
-            (q.mobileNumber && c.phone === q.mobileNumber) ||
-            (q.customerName && c.name === q.customerName),
+    return () => controller.abort();
+  }, [revisionOfId, reloadKey]);
+
+  // B. Apply it to the form ONCE (after leads are loaded so customer matching works)
+  useEffect(() => {
+    if (!sourceQuotation || isLoadingUser) return;
+    if (appliedQuotationIdRef.current === sourceQuotation.id) return;
+    appliedQuotationIdRef.current = sourceQuotation.id;
+
+    const q = sourceQuotation;
+    try {
+      const currentVNum =
+        parseInt(String(q.version || "1").replace(/\D/g, ""), 10) || 1;
+      setSourceRevisionInfo({
+        id: q.id,
+        quotationNumber: q.quotationNumber,
+        version: q.version,
+        status: q.status,
+        createdBy: q.createdBy,
+        createdRole: q.createdRole,
+        rejectedDate: q.rejectedDate,
+        rejectionReason: q.rejectionReason,
+        parentQuotationId: q.parentQuotationId,
+        isEditAndApprove,
+        nextVersion: `V${currentVNum + 1}`,
+      });
+
+      // 1. Step 1: Customer Snapshot & State - REUSE handleSelectCustomer
+      const targetCustomerId = q.customerId || q.customer?.id || "";
+      const matchedLead = customers.find(
+        (c) =>
+          (targetCustomerId && c.id === targetCustomerId) ||
+          (q.mobileNumber && c.phone === q.mobileNumber) ||
+          (q.customerName && c.name === q.customerName),
+      );
+
+      const custToSelect: Customer = matchedLead || {
+        id: targetCustomerId || `cust-${q.id}`,
+        name: q.customerName || q.submittedTo || "",
+        phone: q.mobileNumber || q.contactNumber || "",
+        email: q.email || "",
+        city: q.city || "Chennai",
+        address: q.address || "",
+        pipelineStage: "Lead",
+        channelPartner: q.channelPartner || "Direct",
+      };
+
+      handleSelectCustomer(custToSelect, true);
+      // Restore quotation-specific customer details.
+      // These must take priority over the original lead details.
+      setSubmittedTo(
+        q.customerName || q.submittedTo || custToSelect.name || "",
+      );
+      setAddress(q.address ?? q.customerAddress ?? q.installationAddress ?? "");
+      setContactNumber(
+        q.mobileNumber || q.contactNumber || custToSelect.phone || "",
+      );
+      setEmail(q.email ?? custToSelect.email ?? "");
+      setCity(q.city ?? custToSelect.city ?? "Chennai");
+
+      // 2. Step 2: Category & Variant
+      if (q.category) setCategory(q.category);
+      if (q.variant && q.variant !== "-") setVariant(q.variant);
+
+      // Commercial Fields Mode
+      if (q.customerType) {
+        const isComm =
+          q.customerType === "COMMERCIAL" || q.customerType === "Commercial";
+        handleCustomerTypeChange(isComm ? "Commercial" : "Residential");
+      }
+      if (q.companyName) setCompanyName(q.companyName);
+      if (q.gstNumber) setGstNumber(q.gstNumber);
+      if (q.contactPersonName) setContactPersonName(q.contactPersonName);
+      // if (q.contactPersonDesignation)
+      //   setContactPersonDesignation(q.contactPersonDesignation);
+      if (q.sanctionedLoad) setSanctionedLoad(Number(q.sanctionedLoad));
+      if (q.sanctionedLoadUnit)
+        setSanctionedLoadUnit(q.sanctionedLoadUnit as any);
+      if (q.exportConfiguration)
+        setExportConfiguration(q.exportConfiguration as any);
+      if (q.zeroExportDevice) setZeroExportDevice(q.zeroExportDevice as any);
+      if (q.plantLife) setPlantLife(Number(q.plantLife));
+      if (q.monthlySavings)
+        setMonthlySavingsAfterSolar(Number(q.monthlySavings));
+      if (q.ebBillBeforeSolar !== undefined && q.ebBillBeforeSolar !== null)
+        setEbBillBeforeSolar(Number(q.ebBillBeforeSolar));
+      if (q.ebBillAfterSolar !== undefined && q.ebBillAfterSolar !== null) {
+        setEbBillAfterSolar(q.ebBillAfterSolar);
+        if (!q.monthlySavings && !isNaN(Number(q.ebBillAfterSolar)))
+          setMonthlySavingsAfterSolar(Number(q.ebBillAfterSolar));
+      }
+      if (q.dailyGenerationPerKw)
+        setDailyGenerationPerKw(Number(q.dailyGenerationPerKw));
+      else if (q.dailyGeneration)
+        setDailyGenerationPerKw(Number(q.dailyGeneration));
+      if (q.energyRate) setEnergyRatePerAnnum(Number(q.energyRate));
+      if (q.ebSanctionUpgradeRequired !== undefined)
+        setEbSanctionUpgradeRequired(Boolean(q.ebSanctionUpgradeRequired));
+      if (q.currentEbSanctionedLoad)
+        setCurrentEbSanctionedLoad(Number(q.currentEbSanctionedLoad));
+      if (q.requiredEbSanctionedLoad)
+        setRequiredEbSanctionedLoad(Number(q.requiredEbSanctionedLoad));
+      if (q.sanctionLoadUpgradeFee)
+        setSanctionLoadUpgradeFee(Number(q.sanctionLoadUpgradeFee));
+      if (q.ebBillFrequency) setEbBillFrequency(q.ebBillFrequency as any);
+
+      // 3. Step 3: Technical Specs
+      if (q.systemSizeKw) {
+        setSystemCapacity(`${q.systemSizeKw}`);
+        setPlantCapacity(`${q.systemSizeKw}`);
+      }
+      if (q.subsidyScheme !== undefined)
+        setSubsidyScheme(q.subsidyScheme ?? "");
+      if (q.ebNumber !== undefined) setEbNumber(q.ebNumber ?? "");
+      if (q.tariff !== undefined) setTariff(q.tariff ?? "");
+      if (q.panelBrand !== undefined) setModuleTechnology(q.panelBrand ?? "");
+      if (q.structureType !== undefined)
+        setMountingStructureTechnology(q.structureType ?? "");
+      if (q.projectType !== undefined) setProjectType(q.projectType ?? "");
+      if (
+        q.requiredSpace !== undefined &&
+        q.requiredSpace !== null &&
+        q.requiredSpace !== ""
+      ) {
+        setRequiredSpace(String(q.requiredSpace));
+        setIsSpaceUserOverridden(true);
+      }
+      if (q.schemeType !== undefined) setSchemeType(q.schemeType ?? "");
+      if (q.reference !== undefined) setReference(q.reference ?? "");
+
+      if (q.acCableScope !== undefined)
+        setAcCableScope(Boolean(q.acCableScope));
+      else if (q.acCable !== undefined && typeof q.acCable === "boolean")
+        setAcCableScope(Boolean(q.acCable));
+
+      if (q.govtApprovalScope !== undefined)
+        setGovtApprovalScope(Boolean(q.govtApprovalScope));
+      else if (
+        q.govtApproval !== undefined &&
+        typeof q.govtApproval === "boolean"
+      )
+        setGovtApprovalScope(Boolean(q.govtApproval));
+
+      if (q.civilWorkScope !== undefined)
+        setCivilWorkScope(Boolean(q.civilWorkScope));
+      else if (q.civilWork !== undefined && typeof q.civilWork === "boolean")
+        setCivilWorkScope(Boolean(q.civilWork));
+
+      if (q.wifiScope !== undefined) setWifiScope(Boolean(q.wifiScope));
+      else if (q.wifi !== undefined && typeof q.wifi === "boolean")
+        setWifiScope(Boolean(q.wifi));
+
+      if (q.unloadingScope !== undefined)
+        setUnloadingScope(Boolean(q.unloadingScope));
+      else if (q.unloading !== undefined && typeof q.unloading === "boolean")
+        setUnloadingScope(Boolean(q.unloading));
+
+      if (q.ebSanctionNotes !== undefined || q.ebSanctionLeft !== undefined)
+        setEbSanctionLeft(
+          q.ebSanctionNotes ?? q.ebSanctionLeft ?? "EB sanction load 5kw",
+        );
+      if (q.ebSanctionRight !== undefined)
+        setEbSanctionRight(q.ebSanctionRight ?? "NO");
+      if (q.bankLoan !== undefined) setBankLoan(Boolean(q.bankLoan));
+
+      if (q.governmentApproval !== undefined)
+        setGovernmentApproval(q.governmentApproval ?? "");
+      if (q.civilWork !== undefined) setCivilWork(q.civilWork ?? "");
+      if (q.includingCivilWork !== undefined)
+        setIncludingCivilWork(q.includingCivilWork ?? "");
+      if (q.nos) {
+        setNos(q.nos);
+        const parsed = parseInt(q.nos, 10);
+        if (!isNaN(parsed) && parsed > 0) setQuantity(parsed);
+      } else if (q.quantity) {
+        setNos(String(q.quantity).padStart(2, "0"));
+      }
+      if (q.annualGeneration !== undefined)
+        setForecastedSolarGeneration(q.annualGeneration ?? "");
+      if (
+        q.dailyGenerationPerKw !== undefined &&
+        q.dailyGenerationPerKw !== null
+      )
+        setDailyGenerationPerKw(
+          q.dailyGenerationPerKw ? Number(q.dailyGenerationPerKw) : 5,
+        );
+      else if (q.dailyGeneration !== undefined && q.dailyGeneration !== null)
+        setDailyGenerationPerKw(
+          q.dailyGeneration ? Number(q.dailyGeneration) : 5,
+        );
+      if (q.energyRatePerAnnum !== undefined)
+        setEnergyRatePerAnnum(
+          q.energyRatePerAnnum ? Number(q.energyRatePerAnnum) : "",
+        );
+      if (q.paybackPeriod !== undefined)
+        setForecastedPaybackMonths(
+          q.paybackPeriod ? Math.round(q.paybackPeriod * 12) : "",
+        );
+      if (q.moduleProductWarranty !== undefined)
+        setModuleProductWarranty(q.moduleProductWarranty ?? "");
+      if (q.modulePerformanceWarranty !== undefined)
+        setModulePerformanceWarranty(q.modulePerformanceWarranty ?? "");
+      if (q.inverterWarranty !== undefined)
+        setInverterWarranty(q.inverterWarranty ?? "");
+
+      // Battery Specs
+      if (q.batteryMake) setBatteryMake(q.batteryMake);
+      if (q.batteryDescription) setBatteryDescription(q.batteryDescription);
+      if (q.batteryQuantity) setBatteryQuantity(q.batteryQuantity);
+
+      // Water Pump Specs
+      if (q.pumpCapacity) setPumpCapacity(q.pumpCapacity);
+      if (q.pumpHead) setPumpHead(q.pumpHead);
+      if (q.pumpType) setPumpType(q.pumpType);
+      if (q.headInMeters) setHeadInMeters(Number(q.headInMeters));
+      if (q.dischargeLpd) setDischargeLpd(Number(q.dischargeLpd));
+      if (q.motorRatingHp) setMotorRatingHp(Number(q.motorRatingHp));
+      if (q.pvModuleCapacity) setPvModuleCapacity(q.pvModuleCapacity);
+      if (q.controllerType) setControllerType(q.controllerType);
+      if (q.annexureText) setAnnexureText(q.annexureText);
+      if (q.unitConsists) setUnitConsists(q.unitConsists);
+      if (q.giStructureHeight) setGiStructureHeight(q.giStructureHeight);
+      if (q.civilScope !== undefined && q.civilScope !== null) {
+        setCivilScope(q.civilScope);
+        setCivilPlumbingChoice(q.civilScope);
+      }
+      if (q.plumbingScope !== undefined && q.plumbingScope !== null) {
+        setPlumbingScope(q.plumbingScope);
+      }
+      if (q.warranty) setWarranty(q.warranty);
+      if (q.timeRequired) setTimeRequired(q.timeRequired);
+      if (q.spaceRequired) setSpaceRequired(q.spaceRequired);
+      if (q.plantCost) setPlantCost(q.plantCost);
+      if (q.solarCameraCost) setSolarCameraCost(q.solarCameraCost);
+      if (q.panelWattage) setPanelWattage(Number(q.panelWattage));
+      if (q.panelQuantity) setPanelQuantity(Number(q.panelQuantity));
+      if (q.pumpQuantity) setPumpQuantity(Number(q.pumpQuantity));
+      if (q.phaseConnection) setPhaseConnection(q.phaseConnection);
+      if (q.giStructureSets) setGiStructureSets(Number(q.giStructureSets));
+
+      // Water Heater Specs
+      if (q.capacityLpd) setCapacityLpd(Number(q.capacityLpd));
+      if (q.collectorType) setCollectorType(q.collectorType);
+      if (q.innerTankMaterial) setInnerTankMaterial(q.innerTankMaterial);
+      if (q.outerTankMaterial) setOuterTankMaterial(q.outerTankMaterial);
+      if (q.insulation) setInsulation(q.insulation);
+      if (q.standFrame) setStandFrame(q.standFrame);
+      if (q.backupHeater) setBackupHeater(q.backupHeater);
+      if (q.heatingCoil) setHeatingCoil(q.heatingCoil);
+      if (q.heatingCoilKw) setHeatingCoilKw(Number(q.heatingCoilKw));
+      if (q.deliveryTerms) setDeliveryTerms(q.deliveryTerms);
+      if (q.waterHeaterType) setWaterHeaterType(q.waterHeaterType);
+      if (q.outerFinishColor) setOuterFinishColor(q.outerFinishColor);
+      if (q.tankTesting) setTankTesting(q.tankTesting);
+      if (q.workingPressure) setWorkingPressure(q.workingPressure);
+      if (q.numberOfTubes) setNumberOfTubes(q.numberOfTubes);
+      if (q.tubeDimensions) setTubeDimensions(q.tubeDimensions);
+      if (q.tubeLength) setTubeLength(q.tubeLength);
+      if (q.selectiveCoating) setSelectiveCoating(q.selectiveCoating);
+      if (q.glassTubeConstruction)
+        setGlassTubeConstruction(q.glassTubeConstruction);
+      if (q.solarAbsorbance) setSolarAbsorbance(q.solarAbsorbance);
+      if (q.solarEmittance) setSolarEmittance(q.solarEmittance);
+      if (q.vacuumPressure) setVacuumPressure(q.vacuumPressure);
+      if (q.ratedPressure) setRatedPressure(q.ratedPressure);
+      if (q.stagnationTemperature)
+        setStagnationTemperature(q.stagnationTemperature);
+      if (q.tankDiameter) setTankDiameter(q.tankDiameter);
+      if (q.spaceOccupied || q.waterHeaterQuotation?.spaceOccupied)
+        setSpaceOccupied(
+          q.spaceOccupied || q.waterHeaterQuotation?.spaceOccupied,
         );
 
-        const custToSelect: Customer = matchedLead || {
-          id: targetCustomerId || `cust-${q.id}`,
-          name: q.customerName || q.submittedTo || "",
-          phone: q.mobileNumber || q.contactNumber || "",
-          email: q.email || "",
-          city: q.city || "Chennai",
-          address: q.address || "",
-          pipelineStage: "Lead",
-          channelPartner: q.channelPartner || "Direct",
-        };
-
-        handleSelectCustomer(custToSelect, true);
-
-        // 2. Step 2: Category & Variant
-        if (q.category) setCategory(q.category);
-        if (q.variant && q.variant !== "-") setVariant(q.variant);
-
-        // Commercial Fields Mode
-        if (q.customerType) {
-          const isComm =
-            q.customerType === "COMMERCIAL" || q.customerType === "Commercial";
-          handleCustomerTypeChange(isComm ? "Commercial" : "Residential");
-        }
-        if (q.companyName) setCompanyName(q.companyName);
-        if (q.gstNumber) setGstNumber(q.gstNumber);
-        if (q.contactPersonName) setContactPersonName(q.contactPersonName);
-        // if (q.contactPersonDesignation)
-        //   setContactPersonDesignation(q.contactPersonDesignation);
-        if (q.sanctionedLoad) setSanctionedLoad(Number(q.sanctionedLoad));
-        if (q.sanctionedLoadUnit)
-          setSanctionedLoadUnit(q.sanctionedLoadUnit as any);
-        if (q.exportConfiguration)
-          setExportConfiguration(q.exportConfiguration as any);
-        if (q.zeroExportDevice) setZeroExportDevice(q.zeroExportDevice as any);
-        if (q.plantLife) setPlantLife(Number(q.plantLife));
-        if (q.monthlySavings)
-          setMonthlySavingsAfterSolar(Number(q.monthlySavings));
-        if (q.ebBillBeforeSolar !== undefined && q.ebBillBeforeSolar !== null)
-          setEbBillBeforeSolar(Number(q.ebBillBeforeSolar));
-        if (q.ebBillAfterSolar !== undefined && q.ebBillAfterSolar !== null) {
-          setEbBillAfterSolar(q.ebBillAfterSolar);
-          if (!q.monthlySavings && !isNaN(Number(q.ebBillAfterSolar)))
-            setMonthlySavingsAfterSolar(Number(q.ebBillAfterSolar));
-        }
-        if (q.dailyGenerationPerKw)
-          setDailyGenerationPerKw(Number(q.dailyGenerationPerKw));
-        else if (q.dailyGeneration)
-          setDailyGenerationPerKw(Number(q.dailyGeneration));
-        if (q.energyRate) setEnergyRatePerAnnum(Number(q.energyRate));
-        if (q.ebSanctionUpgradeRequired !== undefined)
-          setEbSanctionUpgradeRequired(Boolean(q.ebSanctionUpgradeRequired));
-        if (q.currentEbSanctionedLoad)
-          setCurrentEbSanctionedLoad(Number(q.currentEbSanctionedLoad));
-        if (q.requiredEbSanctionedLoad)
-          setRequiredEbSanctionedLoad(Number(q.requiredEbSanctionedLoad));
-        if (q.sanctionLoadUpgradeFee)
-          setSanctionLoadUpgradeFee(Number(q.sanctionLoadUpgradeFee));
-        if (q.ebBillFrequency) setEbBillFrequency(q.ebBillFrequency as any);
-
-        // 3. Step 3: Technical Specs
-        if (q.systemSizeKw) {
-          setSystemCapacity(`${q.systemSizeKw}`);
-          setPlantCapacity(`${q.systemSizeKw}`);
-        }
-        if (q.subsidyScheme !== undefined)
-          setSubsidyScheme(q.subsidyScheme ?? "");
-        if (q.ebNumber !== undefined) setEbNumber(q.ebNumber ?? "");
-        if (q.tariff !== undefined) setTariff(q.tariff ?? "");
-        if (q.panelBrand !== undefined) setModuleTechnology(q.panelBrand ?? "");
-        if (q.structureType !== undefined)
-          setMountingStructureTechnology(q.structureType ?? "");
-        if (q.projectType !== undefined) setProjectType(q.projectType ?? "");
-        if (
-          q.requiredSpace !== undefined &&
-          q.requiredSpace !== null &&
-          q.requiredSpace !== ""
-        ) {
-          setRequiredSpace(String(q.requiredSpace));
-          setIsSpaceUserOverridden(true);
-        }
-        if (q.schemeType !== undefined) setSchemeType(q.schemeType ?? "");
-        if (q.reference !== undefined) setReference(q.reference ?? "");
-
-        if (q.acCableScope !== undefined)
-          setAcCableScope(Boolean(q.acCableScope));
-        else if (q.acCable !== undefined && typeof q.acCable === "boolean")
-          setAcCableScope(Boolean(q.acCable));
-
-        if (q.govtApprovalScope !== undefined)
-          setGovtApprovalScope(Boolean(q.govtApprovalScope));
-        else if (
-          q.govtApproval !== undefined &&
-          typeof q.govtApproval === "boolean"
-        )
-          setGovtApprovalScope(Boolean(q.govtApproval));
-
-        if (q.civilWorkScope !== undefined)
-          setCivilWorkScope(Boolean(q.civilWorkScope));
-        else if (q.civilWork !== undefined && typeof q.civilWork === "boolean")
-          setCivilWorkScope(Boolean(q.civilWork));
-
-        if (q.wifiScope !== undefined) setWifiScope(Boolean(q.wifiScope));
-        else if (q.wifi !== undefined && typeof q.wifi === "boolean")
-          setWifiScope(Boolean(q.wifi));
-
-        if (q.unloadingScope !== undefined)
-          setUnloadingScope(Boolean(q.unloadingScope));
-        else if (q.unloading !== undefined && typeof q.unloading === "boolean")
-          setUnloadingScope(Boolean(q.unloading));
-
-        if (q.ebSanctionNotes !== undefined || q.ebSanctionLeft !== undefined)
-          setEbSanctionLeft(q.ebSanctionNotes ?? q.ebSanctionLeft ?? "EB sanction load 5kw");
-        if (q.ebSanctionRight !== undefined)
-          setEbSanctionRight(q.ebSanctionRight ?? "NO");
-        if (q.bankLoan !== undefined) setBankLoan(Boolean(q.bankLoan));
-
-        if (q.governmentApproval !== undefined)
-          setGovernmentApproval(q.governmentApproval ?? "");
-        if (q.civilWork !== undefined) setCivilWork(q.civilWork ?? "");
-        if (q.includingCivilWork !== undefined)
-          setIncludingCivilWork(q.includingCivilWork ?? "");
-        if (q.nos) {
-          setNos(q.nos);
-          const parsed = parseInt(q.nos, 10);
-          if (!isNaN(parsed) && parsed > 0) setQuantity(parsed);
-        } else if (q.quantity) {
-          setNos(String(q.quantity).padStart(2, "0"));
-        }
-        if (q.annualGeneration !== undefined)
-          setForecastedSolarGeneration(q.annualGeneration ?? "");
-        if (
-          q.dailyGenerationPerKw !== undefined &&
-          q.dailyGenerationPerKw !== null
-        )
-          setDailyGenerationPerKw(
-            q.dailyGenerationPerKw ? Number(q.dailyGenerationPerKw) : 5,
-          );
-        else if (q.dailyGeneration !== undefined && q.dailyGeneration !== null)
-          setDailyGenerationPerKw(
-            q.dailyGeneration ? Number(q.dailyGeneration) : 5,
-          );
-        if (q.energyRatePerAnnum !== undefined)
-          setEnergyRatePerAnnum(
-            q.energyRatePerAnnum ? Number(q.energyRatePerAnnum) : "",
-          );
-        if (q.paybackPeriod !== undefined)
-          setForecastedPaybackMonths(
-            q.paybackPeriod ? Math.round(q.paybackPeriod * 12) : "",
-          );
-        if (q.moduleProductWarranty !== undefined)
-          setModuleProductWarranty(q.moduleProductWarranty ?? "");
-        if (q.modulePerformanceWarranty !== undefined)
-          setModulePerformanceWarranty(q.modulePerformanceWarranty ?? "");
-        if (q.inverterWarranty !== undefined)
-          setInverterWarranty(q.inverterWarranty ?? "");
-
-        // Battery Specs
-        if (q.batteryMake) setBatteryMake(q.batteryMake);
-        if (q.batteryDescription) setBatteryDescription(q.batteryDescription);
-        if (q.batteryQuantity) setBatteryQuantity(q.batteryQuantity);
-
-        // Water Pump Specs
-        if (q.pumpCapacity) setPumpCapacity(q.pumpCapacity);
-        if (q.pumpHead) setPumpHead(q.pumpHead);
-        if (q.pumpType) setPumpType(q.pumpType);
-        if (q.headInMeters) setHeadInMeters(Number(q.headInMeters));
-        if (q.dischargeLpd) setDischargeLpd(Number(q.dischargeLpd));
-        if (q.motorRatingHp) setMotorRatingHp(Number(q.motorRatingHp));
-        if (q.pvModuleCapacity) setPvModuleCapacity(q.pvModuleCapacity);
-        if (q.controllerType) setControllerType(q.controllerType);
-        if (q.annexureText) setAnnexureText(q.annexureText);
-        if (q.unitConsists) setUnitConsists(q.unitConsists);
-        if (q.giStructureHeight) setGiStructureHeight(q.giStructureHeight);
-        if (q.civilScope !== undefined && q.civilScope !== null) {
-          setCivilScope(q.civilScope);
-          setCivilPlumbingChoice(q.civilScope);
-        }
-        if (q.plumbingScope !== undefined && q.plumbingScope !== null) {
-          setPlumbingScope(q.plumbingScope);
-        }
-        if (q.warranty) setWarranty(q.warranty);
-        if (q.timeRequired) setTimeRequired(q.timeRequired);
-        if (q.spaceRequired) setSpaceRequired(q.spaceRequired);
-        if (q.plantCost) setPlantCost(q.plantCost);
-        if (q.solarCameraCost) setSolarCameraCost(q.solarCameraCost);
-        if (q.panelWattage) setPanelWattage(Number(q.panelWattage));
-        if (q.panelQuantity) setPanelQuantity(Number(q.panelQuantity));
-        if (q.pumpQuantity) setPumpQuantity(Number(q.pumpQuantity));
-        if (q.phaseConnection) setPhaseConnection(q.phaseConnection);
-        if (q.giStructureSets) setGiStructureSets(Number(q.giStructureSets));
-
-        // Water Heater Specs
-        if (q.capacityLpd) setCapacityLpd(Number(q.capacityLpd));
-        if (q.collectorType) setCollectorType(q.collectorType);
-        if (q.innerTankMaterial) setInnerTankMaterial(q.innerTankMaterial);
-        if (q.outerTankMaterial) setOuterTankMaterial(q.outerTankMaterial);
-        if (q.insulation) setInsulation(q.insulation);
-        if (q.standFrame) setStandFrame(q.standFrame);
-        if (q.backupHeater) setBackupHeater(q.backupHeater);
-        if (q.heatingCoil) setHeatingCoil(q.heatingCoil);
-        if (q.heatingCoilKw) setHeatingCoilKw(Number(q.heatingCoilKw));
-        if (q.deliveryTerms) setDeliveryTerms(q.deliveryTerms);
-        if (q.waterHeaterType) setWaterHeaterType(q.waterHeaterType);
-        if (q.outerFinishColor) setOuterFinishColor(q.outerFinishColor);
-        if (q.tankTesting) setTankTesting(q.tankTesting);
-        if (q.workingPressure) setWorkingPressure(q.workingPressure);
-        if (q.numberOfTubes) setNumberOfTubes(q.numberOfTubes);
-        if (q.tubeDimensions) setTubeDimensions(q.tubeDimensions);
-        if (q.tubeLength) setTubeLength(q.tubeLength);
-        if (q.selectiveCoating) setSelectiveCoating(q.selectiveCoating);
-        if (q.glassTubeConstruction)
-          setGlassTubeConstruction(q.glassTubeConstruction);
-        if (q.solarAbsorbance) setSolarAbsorbance(q.solarAbsorbance);
-        if (q.solarEmittance) setSolarEmittance(q.solarEmittance);
-        if (q.vacuumPressure) setVacuumPressure(q.vacuumPressure);
-        if (q.ratedPressure) setRatedPressure(q.ratedPressure);
-        if (q.stagnationTemperature)
-          setStagnationTemperature(q.stagnationTemperature);
-        if (q.tankDiameter) setTankDiameter(q.tankDiameter);
-        if (q.spaceOccupied || q.waterHeaterQuotation?.spaceOccupied)
-          setSpaceOccupied(
-            q.spaceOccupied || q.waterHeaterQuotation?.spaceOccupied,
-          );
-
-        // Solar Water Heater Specific Charges & Scope
-        if (q.transportationCharge !== undefined && q.transportationCharge !== null) {
-          setTransportationCharge(String(q.transportationCharge));
-        } else if (q.waterHeaterQuotation?.transportationCharge !== undefined && q.waterHeaterQuotation?.transportationCharge !== null) {
-          setTransportationCharge(String(q.waterHeaterQuotation.transportationCharge));
-        }
-
-        if (q.installationCharge !== undefined && q.installationCharge !== null) {
-          setInstallationCharge(String(q.installationCharge));
-        } else if (q.installationCharges !== undefined && q.installationCharges !== null) {
-          setInstallationCharge(String(q.installationCharges));
-        } else if (q.waterHeaterQuotation?.installationCharge !== undefined && q.waterHeaterQuotation?.installationCharge !== null) {
-          setInstallationCharge(String(q.waterHeaterQuotation.installationCharge));
-        } else if (q.waterHeaterQuotation?.installationCharges !== undefined && q.waterHeaterQuotation?.installationCharges !== null) {
-          setInstallationCharge(String(q.waterHeaterQuotation.installationCharges));
-        }
-
-        if (q.packingAndForwardingCharge !== undefined && q.packingAndForwardingCharge !== null) {
-          setPackingAndForwardingCharge(String(q.packingAndForwardingCharge));
-        } else if (q.waterHeaterQuotation?.packingAndForwardingCharge !== undefined && q.waterHeaterQuotation?.packingAndForwardingCharge !== null) {
-          setPackingAndForwardingCharge(String(q.waterHeaterQuotation.packingAndForwardingCharge));
-        }
-
-        if (q.liftingAndSiteHandlingLaborCharges !== undefined && q.liftingAndSiteHandlingLaborCharges !== null) {
-          setLiftingAndSiteHandlingLaborCharges(String(q.liftingAndSiteHandlingLaborCharges));
-        } else if (q.waterHeaterQuotation?.liftingAndSiteHandlingLaborCharges !== undefined && q.waterHeaterQuotation?.liftingAndSiteHandlingLaborCharges !== null) {
-          setLiftingAndSiteHandlingLaborCharges(String(q.waterHeaterQuotation.liftingAndSiteHandlingLaborCharges));
-        }
-
-        if (q.necessaryPlumingWorks) {
-          setNecessaryPlumingWorks(String(q.necessaryPlumingWorks));
-        } else if (q.waterHeaterQuotation?.necessaryPlumingWorks) {
-          setNecessaryPlumingWorks(String(q.waterHeaterQuotation.necessaryPlumingWorks));
-        }
-
-        if (q.waterHeaterWarranty) {
-          setWaterHeaterWarranty(q.waterHeaterWarranty);
-        } else if (q.waterHeaterQuotation?.waterHeaterWarranty) {
-          setWaterHeaterWarranty(q.waterHeaterQuotation.waterHeaterWarranty);
-        } else if (q.warranty) {
-          setWaterHeaterWarranty(q.warranty);
-        } else if (q.waterHeaterQuotation?.warranty) {
-          setWaterHeaterWarranty(q.waterHeaterQuotation.warranty);
-        }
-
-        // Street Light Specs
-        if (q.lumens) setLumens(Number(q.lumens));
-        if (q.wattage) setWattage(Number(q.wattage));
-        if (q.pvPanelWattage) setPvPanelWattage(Number(q.pvPanelWattage));
-        if (q.pvPanelType) setPvPanelType(q.pvPanelType);
-        if (q.poleHeight) setPoleHeight(q.poleHeight);
-        if (q.autonomyDays) setAutonomyDays(Number(q.autonomyDays));
-        if (q.luminaireType) setLuminaireType(q.luminaireType);
-        if (q.batterySpecs) setBatterySpecs(q.batterySpecs);
-        if (q.batteryLife) setBatteryLife(q.batteryLife);
-        if (q.ledLife) setLedLife(q.ledLife);
-        if (q.transportAndInstallation)
-          setTransportAndInstallation(q.transportAndInstallation);
-
-        // 4. Step 4: Commercial Values & Financials
-        if (q.finalAmount || q.totalProjectCost)
-          setFinalQuotedAmount(Number(q.finalAmount || q.totalProjectCost));
-        if (q.ratePerKw) setRatePerKw(Number(q.ratePerKw));
-        if (q.subtotal || q.amount) setSubtotal(Number(q.subtotal || q.amount));
-        if (q.discount !== undefined) setDiscount(Number(q.discount));
-        if (q.gst !== undefined) setGst(Number(q.gst));
-        if (q.additionalCharges !== undefined)
-          setAdditionalCharges(Number(q.additionalCharges));
-        if (q.applySubsidy !== undefined)
-          setApplySubsidy(Boolean(q.applySubsidy));
-        if (q.subsidyScheme) setSubsidyScheme(q.subsidyScheme);
-        if (q.subsidyAmount !== undefined)
-          setSubsidyAmount(Number(q.subsidyAmount));
-        if (q.unitPrice) setUnitPrice(Number(q.unitPrice));
-        if (q.quantity) setQuantity(Number(q.quantity));
-        // if (q.paymentTerms) setPaymentTerms(q.paymentTerms);
-        if (q.validity) setOfferValidity(q.validity);
-        if (q.notes) setNotes(q.notes);
-
-        if (q.documentsNeeded) {
-          if (Array.isArray(q.documentsNeeded)) {
-            setDocumentsNeeded(q.documentsNeeded);
-          } else if (
-            typeof q.documentsNeeded === "string" &&
-            q.documentsNeeded.trim()
-          ) {
-            try {
-              const parsed = JSON.parse(q.documentsNeeded);
-              if (Array.isArray(parsed) && parsed.length > 0) {
-                setDocumentsNeeded(parsed);
-              }
-            } catch (_e) {}
-          }
-        }
-
-        // Components & Timelines Lists
-        if (
-          q.components &&
-          Array.isArray(q.components) &&
-          q.components.length > 0
-        ) {
-          setComponentsList(
-            q.components.map((c: any, idx: number) => ({
-              id: c.id || `comp-${idx}`,
-              componentName: c.componentName,
-              make: c.make || "",
-              description: c.description || "",
-              quantity: String(c.quantity || "1"),
-              displayOrder: c.displayOrder || idx + 1,
-            })),
-          );
-        }
-
-        if (
-          q.timelines &&
-          Array.isArray(q.timelines) &&
-          q.timelines.length > 0
-        ) {
-          setTimelinesList(
-            q.timelines.map((t: any, idx: number) => ({
-              id: t.id || `time-${idx}`,
-              stageName: t.stageName,
-              description: t.description || "",
-              durationDays: Number(t.durationDays || 1),
-              displayOrder: t.displayOrder || idx + 1,
-            })),
-          );
-        }
-
-        if (isEditAndApprove) {
-          toast.info(
-            `Edit & Approve: Pre-filled submitted quotation ${q.quotationNumber} (${q.version})`,
-          );
-        } else {
-          toast.info(
-            `Pre-filled revision data from ${q.quotationNumber} (${q.version})`,
-          );
-        }
-      } catch (err) {
-        console.error("Failed to load revision source quotation:", err);
+      // Solar Water Heater Specific Charges & Scope
+      if (
+        q.transportationCharge !== undefined &&
+        q.transportationCharge !== null
+      ) {
+        setTransportationCharge(String(q.transportationCharge));
+      } else if (
+        q.waterHeaterQuotation?.transportationCharge !== undefined &&
+        q.waterHeaterQuotation?.transportationCharge !== null
+      ) {
+        setTransportationCharge(
+          String(q.waterHeaterQuotation.transportationCharge),
+        );
       }
+
+      if (q.installationCharge !== undefined && q.installationCharge !== null) {
+        setInstallationCharge(String(q.installationCharge));
+      } else if (
+        q.installationCharges !== undefined &&
+        q.installationCharges !== null
+      ) {
+        setInstallationCharge(String(q.installationCharges));
+      } else if (
+        q.waterHeaterQuotation?.installationCharge !== undefined &&
+        q.waterHeaterQuotation?.installationCharge !== null
+      ) {
+        setInstallationCharge(
+          String(q.waterHeaterQuotation.installationCharge),
+        );
+      } else if (
+        q.waterHeaterQuotation?.installationCharges !== undefined &&
+        q.waterHeaterQuotation?.installationCharges !== null
+      ) {
+        setInstallationCharge(
+          String(q.waterHeaterQuotation.installationCharges),
+        );
+      }
+
+      if (
+        q.packingAndForwardingCharge !== undefined &&
+        q.packingAndForwardingCharge !== null
+      ) {
+        setPackingAndForwardingCharge(String(q.packingAndForwardingCharge));
+      } else if (
+        q.waterHeaterQuotation?.packingAndForwardingCharge !== undefined &&
+        q.waterHeaterQuotation?.packingAndForwardingCharge !== null
+      ) {
+        setPackingAndForwardingCharge(
+          String(q.waterHeaterQuotation.packingAndForwardingCharge),
+        );
+      }
+
+      if (
+        q.liftingAndSiteHandlingLaborCharges !== undefined &&
+        q.liftingAndSiteHandlingLaborCharges !== null
+      ) {
+        setLiftingAndSiteHandlingLaborCharges(
+          String(q.liftingAndSiteHandlingLaborCharges),
+        );
+      } else if (
+        q.waterHeaterQuotation?.liftingAndSiteHandlingLaborCharges !==
+          undefined &&
+        q.waterHeaterQuotation?.liftingAndSiteHandlingLaborCharges !== null
+      ) {
+        setLiftingAndSiteHandlingLaborCharges(
+          String(q.waterHeaterQuotation.liftingAndSiteHandlingLaborCharges),
+        );
+      }
+
+      if (q.necessaryPlumingWorks) {
+        setNecessaryPlumingWorks(String(q.necessaryPlumingWorks));
+      } else if (q.waterHeaterQuotation?.necessaryPlumingWorks) {
+        setNecessaryPlumingWorks(
+          String(q.waterHeaterQuotation.necessaryPlumingWorks),
+        );
+      }
+
+      if (q.waterHeaterWarranty) {
+        setWaterHeaterWarranty(q.waterHeaterWarranty);
+      } else if (q.waterHeaterQuotation?.waterHeaterWarranty) {
+        setWaterHeaterWarranty(q.waterHeaterQuotation.waterHeaterWarranty);
+      } else if (q.warranty) {
+        setWaterHeaterWarranty(q.warranty);
+      } else if (q.waterHeaterQuotation?.warranty) {
+        setWaterHeaterWarranty(q.waterHeaterQuotation.warranty);
+      }
+
+      // Street Light Specs
+      if (q.lumens) setLumens(Number(q.lumens));
+      if (q.wattage) setWattage(Number(q.wattage));
+      if (q.pvPanelWattage) setPvPanelWattage(Number(q.pvPanelWattage));
+      if (q.pvPanelType) setPvPanelType(q.pvPanelType);
+      if (q.poleHeight) setPoleHeight(q.poleHeight);
+      if (q.autonomyDays) setAutonomyDays(Number(q.autonomyDays));
+      if (q.luminaireType) setLuminaireType(q.luminaireType);
+      if (q.batterySpecs) setBatterySpecs(q.batterySpecs);
+      if (q.batteryLife) setBatteryLife(q.batteryLife);
+      if (q.ledLife) setLedLife(q.ledLife);
+      if (q.transportAndInstallation)
+        setTransportAndInstallation(q.transportAndInstallation);
+
+      // 4. Step 4: Commercial Values & Financials
+      if (q.finalAmount || q.totalProjectCost)
+        setFinalQuotedAmount(Number(q.finalAmount || q.totalProjectCost));
+      if (q.ratePerKw) setRatePerKw(Number(q.ratePerKw));
+      if (q.subtotal || q.amount) setSubtotal(Number(q.subtotal || q.amount));
+      if (q.discount !== undefined) setDiscount(Number(q.discount));
+      if (q.gst !== undefined) setGst(Number(q.gst));
+      if (q.additionalCharges !== undefined)
+        setAdditionalCharges(Number(q.additionalCharges));
+      if (q.applySubsidy !== undefined)
+        setApplySubsidy(Boolean(q.applySubsidy));
+      if (q.subsidyScheme) setSubsidyScheme(q.subsidyScheme);
+      if (q.subsidyAmount !== undefined)
+        setSubsidyAmount(Number(q.subsidyAmount));
+      if (q.unitPrice) setUnitPrice(Number(q.unitPrice));
+      if (q.quantity) setQuantity(Number(q.quantity));
+      // if (q.paymentTerms) setPaymentTerms(q.paymentTerms);
+      if (q.validity) setOfferValidity(q.validity);
+      if (q.notes) setNotes(q.notes);
+
+      if (q.documentsNeeded) {
+        if (Array.isArray(q.documentsNeeded)) {
+          setDocumentsNeeded(q.documentsNeeded);
+        } else if (
+          typeof q.documentsNeeded === "string" &&
+          q.documentsNeeded.trim()
+        ) {
+          try {
+            const parsed = JSON.parse(q.documentsNeeded);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setDocumentsNeeded(parsed);
+            }
+          } catch (_e) {}
+        }
+      }
+
+      // Components & Timelines Lists
+      if (
+        q.components &&
+        Array.isArray(q.components) &&
+        q.components.length > 0
+      ) {
+        setComponentsList(
+          q.components.map((c: any, idx: number) => ({
+            id: c.id || `comp-${idx}`,
+            componentName: c.componentName,
+            make: c.make || "",
+            description: c.description || "",
+            quantity: String(c.quantity || "1"),
+            displayOrder: c.displayOrder || idx + 1,
+          })),
+        );
+      }
+
+      if (q.timelines && Array.isArray(q.timelines) && q.timelines.length > 0) {
+        setTimelinesList(
+          q.timelines.map((t: any, idx: number) => ({
+            id: t.id || `time-${idx}`,
+            stageName: t.stageName,
+            description: t.description || "",
+            durationDays: Number(t.durationDays || 1),
+            displayOrder: t.displayOrder || idx + 1,
+          })),
+        );
+      }
+
+      if (isEditAndApprove) {
+        toast.info(
+          `Edit & Approve: Pre-filled submitted quotation ${q.quotationNumber} (${q.version})`,
+        );
+      } else {
+        toast.info(
+          `Pre-filled revision data from ${q.quotationNumber} (${q.version})`,
+        );
+      }
+    } catch (err) {
+      console.error("Failed to apply source quotation:", err);
+      setQuotationLoadError(
+        "Loaded the quotation, but could not fill the form.",
+      );
+    } finally {
+      setIsLoadingQuotation(false);
     }
-    loadRevisionSource();
-  }, [revisionOfId, customers, isEditAndApprove]);
+  }, [sourceQuotation, isLoadingUser]);
 
   // Ensure revision customer is present in master customers list for UI card display
   useEffect(() => {
@@ -1674,7 +2203,8 @@ function CreateQuotationWizardInner() {
       transportationCharge: transportationCharge || null,
       installationCharge: installationCharge || null,
       packingAndForwardingCharge: packingAndForwardingCharge || null,
-      liftingAndSiteHandlingLaborCharges: liftingAndSiteHandlingLaborCharges || null,
+      liftingAndSiteHandlingLaborCharges:
+        liftingAndSiteHandlingLaborCharges || null,
       necessaryPlumingWorks: necessaryPlumingWorks || null,
       waterHeaterWarranty: waterHeaterWarranty || null,
 
@@ -1827,6 +2357,54 @@ function CreateQuotationWizardInner() {
       ref={wizardTopRef}
       className="forced-light bg-[#f8fafc] text-slate-900 min-h-screen w-full flex flex-col font-sans pb-24"
     >
+      {/* Loader */}
+      {revisionOfId && (isLoadingQuotation || quotationLoadError) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/85 backdrop-blur-sm">
+          {quotationLoadError ? (
+            <div className="flex max-w-sm flex-col items-center gap-3 rounded-2xl border border-red-200 bg-white p-6 text-center shadow-lg">
+              <AlertTriangle className="text-red-600" size={28} />
+              <h4 className="m-0 text-sm font-black text-slate-900">
+                Could not load quotation
+              </h4>
+              <p className="m-0 text-xs font-medium text-slate-500">
+                {quotationLoadError}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => router.push("/quotations")}
+                  className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  Back to Queue
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    appliedQuotationIdRef.current = null;
+                    setSourceQuotation(null);
+                    setReloadKey((k) => k + 1);
+                  }}
+                  className="cursor-pointer rounded-xl bg-[#1d6fa4] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#165680]"
+                >
+                  Retry
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white px-8 py-6 shadow-lg">
+              <Loader2 className="animate-spin text-[#1d6fa4]" size={28} />
+              <p className="m-0 text-xs font-extrabold text-slate-900">
+                {isEditAndApprove
+                  ? "Loading quotation for Edit & Approve..."
+                  : "Loading quotation..."}
+              </p>
+              <p className="m-0 text-[11px] font-medium text-slate-500">
+                Please wait, fetching the submitted details.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
       {/* Header */}
       <div className="bg-white border-b border-slate-200 px-6 py-4 shadow-xs sticky top-0 z-30">
         <div className="mx-auto max-w-6xl flex items-center justify-between">
@@ -2436,6 +3014,7 @@ function CreateQuotationWizardInner() {
                       },
                     ].map((v) => {
                       const isSelected = variant === v.id;
+
                       return (
                         <div
                           key={v.id}
@@ -3709,9 +4288,8 @@ function CreateQuotationWizardInner() {
                       </label> */}
                     </div>
 
-                    
-                      <div className="grid grid-cols-1 gap-3.5 pt-2 border-t border-slate-200/80 animate-in fade-in duration-150">
-                        {/* <div>
+                    <div className="grid grid-cols-1 gap-3.5 pt-2 border-t border-slate-200/80 animate-in fade-in duration-150">
+                      {/* <div>
                           <label className="text-[11px] font-bold text-slate-700">
                             Backup Heater Specification
                           </label>
@@ -3735,22 +4313,21 @@ function CreateQuotationWizardInner() {
                             className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
                           />
                         </div> */}
-                        <div>
-                          <label className="text-[11px] font-bold text-slate-700">
-                            Heating Coil Rating (KW)
-                          </label>
-                          <input
-                            type="number"
-                            step="0.5"
-                            value={heatingCoilKw}
-                            onChange={(e) =>
-                              setHeatingCoilKw(parseFloat(e.target.value) || 0)
-                            }
-                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
-                          />
-                        </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700">
+                          Heating Coil Rating (KW)
+                        </label>
+                        <input
+                          type="number"
+                          step="0.5"
+                          value={heatingCoilKw}
+                          onChange={(e) =>
+                            setHeatingCoilKw(parseFloat(e.target.value) || 0)
+                          }
+                          className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
+                        />
                       </div>
-                    
+                    </div>
                   </div>
 
                   {/* 5. SPACE OCCUPANCY */}
@@ -3794,7 +4371,9 @@ function CreateQuotationWizardInner() {
                       6. Client&apos;s Scope of Work, Delivery & Warranty Terms
                     </h4>
                     <p className="text-[11px] text-slate-500 m-0">
-                      Specify terms, inclusions, or charge descriptions for quotation document generation. (Descriptive fields; excluded from commercial pricing calculations).
+                      Specify terms, inclusions, or charge descriptions for
+                      quotation document generation. (Descriptive fields;
+                      excluded from commercial pricing calculations).
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <div>
@@ -3804,7 +4383,9 @@ function CreateQuotationWizardInner() {
                         <input
                           type="text"
                           value={transportationCharge}
-                          onChange={(e) => setTransportationCharge(e.target.value)}
+                          onChange={(e) =>
+                            setTransportationCharge(e.target.value)
+                          }
                           placeholder="e.g. ₹1,500 inclusive / Included in quoted price"
                           className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
                         />
@@ -3816,7 +4397,9 @@ function CreateQuotationWizardInner() {
                         <input
                           type="text"
                           value={installationCharge}
-                          onChange={(e) => setInstallationCharge(e.target.value)}
+                          onChange={(e) =>
+                            setInstallationCharge(e.target.value)
+                          }
                           placeholder="e.g. ₹2,000 inclusive of labor / Included"
                           className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
                         />
@@ -3828,7 +4411,9 @@ function CreateQuotationWizardInner() {
                         <input
                           type="text"
                           value={packingAndForwardingCharge}
-                          onChange={(e) => setPackingAndForwardingCharge(e.target.value)}
+                          onChange={(e) =>
+                            setPackingAndForwardingCharge(e.target.value)
+                          }
                           placeholder="e.g. Included in the quoted price"
                           className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
                         />
@@ -3840,7 +4425,11 @@ function CreateQuotationWizardInner() {
                         <input
                           type="text"
                           value={liftingAndSiteHandlingLaborCharges}
-                          onChange={(e) => setLiftingAndSiteHandlingLaborCharges(e.target.value)}
+                          onChange={(e) =>
+                            setLiftingAndSiteHandlingLaborCharges(
+                              e.target.value,
+                            )
+                          }
                           placeholder="e.g. ₹750 inclusive / Customer Scope"
                           className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
                         />
@@ -3852,7 +4441,9 @@ function CreateQuotationWizardInner() {
                         <input
                           type="text"
                           value={necessaryPlumingWorks}
-                          onChange={(e) => setNecessaryPlumingWorks(e.target.value)}
+                          onChange={(e) =>
+                            setNecessaryPlumingWorks(e.target.value)
+                          }
                           placeholder="e.g. Necessary plumbing works included up to the specified connection point"
                           className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold focus:ring-1 focus:ring-[#1d6fa4]"
                         />
@@ -4278,9 +4869,7 @@ function CreateQuotationWizardInner() {
                       </label>
                       <input
                         type="text"
-                        value={formatRupees(
-                          unitPrice * (quantity || 1),
-                        )}
+                        value={formatRupees(unitPrice * (quantity || 1))}
                         readOnly
                         className="px-3 py-2 border border-slate-200 bg-sky-50 rounded-xl text-xs font-black text-[#1d6fa4] outline-none"
                       />
@@ -4931,7 +5520,9 @@ function CreateQuotationWizardInner() {
                             {renderVal(contactNumber)}
                           </span>
                         </div>
-                        {category === "Solar System" && ebNumber && ebNumber.trim() ? (
+                        {category === "Solar System" &&
+                        ebNumber &&
+                        ebNumber.trim() ? (
                           <div>
                             <span className="text-slate-400 font-medium block text-[10.5px]">
                               EB Consumer No.
@@ -5179,7 +5770,9 @@ function CreateQuotationWizardInner() {
                             {renderVal(schemeType)}
                           </span>
                         </div>
-                        {customerType === "Residential" && subsidyScheme && subsidyScheme.trim() ? (
+                        {customerType === "Residential" &&
+                        subsidyScheme &&
+                        subsidyScheme.trim() ? (
                           <div>
                             <span className="text-slate-400 font-medium block text-[10.5px]">
                               Subsidy Scheme
@@ -5802,10 +6395,12 @@ function CreateQuotationWizardInner() {
                         </span>
                         <span className="font-bold text-slate-200">
                           {category === "Solar System"
-                            ? (activeCommercial.formatted.ratePerKw ||
-                              renderVal(ratePerKw ? formatRupees(ratePerKw) : null))
+                            ? activeCommercial.formatted.ratePerKw ||
+                              renderVal(
+                                ratePerKw ? formatRupees(ratePerKw) : null,
+                              )
                             : category === "Solar Water Pump"
-                              ? (pvModuleCapacity || "4.8 KW")
+                              ? pvModuleCapacity || "4.8 KW"
                               : formatRupees(unitPrice)}
                         </span>
                       </div>
@@ -5852,25 +6447,27 @@ function CreateQuotationWizardInner() {
                         </span>
                       </div>
                     </div>
-                    {category === "Solar System" && applySubsidy && subsidyAmount > 0 && (
-                      <div className="bg-slate-800/90 border border-emerald-500/30 rounded-lg px-4 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2 text-xs">
-                        <div>
-                          <span className="text-emerald-400 font-extrabold uppercase text-[10.5px] tracking-wider block">
-                            Government Subsidy to Customer Account
-                            (Informational Only)
-                          </span>
-                          <span className="text-slate-300 text-[11px] font-medium block mt-0.5">
-                            Scheme: {renderVal(subsidyScheme)} - Credited
-                            directly by Govt. to customer bank account.
-                            Quotation Total remains{" "}
-                            {activeCommercial.formatted.grandTotal}.
+                    {category === "Solar System" &&
+                      applySubsidy &&
+                      subsidyAmount > 0 && (
+                        <div className="bg-slate-800/90 border border-emerald-500/30 rounded-lg px-4 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2 text-xs">
+                          <div>
+                            <span className="text-emerald-400 font-extrabold uppercase text-[10.5px] tracking-wider block">
+                              Government Subsidy to Customer Account
+                              (Informational Only)
+                            </span>
+                            <span className="text-slate-300 text-[11px] font-medium block mt-0.5">
+                              Scheme: {renderVal(subsidyScheme)} - Credited
+                              directly by Govt. to customer bank account.
+                              Quotation Total remains{" "}
+                              {activeCommercial.formatted.grandTotal}.
+                            </span>
+                          </div>
+                          <span className="text-emerald-400 font-black text-base whitespace-nowrap">
+                            {activeCommercial.formatted.subsidyAmount}
                           </span>
                         </div>
-                        <span className="text-emerald-400 font-black text-base whitespace-nowrap">
-                          {activeCommercial.formatted.subsidyAmount}
-                        </span>
-                      </div>
-                    )}
+                      )}
 
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 pt-1">
                       <div>
@@ -6058,16 +6655,17 @@ function CreateQuotationWizardInner() {
                               {renderVal(waterHeaterWarranty || warranty)}
                             </span>
                           </div>
-                          {transportationCharge && transportationCharge.trim() && (
-                            <div>
-                              <span className="text-slate-400 font-medium block text-[10.5px]">
-                                Transportation Charges
-                              </span>
-                              <span className="font-semibold text-slate-800">
-                                {transportationCharge}
-                              </span>
-                            </div>
-                          )}
+                          {transportationCharge &&
+                            transportationCharge.trim() && (
+                              <div>
+                                <span className="text-slate-400 font-medium block text-[10.5px]">
+                                  Transportation Charges
+                                </span>
+                                <span className="font-semibold text-slate-800">
+                                  {transportationCharge}
+                                </span>
+                              </div>
+                            )}
                           {installationCharge && installationCharge.trim() && (
                             <div>
                               <span className="text-slate-400 font-medium block text-[10.5px]">
@@ -6078,36 +6676,39 @@ function CreateQuotationWizardInner() {
                               </span>
                             </div>
                           )}
-                          {packingAndForwardingCharge && packingAndForwardingCharge.trim() && (
-                            <div>
-                              <span className="text-slate-400 font-medium block text-[10.5px]">
-                                Packing & Forwarding Charges
-                              </span>
-                              <span className="font-semibold text-slate-800">
-                                {packingAndForwardingCharge}
-                              </span>
-                            </div>
-                          )}
-                          {liftingAndSiteHandlingLaborCharges && liftingAndSiteHandlingLaborCharges.trim() && (
-                            <div>
-                              <span className="text-slate-400 font-medium block text-[10.5px]">
-                                Lifting & Site Handling Labor Charges
-                              </span>
-                              <span className="font-semibold text-slate-800">
-                                {liftingAndSiteHandlingLaborCharges}
-                              </span>
-                            </div>
-                          )}
-                          {necessaryPlumingWorks && necessaryPlumingWorks.trim() && (
-                            <div>
-                              <span className="text-slate-400 font-medium block text-[10.5px]">
-                                Necessary Plumbing Works
-                              </span>
-                              <span className="font-semibold text-slate-800">
-                                {necessaryPlumingWorks}
-                              </span>
-                            </div>
-                          )}
+                          {packingAndForwardingCharge &&
+                            packingAndForwardingCharge.trim() && (
+                              <div>
+                                <span className="text-slate-400 font-medium block text-[10.5px]">
+                                  Packing & Forwarding Charges
+                                </span>
+                                <span className="font-semibold text-slate-800">
+                                  {packingAndForwardingCharge}
+                                </span>
+                              </div>
+                            )}
+                          {liftingAndSiteHandlingLaborCharges &&
+                            liftingAndSiteHandlingLaborCharges.trim() && (
+                              <div>
+                                <span className="text-slate-400 font-medium block text-[10.5px]">
+                                  Lifting & Site Handling Labor Charges
+                                </span>
+                                <span className="font-semibold text-slate-800">
+                                  {liftingAndSiteHandlingLaborCharges}
+                                </span>
+                              </div>
+                            )}
+                          {necessaryPlumingWorks &&
+                            necessaryPlumingWorks.trim() && (
+                              <div>
+                                <span className="text-slate-400 font-medium block text-[10.5px]">
+                                  Necessary Plumbing Works
+                                </span>
+                                <span className="font-semibold text-slate-800">
+                                  {necessaryPlumingWorks}
+                                </span>
+                              </div>
+                            )}
                         </>
                       )}
 
@@ -6147,8 +6748,8 @@ function CreateQuotationWizardInner() {
                         <span className="px-2 py-0.5 bg-sky-100 text-[#1d6fa4] rounded text-[10px] font-bold">
                           {documentsNeeded.filter((d) => d && d.trim()).length}{" "}
                           Document
-                          {documentsNeeded.filter((d) => d && d.trim()).length !==
-                          1
+                          {documentsNeeded.filter((d) => d && d.trim())
+                            .length !== 1
                             ? "s"
                             : ""}{" "}
                           Required

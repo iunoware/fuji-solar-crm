@@ -26,23 +26,18 @@ export async function POST(
       );
     }
 
-    // Role-based permissions enforcement
-    if (user.role === "CITY_ADMIN") {
-      if (quotation.status !== "APPROVED") {
-        return NextResponse.json(
-          { error: "City Admin can only download approved quotations." },
-          { status: 403 },
-        );
-      }
+    // Role-based permissions enforcement:
+    // Any authorized user can generate/download APPROVED quotations.
+    // Non-approved quotations can only be downloaded by Super Admin and Manager.
+    const isSuper = user.role === "SUPER_ADMIN" || user.role === "MANAGER";
+    const isApprovedOrSent =
+      quotation.status === "APPROVED" || quotation.status === "SENT";
 
-      const isCreator = quotation.createdById === user.id;
-      const isCityMatch = user.cityId ? quotation.customer?.cityId === user.cityId : true;
-      if (!isCreator && !isCityMatch) {
-        return NextResponse.json(
-          { error: "Access denied. You are not authorized to download this quotation." },
-          { status: 403 },
-        );
-      }
+    if (!isSuper && !isApprovedOrSent) {
+      return NextResponse.json(
+        { error: "Only approved quotations can be downloaded." },
+        { status: 403 },
+      );
     }
 
     const pdfService = new PdfService();
