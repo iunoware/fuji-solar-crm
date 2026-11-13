@@ -174,6 +174,9 @@ const materialIssueInclude = {
           },
         },
       },
+      serials: {
+        select: { id: true, serialNumber: true, isVerified: true },
+      },
     },
   },
 };
@@ -224,6 +227,12 @@ function formatMaterialIssue(issue: any) {
       usedQty: item.usedQty.toString(),
       returnedQty: item.returnedQty.toString(),
       currentStock: item.inventory.quantity.toString(),
+
+      serials: (item.serials ?? []).map((s: any) => ({
+        id: s.id,
+        serialNumber: s.serialNumber,
+        isVerified: s.isVerified,
+      })),
     })),
   };
 }
@@ -345,10 +354,27 @@ export async function POST(request: Request) {
     const normalizedItems = body.items.map((item, index) => {
       const row = readJsonObject(item);
 
+      // return {
+      //   inventoryId: readRequiredText(row.inventoryId, `Item ${index + 1} inventory id`),
+
+      //   quantity: readPositiveDecimal(row.quantity, `Item ${index + 1} quantity`),
+      // };
+      const serialNumbers = Array.isArray(row.serialNumbers)
+        ? row.serialNumbers
+            .map((serial) =>
+              String(serial ?? "")
+                .trim()
+                .toUpperCase(),
+            )
+            .filter(Boolean)
+        : [];
+
       return {
         inventoryId: readRequiredText(row.inventoryId, `Item ${index + 1} inventory id`),
 
         quantity: readPositiveDecimal(row.quantity, `Item ${index + 1} quantity`),
+
+        serialNumbers,
       };
     });
 
@@ -401,6 +427,51 @@ export async function POST(request: Request) {
         throw new ApiError(
           400,
           `Not enough stock for ${inventory.material.name}. Available: ${availableQuantity.toString()} ${inventory.material.unit}`,
+        );
+      }
+    }
+
+    // Serial number rules for materials that require them
+    const allSerials: string[] = [];
+
+    for (const item of normalizedItems) {
+      const inventory = inventoryMap.get(item.inventoryId);
+
+      if (!inventory?.material.requiresSerialNumber) {
+        item.serialNumbers = [];
+        continue;
+      }
+
+      const name = inventory.material.name;
+
+      if (!item.quantity.isInteger()) {
+        throw new ApiError(400, `${name}: quantity must be a whole number`);
+      }
+
+      if (item.serialNumbers.length !== item.quantity.toNumber()) {
+        throw new ApiError(
+          400,
+          `${name}: enter ${item.quantity.toString()} serial numbers (you entered ${item.serialNumbers.length})`,
+        );
+      }
+
+      allSerials.push(...item.serialNumbers);
+    }
+
+    if (new Set(allSerials).size !== allSerials.length) {
+      throw new ApiError(400, "Duplicate serial numbers found in this dispatch");
+    }
+
+    if (allSerials.length > 0) {
+      const alreadyUsed = await prisma.materialIssueSerial.findMany({
+        where: { serialNumber: { in: allSerials } },
+        select: { serialNumber: true },
+      });
+
+      if (alreadyUsed.length > 0) {
+        throw new ApiError(
+          400,
+          `Already dispatched earlier: ${alreadyUsed.map((s) => s.serialNumber).join(", ")}`,
         );
       }
     }
@@ -463,7 +534,16 @@ export async function POST(request: Request) {
           );
         }
 
-        await tx.materialIssueItem.create({
+        // await tx.materialIssueItem.create({
+        //   data: {
+        //     issueId: createdIssue.id,
+        //     inventoryId: item.inventoryId,
+        //     issuedQty: item.quantity,
+        //     usedQty: new Prisma.Decimal(0),
+        //     returnedQty: new Prisma.Decimal(0),
+        //   },
+        // });
+        const createdItem = await tx.materialIssueItem.create({
           data: {
             issueId: createdIssue.id,
             inventoryId: item.inventoryId,
@@ -472,6 +552,15 @@ export async function POST(request: Request) {
             returnedQty: new Prisma.Decimal(0),
           },
         });
+
+        if (item.serialNumbers.length > 0) {
+          await tx.materialIssueSerial.createMany({
+            data: item.serialNumbers.map((serialNumber) => ({
+              issueItemId: createdItem.id,
+              serialNumber,
+            })),
+          });
+        }
 
         await tx.inventoryTransaction.create({
           data: {
@@ -524,6 +613,13 @@ export async function POST(request: Request) {
 
     if (error instanceof SyntaxError) {
       return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    }
+
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return NextResponse.json(
+        { error: "Duplicate serial number or issue number. Please try again." },
+        { status: 409 },
+      );
     }
 
     console.error("POST /api/material-issues error:", error);

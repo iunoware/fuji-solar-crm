@@ -1,6 +1,7 @@
+// src\app\api\materials\route.ts
+
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
-
 import prisma from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 
@@ -97,6 +98,18 @@ export async function POST(request: NextRequest) {
     if (body.isActive !== undefined && typeof body.isActive !== "boolean") {
       return NextResponse.json({ error: "Invalid active status" }, { status: 400 });
     }
+
+    if (
+      body.requiresSerialNumber !== undefined &&
+      typeof body.requiresSerialNumber !== "boolean"
+    ) {
+      return NextResponse.json(
+        { error: "Invalid serial number setting" },
+        { status: 400 },
+      );
+    }
+
+    const requiresSerialNumber = body.requiresSerialNumber === true;
 
     const isActive = typeof body.isActive === "boolean" ? body.isActive : true;
 
@@ -232,6 +245,7 @@ export async function POST(request: NextRequest) {
         name,
         unit,
         isActive,
+        requiresSerialNumber,
       },
 
       include: {
