@@ -288,9 +288,9 @@ export async function POST(
 
     const existingReport = isFinalCompletion
       ? await prisma.projectCompletionReport.findFirst({
-        where: { projectId: project.id },
-        select: { id: true },
-      })
+          where: { projectId: project.id },
+          select: { id: true },
+        })
       : null;
 
     // A report is mandatory for final completion, unless one already exists

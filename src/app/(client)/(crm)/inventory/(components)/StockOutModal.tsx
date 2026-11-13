@@ -308,16 +308,17 @@ export default function StockOutModal({
     <div className="fixed inset-0 z-9999 flex items-center justify-center p-3 md:p-6 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="w-full max-w-3xl max-h-[92vh] bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200 flex flex-col">
         {/* MODAL HEADER */}
-        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        {/* <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0"> */}
+        <div className="px-6 py-4 text-black flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center">
+            <div className="h-9 w-9 rounded-full bg-gray-500/20 text-gray-600 flex items-center justify-center">
               <Truck size={20} />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white m-0">
+              <h3 className="text-sm font-bold text-black m-0">
                 Inventory Stock Out / Material Dispatch
               </h3>
-              <p className="text-xs text-slate-300 m-0">
+              <p className="text-xs text-black m-0">
                 Dispatch materials to active site project & generate printable dispatch
                 slip
               </p>
@@ -327,7 +328,8 @@ export default function StockOutModal({
           <button
             onClick={onClose}
             disabled={isSubmitting}
-            className="h-8 w-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center border-none cursor-pointer transition-all disabled:opacity-50"
+            // className="h-8 w-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center border-none cursor-pointer transition-all disabled:opacity-50"
+            className="h-8 w-8 rounded-lg bg-gray-200 hover:bg-gray-300 text-slate-900 flex items-center justify-center border-none cursor-pointer transition-all disabled:opacity-50"
           >
             <X size={16} />
           </button>
