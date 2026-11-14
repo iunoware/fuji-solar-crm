@@ -12,16 +12,25 @@ import {
   Save,
   ShieldCheck,
   UserRound,
+  Trash2,
+  Camera,
 } from "lucide-react";
-import { FormEvent, useEffect, useState } from "react";
+import Image from "next/image";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 type ProfileUser = {
   id: string;
   name: string;
+  profileImage: string | null;
   email: string;
   phone: string | null;
-  role: "SUPER_ADMIN" | "MANAGER" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
+  role:
+    | "SUPER_ADMIN"
+    | "MANAGER"
+    | "CITY_ADMIN"
+    | "SITE_ENGINEER"
+    | "SITE_ASSESSOR";
   cityId: string | null;
   // city: string;
   cityName: string;
@@ -63,6 +72,60 @@ export default function ProfilePage() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [showPhotoPreview, setShowPhotoPreview] = useState(false);
+
+  async function handlePhotoUpload(file: File) {
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select an image");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image size must be less than 5 MB");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("photo", file);
+
+    try {
+      setIsUploadingPhoto(true);
+
+      const res = await axios.post("/api/profile/photo", formData);
+
+      setProfile((prev) =>
+        prev ? { ...prev, profileImage: res.data.profileImage } : prev,
+      );
+
+      toast.success("Profile picture updated");
+    } catch (error) {
+      toast.error(getAxiosErrorMessage(error, "Failed to upload picture"));
+    } finally {
+      setIsUploadingPhoto(false);
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  }
+
+  async function handleRemovePhoto() {
+    try {
+      setIsUploadingPhoto(true);
+
+      await axios.delete("/api/profile/photo");
+
+      setProfile((prev) => (prev ? { ...prev, profileImage: null } : prev));
+
+      toast.success("Profile picture removed");
+    } catch (error) {
+      toast.error(getAxiosErrorMessage(error, "Failed to remove picture"));
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  }
 
   async function fetchProfile() {
     try {
@@ -148,7 +211,9 @@ export default function ProfilePage() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
         <div className="rounded-xl border border-red-100 bg-white p-6 text-center shadow-sm">
-          <h2 className="text-base font-bold text-gray-900">Profile not available</h2>
+          <h2 className="text-base font-bold text-gray-900">
+            Profile not available
+          </h2>
           <p className="mt-1 text-sm text-gray-500">
             You do not have permission to access this profile page.
           </p>
@@ -181,14 +246,86 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <form
+          onSubmit={handleSubmit}
+          className="grid grid-cols-1 gap-6 lg:grid-cols-3"
+        >
           <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm lg:col-span-1">
             <div className="flex flex-col items-center text-center">
-              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#1d6fa4] text-2xl font-bold text-white">
-                {profile.name.charAt(0).toUpperCase()}
-              </div>
+              <div className="relative">
+                <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-[#1d6fa4] text-3xl font-bold text-white">
+                  {profile.profileImage ? (
+                    <Image
+                      src={profile.profileImage}
+                      alt={profile.name}
+                      fill
+                      unoptimized
+                      onClick={() => setShowPhotoPreview(true)}
+                      className="h-full w-full object-cover rounded-full cursor-zoom-in"
+                    />
+                  ) : (
+                    profile.name.charAt(0).toUpperCase()
+                  )}
+                </div>
 
-              <h2 className="mt-4 text-base font-bold text-gray-900">{profile.name}</h2>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handlePhotoUpload(file);
+                  }}
+                />
+
+                <button
+                  type="button"
+                  disabled={isUploadingPhoto}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#1d6fa4] text-white hover:bg-[#15537c] disabled:opacity-50"
+                  title="Change profile picture"
+                >
+                  <Camera size={15} />
+                </button>
+              </div>
+              {showPhotoPreview && profile.profileImage && (
+                <div
+                  className="fixed inset-0 z-9999 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 cursor-zoom-out"
+                  onClick={() => setShowPhotoPreview(false)}
+                >
+                  <div className="relative max-h-[85vh] max-w-[85vw]">
+                    <Image
+                      src={profile.profileImage}
+                      alt={profile.name}
+                      width={800}
+                      height={800}
+                      unoptimized
+                      className="max-h-[85vh] max-w-[85vw] rounded-xl object-contain"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <p className="mt-2 text-[11px] text-gray-400">
+                JPG, PNG or WEBP (Max 5 MB)
+              </p>
+
+              {profile.profileImage && (
+                <button
+                  type="button"
+                  onClick={handleRemovePhoto}
+                  disabled={isUploadingPhoto}
+                  className="mt-2 flex items-center gap-1 text-xs font-semibold text-red-500 hover:text-red-700 disabled:opacity-50"
+                >
+                  <Trash2 size={13} />
+                  Remove Photo
+                </button>
+              )}
+
+              <h2 className="mt-4 text-base font-bold text-gray-900">
+                {profile.name}
+              </h2>
               <p className="mt-1 text-sm text-gray-500">{profile.email}</p>
 
               <span
@@ -204,7 +341,10 @@ export default function ProfilePage() {
 
             <div className="mt-6 space-y-3 border-t border-gray-100 pt-5">
               <InfoRow label="Role" value={roleLabels[profile.role]} />
-              <InfoRow label="City" value={profile.cityName ? profile.cityName : "-"} />
+              <InfoRow
+                label="City"
+                value={profile.cityName ? profile.cityName : "-"}
+              />
               <InfoRow
                 label="Created"
                 value={new Date(profile.createdAt).toLocaleDateString("en-IN")}
@@ -220,12 +360,16 @@ export default function ProfilePage() {
             <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
               <div className="mb-5 flex items-center gap-2">
                 <UserRound size={18} className="text-[#1d6fa4]" />
-                <h2 className="text-base font-bold text-gray-900">Basic Details</h2>
+                <h2 className="text-base font-bold text-gray-900">
+                  Basic Details
+                </h2>
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-gray-700">Name</label>
+                  <label className="text-xs font-semibold text-gray-700">
+                    Name
+                  </label>
                   <input
                     type="text"
                     value={name}
@@ -237,7 +381,9 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-gray-700">Email</label>
+                  <label className="text-xs font-semibold text-gray-700">
+                    Email
+                  </label>
                   <div className="relative">
                     <Mail
                       size={15}
@@ -255,7 +401,9 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-gray-700">Phone</label>
+                  <label className="text-xs font-semibold text-gray-700">
+                    Phone
+                  </label>
                   <div className="relative">
                     <Phone
                       size={15}
@@ -266,7 +414,9 @@ export default function ProfilePage() {
                       maxLength={10}
                       value={phone}
                       readOnly={!canChangePassword}
-                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+                      onChange={(e) =>
+                        setPhone(e.target.value.replace(/\D/g, ""))
+                      }
                       placeholder="Enter phone number"
                       className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm text-gray-900 outline-none focus:border-[#1d6fa4]"
                     />
@@ -274,7 +424,9 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-gray-700">Role</label>
+                  <label className="text-xs font-semibold text-gray-700">
+                    Role
+                  </label>
                   <input
                     type="text"
                     value={roleLabels[profile.role]}
@@ -289,11 +441,14 @@ export default function ProfilePage() {
               <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                 <div className="mb-2 flex items-center gap-2">
                   <KeyRound size={18} className="text-[#1d6fa4]" />
-                  <h2 className="text-base font-bold text-gray-900">Change Password</h2>
+                  <h2 className="text-base font-bold text-gray-900">
+                    Change Password
+                  </h2>
                 </div>
 
                 <p className="mb-5 text-xs text-gray-500">
-                  Leave these fields empty if you do not want to change your password.
+                  Leave these fields empty if you do not want to change your
+                  password.
                 </p>
 
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -326,8 +481,8 @@ export default function ProfilePage() {
                 </div>
 
                 <p className="mt-3 text-xs text-gray-400">
-                  Password must be at least 8 characters, contain one number, and one
-                  special character.
+                  Password must be at least 8 characters, contain one number,
+                  and one special character.
                 </p>
               </div>
             )}

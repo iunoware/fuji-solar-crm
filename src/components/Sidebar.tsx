@@ -59,8 +59,14 @@ type NavSection = {
 type CurrentUser = {
   id: string;
   name: string;
+  profileImage: string | null;
   email: string;
-  role: "SUPER_ADMIN" | "MANAGER" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
+  role:
+    | "SUPER_ADMIN"
+    | "MANAGER"
+    | "CITY_ADMIN"
+    | "SITE_ENGINEER"
+    | "SITE_ASSESSOR";
   cityId: string | null;
   city: {
     id: string;
@@ -749,7 +755,9 @@ export default function Sidebar() {
           <div
             className={`logo-text ${isCollapsed ? "hidden max-[768px]:block" : "block"}`}
           >
-            <h2 className="text-white text-xl font-bold m-0 leading-tight">Fuji Solar</h2>
+            <h2 className="text-white text-xl font-bold m-0 leading-tight">
+              Fuji Solar
+            </h2>
             <span className="text-[#8e9ab1] text-[11px] tracking-wider uppercase font-semibold">
               CRM + ERP
             </span>
@@ -806,7 +814,9 @@ export default function Sidebar() {
               <div className="flex flex-col gap-1">
                 {section.items.map((item, itemIndex) => {
                   const isActive =
-                    item.link === "/" ? pathname === "/" : pathname.startsWith(item.link);
+                    item.link === "/"
+                      ? pathname === "/"
+                      : pathname.startsWith(item.link);
 
                   const hasSubItems = item.subItems && item.subItems.length > 0;
 
@@ -869,7 +879,9 @@ export default function Sidebar() {
                                     : "text-[#a8b1c2] hover:text-white hover:bg-white/5"
                                 }`}
                               >
-                                <span className="text-[10px] text-white/30">├─</span>
+                                <span className="text-[10px] text-white/30">
+                                  ├─
+                                </span>
                                 <span>{subItem.title}</span>
                               </Link>
                             );
@@ -888,17 +900,28 @@ export default function Sidebar() {
         <div className="shrink-0 mt-auto flex flex-col gap-2 border-t border-white/5 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <Link
             href="/profile"
-            className={`flex items-center gap-3 bg-white/5 p-3 rounded-[10px] no-underline cursor-pointer border border-transparent transition-all hover:bg-white/10 ${
+            className={`flex items-center bg-white/5 rounded-[10px] no-underline cursor-pointer border border-transparent transition-all hover:bg-white/10 ${
               isCollapsed
-                ? "p-0 py-3 justify-center max-[768px]:p-3 max-[768px]:justify-start"
+                ? "p-0 py-1 justify-center max-[768px]:p-3 max-[768px]:justify-start"
                 : ""
             }`}
             // onClick={handleLinkClick}
           >
-            <div className="relative w-7 h-7 grid place-items-center bg-gray-50 rounded-full shrink-0">
-              <span className="text-black font-semibold text-xs">
-                {currentUser?.name ? currentUser.name[0].toUpperCase() : "U"}
-              </span>
+            <div className="relative w-10 h-10 m-1 rounded-full overflow-hidden shrink-0 bg-[#1d6fa4] flex items-center justify-center">
+              {currentUser?.profileImage ? (
+                <Image
+                  src={currentUser.profileImage}
+                  alt={currentUser.name}
+                  width={28}
+                  height={28}
+                  unoptimized
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span className="text-white font-semibold text-xs">
+                  {currentUser?.name ? currentUser.name[0].toUpperCase() : "U"}
+                </span>
+              )}
             </div>
 
             <div
@@ -927,7 +950,9 @@ export default function Sidebar() {
             title="Logout"
           >
             <LogOut size={16} className="shrink-0" />
-            <span className={isCollapsed ? "hidden max-[768px]:inline" : "inline"}>
+            <span
+              className={isCollapsed ? "hidden max-[768px]:inline" : "inline"}
+            >
               Logout
             </span>
           </button>
