@@ -92,6 +92,7 @@ export async function GET() {
       select: {
         id: true,
         name: true,
+        profileImage: true,
         email: true,
         phone: true,
         role: true,
@@ -152,6 +153,7 @@ export async function PATCH(request: Request) {
       },
       select: {
         id: true,
+        profileImage: true,
         passwordHash: true,
         isActive: true,
         deletedAt: true,
