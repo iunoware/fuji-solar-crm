@@ -35,17 +35,71 @@ type ProjectStatus = "ACTIVE" | "ON_HOLD" | "COMPLETED" | "CANCELLED";
 type EditableProjectStatus = "ACTIVE" | "ON_HOLD" | "COMPLETED";
 type ProgressMode = "COMPLETE_STAGE" | "ADD_NOTE";
 
-type WorkflowStageId =
+// type WorkflowStageId =
+//   | "SITE_VISIT"
+//   | "SURVEY"
+//   | "MATERIAL"
+//   | "FRAME"
+//   | "PANEL"
+//   | "INVERTER"
+//   | "WIRING"
+//   | "TESTING"
+//   | "NET_METER"
+//   | "COMPLETED";
+
+// const WORKFLOW_STAGES: Array<{
+//   id: WorkflowStageId;
+//   label: string;
+// }> = [
+//   { id: "SITE_VISIT", label: "Site Visit Completed" },
+//   { id: "SURVEY", label: "Survey Completed" },
+//   { id: "MATERIAL", label: "Material Received" },
+//   { id: "FRAME", label: "Frame Installation" },
+//   { id: "PANEL", label: "Panel Installation" },
+//   { id: "INVERTER", label: "Inverter Installation" },
+//   { id: "WIRING", label: "Wiring Completed" },
+//   { id: "TESTING", label: "Testing Completed" },
+//   { id: "NET_METER", label: "Net Meter Applied" },
+//   { id: "COMPLETED", label: "Project Completed" },
+// ];
+
+export type WorkflowStageId =
   | "SITE_VISIT"
   | "SURVEY"
   | "MATERIAL"
+  | "PANEL_VERIFICATION"
+  | "CIVIL_WORK"
   | "FRAME"
   | "PANEL"
   | "INVERTER"
+  | "EARTHING"
+  | "LIGHTNING_ARRESTER"
   | "WIRING"
   | "TESTING"
   | "NET_METER"
+  | "GOOGLE_REVIEW"
   | "COMPLETED";
+
+export const WORKFLOW_STAGES: Array<{
+  id: WorkflowStageId;
+  label: string;
+}> = [
+  { id: "SITE_VISIT", label: "Site Visit Completed" },
+  { id: "SURVEY", label: "Survey Completed" },
+  { id: "MATERIAL", label: "Material Received" },
+  { id: "PANEL_VERIFICATION", label: "Panel Number Verification" },
+  { id: "CIVIL_WORK", label: "Civil Work" },
+  { id: "FRAME", label: "Frame Installation" },
+  { id: "PANEL", label: "Panel Installation" },
+  { id: "INVERTER", label: "Inverter Installation" },
+  { id: "EARTHING", label: "Earthing" },
+  { id: "LIGHTNING_ARRESTER", label: "Lightning Arrester" },
+  { id: "WIRING", label: "Wiring Completed" },
+  { id: "TESTING", label: "Testing Completed" },
+  { id: "NET_METER", label: "Net Meter Applied" },
+  { id: "GOOGLE_REVIEW", label: "Google Review" },
+  { id: "COMPLETED", label: "Project Completed" },
+];
 
 interface ProgressTimelineItem {
   id: string;
@@ -61,8 +115,21 @@ interface ProgressTimelineItem {
   } | null;
 }
 
+interface ProjectSerial {
+  id: string;
+  serialNumber: string;
+  isVerified: boolean;
+  materialName: string;
+  issueNumber: string;
+}
+
 interface ProjectProgress {
   completedStageIds: WorkflowStageId[];
+  stages: Array<{
+    id: WorkflowStageId;
+    label: string;
+    completed: boolean;
+  }>;
   completionPercent: number;
   completedStages: number;
   totalStages: number;
@@ -117,28 +184,13 @@ interface ProgressUpdateResponse {
   progress: ProjectProgress;
 }
 
-const WORKFLOW_STAGES: Array<{
-  id: WorkflowStageId;
-  label: string;
-}> = [
-  { id: "SITE_VISIT", label: "Site Visit Completed" },
-  { id: "SURVEY", label: "Survey Completed" },
-  { id: "MATERIAL", label: "Material Received" },
-  { id: "FRAME", label: "Frame Installation" },
-  { id: "PANEL", label: "Panel Installation" },
-  { id: "INVERTER", label: "Inverter Installation" },
-  { id: "WIRING", label: "Wiring Completed" },
-  { id: "TESTING", label: "Testing Completed" },
-  { id: "NET_METER", label: "Net Meter Applied" },
-  { id: "COMPLETED", label: "Project Completed" },
-];
-
 const emptyProgress: ProjectProgress = {
   completedStageIds: [],
   completionPercent: 0,
   completedStages: 0,
   totalStages: WORKFLOW_STAGES.length,
   timeline: [],
+  stages: [],
 };
 
 function getErrorMessage(error: unknown) {
@@ -203,11 +255,15 @@ function buildProgressMap(projects: ProjectItem[]) {
   return nextProgressMap;
 }
 
+// function getDefaultModalStage(progress: ProjectProgress): WorkflowStageId | null {
+//   return (
+//     WORKFLOW_STAGES.find((stage) => !progress.completedStageIds.includes(stage.id))?.id ??
+//     null
+//   );
+// }
+
 function getDefaultModalStage(progress: ProjectProgress): WorkflowStageId | null {
-  return (
-    WORKFLOW_STAGES.find((stage) => !progress.completedStageIds.includes(stage.id))?.id ??
-    null
-  );
+  return progress.stages.find((stage) => !stage.completed)?.id ?? null;
 }
 
 interface StageNoteGroup {
@@ -306,7 +362,7 @@ function MyTasksPage() {
   return (
     <div className="min-h-screen bg-[#f8fafc] p-6 pb-24 text-gray-800">
       <header className="mb-6">
-        <h1 className="text-xl font-extrabold tracking-tight text-slate-950">My Work</h1>
+        <h1 className="text-xl font-bold tracking-tight text-slate-950">My Work</h1>
         <p className="mt-1 text-xs font-semibold text-slate-500">
           Site assessments and installation projects assigned to you
         </p>
@@ -792,9 +848,7 @@ function SiteAssessorProjectsPage({
                 </span>
               </div>
               <div className="mt-3">
-                <span
-                  className={`block text-2xl font-extrabold leading-none ${item.color}`}
-                >
+                <span className={`block text-2xl font-bold leading-none ${item.color}`}>
                   {item.value}
                 </span>
                 <span className="mt-2 block text-[9px] font-bold text-slate-500">
@@ -884,11 +938,11 @@ function SiteAssessorProjectsPage({
                       <span className="text-slate-500 font-bold">{project.phone}</span>
                     </p>
                   </div>
-                  {/* <span className="text-[9px] font-extrabold uppercase tracking-wider text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md">
+                  {/* <span className="text-[9px] font-bold uppercase tracking-wider text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md">
                     Scheduled
                   </span> */}
                   <span
-                    className={`text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                    className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
                       project.currentStage === "SITE_VISIT_COMPLETED"
                         ? "text-emerald-700 bg-emerald-50"
                         : "text-amber-600 bg-amber-50"
@@ -994,7 +1048,7 @@ function SiteAssessorProjectsPage({
           >
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
               <div>
-                <span className="text-[9px] font-extrabold uppercase tracking-wider text-[#1d6fa4]">
+                <span className="text-[9px] font-bold uppercase tracking-wider text-[#1d6fa4]">
                   Site Audit Checklist
                 </span>
                 <h3 className="text-sm font-bold text-slate-800 m-0 mt-0.5">
@@ -1571,6 +1625,9 @@ function SiteEngineerProjectsPage({
   const [loadError, setLoadError] = useState("");
   const [referenceTime, setReferenceTime] = useState(0);
 
+  const [serials, setSerials] = useState<ProjectSerial[]>([]);
+  const [checkedSerialIds, setCheckedSerialIds] = useState<string[]>([]);
+
   const [statusTab, setStatusTab] = useState<"ALL" | "ACTIVE" | "COMPLETED" | "DELAYED">(
     // "ALL",
     "ACTIVE",
@@ -1755,17 +1812,34 @@ function SiteEngineerProjectsPage({
       emptyProgress)
     : emptyProgress;
 
+  // const modalStageOptions =
+  //   modalMode === "ADD_NOTE"
+  //     ? WORKFLOW_STAGES.filter((stage) => stage.id === modalStageId)
+  //     : WORKFLOW_STAGES.filter(
+  //         (stage) => !modalProgress.completedStageIds.includes(stage.id),
+  //       );
   const modalStageOptions =
     modalMode === "ADD_NOTE"
       ? WORKFLOW_STAGES.filter((stage) => stage.id === modalStageId)
-      : WORKFLOW_STAGES.filter(
-          (stage) => !modalProgress.completedStageIds.includes(stage.id),
-        );
+      : modalProgress.stages.filter((stage) => !stage.completed);
 
   const selectedGroupedProgress = useMemo(
     () => groupProgressTimeline(selectedProgress.timeline),
     [selectedProgress.timeline],
   );
+
+  const needsSerialVerification =
+    isUpdateModalOpen &&
+    modalMode === "COMPLETE_STAGE" &&
+    modalStageId === "PANEL_VERIFICATION" &&
+    serials.length > 0;
+
+  const toggleSerial = (serialId: string) =>
+    setCheckedSerialIds((previous) =>
+      previous.includes(serialId)
+        ? previous.filter((id) => id !== serialId)
+        : [...previous, serialId],
+    );
 
   const needsCompletionReport =
     isUpdateModalOpen &&
@@ -1816,6 +1890,7 @@ function SiteEngineerProjectsPage({
     setModalRemarks("");
     setCompletionReport(null);
     setIsUpdateModalOpen(true);
+    setCheckedSerialIds([]);
   };
 
   const openStageNoteModal = (project: ProjectItem, stageId: WorkflowStageId) => {
@@ -1826,6 +1901,7 @@ function SiteEngineerProjectsPage({
     setModalRemarks("");
     setCompletionReport(null);
     setIsUpdateModalOpen(true);
+    setCheckedSerialIds([]);
   };
 
   const closeUpdateModal = () => {
@@ -1835,6 +1911,7 @@ function SiteEngineerProjectsPage({
     setModalMode("COMPLETE_STAGE");
     setModalRemarks("");
     setCompletionReport(null);
+    setCheckedSerialIds([]);
   };
 
   const handleUpdateProgressSubmit = async (event: React.FormEvent) => {
@@ -1902,6 +1979,7 @@ function SiteEngineerProjectsPage({
           remarks: modalRemarks,
           mode: modalMode,
           completionReportData,
+          verifiedSerialIds: needsSerialVerification ? checkedSerialIds : undefined,
         },
       );
 
@@ -1920,6 +1998,8 @@ function SiteEngineerProjectsPage({
       }));
 
       setSelectedProject(updatedProject);
+      setCheckedSerialIds([]);
+      void fetchSerials(updatedProject.id);
       setIsUpdateModalOpen(false);
       setModalMode("COMPLETE_STAGE");
       setModalRemarks("");
@@ -1935,6 +2015,28 @@ function SiteEngineerProjectsPage({
       setIsSaving(false);
     }
   };
+
+  const fetchSerials = useCallback(async (projectId: string) => {
+    try {
+      const response = await axios.get<{ serials: ProjectSerial[] }>(
+        `/api/site-engineer/projects/${projectId}/serials`,
+      );
+      setSerials(response.data.serials);
+    } catch {
+      setSerials([]);
+    }
+  }, []);
+
+  const selectedProjectId = selectedProject?.id ?? null;
+
+  useEffect(() => {
+    if (!selectedProjectId) {
+      setSerials([]);
+      return;
+    }
+
+    void fetchSerials(selectedProjectId);
+  }, [selectedProjectId, fetchSerials]);
 
   if (accessDenied) {
     return (
@@ -1985,7 +2087,7 @@ function SiteEngineerProjectsPage({
   }
 
   return (
-    <div className="flex select-none flex-col gap-6 text-slate-900 scheme:light">
+    <div className="flex flex-col gap-6 text-slate-900 scheme:light">
       {selectedProject ? (
         <div className="flex flex-col gap-6">
           <div className="flex items-center justify-between">
@@ -2001,7 +2103,7 @@ function SiteEngineerProjectsPage({
             <button
               type="button"
               onClick={() => openProgressModal(selectedProject)}
-              className="flex cursor-pointer items-center gap-2 rounded-xl border-none bg-[#1d6fa4] px-4 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#15537c]"
+              className="flex cursor-pointer items-center gap-2 rounded-xl border-none bg-[#1d6fa4] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#15537c]"
             >
               <PlusCircle size={14} />
               Update Progress
@@ -2016,13 +2118,13 @@ function SiteEngineerProjectsPage({
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                       {selectedProject.projectCode}
                     </span>
-                    <h2 className="mt-1 text-base font-extrabold text-slate-950">
+                    <h2 className="mt-1 text-base font-bold text-slate-950">
                       {selectedProject.projectName}
                     </h2>
                   </div>
 
                   <span
-                    className={`inline-block rounded-full border px-3 py-1 text-[9px] font-extrabold uppercase ${
+                    className={`inline-block rounded-full border px-3 py-1 text-[9px] font-bold uppercase ${
                       selectedProject.status === "COMPLETED"
                         ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                         : selectedProject.status === "ON_HOLD" ||
@@ -2046,7 +2148,7 @@ function SiteEngineerProjectsPage({
                     <span className="block text-[9px] font-bold uppercase text-slate-500">
                       Customer Details
                     </span>
-                    <span className="block font-extrabold text-slate-950">
+                    <span className="block font-bold text-slate-950">
                       {selectedProject.customer.name}
                     </span>
                     <span className="block font-semibold text-slate-500">
@@ -2067,7 +2169,7 @@ function SiteEngineerProjectsPage({
                     <span className="block text-[9px] font-bold uppercase text-slate-500">
                       System Specifications
                     </span>
-                    <span className="block font-extrabold text-slate-950">
+                    <span className="block font-bold text-slate-950">
                       {selectedProject.systemKw} kW Peak Power
                     </span>
                     <span className="block font-semibold text-slate-500">
@@ -2086,7 +2188,7 @@ function SiteEngineerProjectsPage({
                     </p>
                   </div>
 
-                  <span className="rounded-full bg-[#1d6fa4]/10 px-3 py-1 text-[10px] font-extrabold text-[#1d6fa4]">
+                  <span className="rounded-full bg-[#1d6fa4]/10 px-3 py-1 text-[10px] font-bold text-[#1d6fa4]">
                     {selectedProgress.completedStages}/{selectedProgress.totalStages} done
                   </span>
                 </div>
@@ -2122,7 +2224,7 @@ function SiteEngineerProjectsPage({
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div>
-                            <span className="text-xs font-extrabold text-slate-950">
+                            <span className="text-xs font-bold text-slate-950">
                               {group.stageLabel}
                             </span>
                             <p className="mt-1 text-[9px] font-bold text-slate-500">
@@ -2167,7 +2269,8 @@ function SiteEngineerProjectsPage({
               </div>
             </div>
 
-            <div className="space-y-6">
+            {/* pending work */}
+            {/* <div className="space-y-6">
               <div className="rounded-[20px] border border-slate-200 bg-white p-5 shadow-sm">
                 <h3 className="border-b border-slate-100 pb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
                   Pending Work
@@ -2206,7 +2309,56 @@ function SiteEngineerProjectsPage({
                   </p>
                 </div>
               )}
+            </div> */}
+
+            {/* work status */}
+            <div className="rounded-[20px] border border-slate-200 bg-white p-5 shadow-sm">
+              <h3 className="border-b border-slate-100 pb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
+                Work Status
+              </h3>
+
+              <div className="mt-4 space-y-2">
+                {selectedProgress.stages.map((stage) => (
+                  <div
+                    key={stage.id}
+                    className={`flex items-center justify-between gap-2 rounded-xl border p-3 text-xs font-bold ${
+                      stage.completed
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        : "border-rose-200 bg-rose-50 text-rose-600"
+                    }`}
+                  >
+                    <span>{stage.label}</span>
+                    {stage.completed ? <CheckCircle2 size={14} /> : <Clock size={14} />}
+                  </div>
+                ))}
+              </div>
             </div>
+
+            {serials.length > 0 && (
+              <div className="rounded-[20px] border border-slate-200 bg-white p-5 shadow-sm">
+                <h3 className="border-b border-slate-100 pb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Dispatched Serial Numbers
+                </h3>
+
+                <div className="mt-4 max-h-64 space-y-2 overflow-y-auto">
+                  {serials.map((serial) => (
+                    <div
+                      key={serial.id}
+                      className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 text-xs font-bold ${
+                        serial.isVerified
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          : "border-rose-200 bg-rose-50 text-rose-600"
+                      }`}
+                    >
+                      <span className="font-mono">{serial.serialNumber}</span>
+                      <span className="text-[10px]">
+                        {serial.isVerified ? "Verified" : "Not verified"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       ) : (
@@ -2266,7 +2418,7 @@ function SiteEngineerProjectsPage({
                   </div>
                   <div className="mt-3">
                     <span
-                      className={`block text-2xl font-extrabold leading-none ${item.color}`}
+                      className={`block text-2xl font-bold leading-none ${item.color}`}
                     >
                       {item.value}
                     </span>
@@ -2376,7 +2528,7 @@ function SiteEngineerProjectsPage({
                         </span>
                       </div>
 
-                      <h3 className="mt-2.5 text-sm font-extrabold leading-snug text-slate-950">
+                      <h3 className="mt-2.5 text-sm font-bold leading-snug text-slate-950">
                         {project.projectName}
                       </h3>
 
@@ -2397,7 +2549,7 @@ function SiteEngineerProjectsPage({
                           <span className="block text-[9px] font-bold uppercase text-slate-500">
                             Size
                           </span>
-                          <span className="font-extrabold text-slate-800">
+                          <span className="font-bold text-slate-800">
                             {project.systemKw} kW
                           </span>
                         </div>
@@ -2563,6 +2715,60 @@ function SiteEngineerProjectsPage({
                       onChange={setCompletionReport}
                     />
                   </>
+                )}
+
+                {needsSerialVerification && (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="font-bold text-slate-700">
+                        Serial numbers ({checkedSerialIds.length}/{serials.length}{" "}
+                        verified)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCheckedSerialIds(
+                            checkedSerialIds.length === serials.length
+                              ? []
+                              : serials.map((serial) => serial.id),
+                          )
+                        }
+                        className="cursor-pointer rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-600"
+                      >
+                        {checkedSerialIds.length === serials.length
+                          ? "Clear all"
+                          : "Verify all"}
+                      </button>
+                    </div>
+
+                    <div className="max-h-52 space-y-1.5 overflow-y-auto">
+                      {serials.map((serial) => (
+                        <label
+                          key={serial.id}
+                          className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checkedSerialIds.includes(serial.id)}
+                            onChange={() => toggleSerial(serial.id)}
+                          />
+                          <span className="font-mono text-xs font-bold text-slate-900">
+                            {serial.serialNumber}
+                          </span>
+                          <span className="ml-auto text-[10px] font-semibold text-slate-500">
+                            {serial.materialName}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+
+                    {checkedSerialIds.length < serials.length && (
+                      <p className="mt-2 text-[10px] font-semibold text-amber-700">
+                        Leave a serial unchecked if it does not match, and explain in the
+                        remarks below (for example: got 305, installed 308).
+                      </p>
+                    )}
+                  </div>
                 )}
 
                 <div className="min-w-0">

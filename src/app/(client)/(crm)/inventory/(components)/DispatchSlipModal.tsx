@@ -1,4 +1,5 @@
 // src\app\(client)\(crm)\inventory\(components)\DispatchSlipModal.tsx
+
 "use client";
 
 import React, { useRef } from "react";
@@ -58,33 +59,23 @@ export default function DispatchSlipModal({
   if (!isOpen || !slipData) return null;
 
   // Resolve values with fallback to nested structures or defaults
-  const projectCode =
-    slipData.projectCode || slipData.project?.projectCode || "—";
-  const projectName =
-    slipData.projectName || slipData.project?.projectName || "—";
-  const customerName =
-    slipData.customerName || slipData.project?.customer?.name || "—";
-  const customerPhone =
-    slipData.customerPhone || slipData.project?.customer?.phone || "";
+  const projectCode = slipData.projectCode || slipData.project?.projectCode || "—";
+  const projectName = slipData.projectName || slipData.project?.projectName || "—";
+  const customerName = slipData.customerName || slipData.project?.customer?.name || "—";
+  const customerPhone = slipData.customerPhone || slipData.project?.customer?.phone || "";
   const siteAddress =
     slipData.deliveryAddress || slipData.project?.customer?.address || "—";
 
-  const formattedDate = new Date(slipData.issuedAt).toLocaleDateString(
-    "en-IN",
-    {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    },
-  );
+  const formattedDate = new Date(slipData.issuedAt).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 
-  const formattedTime = new Date(slipData.issuedAt).toLocaleTimeString(
-    "en-IN",
-    {
-      hour: "2-digit",
-      minute: "2-digit",
-    },
-  );
+  const formattedTime = new Date(slipData.issuedAt).toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
   const handlePrint = () => {
     const printContent = printRef.current;
@@ -203,6 +194,11 @@ export default function DispatchSlipModal({
               font-weight: 700;
               color: #000000;
             }
+            .customer-phone {
+              margin-left: 6px;
+              font-weight: 400;
+              color: #555555;
+            }
             .material-table {
               width: 100%;
               border-collapse: collapse;
@@ -232,6 +228,37 @@ export default function DispatchSlipModal({
               font-size: 9pt;
               background: #fafafa;
             }
+
+            .dispatch-line:last-child {
+              margin-bottom: 0;
+            }
+            .dispatch-label {
+              display: inline-block;
+              width: 165px;
+              white-space: nowrap;
+              font-size: 9pt;
+              font-weight: 800;
+              text-transform: uppercase;
+            }
+            .dispatch-mono {
+              font-family: "Courier New", monospace;
+              font-size: 11pt;
+              font-weight: 800;
+              letter-spacing: 0.5px;
+              border: 1px solid #94a3b8;
+              border-radius: 3px;
+              padding: 1px 6px;
+              background: #ffffff;
+            }
+            .dispatch-value {
+              font-weight: 700;
+            }
+            .dispatch-remarks {
+              margin-top: 6px;
+              padding-top: 5px;
+              border-top: 1px solid #cbd5e1;
+            }
+
             .dispatch-row {
               display: flex;
               justify-content: space-between;
@@ -350,15 +377,13 @@ export default function DispatchSlipModal({
                       (Solar Products, UPS-Inverter, Servo Stabilizer & CVT)
                     </div>
                     <div className="brand-address text-[10px] text-slate-600">
-                      HQ: 47, Bharathiyar 7th Street, S.S. Colony, Madurai - 625
-                      016.
+                      HQ: 47, Bharathiyar 7th Street, S.S. Colony, Madurai - 625 016.
                     </div>
                     <div className="brand-address text-[10px] text-slate-600">
                       Email: info@fujisolar.in | Website: fujisolar.in
                     </div>
                     <div className="brand-address text-[10px] text-slate-600">
-                      GSTIN : 33AAZPG8624M1Z0 | Ph: +91 98421 05949 | 0452
-                      4240857.
+                      GSTIN : 33AAZPG8624M1Z0 | Ph: +91 98421 05949 | 0452 4240857.
                     </div>
                   </td>
                   <td className="memo-box text-right align-top">
@@ -398,7 +423,7 @@ export default function DispatchSlipModal({
                         {customerName}
                       </span>
                       {customerPhone && (
-                        <span className="text-slate-600 text-xs ml-1">
+                        <span className="customer-phone text-slate-600 text-xs ml-1">
                           ({customerPhone})
                         </span>
                       )}
@@ -515,10 +540,7 @@ export default function DispatchSlipModal({
 
                 {/* DUMMY PADDING ROWS FOR PHYSICAL SLIP FORM APPEARANCE */}
                 {Array.from({ length: dummyRowCount }).map((_, idx) => (
-                  <tr
-                    key={`dummy-${idx}`}
-                    className="border-b border-black h-7"
-                  >
+                  <tr key={`dummy-${idx}`} className="border-b border-black h-7">
                     <td className="border border-black p-1.5 text-center text-slate-300">
                       {displayItems.length + idx + 1}
                     </td>
@@ -542,7 +564,7 @@ export default function DispatchSlipModal({
             </table>
 
             {/* DISPATCH THROUGH LOGISTICS SECTION */}
-            <div className="dispatch-box border border-black p-2.5 bg-slate-50 mb-3 text-xs">
+            {/* <div className="dispatch-box border border-black p-2.5 bg-slate-50 mb-3 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="font-extrabold text-black uppercase mr-1">
@@ -553,12 +575,9 @@ export default function DispatchSlipModal({
                   </span>
                 </div>
                 <div>
-                  <span className="font-bold text-slate-700 uppercase mr-1">
-                    DRIVER:
-                  </span>
+                  <span className="font-bold text-slate-700 uppercase mr-1">DRIVER:</span>
                   <span className="font-bold text-black">
-                    {slipData.deliveryPersonName} (
-                    {slipData.deliveryPersonPhone})
+                    {slipData.deliveryPersonName} ({slipData.deliveryPersonPhone})
                   </span>
                 </div>
                 <div>
@@ -576,7 +595,44 @@ export default function DispatchSlipModal({
                   <span className="font-bold text-slate-600 uppercase mr-1">
                     REMARKS:
                   </span>
-                  <span className="font-medium text-slate-900">
+                  <span className="font-medium text-slate-900">{slipData.remarks}</span>
+                </div>
+              )}
+            </div> */}
+            <div className="dispatch-box border border-black p-2.5 bg-slate-50 mb-3 text-xs">
+              <div className="dispatch-line mb-1">
+                <span className="dispatch-label inline-block w-36 font-extrabold uppercase text-black">
+                  Dispatch Through:
+                </span>
+                <span className="dispatch-value dispatch-mono font-mono font-extrabold text-black text-sm bg-white px-2 py-0.5 border border-slate-400 rounded">
+                  {slipData.deliveryVehicleNo}
+                </span>
+              </div>
+
+              <div className="dispatch-line mb-1">
+                <span className="dispatch-label inline-block w-36 font-bold uppercase text-slate-700">
+                  Driver:
+                </span>
+                <span className="dispatch-value font-bold text-black">
+                  {slipData.deliveryPersonName} ({slipData.deliveryPersonPhone})
+                </span>
+              </div>
+
+              <div className="dispatch-line mb-1">
+                <span className="dispatch-label inline-block w-36 font-bold uppercase text-slate-700">
+                  Receiver:
+                </span>
+                <span className="dispatch-value font-bold text-black">
+                  {slipData.receivedByName} ({slipData.receivedByPhone})
+                </span>
+              </div>
+
+              {slipData.remarks && (
+                <div className="dispatch-line dispatch-remarks mt-1.5 pt-1 border-t border-slate-300 text-[11px]">
+                  <span className="dispatch-label inline-block w-36 font-bold uppercase text-slate-600">
+                    Remarks:
+                  </span>
+                  <span className="dispatch-value font-medium text-slate-900">
                     {slipData.remarks}
                   </span>
                 </div>
@@ -621,8 +677,8 @@ export default function DispatchSlipModal({
             </div>
 
             <div className="doc-footer text-center text-[9px] text-slate-500 border-t border-slate-300 mt-4 pt-1">
-              Official Physical Material Dispatch Slip — Fuji Solar / Fuji
-              Hi-Tech Eco Lab Internal Document
+              Official Physical Material Dispatch Slip — Fuji Solar / Fuji Hi-Tech Eco Lab
+              Internal Document
             </div>
           </div>
         </div>
@@ -630,8 +686,7 @@ export default function DispatchSlipModal({
         {/* MODAL FOOTER */}
         <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
           <span className="text-xs text-slate-500 font-medium">
-            Print physical copy to hand to delivery driver upon material
-            dispatch.
+            Print physical copy to hand to delivery driver upon material dispatch.
           </span>
           <div className="flex gap-2">
             <button

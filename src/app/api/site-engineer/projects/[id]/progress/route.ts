@@ -220,6 +220,12 @@ export async function POST(
     let projectStatus = requestedStatus;
     const remarks = readRemarks(body.remarks);
 
+    const verifiedSerialIds = Array.isArray(body.verifiedSerialIds)
+      ? body.verifiedSerialIds.filter(
+          (value): value is string => typeof value === "string",
+        )
+      : [];
+
     if (mode === "COMPLETE_STAGE" && projectStatus === ProjectStatus.COMPLETED) {
       stageId = "COMPLETED";
     }
@@ -303,6 +309,20 @@ export async function POST(
 
     const result = await prisma.$transaction(async (tx) => {
       if (mode === "COMPLETE_STAGE") {
+        if (stageId === "PANEL_VERIFICATION" && verifiedSerialIds.length > 0) {
+          await tx.materialIssueSerial.updateMany({
+            where: {
+              id: { in: verifiedSerialIds },
+              // only serials dispatched to THIS project can be ticked
+              issueItem: { issue: { projectId: project.id } },
+            },
+            data: {
+              isVerified: true,
+              verifiedById: currentUser.id,
+              verifiedAt: new Date(),
+            },
+          });
+        }
         if (isCompleting) {
           const reportData = buildCompletionReportData(completionReportData, remarks);
 
