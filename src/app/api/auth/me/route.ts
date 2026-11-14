@@ -26,6 +26,7 @@ export async function GET() {
         id: true,
         name: true,
         email: true,
+        profileImage: true,
         role: true,
         cityId: true,
         city: {
