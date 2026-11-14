@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 // src\app\(client)\(crm)\projects\(components)\project-details-drawer.tsx
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -333,7 +334,13 @@ export default function ProjectDetailsDrawer({
     )[0];
   }, [project]);
 
+  const materialIssues = project?.materialIssues;
+
   const usedMaterialsSummary = useMemo(() => {
+    if (!materialIssues || materialIssues.length === 0) {
+      return [];
+    }
+
     if (!project?.materialIssues || project.materialIssues.length === 0) {
       return [];
     }
@@ -379,7 +386,8 @@ export default function ProjectDetailsDrawer({
     }
 
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
-  }, [project?.materialIssues]);
+    // }, [project?.materialIssues]);
+  }, [materialIssues]);
 
   if (!project) return null;
 
