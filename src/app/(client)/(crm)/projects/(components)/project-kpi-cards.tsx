@@ -1,4 +1,8 @@
-import React from "react";
+// src\app\(client)\(crm)\projects\(components)\project-kpi-cards.tsx
+
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable react-hooks/purity */
+
 import {
   FolderKanban,
   Activity,

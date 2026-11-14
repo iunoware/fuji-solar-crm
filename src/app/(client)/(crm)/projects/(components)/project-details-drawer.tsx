@@ -1,5 +1,10 @@
+// src\app\(client)\(crm)\projects\(components)\project-details-drawer.tsx
+
+/* eslint-disable @next/next/no-img-element */
+/* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable react-hooks/set-state-in-effect */
+
 import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -67,6 +72,15 @@ interface InstallationProgressResponse {
       stageLabel: string;
     }
   >;
+}
+
+interface ProjectPhoto {
+  id: string;
+  stageId: string;
+  fileName: string;
+  url: string;
+  uploadedByName: string;
+  createdAt: string;
 }
 
 interface DetailsDrawerProps {
@@ -232,6 +246,7 @@ export default function ProjectDetailsDrawer({
     useState(false);
   const [installationProgressError, setInstallationProgressError] = useState("");
   const [installationProgressReloadKey, setInstallationProgressReloadKey] = useState(0);
+  const [photos, setPhotos] = useState<ProjectPhoto[]>([]);
 
   const [isContractorFormOpen, setIsContractorFormOpen] = useState(false);
   const [isSavingContractor, setIsSavingContractor] = useState(false);
@@ -277,6 +292,7 @@ export default function ProjectDetailsDrawer({
       setActiveTab("overview");
       setInstallationProgress(null);
       setInstallationProgressError("");
+      setPhotos([]);
     }
   }, [project]);
 
@@ -302,6 +318,16 @@ export default function ProjectDetailsDrawer({
 
         if (isMounted) {
           setInstallationProgress(data);
+        }
+
+        // photos (if this fails, the progress still shows)
+        const photoRes = await fetch(`/api/projects/${project.id}/photos`, {
+          cache: "no-store",
+        });
+        const photoData = await photoRes.json();
+
+        if (isMounted && photoRes.ok) {
+          setPhotos(photoData.photos);
         }
       } catch (error: any) {
         if (isMounted) {
@@ -331,10 +357,16 @@ export default function ProjectDetailsDrawer({
     )[0];
   }, [project]);
 
+  const materialIssues = project?.materialIssues;
+
   const usedMaterialsSummary = useMemo(() => {
-    if (!project?.materialIssues || project.materialIssues.length === 0) {
+    if (!materialIssues || materialIssues.length === 0) {
       return [];
     }
+
+    // if (!project?.materialIssues || project.materialIssues.length === 0) {
+    //   return [];
+    // }
 
     const map = new Map<
       string,
@@ -349,7 +381,8 @@ export default function ProjectDetailsDrawer({
       }
     >();
 
-    for (const issue of project.materialIssues) {
+    // for (const issue of project.materialIssues) {
+    for (const issue of materialIssues) {
       for (const item of issue.items) {
         const mat = item.inventory?.material;
         if (!mat) continue;
@@ -377,7 +410,7 @@ export default function ProjectDetailsDrawer({
     }
 
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
-  }, [project?.materialIssues]);
+  }, [materialIssues]);
 
   if (!project) return null;
 
@@ -385,6 +418,9 @@ export default function ProjectDetailsDrawer({
   const progressPercent = getProgressPercentage(normalizedStage, project.status);
   const completedInstallationStages =
     installationProgress?.stages.filter((stage) => stage.isCompleted) ?? [];
+
+  const photosOfStage = (stageId: string) =>
+    photos.filter((photo) => photo.stageId === stageId);
 
   const invoiceAmount = latestInvoice ? Number(latestInvoice.amount) : 0;
   const totalPaid =
@@ -1111,6 +1147,32 @@ export default function ProjectDetailsDrawer({
                                 </div>
                               ))}
                             </div>
+
+                            {photosOfStage(stage.stageId).length > 0 && (
+                              <div className="mt-3">
+                                <div className="mb-1.5 text-[9px] font-bold uppercase text-slate-500">
+                                  Photos ({photosOfStage(stage.stageId).length})
+                                </div>
+
+                                <div className="grid grid-cols-4 gap-2">
+                                  {photosOfStage(stage.stageId).map((photo) => (
+                                    <a
+                                      key={photo.id}
+                                      href={photo.url}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      title={`${photo.uploadedByName} · ${formatDateTime(photo.createdAt)}`}
+                                    >
+                                      <img
+                                        src={photo.url}
+                                        alt={photo.fileName}
+                                        className="h-16 w-full rounded-lg border border-slate-200 object-cover"
+                                      />
+                                    </a>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                           </div>
                         ))
                       )}

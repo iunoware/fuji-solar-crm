@@ -1,3 +1,6 @@
+// src\app\(client)\(crm)\projects\page.tsx
+
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable react-hooks/set-state-in-effect */
 "use client";

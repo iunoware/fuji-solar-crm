@@ -3,6 +3,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState, Suspense } from "react";
@@ -15,11 +16,13 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  ImagePlus,
   Loader2,
   MapPin,
   PencilLine,
   PlusCircle,
   ShieldAlert,
+  Trash2,
   User,
   UserCheck,
   Wrench,
@@ -182,6 +185,21 @@ interface ProjectsResponse {
 interface ProgressUpdateResponse {
   project: ProjectItem;
   progress: ProjectProgress;
+}
+
+interface StagePhoto {
+  id: string;
+  stageId: WorkflowStageId;
+  fileName: string;
+  url: string;
+  createdAt: string;
+  uploadedByName: string;
+  canDelete: boolean;
+}
+
+interface NewPhoto {
+  file: File;
+  preview: string;
 }
 
 const emptyProgress: ProjectProgress = {
@@ -360,7 +378,7 @@ function MyTasksPage() {
             : null;
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] p-6 pb-24 text-gray-800">
+    <div className="min-h-screen bg-[#f8fafc] p-4 pb-24 text-gray-800 md:pt-6 pt-16">
       <header className="mb-6">
         <h1 className="text-xl font-bold tracking-tight text-slate-950">My Work</h1>
         <p className="mt-1 text-xs font-semibold text-slate-500">
@@ -799,7 +817,7 @@ function SiteAssessorProjectsPage({
   }
 
   return (
-    <div className="relative text-gray-800 animate-in fade-in duration-200">
+    <div className="relative text-gray-800 animate-in fade-in duration-200 ">
       {/* KPI CARDS */}
       <section className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
@@ -1628,6 +1646,12 @@ function SiteEngineerProjectsPage({
   const [serials, setSerials] = useState<ProjectSerial[]>([]);
   const [checkedSerialIds, setCheckedSerialIds] = useState<string[]>([]);
 
+  const [photos, setPhotos] = useState<StagePhoto[]>([]);
+  const [newPhotos, setNewPhotos] = useState<NewPhoto[]>([]);
+
+  const [photoToDelete, setPhotoToDelete] = useState<StagePhoto | null>(null);
+  const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
+
   const [statusTab, setStatusTab] = useState<"ALL" | "ACTIVE" | "COMPLETED" | "DELAYED">(
     // "ALL",
     "ACTIVE",
@@ -1872,6 +1896,100 @@ function SiteEngineerProjectsPage({
     }
   }, [isUpdateModalOpen]);
 
+  const photosOfStage = (stageId: WorkflowStageId) =>
+    photos.filter((photo) => photo.stageId === stageId);
+
+  const addNewPhotos = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+
+    setNewPhotos((previous) => [
+      ...previous,
+      ...files.map((file) => ({ file, preview: URL.createObjectURL(file) })),
+    ]);
+
+    event.target.value = "";
+  };
+
+  const removeNewPhoto = (index: number) => {
+    setNewPhotos((previous) => {
+      URL.revokeObjectURL(previous[index].preview);
+      return previous.filter((_, i) => i !== index);
+    });
+  };
+
+  const clearNewPhotos = () => {
+    newPhotos.forEach((photo) => URL.revokeObjectURL(photo.preview));
+    setNewPhotos([]);
+  };
+
+  // const deletePhoto = (photoId: string) => {
+  //   toast("Delete this photo?", {
+  //     description: "This cannot be undone.",
+  //     descriptionClassName: "!text-slate-700",
+  //     duration: 10000,
+  //     position: "top-center",
+  //     style: {
+  //       "--normal-bg": "#F9CC7E",
+  //       "--normal-text": "#000000",
+  //       "--normal-border": "#E5B85F",
+  //       backgroundColor: "#F9CC7E",
+  //       color: "#000000",
+  //     } as React.CSSProperties,
+  //     actionButtonStyle: {
+  //       backgroundColor: "#D1D5DB",
+  //       color: "#000000",
+  //       padding: "8px",
+  //       borderRadius: "8px",
+  //       cursor: "pointer",
+  //       fontWeight: 500,
+  //       textWrap: "nowrap",
+  //     },
+  //     cancelButtonStyle: {
+  //       backgroundColor: "#E5E7EB",
+  //       color: "#000000",
+  //       padding: "8px",
+  //       borderRadius: "8px",
+  //       cursor: "pointer",
+  //       fontWeight: 500,
+  //       textWrap: "nowrap",
+  //     },
+  //     action: {
+  //       label: "Delete",
+  //       onClick: async () => {
+  //         try {
+  //           await axios.delete(`/api/project-photos/${photoId}`);
+  //           setPhotos((previous) => previous.filter((photo) => photo.id !== photoId));
+  //           toast.success("Photo deleted");
+  //         } catch (error) {
+  //           toast.error(getErrorMessage(error));
+  //         }
+  //       },
+  //     },
+  //     cancel: {
+  //       label: "Cancel",
+  //       onClick: () => {},
+  //     },
+  //   });
+  // };
+
+  async function deletePhoto() {
+    if (!photoToDelete) return;
+
+    try {
+      setIsDeletingPhoto(true);
+
+      await axios.delete(`/api/project-photos/${photoToDelete.id}`);
+
+      setPhotos((previous) => previous.filter((photo) => photo.id !== photoToDelete.id));
+      setPhotoToDelete(null);
+      toast.success("Photo deleted");
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setIsDeletingPhoto(false);
+    }
+  }
+
   const openProgressModal = (project: ProjectItem) => {
     const progress = projectProgressMap[project.id] ?? project.progress ?? emptyProgress;
     const nextStageId = getDefaultModalStage(progress);
@@ -1891,6 +2009,7 @@ function SiteEngineerProjectsPage({
     setCompletionReport(null);
     setIsUpdateModalOpen(true);
     setCheckedSerialIds([]);
+    clearNewPhotos();
   };
 
   const openStageNoteModal = (project: ProjectItem, stageId: WorkflowStageId) => {
@@ -1902,6 +2021,7 @@ function SiteEngineerProjectsPage({
     setCompletionReport(null);
     setIsUpdateModalOpen(true);
     setCheckedSerialIds([]);
+    clearNewPhotos();
   };
 
   const closeUpdateModal = () => {
@@ -1912,6 +2032,7 @@ function SiteEngineerProjectsPage({
     setModalRemarks("");
     setCompletionReport(null);
     setCheckedSerialIds([]);
+    clearNewPhotos();
   };
 
   const handleUpdateProgressSubmit = async (event: React.FormEvent) => {
@@ -1971,6 +2092,22 @@ function SiteEngineerProjectsPage({
     try {
       setIsSaving(true);
 
+      // If the project is being completed, the server saves this under "COMPLETED"
+      const photoStageId =
+        modalMode === "COMPLETE_STAGE" && modalStatus === "COMPLETED"
+          ? "COMPLETED"
+          : modalStageId;
+
+      // upload photos first (they lock once the project is completed)
+      if (newPhotos.length > 0) {
+        const formData = new FormData();
+        formData.append("stageId", photoStageId);
+        newPhotos.forEach((photo) => formData.append("files", photo.file));
+
+        await axios.post(`/api/projects/${selectedProject.id}/photos`, formData);
+        clearNewPhotos();
+      }
+
       const response = await axios.post<ProgressUpdateResponse>(
         `/api/site-engineer/projects/${selectedProject.id}/progress`,
         {
@@ -2000,6 +2137,7 @@ function SiteEngineerProjectsPage({
       setSelectedProject(updatedProject);
       setCheckedSerialIds([]);
       void fetchSerials(updatedProject.id);
+      void fetchPhotos(updatedProject.id);
       setIsUpdateModalOpen(false);
       setModalMode("COMPLETE_STAGE");
       setModalRemarks("");
@@ -2027,16 +2165,38 @@ function SiteEngineerProjectsPage({
     }
   }, []);
 
+  const fetchPhotos = useCallback(async (projectId: string) => {
+    try {
+      const response = await axios.get<{ photos: StagePhoto[] }>(
+        `/api/projects/${projectId}/photos`,
+      );
+      setPhotos(response.data.photos);
+    } catch {
+      setPhotos([]);
+    }
+  }, []);
+
   const selectedProjectId = selectedProject?.id ?? null;
+
+  // useEffect(() => {
+  //   if (!selectedProjectId) {
+  //     setSerials([]);
+  //     return;
+  //   }
+
+  //   void fetchSerials(selectedProjectId);
+  // }, [selectedProjectId, fetchSerials]);
 
   useEffect(() => {
     if (!selectedProjectId) {
       setSerials([]);
+      setPhotos([]);
       return;
     }
 
     void fetchSerials(selectedProjectId);
-  }, [selectedProjectId, fetchSerials]);
+    void fetchPhotos(selectedProjectId);
+  }, [selectedProjectId, fetchSerials, fetchPhotos]);
 
   if (accessDenied) {
     return (
@@ -2090,20 +2250,21 @@ function SiteEngineerProjectsPage({
     <div className="flex flex-col gap-6 text-slate-900 scheme:light">
       {selectedProject ? (
         <div className="flex flex-col gap-6">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => setSelectedProject(null)}
-              className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 shadow-sm transition hover:text-slate-950"
+              className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 shadow-sm transition hover:text-slate-950"
             >
               <ArrowLeft size={13} />
-              Back to My Projects
+              Back
+              <span className="hidden sm:inline">to My Projects</span>
             </button>
 
             <button
               type="button"
               onClick={() => openProgressModal(selectedProject)}
-              className="flex cursor-pointer items-center gap-2 rounded-xl border-none bg-[#1d6fa4] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#15537c]"
+              className="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl border-none bg-[#1d6fa4] px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#15537c] sm:px-4"
             >
               <PlusCircle size={14} />
               Update Progress
@@ -2179,7 +2340,7 @@ function SiteEngineerProjectsPage({
                 </div>
               </div>
 
-              <div className="rounded-[20px] border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="rounded-[20px] border border-slate-200 bg-white p-4 shadow-sm">
                 <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
                   <div>
                     <h3 className="text-sm font-bold text-slate-950">Completed Work</h3>
@@ -2188,7 +2349,8 @@ function SiteEngineerProjectsPage({
                     </p>
                   </div>
 
-                  <span className="rounded-full bg-[#1d6fa4]/10 px-3 py-1 text-[10px] font-bold text-[#1d6fa4]">
+                  {/* <span className="rounded-full bg-[#1d6fa4]/10 px-3 py-1 text-[10px] font-bold text-[#1d6fa4]"> */}
+                  <span className="rounded-full bg-[#1d6fa4]/10 px-3 py-1 text-[10px] text-nowrap font-bold text-[#1d6fa4]">
                     {selectedProgress.completedStages}/{selectedProgress.totalStages} done
                   </span>
                 </div>
@@ -2262,6 +2424,34 @@ function SiteEngineerProjectsPage({
                             </div>
                           ))}
                         </div>
+
+                        {photosOfStage(group.stageId).length > 0 && (
+                          <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                            {photosOfStage(group.stageId).map((photo) => (
+                              <div key={photo.id} className="relative">
+                                <a href={photo.url} target="_blank" rel="noreferrer">
+                                  <img
+                                    src={photo.url}
+                                    alt={photo.fileName}
+                                    className="h-20 w-full rounded-lg border border-slate-200 object-cover"
+                                  />
+                                </a>
+
+                                {photo.canDelete && (
+                                  <button
+                                    type="button"
+                                    // onClick={() => deletePhoto(photo.id)}
+                                    onClick={() => setPhotoToDelete(photo)}
+                                    className="absolute right-1 top-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-none bg-white/90 text-rose-600 shadow-sm"
+                                    aria-label="Delete photo"
+                                  >
+                                    <Trash2 size={12} />
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     ))
                   )}
@@ -2433,13 +2623,14 @@ function SiteEngineerProjectsPage({
 
           <section className="flex flex-col gap-4 rounded-[20px] border border-slate-200 bg-white p-4 text-slate-900 shadow-sm">
             <div className="flex flex-col items-start justify-between gap-3 md:flex-row md:items-center">
-              <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 text-[11px] font-bold">
+              {/* <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 text-[11px] font-bold"> */}
+              <div className="flex w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-1 text-[11px] font-bold md:w-auto">
                 {(["ALL", "ACTIVE", "COMPLETED", "DELAYED"] as const).map((tab) => (
                   <button
                     key={tab}
                     type="button"
                     onClick={() => setStatusTab(tab)}
-                    className={`cursor-pointer rounded-lg border-none px-3 py-1.5 transition ${
+                    className={`shrink-0 cursor-pointer rounded-lg border-none px-3 py-1.5 transition ${
                       statusTab === tab
                         ? "bg-[#1d6fa4] text-white shadow-sm"
                         : "text-slate-600 hover:text-slate-950"
@@ -2450,7 +2641,8 @@ function SiteEngineerProjectsPage({
                 ))}
               </div>
 
-              <div className="grid w-full grid-cols-3 gap-3 md:w-auto">
+              {/* <div className="grid w-full grid-cols-3 gap-3 md:w-auto"> */}
+              <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3 md:w-auto">
                 <select
                   value={cityFilter}
                   onChange={(event) => setCityFilter(event.target.value)}
@@ -2771,6 +2963,46 @@ function SiteEngineerProjectsPage({
                   </div>
                 )}
 
+                {selectedProject.status !== "COMPLETED" && (
+                  <div className="min-w-0">
+                    <label className="mb-1 block font-bold text-slate-700">Photos</label>
+
+                    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-3 text-xs font-bold text-slate-600 transition hover:border-[#1d6fa4] hover:text-[#1d6fa4]">
+                      <ImagePlus size={14} />
+                      Add photos
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={addNewPhotos}
+                        className="hidden"
+                      />
+                    </label>
+
+                    {newPhotos.length > 0 && (
+                      <div className="mt-2 grid grid-cols-4 gap-2">
+                        {newPhotos.map((photo, index) => (
+                          <div key={photo.preview} className="relative">
+                            <img
+                              src={photo.preview}
+                              alt={photo.file.name}
+                              className="h-16 w-full rounded-lg border border-slate-200 object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeNewPhoto(index)}
+                              className="absolute -right-1 -top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border-none bg-rose-600 text-white"
+                              aria-label="Remove photo"
+                            >
+                              <X size={11} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="min-w-0">
                   <label className="mb-1 block font-bold text-slate-700">
                     {modalMode === "ADD_NOTE"
@@ -2813,6 +3045,74 @@ function SiteEngineerProjectsPage({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {photoToDelete && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
+          <button
+            type="button"
+            aria-label="Close delete confirmation"
+            onClick={() => {
+              if (!isDeletingPhoto) setPhotoToDelete(null);
+            }}
+            className="absolute inset-0 cursor-default border-none bg-black/50 backdrop-blur-sm"
+          />
+
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-photo-title"
+            className="relative z-10 w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+                <Trash2 size={18} />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <h3 id="delete-photo-title" className="text-sm font-bold text-slate-950">
+                  Delete this photo?
+                </h3>
+                <p className="mt-1 text-xs font-semibold leading-5 text-slate-600">
+                  This cannot be undone.
+                </p>
+              </div>
+            </div>
+
+            <img
+              src={photoToDelete.url}
+              alt={photoToDelete.fileName}
+              className="mt-4 h-40 w-full rounded-xl border border-slate-200 object-cover"
+            />
+
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                disabled={isDeletingPhoto}
+                onClick={() => setPhotoToDelete(null)}
+                className="flex-1 cursor-pointer rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={isDeletingPhoto}
+                onClick={deletePhoto}
+                className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border-none bg-rose-600 py-2.5 text-xs font-bold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isDeletingPhoto ? (
+                  <>
+                    <Loader2 size={13} className="animate-spin" />
+                    Deleting...
+                  </>
+                ) : (
+                  "Delete"
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}
