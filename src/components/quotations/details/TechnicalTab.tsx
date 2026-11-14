@@ -39,7 +39,9 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
                   System Size Capacity
                 </span>
                 <span className="font-extrabold text-[#1d6fa4] text-sm mt-1">
-                  {quotation.systemSizeKw ? `${quotation.systemSizeKw} kW` : "—"}
+                  {quotation.systemSizeKw
+                    ? `${quotation.systemSizeKw} kW`
+                    : "—"}
                 </span>
               </div>
 
@@ -63,7 +65,9 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
                   PV Panels Quantity
                 </span>
                 <span className="font-bold text-slate-850 mt-1">
-                  {quotation.panelQuantity ? `${quotation.panelQuantity} Panels` : "—"}
+                  {quotation.panelQuantity
+                    ? `${quotation.panelQuantity} Panels`
+                    : "—"}
                 </span>
               </div>
 
@@ -133,19 +137,19 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
                     : "")
                 )?.trim()
               ) && ( */}
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">
-                    EB Sanction Notes
-                  </span>
-                  <span className="font-semibold text-slate-800 mt-1 whitespace-pre-line">
-                    {/* {quotation.ebSanctionNotes ||
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">
+                  EB Sanction Notes
+                </span>
+                <span className="font-semibold text-slate-800 mt-1 whitespace-pre-line">
+                  {/* {quotation.ebSanctionNotes ||
                       quotation.ebSanctionLeft || */}
-                     {quotation.ebSanctionLeft} / {quotation.ebSanctionRight} 
-                  </span>
-                </div>
+                  {quotation.ebSanctionLeft} / {quotation.ebSanctionRight}
+                </span>
+              </div>
               {/* )} */}
 
-              {quotation.exportConfiguration && (
+              {/* {quotation.exportConfiguration && (
                 <div className="flex flex-col gap-0.5">
                   <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">
                     Export Configuration
@@ -160,7 +164,24 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
                       )}
                   </span>
                 </div>
-              )}
+              )} */}
+              {quotation.customerType === "Commercial" &&
+                quotation.exportConfiguration && (
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-[10px] uppercase font-bold text-gray-400 leading-none">
+                      Export Configuration
+                    </span>
+                    <span className="font-semibold text-slate-800 mt-1">
+                      {quotation.exportConfiguration}
+                      {quotation.exportConfiguration === "Zero Export" &&
+                        quotation.zeroExportDevice && (
+                          <span className="text-[10.5px] font-bold text-amber-700 ml-1">
+                            ({quotation.zeroExportDevice})
+                          </span>
+                        )}
+                    </span>
+                  </div>
+                )}
 
               {quotation.ebSanctionUpgradeRequired && (
                 <div className="flex flex-col gap-0.5 col-span-2 bg-sky-50/70 p-2.5 rounded-lg border border-sky-200">
@@ -747,9 +768,7 @@ export default function TechnicalTab({ quotation }: TechnicalTabProps) {
                 {quotation.wattage
                   ? `${quotation.wattage}W LED`
                   : quotation.lightLedWattage || "—"}{" "}
-                {quotation.luminaireType
-                  ? `(${quotation.luminaireType})`
-                  : ""}
+                {quotation.luminaireType ? `(${quotation.luminaireType})` : ""}
               </span>
             </div>
 

@@ -63,16 +63,30 @@ export async function ensureProjectForApprovedQuotation(
     },
   });
 
+  // if (existingActiveCustomerProject) {
+  //   // Link existing project to this quotation if not already linked
+  //   if (!existingActiveCustomerProject.quotationId) {
+  //     await db.project.update({
+  //       where: { id: existingActiveCustomerProject.id },
+  //       data: { quotationId: quotation.id },
+  //     });
+  //   }
+  //   return existingActiveCustomerProject;
+  // }
+
   if (existingActiveCustomerProject) {
-    // Link existing project to this quotation if not already linked
-    if (!existingActiveCustomerProject.quotationId) {
-      await db.project.update({
-        where: { id: existingActiveCustomerProject.id },
-        data: { quotationId: quotation.id },
-      });
-    }
-    return existingActiveCustomerProject;
+  // Point the project at the newest approved quotation
+  if (
+    existingActiveCustomerProject.quotationId !== quotation.id &&
+    quotation.isLatestVersion
+  ) {
+    await db.project.update({
+      where: { id: existingActiveCustomerProject.id },
+      data: { quotationId: quotation.id },
+    });
   }
+  return existingActiveCustomerProject;
+}
 
   // 4. Generate collision-safe Project Code
   const allProjects = await db.project.findMany({
