@@ -53,6 +53,7 @@ interface Material {
   name: string;
   unit: string;
   isActive: boolean;
+  requiresSerialNumber: boolean;
   category: MaterialCategory;
   brand: MaterialBrand;
 }
@@ -243,6 +244,7 @@ function normalizeMaterial(raw: unknown): Material {
     name: getText(material.name),
     unit: getText(material.unit),
     isActive: material.isActive !== false,
+    requiresSerialNumber: material.requiresSerialNumber === true,
     category: normalizeCategory(material.category),
     brand: normalizeBrand(material.brand),
   };

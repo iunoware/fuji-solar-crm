@@ -274,6 +274,9 @@ model User {
  
   inventoryTransactions InventoryTransaction[]
   materialIssues        MaterialIssue[]
+
+  verifiedSerials MaterialIssueSerial[] @relation("SerialVerifiedBy")
+
   deletedInventories    Inventory[]            @relation("InventoryDeletedBy")
   passwordResetCodes    PasswordResetCode[]
  
@@ -1046,11 +1049,31 @@ model MaterialIssueItem {
   issuedQty   Decimal @db.Decimal(12, 2)
   usedQty     Decimal @default(0) @db.Decimal(12, 2)
   returnedQty Decimal @default(0) @db.Decimal(12, 2)
+
+  serials MaterialIssueSerial[]
  
   @@unique([issueId, inventoryId])
   @@index([issueId])
   @@index([inventoryId])
   @@map("material_issue_items")
+}
+
+model MaterialIssueSerial {
+  id          String            @id @default(uuid()) @db.Uuid
+  issueItemId String            @db.Uuid
+  issueItem   MaterialIssueItem @relation(fields: [issueItemId], references: [id], onDelete: Cascade)
+
+  serialNumber String @unique @db.VarChar(150)
+
+  isVerified   Boolean   @default(false)
+  verifiedById String?   @db.Uuid
+  verifiedBy   User?     @relation("SerialVerifiedBy", fields: [verifiedById], references: [id])
+  verifiedAt   DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([issueItemId])
+  @@map("material_issue_serials")
 }
  
 //  MATERIAL 
@@ -1066,6 +1089,8 @@ model Material {
   name     String  @db.VarChar(255)
   unit     String  @db.VarChar(50)
   isActive Boolean @default(true)
+
+  requiresSerialNumber Boolean @default(false)
  
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

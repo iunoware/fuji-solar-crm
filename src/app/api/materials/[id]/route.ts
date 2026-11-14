@@ -1,6 +1,7 @@
+// src\app\api\materials\[id]\route.ts
+
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
-
 import prisma from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 
@@ -161,6 +162,17 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
       }
 
       updateData.isActive = body.isActive;
+    }
+
+    if (body.requiresSerialNumber !== undefined) {
+      if (typeof body.requiresSerialNumber !== "boolean") {
+        return NextResponse.json(
+          { error: "Invalid serial number setting" },
+          { status: 400 },
+        );
+      }
+
+      updateData.requiresSerialNumber = body.requiresSerialNumber;
     }
 
     if (Object.keys(updateData).length === 0) {

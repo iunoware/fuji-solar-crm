@@ -1,3 +1,5 @@
+// src\app\api\materials\export\route.ts
+
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
@@ -57,6 +59,7 @@ export async function GET(request: NextRequest) {
       { header: "Category", key: "category", width: 22 },
       { header: "Brand", key: "brand", width: 22 },
       { header: "Unit of Measurement", key: "unit", width: 18 },
+      { header: "Requires Serial Number", key: "requiresSerial", width: 20 },
       { header: "Status", key: "status", width: 14 },
       { header: "Created Date", key: "createdAt", width: 16 },
       { header: "Updated Date", key: "updatedAt", width: 16 },
@@ -68,6 +71,7 @@ export async function GET(request: NextRequest) {
       category: m.category?.name || "—",
       brand: m.brand?.name || "—",
       unit: m.unit || "—",
+      requiresSerial: m.requiresSerialNumber ? "Yes" : "No",
       status: m.isActive ? "Active" : "Inactive",
       createdAt: formatDateForExport(m.createdAt),
       updatedAt: formatDateForExport(m.updatedAt),
@@ -79,17 +83,13 @@ export async function GET(request: NextRequest) {
     return generateExcelResponse("Materials", columns, rows, filename);
   } catch (error: unknown) {
     console.error("Error exporting materials:", error);
-    const message = error instanceof Error ? error.message : "Failed to export material data";
-    const status =
-      message === "UNAUTHORIZED"
-        ? 401
-        : message === "FORBIDDEN"
-        ? 403
-        : 500;
+    const message =
+      error instanceof Error ? error.message : "Failed to export material data";
+    const status = message === "UNAUTHORIZED" ? 401 : message === "FORBIDDEN" ? 403 : 500;
 
     return NextResponse.json(
       { error: message || "Failed to export material data" },
-      { status }
+      { status },
     );
   }
 }

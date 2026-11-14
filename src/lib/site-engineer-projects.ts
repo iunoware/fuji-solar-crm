@@ -1,33 +1,71 @@
+// src\lib\site-engineer-projects.ts
+
 import { PipelineStage, Prisma, ProjectStatus } from "@prisma/client";
 
 export const PROJECT_PROGRESS_ENTITY = "PROJECT_PROGRESS";
 
+// export const WORKFLOW_STAGES: Array<{
+//   id: WorkflowStageId;
+//   label: string;
+// }> = [
+//   { id: "SITE_VISIT", label: "Site Visit Completed" },
+//   { id: "SURVEY", label: "Survey Completed" },
+//   { id: "MATERIAL", label: "Material Received" },
+//   { id: "FRAME", label: "Frame Installation" },
+//   { id: "PANEL", label: "Panel Installation" },
+//   { id: "INVERTER", label: "Inverter Installation" },
+//   { id: "WIRING", label: "Wiring Completed" },
+//   { id: "TESTING", label: "Testing Completed" },
+//   { id: "NET_METER", label: "Net Meter Applied" },
+//   { id: "COMPLETED", label: "Project Completed" },
+// ];
 export const WORKFLOW_STAGES: Array<{
   id: WorkflowStageId;
   label: string;
 }> = [
-    { id: "SITE_VISIT", label: "Site Visit Completed" },
-    { id: "SURVEY", label: "Survey Completed" },
-    { id: "MATERIAL", label: "Material Received" },
-    { id: "FRAME", label: "Frame Installation" },
-    { id: "PANEL", label: "Panel Installation" },
-    { id: "INVERTER", label: "Inverter Installation" },
-    { id: "WIRING", label: "Wiring Completed" },
-    { id: "TESTING", label: "Testing Completed" },
-    { id: "NET_METER", label: "Net Meter Applied" },
-    { id: "COMPLETED", label: "Project Completed" },
-  ];
+  { id: "SITE_VISIT", label: "Site Visit Completed" },
+  { id: "SURVEY", label: "Survey Completed" },
+  { id: "MATERIAL", label: "Material Received" },
+  { id: "PANEL_VERIFICATION", label: "Panel Number Verification" },
+  { id: "CIVIL_WORK", label: "Civil Work" },
+  { id: "FRAME", label: "Frame Installation" },
+  { id: "PANEL", label: "Panel Installation" },
+  { id: "INVERTER", label: "Inverter Installation" },
+  { id: "EARTHING", label: "Earthing" },
+  { id: "LIGHTNING_ARRESTER", label: "Lightning Arrester" },
+  { id: "WIRING", label: "Wiring Completed" },
+  { id: "TESTING", label: "Testing Completed" },
+  { id: "NET_METER", label: "Net Meter Applied" },
+  { id: "GOOGLE_REVIEW", label: "Google Review" },
+  { id: "COMPLETED", label: "Project Completed" },
+];
 
+// export type WorkflowStageId =
+//   | "SITE_VISIT"
+//   | "SURVEY"
+//   | "MATERIAL"
+//   | "FRAME"
+//   | "PANEL"
+//   | "INVERTER"
+//   | "WIRING"
+//   | "TESTING"
+//   | "NET_METER"
+//   | "COMPLETED";
 export type WorkflowStageId =
   | "SITE_VISIT"
   | "SURVEY"
   | "MATERIAL"
+  | "PANEL_VERIFICATION"
+  | "CIVIL_WORK"
   | "FRAME"
   | "PANEL"
   | "INVERTER"
+  | "EARTHING"
+  | "LIGHTNING_ARRESTER"
   | "WIRING"
   | "TESTING"
   | "NET_METER"
+  | "GOOGLE_REVIEW"
   | "COMPLETED";
 
 export const projectInclude = {
@@ -100,6 +138,11 @@ export type ProgressLog = Prisma.ActivityLogGetPayload<{
 
 export interface ProjectProgress {
   completedStageIds: WorkflowStageId[];
+  stages: Array<{
+    id: WorkflowStageId;
+    label: string;
+    completed: boolean;
+  }>;
   completionPercent: number;
   completedStages: number;
   totalStages: number;
@@ -141,13 +184,25 @@ const ALLOWED_PROJECT_STATUSES = new Set<ProjectStatus>([
 ]);
 
 const INSTALLATION_STAGE_IDS = new Set<WorkflowStageId>([
+  "CIVIL_WORK",
   "FRAME",
   "PANEL",
   "INVERTER",
+  "EARTHING",
+  "LIGHTNING_ARRESTER",
   "WIRING",
   "TESTING",
   "NET_METER",
   "COMPLETED",
+]);
+
+// Tasks added later. Finished projects don't get these.
+const NEW_STAGE_IDS = new Set<WorkflowStageId>([
+  "PANEL_VERIFICATION",
+  "CIVIL_WORK",
+  "EARTHING",
+  "LIGHTNING_ARRESTER",
+  "GOOGLE_REVIEW",
 ]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -190,14 +245,17 @@ export function getTargetPipelineStage(
     return PipelineStage.INSTALLATION_COMPLETED;
   }
 
-  if (
-    stageId === "FRAME" ||
-    stageId === "PANEL" ||
-    stageId === "INVERTER" ||
-    stageId === "WIRING" ||
-    stageId === "TESTING" ||
-    stageId === "NET_METER"
-  ) {
+  // if (
+  //   stageId === "FRAME" ||
+  //   stageId === "PANEL" ||
+  //   stageId === "INVERTER" ||
+  //   stageId === "WIRING" ||
+  //   stageId === "TESTING" ||
+  //   stageId === "NET_METER"
+  // ) {
+  //   return PipelineStage.INSTALLATION_IN_PROGRESS;
+  // }
+  if (isInstallationStage(stageId)) {
     return PipelineStage.INSTALLATION_IN_PROGRESS;
   }
 
@@ -245,7 +303,8 @@ function getStageFromMetadata(metadata: Prisma.JsonValue | null) {
 type ProjectProgressTimelineItem = ProjectProgress["timeline"][number];
 
 export function buildProjectProgress(
-  _project: ProjectWithRelations,
+  // _project: ProjectWithRelations,
+  project: ProjectWithRelations,
   logs: ProgressLog[],
 ): ProjectProgress {
   const completedStageIdSet = new Set<WorkflowStageId>();
@@ -268,20 +327,45 @@ export function buildProjectProgress(
       date: log.createdAt.toISOString(),
       updatedBy: log.user
         ? {
-          id: log.user.id,
-          name: log.user.name,
-        }
+            id: log.user.id,
+            name: log.user.name,
+          }
         : null,
     });
   });
 
-  const totalStages = WORKFLOW_STAGES.length;
-  const completedStageIds = Array.from(completedStageIdSet);
-  const completedStages = completedStageIds.length;
+  // const totalStages = WORKFLOW_STAGES.length;
+  // const completedStageIds = Array.from(completedStageIdSet);
+  // const completedStages = completedStageIds.length;
+  // const completionPercent = Math.round((completedStages / totalStages) * 100);
+
+  // return {
+  //   completedStageIds,
+  //   completionPercent,
+  //   completedStages,
+  //   totalStages,
+  //   timeline,
+  // };
+
+  // Finished projects don't get the new tasks, unless they were already done
+  const isFinished = project.status === ProjectStatus.COMPLETED;
+
+  const stages = WORKFLOW_STAGES.filter(
+    (stage) =>
+      !isFinished || !NEW_STAGE_IDS.has(stage.id) || completedStageIdSet.has(stage.id),
+  ).map((stage) => ({
+    id: stage.id,
+    label: stage.label,
+    completed: completedStageIdSet.has(stage.id),
+  }));
+
+  const totalStages = stages.length;
+  const completedStages = stages.filter((stage) => stage.completed).length;
   const completionPercent = Math.round((completedStages / totalStages) * 100);
 
   return {
-    completedStageIds,
+    completedStageIds: Array.from(completedStageIdSet),
+    stages,
     completionPercent,
     completedStages,
     totalStages,
@@ -316,8 +400,8 @@ export function mapProject(project: ProjectWithRelations, progress?: ProjectProg
       currentStage: project.customer.currentStage,
       city: project.customer.city
         ? {
-          name: project.customer.city.name,
-        }
+            name: project.customer.city.name,
+          }
         : null,
     },
     progress,
