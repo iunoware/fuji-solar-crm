@@ -1,3 +1,6 @@
+// src\app\api\projects\route.ts
+
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import {

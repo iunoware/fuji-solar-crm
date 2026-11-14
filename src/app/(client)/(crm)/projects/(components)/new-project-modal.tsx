@@ -1,3 +1,5 @@
+// src\app\(client)\(crm)\projects\(components)\new-project-modal.tsx
+
 /* eslint-disable react-hooks/set-state-in-effect */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useMemo, useRef, useState } from "react";

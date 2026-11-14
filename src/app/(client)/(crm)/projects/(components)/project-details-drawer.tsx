@@ -1,3 +1,5 @@
+// src\app\(client)\(crm)\projects\(components)\project-details-drawer.tsx
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable react-hooks/set-state-in-effect */
 import React, { useEffect, useMemo, useState } from "react";

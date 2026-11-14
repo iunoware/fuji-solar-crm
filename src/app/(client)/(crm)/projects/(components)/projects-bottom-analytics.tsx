@@ -1,3 +1,5 @@
+// src\app\(client)\(crm)\projects\(components)\projects-bottom-analytics.tsx
+
 /* eslint-disable react-hooks/purity */
 /* eslint-disable react-hooks/immutability */
 /* eslint-disable @typescript-eslint/no-explicit-any */
