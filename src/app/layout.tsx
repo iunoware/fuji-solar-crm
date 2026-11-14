@@ -54,7 +54,7 @@ export default function RootLayout({
             unstyled: true,
             classNames: {
               toast:
-                "min-w-xs w-fit select-none flex p-3 gap-3 justify-start items-center rounded-lg shadow-lg",
+                "min-w-xs w-fit select-none flex p-3 px-5 gap-3 justify-start items-center rounded-xl shadow-md",
               title: "line-clamp-3",
               success: "bg-green-600 text-white",
               error: "bg-red-600 text-white",
