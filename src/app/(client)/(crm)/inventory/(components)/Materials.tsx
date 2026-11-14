@@ -1,7 +1,6 @@
 // src\app\(client)\(crm)\inventory\(components)\Materials.tsx
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -35,6 +34,7 @@ interface Material {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  requiresSerialNumber: boolean;
 }
 
 const MATERIAL_UNITS = [
@@ -106,6 +106,7 @@ export default function Materials() {
   const [unit, setUnit] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [isActive, setIsActive] = useState(true);
+  const [requiresSerialNumber, setRequiresSerialNumber] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -227,28 +228,6 @@ export default function Materials() {
       : unit.trim().toUpperCase();
   }
 
-  // — CRUD handlers —
-  // async function handleCreateMaterial() {
-  //   if (!categoryId) return toast.error("Please select a category");
-  //   if (!name.trim()) return toast.error("Material name is required");
-  //   if (!unit.trim()) return toast.error("Unit is required");
-
-  //   try {
-  //     setIsSubmitting(true);
-  //     await axios.post("/api/materials", { categoryId, brandId, name, unit, isActive });
-  //     toast.success(`${name.toUpperCase()} created successfully`);
-  //     setCreateModalOpen(false);
-  //     fetchMaterials();
-  //   } catch (err) {
-  //     if (axios.isAxiosError(err)) {
-  //       toast.error(err.response?.data?.error || "Failed to create material");
-  //     } else {
-  //       toast.error("Network error creating material");
-  //     }
-  //   } finally {
-  //     setIsSubmitting(false);
-  //   }
-  // }
   async function handleCreateMaterial() {
     const normalizedName = name.trim().toUpperCase();
     const finalUnit = getFinalUnit();
@@ -282,6 +261,7 @@ export default function Materials() {
         name: normalizedName,
         unit: finalUnit,
         isActive,
+        requiresSerialNumber,
       });
 
       toast.success(`${normalizedName} created successfully`);
@@ -293,6 +273,7 @@ export default function Materials() {
       setUnit("");
       setCustomUnit("");
       setIsActive(true);
+      setRequiresSerialNumber(false);
 
       await fetchMaterials();
     } catch (error) {
@@ -306,34 +287,6 @@ export default function Materials() {
     }
   }
 
-  // async function handleEditMaterial() {
-  //   if (!selectedMaterial) return;
-  //   if (!categoryId) return toast.error("Please select a category");
-  //   if (!name.trim()) return toast.error("Material name is required");
-  //   if (!unit.trim()) return toast.error("Unit is required");
-
-  //   try {
-  //     setIsSubmitting(true);
-  //     await axios.put(`/api/materials/${selectedMaterial.id}`, {
-  //       categoryId,
-  //       brandId,
-  //       name,
-  //       unit,
-  //       isActive,
-  //     });
-  //     toast.success("Material updated successfully");
-  //     setEditModalOpen(false);
-  //     fetchMaterials();
-  //   } catch (err) {
-  //     if (axios.isAxiosError(err)) {
-  //       toast.error(err.response?.data?.error || "Failed to update material");
-  //     } else {
-  //       toast.error("Network error updating material");
-  //     }
-  //   } finally {
-  //     setIsSubmitting(false);
-  //   }
-  // }
   async function handleEditMaterial() {
     if (!selectedMaterial) return;
 
@@ -369,6 +322,7 @@ export default function Materials() {
         name: normalizedName,
         unit: finalUnit,
         isActive,
+        requiresSerialNumber,
       });
 
       toast.success("Material updated successfully");
@@ -381,6 +335,7 @@ export default function Materials() {
       setUnit("");
       setCustomUnit("");
       setIsActive(true);
+      setRequiresSerialNumber(false);
 
       await fetchMaterials();
     } catch (error) {
@@ -479,6 +434,7 @@ export default function Materials() {
     setBrandId(material.brandId);
     setName(material.name);
     setIsActive(material.isActive);
+    setRequiresSerialNumber(material.requiresSerialNumber);
 
     if (MATERIAL_UNITS.includes(material.unit as (typeof MATERIAL_UNITS)[number])) {
       setUnit(material.unit);
@@ -558,6 +514,7 @@ export default function Materials() {
                 setCustomUnit("");
                 setIsActive(true);
                 setCreateModalOpen(true);
+                setRequiresSerialNumber(false);
               }}
               className="bg-[#1d6fa4] hover:bg-[#15537c] text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition-colors border-none cursor-pointer shrink-0"
             >
@@ -673,6 +630,11 @@ export default function Materials() {
                   >
                     <td className="py-3 px-4 text-nowrap text-sm font-semibold text-gray-900">
                       {material.name}
+                      {material.requiresSerialNumber && (
+                        <span className="ml-2 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold text-amber-700">
+                          SERIAL
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 px-4">
                       <span className="inline-block text-nowrap px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-100 text-[11px] font-semibold">
@@ -718,27 +680,28 @@ export default function Materials() {
                           //   setIsActive(material.isActive);
                           //   setEditModalOpen(true);
                           // }}
-                          onClick={() => {
-                            setSelectedMaterial(material);
-                            setCategoryId(material.categoryId);
-                            setBrandId(material.brandId);
-                            setName(material.name);
-                            setIsActive(material.isActive);
+                          // onClick={() => {
+                          //   setSelectedMaterial(material);
+                          //   setCategoryId(material.categoryId);
+                          //   setBrandId(material.brandId);
+                          //   setName(material.name);
+                          //   setIsActive(material.isActive);
 
-                            if (
-                              MATERIAL_UNITS.includes(
-                                material.unit as (typeof MATERIAL_UNITS)[number],
-                              )
-                            ) {
-                              setUnit(material.unit);
-                              setCustomUnit("");
-                            } else {
-                              setUnit("CUSTOM");
-                              setCustomUnit(material.unit);
-                            }
+                          //   if (
+                          //     MATERIAL_UNITS.includes(
+                          //       material.unit as (typeof MATERIAL_UNITS)[number],
+                          //     )
+                          //   ) {
+                          //     setUnit(material.unit);
+                          //     setCustomUnit("");
+                          //   } else {
+                          //     setUnit("CUSTOM");
+                          //     setCustomUnit(material.unit);
+                          //   }
 
-                            setEditModalOpen(true);
-                          }}
+                          //   setEditModalOpen(true);
+                          // }}
+                          onClick={() => openEditModal(material)}
                           className="p-1.5 shrink-0 text-gray-400 hover:text-gray-700 rounded-lg transition-colors cursor-pointer bg-white flex items-center justify-center"
                           title="Edit Material"
                         >
@@ -926,6 +889,15 @@ export default function Materials() {
               <label className="flex items-center text-gray-900 gap-2 text-sm">
                 <input
                   type="checkbox"
+                  checked={requiresSerialNumber}
+                  onChange={(e) => setRequiresSerialNumber(e.target.checked)}
+                />
+                Requires serial number (asked at stock out)
+              </label>
+
+              <label className="flex items-center text-gray-900 gap-2 text-sm">
+                <input
+                  type="checkbox"
                   checked={isActive}
                   onChange={(e) => setIsActive(e.target.checked)}
                 />
@@ -1060,6 +1032,15 @@ export default function Materials() {
                   />
                 </div>
               )}
+
+              <label className="flex items-center text-gray-900 gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={requiresSerialNumber}
+                  onChange={(e) => setRequiresSerialNumber(e.target.checked)}
+                />
+                Requires serial number (asked at stock out)
+              </label>
 
               <label className="flex items-center text-gray-900 gap-2 text-sm">
                 <input

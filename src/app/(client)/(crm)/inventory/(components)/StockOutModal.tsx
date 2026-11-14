@@ -9,6 +9,7 @@ import React, { useState, useMemo, useEffect } from "react";
 import { X, Plus, Trash2, Truck, AlertCircle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { DispatchSlipData } from "./DispatchSlipModal";
+import axios from "axios";
 
 export interface StockOutProjectOption {
   id: string;
@@ -35,6 +36,7 @@ export interface InventoryItemForStockOut {
     unit: string;
     category?: { name: string } | null;
     brand?: { name: string } | null;
+    requiresSerialNumber?: boolean;
   };
 }
 
@@ -49,6 +51,14 @@ interface StockOutModalProps {
 interface StockOutItemRow {
   inventoryId: string;
   quantity: string;
+  serials: string;
+}
+
+function parseSerials(text: string) {
+  return text
+    .split(/[\n,]+/)
+    .map((s) => s.trim().toUpperCase())
+    .filter(Boolean);
 }
 
 function getCurrentDateTimeLocal() {
@@ -80,7 +90,7 @@ export default function StockOutModal({
   const [projectSearch, setProjectSearch] = useState("");
 
   const [items, setItems] = useState<StockOutItemRow[]>([
-    { inventoryId: "", quantity: "" },
+    { inventoryId: "", quantity: "", serials: "" },
   ]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -129,7 +139,7 @@ export default function StockOutModal({
   if (!isOpen) return null;
 
   const addItemRow = () => {
-    setItems((prev) => [...prev, { inventoryId: "", quantity: "" }]);
+    setItems((prev) => [...prev, { inventoryId: "", quantity: "", serials: "" }]);
   };
 
   const removeItemRow = (index: number) => {
@@ -146,6 +156,10 @@ export default function StockOutModal({
     const inv = inventoryItems.find((i) => i.id === inventoryId);
     return inv ? Number(inv.quantity) : 0;
   };
+
+  const requiresSerial = (inventoryId: string) =>
+    inventoryItems.find((i) => i.id === inventoryId)?.material.requiresSerialNumber ===
+    true;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -211,6 +225,33 @@ export default function StockOutModal({
       }
     }
 
+    // Serial number check
+    for (const item of validItems) {
+      const inv = inventoryItems.find((i) => i.id === item.inventoryId);
+      if (!inv?.material.requiresSerialNumber) continue;
+
+      const qty = Number(item.quantity);
+
+      if (!Number.isInteger(qty)) {
+        toast.error(`${inv.material.name}: quantity must be a whole number.`);
+        return;
+      }
+
+      const serials = parseSerials(item.serials);
+
+      if (serials.length !== qty) {
+        toast.error(
+          `${inv.material.name}: enter ${qty} serial numbers (you entered ${serials.length}).`,
+        );
+        return;
+      }
+
+      if (new Set(serials).size !== serials.length) {
+        toast.error(`${inv.material.name}: duplicate serial numbers in the list.`);
+        return;
+      }
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -227,20 +268,25 @@ export default function StockOutModal({
         items: validItems.map((item) => ({
           inventoryId: item.inventoryId,
           quantity: item.quantity,
+          serialNumbers: requiresSerial(item.inventoryId)
+            ? parseSerials(item.serials)
+            : [],
         })),
       };
 
-      const res = await fetch("/api/material-issues", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      // const res = await fetch("/api/material-issues", {
+      //   method: "POST",
+      //   headers: { "Content-Type": "application/json" },
+      //   body: JSON.stringify(payload),
+      // });
+      // const data = await res.json();
 
-      const data = await res.json();
+      const res = await axios.post("/api/material-issues", payload);
+      const data = res.data;
 
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to confirm Stock Out");
-      }
+      // if (!res.ok) {
+      //   throw new Error(data.error || "Failed to confirm Stock Out");
+      // }
 
       toast.success("Stock Out confirmed successfully!");
 
@@ -254,7 +300,7 @@ export default function StockOutModal({
       setReceivedByPhone("");
       setDeliveryAddress("");
       setRemarks("");
-      setItems([{ inventoryId: "", quantity: "" }]);
+      setItems([{ inventoryId: "", quantity: "", serials: "" }]);
 
       onClose();
 
@@ -298,7 +344,10 @@ export default function StockOutModal({
       }
     } catch (err: any) {
       console.error("Stock Out submission error:", err);
-      toast.error(err.message || "Failed to process Stock Out");
+      // toast.error(err.message || "Failed to process Stock Out");
+      toast.error(
+        err.response?.data?.error || err.message || "Failed to process Stock Out",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -541,8 +590,17 @@ export default function StockOutModal({
                       </label>
                       <select
                         value={row.inventoryId}
+                        // onChange={(e) =>
+                        //   updateItemRow(idx, "inventoryId", e.target.value)
+                        // }
                         onChange={(e) =>
-                          updateItemRow(idx, "inventoryId", e.target.value)
+                          setItems((prev) =>
+                            prev.map((item, i) =>
+                              i === idx
+                                ? { ...item, inventoryId: e.target.value, serials: "" }
+                                : item,
+                            ),
+                          )
                         }
                         className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 bg-white outline-none focus:border-blue-600 cursor-pointer"
                       >
@@ -604,6 +662,33 @@ export default function StockOutModal({
                           Insufficient stock! Available: {available}, Requested:{" "}
                           {requested}.
                         </span>
+                      </div>
+                    )}
+
+                    {requiresSerial(row.inventoryId) && (
+                      <div className="col-span-12 mt-1">
+                        <div className="mb-0.5 flex items-center justify-between">
+                          <label className="text-[10px] font-bold uppercase text-slate-500">
+                            Serial Numbers (one per line){" "}
+                            <span className="text-red-500">*</span>
+                          </label>
+                          <span
+                            className={`text-[10px] font-bold ${
+                              parseSerials(row.serials).length === requested
+                                ? "text-emerald-600"
+                                : "text-amber-600"
+                            }`}
+                          >
+                            {parseSerials(row.serials).length} / {requested || 0} entered
+                          </span>
+                        </div>
+                        <textarea
+                          rows={4}
+                          value={row.serials}
+                          onChange={(e) => updateItemRow(idx, "serials", e.target.value)}
+                          placeholder="Type or paste serial numbers, one per line"
+                          className="w-full resize-none rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-blue-600"
+                        />
                       </div>
                     )}
                   </div>
