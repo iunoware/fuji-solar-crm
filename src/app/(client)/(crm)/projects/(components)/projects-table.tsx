@@ -1,4 +1,8 @@
+// src\app\(client)\(crm)\projects\(components)\projects-table.tsx
+
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable react-hooks/purity */
+
 import { useMemo } from "react";
 import {
   Search,
@@ -347,7 +351,6 @@ export default function ProjectsTable({
               <FileText size={14} className="text-gray-500" />
               Project Reports
             </button>
-
           </div>
         </div>
 

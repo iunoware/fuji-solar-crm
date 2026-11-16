@@ -1,3 +1,5 @@
+// src\app\api\projects\[id]\route.ts
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";

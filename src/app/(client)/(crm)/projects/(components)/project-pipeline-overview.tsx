@@ -1,3 +1,5 @@
+// src\app\(client)\(crm)\projects\(components)\project-pipeline-overview.tsx
+
 import React from "react";
 import { ChevronRight } from "lucide-react";
 import { ProjectItem } from "../page";
@@ -136,10 +138,7 @@ export default function ProjectPipelineOverview({
               </button>
 
               {idx < STAGES_LIST.length - 1 && (
-                <ChevronRight
-                  size={14}
-                  className="text-gray-350 shrink-0  mx-0.5"
-                />
+                <ChevronRight size={14} className="text-gray-350 shrink-0  mx-0.5" />
               )}
             </React.Fragment>
           );

@@ -1,6 +1,7 @@
+// src\app\api\projects\[id]\contractor-works\[workId]\route.ts
+
 import { ContractorWorkType } from "@prisma/client";
 import { NextResponse } from "next/server";
-
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 

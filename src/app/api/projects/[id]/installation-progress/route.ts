@@ -1,3 +1,5 @@
+// src\app\api\projects\[id]\installation-progress\route.ts
+
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
@@ -10,12 +12,17 @@ const WORKFLOW_STAGES = [
   { id: "SITE_VISIT", label: "Site Visit Completed" },
   { id: "SURVEY", label: "Survey Completed" },
   { id: "MATERIAL", label: "Material Received" },
+  { id: "PANEL_VERIFICATION", label: "Panel Number Verification" },
+  { id: "CIVIL_WORK", label: "Civil Work" },
   { id: "FRAME", label: "Frame Installation" },
   { id: "PANEL", label: "Panel Installation" },
-  { id: "INVERTER", label: "Inverter Installation" }, 
+  { id: "INVERTER", label: "Inverter Installation" },
+  { id: "EARTHING", label: "Earthing" },
+  { id: "LIGHTNING_ARRESTER", label: "Lightning Arrester" },
   { id: "WIRING", label: "Wiring Completed" },
   { id: "TESTING", label: "Testing Completed" },
   { id: "NET_METER", label: "Net Meter Applied" },
+  { id: "GOOGLE_REVIEW", label: "Google Review" },
   { id: "COMPLETED", label: "Project Completed" },
 ] as const;
 
@@ -73,7 +80,12 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const currentUser = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN", "SITE_ENGINEER");
+    const currentUser = await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ENGINEER",
+    );
     const { id } = await params;
 
     const project = await prisma.project.findFirst({

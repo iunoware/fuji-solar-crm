@@ -1,3 +1,5 @@
+// src\app\api\projects\available-inventory\route.ts
+
 import { NextResponse } from "next/server";
 
 import { prisma } from "@/db/prisma";

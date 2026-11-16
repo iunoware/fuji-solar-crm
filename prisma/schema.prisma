@@ -307,6 +307,8 @@ model User {
 
   leadActivities LeadActivity[]
 
+  uploadedStagePhotos ProjectStagePhoto[] @relation("StagePhotoUploadedBy")
+
   submittedCompletionReports  ProjectCompletionReport[] @relation("CompletionReportSubmittedBy")
   engineeredCompletionReports ProjectCompletionReport[] @relation("CompletionReportSiteEngineer")
 
@@ -554,6 +556,7 @@ model Project {
   tasks                   Task[]
   contractorWorks         ProjectContractorWork[]
   completionReports       ProjectCompletionReport[]
+  stagePhotos             ProjectStagePhoto[]
   payments                Payment[]
 
   @@index([customerId])
@@ -1885,4 +1888,24 @@ model QuotationTimeline {
 
   @@index([quotationId])
   @@map("quotation_timelines")
+}
+
+model ProjectStagePhoto {
+  id        String  @id @default(uuid()) @db.Uuid
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  // same ids as WORKFLOW_STAGES, e.g. "PANEL_VERIFICATION"
+  stageId String @db.VarChar(50)
+
+  fileName String
+  filePath String
+
+  uploadedById String @db.Uuid
+  uploadedBy   User   @relation("StagePhotoUploadedBy", fields: [uploadedById], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([projectId, stageId])
+  @@map("project_stage_photos")
 }
