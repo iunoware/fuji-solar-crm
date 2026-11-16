@@ -361,6 +361,9 @@ function MyTasksPage() {
     hasDeepLink ? "ASSESSMENTS" : null,
   );
 
+  const [assessmentActiveCount, setAssessmentActiveCount] = useState(0);
+  const [projectActiveCount, setProjectActiveCount] = useState(0);
+
   const isReady = assessmentCount !== null && projectCount !== null;
   const hasAssessments = (assessmentCount ?? 0) > 0;
   const hasProjects = (projectCount ?? 0) > 0;
@@ -387,46 +390,48 @@ function MyTasksPage() {
       </header>
 
       {/* Tabs only appear when the user has BOTH kinds of work */}
-      {hasAssessments && hasProjects && (
-        <div className="mb-6 flex flex-wrap items-center gap-6 border-b border-slate-200">
-          {(
-            [
-              {
-                id: "ASSESSMENTS",
-                label: "Site Assessments",
-                count: assessmentCount,
-              },
-              {
-                id: "PROJECTS",
-                label: "Installation Projects",
-                count: projectCount,
-              },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setChosenTab(tab.id)}
-              className={`-mb-px flex cursor-pointer items-center gap-2 border-b-2 bg-transparent pb-3 pt-1 text-sm font-bold transition ${
+      {/* {hasAssessments && hasProjects && (
+      )} */}
+      <div className="mb-6 flex flex-wrap items-center gap-6 border-b border-slate-200">
+        {(
+          [
+            {
+              id: "ASSESSMENTS",
+              label: "Site Assessments",
+              // count: assessmentCount,
+              count: assessmentActiveCount,
+            },
+            {
+              id: "PROJECTS",
+              label: "Installation Projects",
+              // count: projectCount,
+              count: projectActiveCount,
+            },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setChosenTab(tab.id)}
+            className={`-mb-px flex cursor-pointer items-center gap-2 border-b-2 bg-transparent pb-3 pt-1 text-sm font-bold transition ${
+              activeTab === tab.id
+                ? "border-[#1d6fa4] text-[#1d6fa4]"
+                : "border-transparent text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            <span>{tab.label}</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                 activeTab === tab.id
-                  ? "border-[#1d6fa4] text-[#1d6fa4]"
-                  : "border-transparent text-slate-500 hover:text-slate-800"
+                  ? "bg-[#1d6fa4]/10 text-[#1d6fa4]"
+                  : "bg-slate-100 text-slate-500"
               }`}
             >
-              <span>{tab.label}</span>
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-                  activeTab === tab.id
-                    ? "bg-[#1d6fa4]/10 text-[#1d6fa4]"
-                    : "bg-slate-100 text-slate-500"
-                }`}
-              >
-                {tab.count}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+              {tab.count}
+            </span>
+          </button>
+        ))}
+      </div>
 
       {!isReady && <PageLoader />}
 
@@ -444,11 +449,17 @@ function MyTasksPage() {
       {/* Both sections stay MOUNTED so each one can load its data and report its count.
           The inactive one is just hidden. */}
       <div className={activeTab === "ASSESSMENTS" ? "" : "hidden"}>
-        <SiteAssessorProjectsPage onCountChange={setAssessmentCount} />
+        <SiteAssessorProjectsPage
+          onCountChange={setAssessmentCount}
+          onActiveCountChange={setAssessmentActiveCount}
+        />
       </div>
 
       <div className={activeTab === "PROJECTS" ? "" : "hidden"}>
-        <SiteEngineerProjectsPage onCountChange={setProjectCount} />
+        <SiteEngineerProjectsPage
+          onCountChange={setProjectCount}
+          onActiveCountChange={setProjectActiveCount}
+        />
       </div>
     </div>
   );
@@ -483,8 +494,10 @@ function ReadOnlyAssessmentField({
 
 function SiteAssessorProjectsPage({
   onCountChange,
+  onActiveCountChange,
 }: {
   onCountChange: (count: number) => void;
+  onActiveCountChange: (count: number) => void;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -638,6 +651,10 @@ function SiteAssessorProjectsPage({
   useEffect(() => {
     if (!isLoading) onCountChange(projects.length);
   }, [isLoading, projects.length, onCountChange]);
+
+  useEffect(() => {
+    if (!isLoading) onActiveCountChange(currentProjectsCount);
+  }, [isLoading, currentProjectsCount, onActiveCountChange]);
 
   const handleOpenAssessment = (project: any) => {
     setSelectedProject(project);
@@ -1626,8 +1643,10 @@ function SiteAssessorProjectsPage({
 
 function SiteEngineerProjectsPage({
   onCountChange,
+  onActiveCountChange,
 }: {
   onCountChange: (count: number) => void;
+  onActiveCountChange: (count: number) => void;
 }) {
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [currentEngineer, setCurrentEngineer] = useState<
@@ -1739,6 +1758,16 @@ function SiteEngineerProjectsPage({
   useEffect(() => {
     if (!isLoading) onCountChange(projects.length);
   }, [isLoading, projects.length, onCountChange]);
+
+  useEffect(() => {
+    if (!isLoading) {
+      onActiveCountChange(
+        projects.filter(
+          (project) => project.status === "ACTIVE" || project.status === "ON_HOLD",
+        ).length,
+      );
+    }
+  }, [isLoading, projects, onActiveCountChange]);
 
   const isProjectDelayed = useCallback(
     (project: ProjectItem) => isProjectDelayedAt(project, referenceTime),
