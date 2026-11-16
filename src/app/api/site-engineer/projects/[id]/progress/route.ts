@@ -125,6 +125,7 @@ function readCompletionReport(value: unknown) {
     customerName,
     address: optStr(r.address),
     mobileNumber,
+    clientSignature: optStr(r.clientSignature),
     capacity,
     installationDate,
     serviceConnectionNo: optStr(r.serviceConnectionNo),

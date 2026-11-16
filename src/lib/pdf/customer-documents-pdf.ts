@@ -673,6 +673,64 @@ export function generateCompletionReportPdfBuffer(
           });
       }
 
+      // 6. Client Digital Signature
+      const margin = doc.page.margins.left;
+
+      // Ensure enough space for the signature section
+      if (doc.y + 140 > doc.page.height - doc.page.margins.bottom) {
+        doc.addPage();
+        doc.y = 40;
+      }
+
+      drawSectionHeader(doc, "6. Customer Acknowledgement & Signature");
+
+      doc
+        .font("Helvetica")
+        .fontSize(9)
+        .fillColor("#475569")
+        .text(
+          "I acknowledge that the solar installation has been completed and the system has been handed over.",
+          margin,
+          doc.y,
+          {
+            width: doc.page.width - margin * 2,
+          },
+        );
+
+      doc.moveDown(1);
+
+      if (
+        report.clientSignature &&
+        typeof report.clientSignature === "string" &&
+        report.clientSignature.startsWith("data:image/")
+      ) {
+        try {
+          const base64Data = report.clientSignature.split(",")[1];
+          const signatureBuffer = Buffer.from(base64Data, "base64");
+
+          doc.image(signatureBuffer, margin, doc.y, {
+            fit: [180, 70],
+            align: "left",
+          });
+
+          doc.y += 85;
+        } catch (error) {
+          console.error("Failed to add customer signature to PDF:", error);
+
+          doc
+            .font("Helvetica")
+            .fontSize(9)
+            .fillColor("#64748B")
+            .text("Customer Signature: Not Available");
+        }
+      } else {
+        doc
+          .font("Helvetica")
+          .fontSize(9)
+          .fillColor("#64748B")
+          .text("Customer Signature: Not Provided");
+      }
+
       drawFooter(doc);
       doc.end();
     } catch (err) {

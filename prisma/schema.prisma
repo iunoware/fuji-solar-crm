@@ -664,6 +664,7 @@ model ProjectCompletionReport {
 
   // Customer & Project Info
   customerName        String   @db.VarChar(150)
+  clientSignature     String?  @db.Text
   address             String?  @db.Text
   mobileNumber        String   @db.VarChar(20)
   capacity            String   @db.VarChar(100)

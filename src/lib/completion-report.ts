@@ -24,6 +24,7 @@ export function buildCompletionReportData(d: any, note: string) {
     customerName: String(d.customerName).trim(),
     address: text(d.address),
     mobileNumber: String(d.mobileNumber).trim(),
+    clientSignature: text(d.clientSignature),
     capacity: String(d.capacity).trim(),
     installationDate: new Date(d.installationDate),
     serviceConnectionNo: text(d.serviceConnectionNo),
