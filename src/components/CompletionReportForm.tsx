@@ -2,6 +2,8 @@
 "use client";
 
 import { X } from "lucide-react";
+import SignatureCanvas from "react-signature-canvas";
+import { useRef } from "react";
 
 export type CompletionReportValues = Record<string, any>;
 
@@ -92,7 +94,11 @@ const SECTIONS: Section[] = [
     fields: [
       { key: "batteryMake", label: "Battery Make" },
       { key: "batteryCapacity", label: "Battery Capacity" },
-      { key: "numberOfBatteries", label: "Number of Batteries", type: "number" },
+      {
+        key: "numberOfBatteries",
+        label: "Number of Batteries",
+        type: "number",
+      },
     ],
   },
   {
@@ -125,7 +131,8 @@ const SECTIONS: Section[] = [
 
 const inputClass =
   "w-full min-w-0 px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] bg-white text-slate-900 font-medium";
-const labelClass = "text-[10px] font-bold text-slate-400 uppercase tracking-wider break-words";
+const labelClass =
+  "text-[10px] font-bold text-slate-400 uppercase tracking-wider break-words";
 
 // Starting values when the form opens (filled from the project)
 export function makeInitialReport(p: {
@@ -240,19 +247,26 @@ export default function CompletionReportForm({
   values: CompletionReportValues;
   onChange: (next: CompletionReportValues) => void;
 }) {
-  const set = (key: string, value: any) => onChange({ ...values, [key]: value });
+  const set = (key: string, value: any) =>
+    onChange({ ...values, [key]: value });
   const isBatterySystem =
     values.systemType === "OFFGRID" || values.systemType === "HYBRID";
+  const signatureRef = useRef<SignatureCanvas>(null);
 
   return (
     <div className="space-y-5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:p-4">
-      <h4 className="m-0 text-sm font-bold text-slate-900 wrap-break-word">Project Completion Report</h4>
+      <h4 className="m-0 text-sm font-bold text-slate-900 wrap-break-word">
+        Project Completion Report
+      </h4>
 
       {SECTIONS.map((section) => {
         if (section.batteryOnly && !isBatterySystem) return null;
 
         return (
-          <div key={section.title} className="space-y-3 border-b border-slate-200 pb-4">
+          <div
+            key={section.title}
+            className="space-y-3 border-b border-slate-200 pb-4"
+          >
             <h5 className="m-0 text-[11px] font-bold uppercase tracking-wider text-[#1d6fa4] wrap-break-word">
               {section.title}
             </h5>
@@ -261,7 +275,8 @@ export default function CompletionReportForm({
               {section.fields.map((f) => (
                 <label key={f.key} className="flex min-w-0 flex-col gap-1">
                   <span className={labelClass}>
-                    {f.label} {f.required && <span className="text-red-500">*</span>}
+                    {f.label}{" "}
+                    {f.required && <span className="text-red-500">*</span>}
                   </span>
 
                   {f.options ? (
@@ -321,22 +336,75 @@ export default function CompletionReportForm({
                     onChange={(e) => set("photoWithCustomer", e.target.checked)}
                     className="mt-0.5 shrink-0"
                   />
-                  <span className="wrap-break-word">System photo with customer verified</span>
+                  <span className="wrap-break-word">
+                    System photo with customer verified
+                  </span>
                 </label>
                 <label className="flex cursor-pointer items-start gap-2 text-xs font-semibold text-slate-700">
                   <input
                     type="checkbox"
                     checked={values.photoWithoutCustomer}
-                    onChange={(e) => set("photoWithoutCustomer", e.target.checked)}
+                    onChange={(e) =>
+                      set("photoWithoutCustomer", e.target.checked)
+                    }
                     className="mt-0.5 shrink-0"
                   />
-                  <span className="wrap-break-word">System photo without customer</span>
+                  <span className="wrap-break-word">
+                    System photo without customer
+                  </span>
                 </label>
               </div>
             )}
           </div>
         );
       })}
+
+      {/* 8. CLIENT DIGITAL SIGNATURE */}
+      <div className="space-y-3 border-b border-slate-200 pb-4">
+        <h5 className="text-[11px] font-bold uppercase tracking-wider text-[#1d6fa4]">
+          8. Client Acknowledgement & Digital Signature (Optional)
+        </h5>
+
+        <p className="text-xs text-slate-500">
+          I acknowledge that the solar installation has been completed and the
+          system has been handed over.
+        </p>
+
+        <div className="w-full overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <SignatureCanvas
+            ref={signatureRef}
+            penColor="black"
+            canvasProps={{
+              className: "block w-full",
+              style: {
+                width: "100%",
+                height: "160px",
+                display: "block",
+                touchAction: "none",
+              },
+            }}
+            onEnd={() => {
+              if (signatureRef.current && !signatureRef.current.isEmpty()) {
+                set(
+                  "clientSignature",
+                  signatureRef.current.toDataURL("image/png"),
+                );
+              }
+            }}
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            signatureRef.current?.clear();
+            set("clientSignature", "");
+          }}
+          className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+        >
+          Clear Signature
+        </button>
+      </div>
     </div>
   );
 }

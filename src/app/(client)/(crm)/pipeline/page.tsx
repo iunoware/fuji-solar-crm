@@ -31,6 +31,7 @@ import {
   Filter,
   ShieldAlert,
 } from "lucide-react";
+import SignatureCanvas from "react-signature-canvas";
 
 interface Toast {
   id: number;
@@ -545,6 +546,7 @@ export default function Pipeline() {
     ReconciliationRow[]
   >([]);
   const [isLoadingReconciliation, setIsLoadingReconciliation] = useState(false);
+  
 
   // Project Details Gate state
   const [projectGateForm, setProjectGateForm] = useState({
@@ -587,6 +589,7 @@ export default function Pipeline() {
   // Project completion report transition and view states
   const [completionReportForm, setCompletionReportForm] = useState({
     customerName: "",
+    clientSignature: "",
     address: "",
     mobileNumber: "",
     capacity: "",
@@ -813,6 +816,7 @@ export default function Pipeline() {
     if (latestReport) {
       setCompletionReportForm({
         customerName: latestReport.customerName || customer.name || "",
+        clientSignature: completionReportForm.clientSignature || "",
         address: latestReport.address || customer.address || "",
         mobileNumber: latestReport.mobileNumber || customer.phone || "",
         capacity: latestReport.capacity || sysCapacityStr,
@@ -898,6 +902,7 @@ export default function Pipeline() {
     } else {
       setCompletionReportForm({
         customerName: customer.name || "",
+        clientSignature: "",
         address: customer.address || customer.city?.name || "",
         mobileNumber: customer.phone || "",
         capacity: sysCapacityStr,
@@ -1615,6 +1620,7 @@ export default function Pipeline() {
           customerName: f.customerName.trim(),
           address: f.address.trim(),
           mobileNumber: f.mobileNumber.trim(),
+          clientSignature: f.clientSignature || null,
           capacity: f.capacity.trim(),
           installationDate: f.installationDate,
           serviceConnectionNo: f.serviceConnectionNo.trim(),
