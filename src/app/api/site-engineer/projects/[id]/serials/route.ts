@@ -36,6 +36,9 @@ export async function GET(
         id: true,
         serialNumber: true,
         isVerified: true,
+        correctedSerialNumber: true,
+        correctedAt: true,
+        correctedBy: { select: { name: true } },
         issueItem: {
           select: {
             inventory: { select: { material: { select: { name: true } } } },
@@ -51,6 +54,9 @@ export async function GET(
         id: serial.id,
         serialNumber: serial.serialNumber,
         isVerified: serial.isVerified,
+        correctedSerialNumber: serial.correctedSerialNumber,
+        correctedAt: serial.correctedAt,
+        correctedByName: serial.correctedBy?.name ?? null,
         materialName: serial.issueItem.inventory.material.name,
         issueNumber: serial.issueItem.issue.issueNumber,
       })),
