@@ -246,14 +246,14 @@ export default function CompletionReportForm({
 
   return (
     <div className="space-y-5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:p-4">
-      <h4 className="m-0 text-sm font-bold text-slate-900 break-words">Project Completion Report</h4>
+      <h4 className="m-0 text-sm font-bold text-slate-900 wrap-break-word">Project Completion Report</h4>
 
       {SECTIONS.map((section) => {
         if (section.batteryOnly && !isBatterySystem) return null;
 
         return (
           <div key={section.title} className="space-y-3 border-b border-slate-200 pb-4">
-            <h5 className="m-0 text-[11px] font-bold uppercase tracking-wider text-[#1d6fa4] break-words">
+            <h5 className="m-0 text-[11px] font-bold uppercase tracking-wider text-[#1d6fa4] wrap-break-word">
               {section.title}
             </h5>
 
@@ -321,7 +321,7 @@ export default function CompletionReportForm({
                     onChange={(e) => set("photoWithCustomer", e.target.checked)}
                     className="mt-0.5 shrink-0"
                   />
-                  <span className="break-words">System photo with customer verified</span>
+                  <span className="wrap-break-word">System photo with customer verified</span>
                 </label>
                 <label className="flex cursor-pointer items-start gap-2 text-xs font-semibold text-slate-700">
                   <input
@@ -330,7 +330,7 @@ export default function CompletionReportForm({
                     onChange={(e) => set("photoWithoutCustomer", e.target.checked)}
                     className="mt-0.5 shrink-0"
                   />
-                  <span className="break-words">System photo without customer</span>
+                  <span className="wrap-break-word">System photo without customer</span>
                 </label>
               </div>
             )}
