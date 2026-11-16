@@ -122,6 +122,9 @@ interface ProjectSerial {
   id: string;
   serialNumber: string;
   isVerified: boolean;
+  correctedSerialNumber: string | null;
+  correctedAt: string | null;
+  correctedByName: string | null;
   materialName: string;
   issueNumber: string;
 }
@@ -1664,6 +1667,7 @@ function SiteEngineerProjectsPage({
 
   const [serials, setSerials] = useState<ProjectSerial[]>([]);
   const [checkedSerialIds, setCheckedSerialIds] = useState<string[]>([]);
+  const [correctedInputs, setCorrectedInputs] = useState<Record<string, string>>({});
 
   const [photos, setPhotos] = useState<StagePhoto[]>([]);
   const [newPhotos, setNewPhotos] = useState<NewPhoto[]>([]);
@@ -1883,8 +1887,8 @@ function SiteEngineerProjectsPage({
 
   const needsSerialVerification =
     isUpdateModalOpen &&
-    modalMode === "COMPLETE_STAGE" &&
     modalStageId === "PANEL_VERIFICATION" &&
+    selectedProject?.status !== "COMPLETED" &&
     serials.length > 0;
 
   const toggleSerial = (serialId: string) =>
@@ -1893,6 +1897,37 @@ function SiteEngineerProjectsPage({
         ? previous.filter((id) => id !== serialId)
         : [...previous, serialId],
     );
+
+  const resetSerialInputs = useCallback((list: ProjectSerial[]) => {
+    setCheckedSerialIds(list.filter((s) => s.isVerified).map((s) => s.id));
+    setCorrectedInputs(
+      Object.fromEntries(list.map((s) => [s.id, s.correctedSerialNumber ?? ""])),
+    );
+  }, []);
+
+  useEffect(() => {
+    resetSerialInputs(serials);
+  }, [serials, resetSerialInputs]);
+
+  const changeCorrected = (serialId: string, value: string) => {
+    setCorrectedInputs((previous) => ({ ...previous, [serialId]: value }));
+
+    if (value.trim()) {
+      setCheckedSerialIds((previous) =>
+        previous.includes(serialId) ? previous : [...previous, serialId],
+      );
+    }
+  };
+
+  const isSerialChecked = (serial: ProjectSerial) =>
+    checkedSerialIds.includes(serial.id) || Boolean(correctedInputs[serial.id]?.trim());
+
+  const checkedSerialCount = serials.filter(isSerialChecked).length;
+
+  const correctedSerialCount = serials.filter((serial) => {
+    const typed = correctedInputs[serial.id]?.trim();
+    return Boolean(typed) && typed !== serial.serialNumber;
+  }).length;
 
   const needsCompletionReport =
     isUpdateModalOpen &&
@@ -2037,7 +2072,8 @@ function SiteEngineerProjectsPage({
     setModalRemarks("");
     setCompletionReport(null);
     setIsUpdateModalOpen(true);
-    setCheckedSerialIds([]);
+    // setCheckedSerialIds([]);
+    resetSerialInputs(serials);
     clearNewPhotos();
   };
 
@@ -2049,7 +2085,8 @@ function SiteEngineerProjectsPage({
     setModalRemarks("");
     setCompletionReport(null);
     setIsUpdateModalOpen(true);
-    setCheckedSerialIds([]);
+    // setCheckedSerialIds([]);
+    resetSerialInputs(serials);
     clearNewPhotos();
   };
 
@@ -2060,7 +2097,8 @@ function SiteEngineerProjectsPage({
     setModalMode("COMPLETE_STAGE");
     setModalRemarks("");
     setCompletionReport(null);
-    setCheckedSerialIds([]);
+    // setCheckedSerialIds([]);
+    resetSerialInputs(serials);
     clearNewPhotos();
   };
 
@@ -2146,6 +2184,7 @@ function SiteEngineerProjectsPage({
           mode: modalMode,
           completionReportData,
           verifiedSerialIds: needsSerialVerification ? checkedSerialIds : undefined,
+          serialCorrections: needsSerialVerification ? correctedInputs : undefined,
         },
       );
 
@@ -2569,9 +2608,26 @@ function SiteEngineerProjectsPage({
                           : "border-rose-200 bg-rose-50 text-rose-600"
                       }`}
                     >
-                      <span className="font-mono">{serial.serialNumber}</span>
+                      {/* <span className="font-mono">{serial.serialNumber}</span>
                       <span className="text-[10px]">
                         {serial.isVerified ? "Verified" : "Not verified"}
+                      </span> */}
+                      <div className="min-w-0">
+                        <span className="font-mono">
+                          {serial.correctedSerialNumber ?? serial.serialNumber}
+                        </span>
+                        {serial.correctedSerialNumber && (
+                          <span className="ml-2 font-mono font-semibold text-slate-400 line-through">
+                            {serial.serialNumber}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[10px]">
+                        {serial.correctedSerialNumber
+                          ? "Corrected"
+                          : serial.isVerified
+                            ? "Verified"
+                            : "Not verified"}
                       </span>
                     </div>
                   ))}
@@ -2938,7 +2994,7 @@ function SiteEngineerProjectsPage({
                   </>
                 )}
 
-                {needsSerialVerification && (
+                {/* {needsSerialVerification && (
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <span className="font-bold text-slate-700">
@@ -2989,6 +3045,79 @@ function SiteEngineerProjectsPage({
                         remarks below (for example: got 305, installed 308).
                       </p>
                     )}
+                  </div>
+                )} */}
+
+                {needsSerialVerification && (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="font-bold text-slate-700">
+                        Serial numbers ({checkedSerialCount}/{serials.length} checked
+                        {correctedSerialCount > 0
+                          ? `, ${correctedSerialCount} corrected`
+                          : ""}
+                        )
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCheckedSerialIds(
+                            checkedSerialCount === serials.length
+                              ? []
+                              : serials.map((serial) => serial.id),
+                          )
+                        }
+                        className="cursor-pointer rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-600"
+                      >
+                        {checkedSerialCount === serials.length
+                          ? "Clear all"
+                          : "Verify all"}
+                      </button>
+                    </div>
+
+                    <div className="max-h-64 space-y-1.5 overflow-y-auto">
+                      {serials.map((serial) => {
+                        const hasCorrection = Boolean(correctedInputs[serial.id]?.trim());
+
+                        return (
+                          <div
+                            key={serial.id}
+                            className="space-y-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"
+                          >
+                            <label className="flex cursor-pointer items-center gap-2">
+                              <input
+                                type="checkbox"
+                                checked={isSerialChecked(serial)}
+                                disabled={hasCorrection}
+                                onChange={() => toggleSerial(serial.id)}
+                              />
+                              <span className="font-mono text-xs font-bold text-slate-900">
+                                {serial.serialNumber}
+                              </span>
+                              <span className="ml-auto text-[10px] font-semibold text-slate-500">
+                                {serial.materialName}
+                              </span>
+                            </label>
+
+                            <input
+                              type="text"
+                              value={correctedInputs[serial.id] ?? ""}
+                              onChange={(event) =>
+                                changeCorrected(serial.id, event.target.value)
+                              }
+                              placeholder="Actual serial (if different)"
+                              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs font-semibold text-slate-900 outline-none focus:border-[#1d6fa4]"
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <p className="mt-2 text-[10px] font-semibold text-slate-500">
+                      Tick the serials that match. If the received panel has a different
+                      serial, type the actual serial in the box under it. Clear the box to
+                      remove a correction. Then explain in the remarks below.
+                    </p>
                   </div>
                 )}
 
