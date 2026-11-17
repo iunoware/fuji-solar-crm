@@ -230,10 +230,27 @@ export async function DELETE(
 
     const project = await prisma.project.findFirst({
       where: { id: projectId, deletedAt: null },
+      // include: {
+      //   customer: { select: { currentStage: true } },
+      //   materialIssues: {
+      //     include: { items: { select: { issuedQty: true, returnedQty: true } } },
+      //   },
+      // },
       include: {
         customer: { select: { currentStage: true } },
         materialIssues: {
-          include: { items: { select: { issuedQty: true, returnedQty: true } } },
+          include: {
+            items: {
+              select: {
+                id: true,
+                inventoryId: true,
+                issuedQty: true,
+                usedQty: true,
+                returnedQty: true,
+                serials: { select: { serialNumber: true, correctedSerialNumber: true } },
+              },
+            },
+          },
         },
       },
     });
@@ -242,15 +259,27 @@ export async function DELETE(
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
 
-    const hasStockOut = project.materialIssues.some((issue) =>
-      issue.items.some((item) => Number(item.issuedQty) > Number(item.returnedQty)),
-    );
+    // const hasStockOut = project.materialIssues.some((issue) =>
+    //   issue.items.some((item) => Number(item.issuedQty) > Number(item.returnedQty)),
+    // );
 
-    if (hasStockOut) {
+    // if (hasStockOut) {
+    //   return NextResponse.json(
+    //     {
+    //       error:
+    //         "Return the stock first. This project still has issued materials. Return them in Material Reconciliation, then delete the project.",
+    //     },
+    //     { status: 400 },
+    //   );
+    // }
+
+    const allItems = project.materialIssues.flatMap((issue) => issue.items);
+
+    if (allItems.some((item) => Number(item.usedQty) > 0)) {
       return NextResponse.json(
         {
           error:
-            "Return the stock first. This project still has issued materials. Return them in Material Reconciliation, then delete the project.",
+            "Some materials are marked as used. Fix them in Material Reconciliation first, then delete the project.",
         },
         { status: 400 },
       );
@@ -268,6 +297,43 @@ export async function DELETE(
     }
 
     await prisma.$transaction(async (tx) => {
+      const returnedSerials: Array<{
+        serialNumber: string;
+        correctedSerialNumber: string | null;
+      }> = [];
+
+      for (const item of allItems) {
+        const toReturn = Number(item.issuedQty) - Number(item.returnedQty);
+
+        if (toReturn > 0) {
+          await tx.inventory.update({
+            where: { id: item.inventoryId },
+            data: { quantity: { increment: toReturn } },
+          });
+
+          await tx.inventoryTransaction.create({
+            data: {
+              inventoryId: item.inventoryId,
+              type: "RETURN",
+              quantity: toReturn,
+              createdById: user.id,
+              remarks: `Returned on deletion of project ${project.projectCode}`,
+            },
+          });
+
+          await tx.materialIssueItem.update({
+            where: { id: item.id },
+            data: { returnedQty: item.issuedQty },
+          });
+        }
+
+        returnedSerials.push(...item.serials);
+      }
+
+      await tx.materialIssueSerial.deleteMany({
+        where: { issueItem: { issue: { projectId } } },
+      });
+
       await tx.project.update({
         where: { id: projectId },
         data: { deletedAt: new Date() },
@@ -310,7 +376,8 @@ export async function DELETE(
             projectName: project.projectName,
             status: project.status,
           },
-          metadata: { reason },
+          // metadata: { reason },
+          metadata: { reason, returnedSerials },
         },
       });
     });

@@ -694,10 +694,10 @@ export default function ProjectDetailsDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end scheme:light">
+    <div className="fixed inset-0 z-50 flex justify-end scheme:light ">
       <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative z-10 flex h-full w-full max-w-150 flex-col bg-white text-slate-900 shadow-2xl">
+      <div className="relative z-10 flex h-full w-full max-w-150 flex-col bg-white text-slate-900 shadow-2xl pt-12 md:pt-4">
         <div className="shrink-0 border-b border-slate-200 bg-white p-5">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
@@ -944,8 +944,10 @@ export default function ProjectDetailsDrawer({
                 </h4>
 
                 <p className="mt-1 text-[11px] font-semibold leading-5 text-red-700">
-                  Use this only for projects created by mistake. The customer will move to
-                  the Lost stage.
+                  {/* Use this only for projects created by mistake. The customer will move to
+                  the Lost stage. */}
+                  Use this only for projects created by mistake. Issued stock will be
+                  returned to inventory and the customer will move to the Lost stage.
                 </p>
 
                 {!isDeleteOpen ? (

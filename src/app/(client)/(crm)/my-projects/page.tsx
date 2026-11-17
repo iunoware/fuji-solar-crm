@@ -1936,6 +1936,20 @@ function SiteEngineerProjectsPage({
     modalMode === "COMPLETE_STAGE" &&
     (modalStageId === "COMPLETED" || modalStatus === "COMPLETED");
 
+  // useEffect(() => {
+  //   if (!needsCompletionReport || completionReport || !selectedProject) return;
+
+  //   setCompletionReport({
+  //     ...makeInitialReport({
+  //       name: selectedProject.customer.name,
+  //       phone: selectedProject.customer.phone,
+  //       address: selectedProject.customer.address,
+  //       systemKw: selectedProject.systemKw,
+  //     }),
+  //     invoiceNumber: selectedProject.invoiceNumber ?? "",
+  //   });
+  // }, [needsCompletionReport, completionReport, selectedProject]);
+
   useEffect(() => {
     if (!needsCompletionReport || completionReport || !selectedProject) return;
 
@@ -1948,6 +1962,30 @@ function SiteEngineerProjectsPage({
       }),
       invoiceNumber: selectedProject.invoiceNumber ?? "",
     });
+
+    // Prefill panel serials (corrected number if the engineer changed it)
+    axios
+      .get<{ serials: string[] }>(`/api/projects/${selectedProject.id}/panel-serials`)
+      .then((response) => {
+        const list = response.data.serials ?? [];
+
+        if (list.length === 0) return;
+
+        setCompletionReport((previous) => {
+          if (!previous) return previous;
+
+          // don't overwrite if the engineer already typed something
+          const alreadyTyped = previous.panelSerialNumbers.some((s: string) => s.trim());
+          if (alreadyTyped) return previous;
+
+          return {
+            ...previous,
+            panelSerialNumbers: list,
+            totalPanels: String(list.length),
+          };
+        });
+      })
+      .catch(() => {});
   }, [needsCompletionReport, completionReport, selectedProject]);
 
   useEffect(() => {
