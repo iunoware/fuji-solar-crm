@@ -327,15 +327,33 @@ export async function POST(
         if (isCompleting) {
           const reportData = buildCompletionReportData(completionReportData, remarks);
 
-          await tx.projectCompletionReport.create({
-            data: {
-              customerId: project.customerId,
-              projectId: project.id,
-              submittedById: currentUser.id,
-              ...reportData,
-              siteEngineerId: project.assignedEngineerId,
-            },
+          const existingReportInTx = await tx.projectCompletionReport.findFirst({
+            where: { projectId: project.id },
           });
+
+          if (existingReportInTx) {
+            await tx.projectCompletionReport.update({
+              where: { id: existingReportInTx.id },
+              data: {
+                ...reportData,
+                clientSignature:
+                  reportData.clientSignature ||
+                  existingReportInTx.clientSignature ||
+                  null,
+                siteEngineerId: project.assignedEngineerId,
+              },
+            });
+          } else {
+            await tx.projectCompletionReport.create({
+              data: {
+                customerId: project.customerId,
+                projectId: project.id,
+                submittedById: currentUser.id,
+                ...reportData,
+                siteEngineerId: project.assignedEngineerId,
+              },
+            });
+          }
 
           await tx.project.update({
             where: { id: project.id },
@@ -360,24 +378,6 @@ export async function POST(
               newStatus: projectStatus,
               changedById: currentUser.id,
             },
-          });
-        }
-
-        if (reportData) {
-          await tx.projectCompletionReport.create({
-            data: {
-              customerId: project.customerId,
-              projectId: project.id,
-              submittedById: currentUser.id,
-              siteEngineerId: project.assignedEngineerId,
-              ...reportData,
-              transitionNote: remarks,
-            },
-          });
-
-          await tx.project.update({
-            where: { id: project.id },
-            data: { actualCompletionDate: reportData.installationDate },
           });
         }
 

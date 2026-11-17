@@ -19,7 +19,10 @@ export async function GET(
     const projectId = resolvedParams.id;
 
     if (!projectId) {
-      return NextResponse.json({ error: "Project ID is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Project ID is required" },
+        { status: 400 },
+      );
     }
 
     const project = await prisma.project.findUnique({
@@ -47,6 +50,8 @@ export async function GET(
             },
           },
         },
+
+        payments: { orderBy: { paidAt: "desc" as const } },
 
         assignedEngineer: true,
 
@@ -167,7 +172,10 @@ export async function GET(
 
     return NextResponse.json(serialize(project));
   } catch (error: any) {
-    console.error(`❌ Error fetching project details (ID: ${context.params}):`, error);
+    console.error(
+      `❌ Error fetching project details (ID: ${context.params}):`,
+      error,
+    );
     return NextResponse.json(
       { error: error.message || "Failed to fetch project details" },
       { status: 500 },

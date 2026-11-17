@@ -39,6 +39,19 @@ export interface ProjectItem {
   priority?: string | null;
   customerId: string;
   assignedEngineerId?: string | null;
+  quotation?: {
+    id: string;
+    quotationNumber: string;
+    finalAmount: number;
+  } | null;
+  payments?: Array<{
+    id: string;
+    amount: number | string;
+    paymentMode: string;
+    transactionId?: string | null;
+    receiptNumber?: string | null;
+    paidAt: string;
+  }>;
   customer: {
     id: string;
     name: string;
@@ -242,7 +255,9 @@ function AccessDeniedScreen() {
 export default function ProjectsPage() {
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [allProjects, setAllProjects] = useState<ProjectItem[]>([]);
-  const [kpiFilteredProjects, setKpiFilteredProjects] = useState<ProjectItem[]>([]);
+  const [kpiFilteredProjects, setKpiFilteredProjects] = useState<ProjectItem[]>(
+    [],
+  );
   // const [engineers, setEngineers] = useState<Array<{ id: string; name: string }>>([]);
   const [engineers, setEngineers] = useState<ProjectTeamMember[]>([]);
   const [siteAssessors, setSiteAssessors] = useState<ProjectTeamMember[]>([]);
@@ -271,9 +286,8 @@ export default function ProjectsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
 
-  const [activeDetailProject, setActiveDetailProject] = useState<ProjectItem | null>(
-    null,
-  );
+  const [activeDetailProject, setActiveDetailProject] =
+    useState<ProjectItem | null>(null);
 
   // Date Range Filter States
   const [datePeriod, setDatePeriod] = useState("All Time");
@@ -282,7 +296,9 @@ export default function ProjectsPage() {
       .toISOString()
       .split("T")[0],
   );
-  const [customTo, setCustomTo] = useState(new Date().toISOString().split("T")[0]);
+  const [customTo, setCustomTo] = useState(
+    new Date().toISOString().split("T")[0],
+  );
 
   // Global projects period filter states
   const [projectsPeriod, setProjectsPeriod] = useState("All Time");
@@ -463,7 +479,9 @@ export default function ProjectsPage() {
   // Handle updates inside child components (like details drawer re-assignments)
   const handleProjectUpdated = (updated: ProjectItem) => {
     setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
-    setAllProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    setAllProjects((prev) =>
+      prev.map((p) => (p.id === updated.id ? updated : p)),
+    );
     setKpiFilteredProjects((prev) =>
       prev.map((p) => (p.id === updated.id ? updated : p)),
     );
@@ -498,7 +516,10 @@ export default function ProjectsPage() {
     }
   };
 
-  const handleProjectsCustomRangeChange = (range: { from: string; to: string }) => {
+  const handleProjectsCustomRangeChange = (range: {
+    from: string;
+    to: string;
+  }) => {
     setProjectsCustomRange(range);
     if (typeof window !== "undefined") {
       sessionStorage.setItem(
@@ -607,7 +628,10 @@ export default function ProjectsPage() {
       />
 
       {/* KPI metric SUMMARY CARDS */}
-      <ProjectKpiCards projects={kpiFilteredProjects} periodLabel={projectsPeriodLabel} />
+      <ProjectKpiCards
+        projects={kpiFilteredProjects}
+        periodLabel={projectsPeriodLabel}
+      />
 
       {/* MAIN OPERATIONS DATA GRID TABLE */}
       <ProjectsTable

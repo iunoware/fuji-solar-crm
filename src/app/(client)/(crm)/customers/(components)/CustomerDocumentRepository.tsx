@@ -1292,6 +1292,38 @@ function CompletionReportPreviewSection({
           />
         </div>
       </div>
+
+      <div>
+        <h4 className="text-xs font-bold uppercase tracking-wider text-[#1d6fa4] mb-2 m-0">
+          Customer Digital Signature
+        </h4>
+        {report.clientSignature ? (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                Client Sign-Off Confirmation
+              </span>
+              <p className="text-xs text-slate-600 m-0">
+                Acknowledged and signed by {report.customerName || "Customer"}
+              </p>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-white p-2 shadow-sm inline-block">
+              <img
+                src={report.clientSignature}
+                alt="Customer Signature"
+                className="h-14 w-auto max-w-[200px] object-contain"
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+              Client Sign-Off
+            </span>
+            <span className="text-xs text-slate-400 italic">Not Provided</span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

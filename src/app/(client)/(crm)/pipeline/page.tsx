@@ -53,6 +53,8 @@ type ReconciliationRow = {
   currentStock: string;
 };
 
+// const signatureRef = useRef<SignatureCanvas | null>(null);
+
 const STAGES_ORDER = [
   "LEAD_REGISTRATION",
   "QUALIFIED",
@@ -328,98 +330,6 @@ function getProjectPaymentStatus(customer: any) {
   return "Fully Paid";
 }
 
-// function checkClientPermission(
-//   currentUser: any,
-//   customer: any,
-//   fromStage: string,
-//   toStage: string,
-// ) {
-//   if (!currentUser) return { allowed: false, reason: "Loading profile..." };
-
-//   if (currentUser.role === "SUPER_ADMIN") {
-//     return { allowed: true };
-//   }
-
-//   if (currentUser.role === "CITY_ADMIN") {
-//     if (currentUser.cityId && customer.cityId !== currentUser.cityId) {
-//       return {
-//         allowed: false,
-//         reason: "You can only manage customers in your assigned city.",
-//       };
-//     }
-
-//     const isSalesperson = customer.assignedUserId === currentUser.id;
-//     if (isSalesperson) {
-//       const allowedSalesStages = [
-//         "LEAD_REGISTRATION",
-//         "QUALIFIED",
-//         "SITE_VISIT_SCHEDULED",
-//         "SITE_VISIT_COMPLETED",
-//         "QUOTATION_DRAFTED",
-//         "LOST",
-//       ];
-
-//       if (!allowedSalesStages.includes(fromStage)) {
-//         return {
-//           allowed: false,
-//           reason: "Sales Team can only manage leads up to Quotation Drafted.",
-//         };
-//       }
-
-//       const allowedToStages = [
-//         "LEAD_REGISTRATION",
-//         "QUALIFIED",
-//         "SITE_VISIT_SCHEDULED",
-//         "SITE_VISIT_COMPLETED",
-//         "QUOTATION_DRAFTED",
-//         "QUOTATION_APPROVED",
-//         "LOST",
-//       ];
-
-//       if (!allowedToStages.includes(toStage)) {
-//         return {
-//           allowed: false,
-//           reason: "Sales Team can only transition up to Quotation Approved or Lost.",
-//         };
-//       }
-
-//       return { allowed: true };
-//     }
-
-//     return { allowed: true };
-//   }
-
-//   if (currentUser.role === "SITE_ENGINEER") {
-//     if (currentUser.cityId && customer.cityId !== currentUser.cityId) {
-//       return {
-//         allowed: false,
-//         reason: "You can only manage customers in your assigned city.",
-//       };
-//     }
-
-//     const allowedOpsStages = [
-//       "QUOTATION_APPROVED",
-//       "INVOICE_GENERATED",
-//       "INSTALLATION_IN_PROGRESS",
-//       "INSTALLATION_COMPLETED",
-//       "RECONCILIATION_PENDING",
-//       "SERVICE_MAINTENANCE",
-//       "LOST",
-//     ];
-
-//     if (!allowedOpsStages.includes(fromStage) || !allowedOpsStages.includes(toStage)) {
-//       return {
-//         allowed: false,
-//         reason:
-//           "Operations Team can only manage projects from Quotation Approved onward.",
-//       };
-//     }
-
-//     return { allowed: true };
-//   }
-
-//   return { allowed: false, reason: "Insufficient permissions to move stages." };
-// }
 function checkClientPermission(
   currentUser: any,
   customer: any,
@@ -498,6 +408,7 @@ export default function Pipeline() {
   const [selectedDealIds, setSelectedDealIds] = useState<Set<string>>(
     new Set(),
   );
+  const signatureRef = useRef<SignatureCanvas | null>(null);
 
   const visibleStages = useMemo(() => {
     if (
@@ -546,7 +457,6 @@ export default function Pipeline() {
     ReconciliationRow[]
   >([]);
   const [isLoadingReconciliation, setIsLoadingReconciliation] = useState(false);
-  
 
   // Project Details Gate state
   const [projectGateForm, setProjectGateForm] = useState({
@@ -816,7 +726,7 @@ export default function Pipeline() {
     if (latestReport) {
       setCompletionReportForm({
         customerName: latestReport.customerName || customer.name || "",
-        clientSignature: completionReportForm.clientSignature || "",
+        clientSignature: latestReport.clientSignature || "",
         address: latestReport.address || customer.address || "",
         mobileNumber: latestReport.mobileNumber || customer.phone || "",
         capacity: latestReport.capacity || sysCapacityStr,
@@ -1616,11 +1526,16 @@ export default function Pipeline() {
         if (!f.capacity.trim()) throw new Error("System Capacity is required.");
         if (!f.systemType.trim()) throw new Error("System Type is required.");
 
+        const drawnSignature =
+          signatureRef.current && !signatureRef.current.isEmpty()
+            ? signatureRef.current.toDataURL("image/png")
+            : completionReportForm.clientSignature || null;
+
         payload.completionReportData = {
           customerName: f.customerName.trim(),
+          clientSignature: drawnSignature,
           address: f.address.trim(),
           mobileNumber: f.mobileNumber.trim(),
-          clientSignature: f.clientSignature || null,
           capacity: f.capacity.trim(),
           installationDate: f.installationDate,
           serviceConnectionNo: f.serviceConnectionNo.trim(),
@@ -4623,6 +4538,43 @@ export default function Pipeline() {
                       />
                     </div>
                   </div>
+                </div>
+                {/* SECTION 8: CLIENT DIGITAL SIGNATURE */}
+                <div className="flex flex-col gap-3.5 border-b border-gray-100 pb-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-[11px] font-bold text-[#1d6fa4] uppercase tracking-wider m-0">
+                      8. Client Digital Signature
+                    </h4>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        signatureRef.current?.clear();
+                        setCompletionReportForm((prev) => ({
+                          ...prev,
+                          clientSignature: "",
+                        }));
+                      }}
+                      className="text-xs font-bold text-red-600 bg-transparent border-none cursor-pointer"
+                    >
+                      Clear Signature
+                    </button>
+                  </div>
+
+                  <div className="border border-gray-300 rounded-lg overflow-hidden bg-white">
+                    <SignatureCanvas
+                      ref={signatureRef}
+                      penColor="black"
+                      canvasProps={{
+                        className: "w-full h-40",
+                      }}
+                    />
+                  </div>
+
+                  <p className="text-[10px] text-gray-400 m-0">
+                    Customer can sign above using a mouse, touchscreen, or
+                    mobile device. Signature is optional.
+                  </p>
                 </div>
 
                 {/* TRANSITION NOTE */}
