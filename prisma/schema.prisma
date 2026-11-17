@@ -278,6 +278,8 @@ model User {
 
   verifiedSerials MaterialIssueSerial[] @relation("SerialVerifiedBy")
 
+  correctedSerials MaterialIssueSerial[] @relation("SerialCorrectedBy")
+
   deletedInventories Inventory[]         @relation("InventoryDeletedBy")
   passwordResetCodes PasswordResetCode[]
 
@@ -1078,6 +1080,11 @@ model MaterialIssueSerial {
   verifiedById String?   @db.Uuid
   verifiedBy   User?     @relation("SerialVerifiedBy", fields: [verifiedById], references: [id])
   verifiedAt   DateTime?
+
+  correctedSerialNumber String?   @db.VarChar(150)
+  correctedById         String?   @db.Uuid
+  correctedBy           User?     @relation("SerialCorrectedBy", fields: [correctedById], references: [id])
+  correctedAt           DateTime?
 
   createdAt DateTime @default(now())
 

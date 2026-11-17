@@ -227,6 +227,10 @@ export async function POST(
         )
       : [];
 
+    const serialCorrections = isRecord(body.serialCorrections)
+      ? body.serialCorrections
+      : {};
+
     if (mode === "COMPLETE_STAGE" && projectStatus === ProjectStatus.COMPLETED) {
       stageId = "COMPLETED";
     }
@@ -310,20 +314,20 @@ export async function POST(
 
     const result = await prisma.$transaction(async (tx) => {
       if (mode === "COMPLETE_STAGE") {
-        if (stageId === "PANEL_VERIFICATION" && verifiedSerialIds.length > 0) {
-          await tx.materialIssueSerial.updateMany({
-            where: {
-              id: { in: verifiedSerialIds },
-              // only serials dispatched to THIS project can be ticked
-              issueItem: { issue: { projectId: project.id } },
-            },
-            data: {
-              isVerified: true,
-              verifiedById: currentUser.id,
-              verifiedAt: new Date(),
-            },
-          });
-        }
+        // if (stageId === "PANEL_VERIFICATION" && verifiedSerialIds.length > 0) {
+        //   await tx.materialIssueSerial.updateMany({
+        //     where: {
+        //       id: { in: verifiedSerialIds },
+        //       // only serials dispatched to THIS project can be ticked
+        //       issueItem: { issue: { projectId: project.id } },
+        //     },
+        //     data: {
+        //       isVerified: true,
+        //       verifiedById: currentUser.id,
+        //       verifiedAt: new Date(),
+        //     },
+        //   });
+        // }
         if (isCompleting) {
           const reportData = buildCompletionReportData(completionReportData, remarks);
 
@@ -460,6 +464,86 @@ export async function POST(
               },
             });
           }
+        }
+      }
+
+      if (stageId === "PANEL_VERIFICATION") {
+        const projectSerials = await tx.materialIssueSerial.findMany({
+          where: { issueItem: { issue: { projectId: project.id } } },
+          select: { id: true, serialNumber: true, correctedSerialNumber: true },
+        });
+
+        // 1. ticked serials
+        const ownIds = new Set(projectSerials.map((serial) => serial.id));
+        const idsToVerify = verifiedSerialIds.filter((serialId) => ownIds.has(serialId));
+
+        if (idsToVerify.length > 0) {
+          await tx.materialIssueSerial.updateMany({
+            where: { id: { in: idsToVerify }, isVerified: false },
+            data: {
+              isVerified: true,
+              verifiedById: currentUser.id,
+              verifiedAt: new Date(),
+            },
+          });
+        }
+
+        // 2. corrected serials
+        const currentCorrected = new Map<string, string | null>(
+          projectSerials.map((serial) => [serial.id, serial.correctedSerialNumber]),
+        );
+
+        for (const serial of projectSerials) {
+          if (!(serial.id in serialCorrections)) continue;
+
+          const typed = str(serialCorrections[serial.id]);
+          // empty, or same as the admin's number = no correction
+          const target = typed === serial.serialNumber ? "" : typed;
+
+          if (target === (serial.correctedSerialNumber ?? "")) continue;
+
+          if (project.status === ProjectStatus.COMPLETED) {
+            throw new ApiError(
+              400,
+              "This project is completed. Serial numbers can no longer be changed.",
+            );
+          }
+
+          if (target) {
+            const alreadyUsed = projectSerials.some(
+              (other) =>
+                other.id !== serial.id &&
+                (other.serialNumber === target ||
+                  currentCorrected.get(other.id) === target),
+            );
+
+            if (alreadyUsed) {
+              throw new ApiError(
+                400,
+                `Serial number ${target} is already used in this project`,
+              );
+            }
+          }
+
+          await tx.materialIssueSerial.update({
+            where: { id: serial.id },
+            data: target
+              ? {
+                  correctedSerialNumber: target,
+                  correctedById: currentUser.id,
+                  correctedAt: new Date(),
+                  isVerified: true,
+                  verifiedById: currentUser.id,
+                  verifiedAt: new Date(),
+                }
+              : {
+                  correctedSerialNumber: null,
+                  correctedById: null,
+                  correctedAt: null,
+                },
+          });
+
+          currentCorrected.set(serial.id, target || null);
         }
       }
 

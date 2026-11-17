@@ -95,6 +95,41 @@ function authErrorResponse(error: unknown) {
   return null;
 }
 
+const materialIssuesInclude = {
+  include: {
+    issuedBy: {
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+      },
+    },
+    items: {
+      include: {
+        inventory: {
+          include: {
+            material: {
+              include: {
+                category: true,
+                brand: true,
+              },
+            },
+          },
+        },
+        serials: {
+          include: {
+            correctedBy: { select: { id: true, name: true } },
+          },
+        },
+      },
+    },
+  },
+  orderBy: {
+    issuedAt: "desc" as const,
+  },
+};
+
 const projectInclude: Prisma.ProjectInclude = {
   customer: {
     include: {
@@ -139,36 +174,36 @@ const projectInclude: Prisma.ProjectInclude = {
       },
     },
   },
-  materialIssues: {
-    include: {
-      issuedBy: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          role: true,
-        },
-      },
-      items: {
-        include: {
-          inventory: {
-            include: {
-              material: {
-                include: {
-                  category: true,
-                  brand: true,
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-    orderBy: {
-      issuedAt: "desc" as const,
-    },
-  },
-  payments: { orderBy: { paidAt: "desc" as const } },
+  // materialIssues: {
+  //   include: {
+  //     issuedBy: {
+  //       select: {
+  //         id: true,
+  //         name: true,
+  //         email: true,
+  //         role: true,
+  //       },
+  //     },
+  //     items: {
+  //       include: {
+  //         inventory: {
+  //           include: {
+  //             material: {
+  //               include: {
+  //                 category: true,
+  //                 brand: true,
+  //               },
+  //             },
+  //           },
+  //         },
+  //       },
+  //     },
+  //   },
+  //   orderBy: {
+  //     issuedAt: "desc" as const,
+  //   },
+  // },
+  materialIssues: materialIssuesInclude,
 };
 
 export async function GET(request: Request) {
@@ -1055,35 +1090,42 @@ export async function POST(request: Request) {
       return project;
     });
 
+    // const fullProject = await prisma.project.findUnique({
+    //   where: {
+    //     id: newProject.id,
+    //   },
+    //   include: {
+    //     ...projectInclude,
+    //     materialIssues: {
+    //       include: {
+    //         issuedBy: true,
+    //         items: {
+    //           include: {
+    //             inventory: {
+    //               include: {
+    //                 material: {
+    //                   include: {
+    //                     category: true,
+    //                     brand: true,
+    //                   },
+    //                 },
+    //               },
+    //             },
+    //           },
+    //         },
+    //       },
+    //       orderBy: {
+    //         issuedAt: "desc",
+    //       },
+    //     },
+    //   },
+    // });
+
     const fullProject = await prisma.project.findUnique({
       where: {
         id: newProject.id,
       },
-      include: {
-        ...projectInclude,
-        materialIssues: {
-          include: {
-            issuedBy: true,
-            items: {
-              include: {
-                inventory: {
-                  include: {
-                    material: {
-                      include: {
-                        category: true,
-                        brand: true,
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-          orderBy: {
-            issuedAt: "desc",
-          },
-        },
-      },
+      include: projectInclude,
     });
 
     return NextResponse.json(serialize(fullProject), { status: 201 });
@@ -1302,17 +1344,6 @@ export async function PATCH(request: Request) {
         id: updatedProject.id,
       },
       include: {
-        // customer: {
-        //   include: {
-        //     city: true,
-        //     channelPartner: true,
-        //     customerDocuments: {
-        //       include: {
-        //         document: true,
-        //       },
-        //     },
-        //   },
-        // },
         customer: {
           include: {
             city: true,
@@ -1378,28 +1409,29 @@ export async function PATCH(request: Request) {
             },
           },
         },
-        materialIssues: {
-          include: {
-            issuedBy: true,
-            items: {
-              include: {
-                inventory: {
-                  include: {
-                    material: {
-                      include: {
-                        category: true,
-                        brand: true,
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-          orderBy: {
-            issuedAt: "desc",
-          },
-        },
+        // materialIssues: {
+        //   include: {
+        //     issuedBy: true,
+        //     items: {
+        //       include: {
+        //         inventory: {
+        //           include: {
+        //             material: {
+        //               include: {
+        //                 category: true,
+        //                 brand: true,
+        //               },
+        //             },
+        //           },
+        //         },
+        //       },
+        //     },
+        //   },
+        //   orderBy: {
+        //     issuedAt: "desc",
+        //   },
+        // },
+        materialIssues: materialIssuesInclude,
       },
     });
 

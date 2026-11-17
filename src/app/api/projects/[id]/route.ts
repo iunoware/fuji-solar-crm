@@ -7,6 +7,41 @@ import { requireRole } from "@/lib/auth-guard";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
+const materialIssuesInclude = {
+  include: {
+    issuedBy: {
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+      },
+    },
+    items: {
+      include: {
+        inventory: {
+          include: {
+            material: {
+              include: {
+                category: true,
+                brand: true,
+              },
+            },
+          },
+        },
+        serials: {
+          include: {
+            correctedBy: { select: { id: true, name: true } },
+          },
+        },
+      },
+    },
+  },
+  orderBy: {
+    issuedAt: "desc" as const,
+  },
+};
+
 export async function GET(
   request: Request,
   context: { params: Promise<{ id: string }> },
@@ -123,35 +158,37 @@ export async function GET(
           },
         },
 
-        materialIssues: {
-          include: {
-            issuedBy: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                role: true,
-              },
-            },
-            items: {
-              include: {
-                inventory: {
-                  include: {
-                    material: {
-                      include: {
-                        category: true,
-                        brand: true,
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-          orderBy: {
-            issuedAt: "desc" as const,
-          },
-        },
+        // materialIssues: {
+        //   include: {
+        //     issuedBy: {
+        //       select: {
+        //         id: true,
+        //         name: true,
+        //         email: true,
+        //         role: true,
+        //       },
+        //     },
+        //     items: {
+        //       include: {
+        //         inventory: {
+        //           include: {
+        //             material: {
+        //               include: {
+        //                 category: true,
+        //                 brand: true,
+        //               },
+        //             },
+        //           },
+        //         },
+        //       },
+        //     },
+        //   },
+        //   orderBy: {
+        //     issuedAt: "desc" as const,
+        //   },
+        // },
+
+        materialIssues: materialIssuesInclude,
 
         reminders: {
           include: {
@@ -180,5 +217,124 @@ export async function GET(
       { error: error.message || "Failed to fetch project details" },
       { status: 500 },
     );
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  try {
+    const user = await requireRole("SUPER_ADMIN", "MANAGER", "CITY_ADMIN");
+
+    const { id: projectId } = await context.params;
+
+    const body = await request.json().catch(() => ({}));
+    const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+
+    if (!reason) {
+      return NextResponse.json({ error: "Reason is required" }, { status: 400 });
+    }
+
+    const project = await prisma.project.findFirst({
+      where: { id: projectId, deletedAt: null },
+      include: {
+        customer: { select: { currentStage: true } },
+        materialIssues: {
+          include: { items: { select: { issuedQty: true, returnedQty: true } } },
+        },
+      },
+    });
+
+    if (!project) {
+      return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    }
+
+    const hasStockOut = project.materialIssues.some((issue) =>
+      issue.items.some((item) => Number(item.issuedQty) > Number(item.returnedQty)),
+    );
+
+    if (hasStockOut) {
+      return NextResponse.json(
+        {
+          error:
+            "Return the stock first. This project still has issued materials. Return them in Material Reconciliation, then delete the project.",
+        },
+        { status: 400 },
+      );
+    }
+
+    const paymentCount = await prisma.payment.count({
+      where: { OR: [{ projectId }, { invoice: { projectId } }] },
+    });
+
+    if (paymentCount > 0) {
+      return NextResponse.json(
+        { error: "This project has payments and cannot be deleted." },
+        { status: 400 },
+      );
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.project.update({
+        where: { id: projectId },
+        data: { deletedAt: new Date() },
+      });
+
+      await tx.customer.update({
+        where: { id: project.customerId },
+        data: { currentStage: "LOST", lostAt: new Date() },
+      });
+
+      await tx.pipelineHistory.create({
+        data: {
+          customerId: project.customerId,
+          fromStage: project.customer.currentStage,
+          toStage: "LOST",
+          changedById: user.id,
+          note: `Project ${project.projectCode} deleted: ${reason}`,
+        },
+      });
+
+      await tx.leadActivity.create({
+        data: {
+          leadId: project.customerId,
+          userId: user.id,
+          action: "STAGE_CHANGED",
+          fromStage: project.customer.currentStage,
+          toStage: "LOST",
+          notes: `Project ${project.projectCode} deleted: ${reason}`,
+        },
+      });
+
+      await tx.activityLog.create({
+        data: {
+          userId: user.id,
+          entityType: "Project",
+          entityId: projectId,
+          action: "DELETE",
+          oldData: {
+            projectCode: project.projectCode,
+            projectName: project.projectName,
+            status: project.status,
+          },
+          metadata: { reason },
+        },
+      });
+    });
+
+    return NextResponse.json({ message: "Project deleted successfully" });
+  } catch (error: any) {
+    if (error?.message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (error?.message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    console.error("DELETE /api/projects/[id] error:", error);
+
+    return NextResponse.json({ error: "Failed to delete project" }, { status: 500 });
   }
 }

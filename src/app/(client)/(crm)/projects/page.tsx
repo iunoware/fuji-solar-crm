@@ -488,6 +488,11 @@ export default function ProjectsPage() {
     setActiveDetailProject(updated);
   };
 
+  const handleProjectDeleted = (projectId: string) => {
+    setActiveDetailProject(null);
+    fetchData(true);
+  };
+
   const handlePeriodChange = (val: string) => {
     setDatePeriod(val);
     setCurrentPage(1);
@@ -680,6 +685,7 @@ export default function ProjectsPage() {
         siteAssessors={siteAssessors}
         onClose={() => setActiveDetailProject(null)}
         onProjectUpdated={handleProjectUpdated}
+        onProjectDeleted={handleProjectDeleted}
       />
     </div>
   );
