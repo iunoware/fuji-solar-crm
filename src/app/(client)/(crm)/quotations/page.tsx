@@ -49,10 +49,11 @@ interface Quotation {
   id: string;
   quotationNumber: string;
   customerName: string;
+  companyName: string;
   customerType?: string;
   customerCompany: string;
   customerMobile: string;
-  customerCity: string;
+  city: string;
   category:
     | "Solar System"
     | "Solar Water Heater"
@@ -61,6 +62,7 @@ interface Quotation {
   variant: "On Grid" | "Off Grid" | "Hybrid" | "N/A";
   version: string;
   totalAmount: number;
+  mobileNumber: number;
   createdBy: string;
   createdRole: string;
   createdDate: string;
@@ -273,18 +275,17 @@ export default function QuotationsPage() {
   // Filter application
   const filteredQuotations = quotations.filter((q) => {
     // 1. Search Query
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      const matchSearch =
-        q.quotationNumber.toLowerCase().includes(query) ||
-        q.customerName.toLowerCase().includes(query) ||
-        (q.customerCompany &&
-          q.customerCompany.toLowerCase().includes(query)) ||
-        q.customerCity.toLowerCase().includes(query) ||
-        q.customerMobile.includes(query) ||
-        q.createdBy.toLowerCase().includes(query);
-      if (!matchSearch) return false;
-    }
+    const query = searchQuery.toLowerCase();
+
+const matchSearch =
+  String(q.quotationNumber || "").toLowerCase().includes(query) ||
+  String(q.customerName || "").toLowerCase().includes(query) ||
+  String(q.companyName || "").toLowerCase().includes(query) ||
+  String(q.city || "").toLowerCase().includes(query) ||
+  String(q.mobileNumber || "").includes(query) ||
+  String(q.createdBy || "").toLowerCase().includes(query);
+
+if (!matchSearch) return false;
 
     // 2. Status
     if (statusFilter !== "all" && q.status !== statusFilter) {
@@ -988,7 +989,7 @@ export default function QuotationsPage() {
 
                 {searchQuery && (
                   <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
-                    Search: "{searchQuery}"
+                    Search: &quot;{searchQuery}&quot;
                     <button onClick={() => setSearchQuery("")}>
                       <X size={10} />
                     </button>
@@ -1028,7 +1029,7 @@ export default function QuotationsPage() {
                 )}
                 {customerFilter && (
                   <span className="inline-flex items-center gap-1 bg-[#1d6fa4]/5 border border-[#1d6fa4]/10 text-[#1d6fa4] px-2 py-0.5 rounded-md text-[10px] font-semibold">
-                    Customer: "{customerFilter}"
+                    Customer: &quot;{customerFilter}&quot;
                     <button onClick={() => setCustomerFilter("")}>
                       <X size={10} />
                     </button>
@@ -1219,7 +1220,7 @@ export default function QuotationsPage() {
                             </span>
                             <span className="text-[10px] text-slate-400 font-semibold tracking-wide">
                               {q.customerCompany || "Individual Client"} •{" "}
-                              {q.customerCity}
+                              {q.city}
                             </span>
                           </div>
                         </td>
