@@ -1039,7 +1039,10 @@ export default function SuperAdminHome({
       {/* 2. EXECUTIVE KPI CARDS */}
       <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
         {/* KPI 1: Total Leads */}
-        <div className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
+        <Link
+          href="/leads"
+          className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden"
+        >
           <div className="flex justify-between items-start">
             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-none">
               Total Leads
@@ -1070,10 +1073,13 @@ export default function SuperAdminHome({
               style={{ width: "65%" }}
             ></div>
           </div>
-        </div>
+        </Link>
 
         {/* KPI 2: Active Projects */}
-        <div className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
+        <Link
+          href="/projects"
+          className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden"
+        >
           <div className="flex justify-between items-start">
             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-none">
               Active Projects
@@ -1098,10 +1104,13 @@ export default function SuperAdminHome({
               }}
             ></div>
           </div>
-        </div>
+        </Link>
 
         {/* KPI 3: Monthly Revenue */}
-        <div className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
+        <Link
+          href="/payments"
+          className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden"
+        >
           <div className="flex justify-between items-start">
             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-none">
               Monthly Rev
@@ -1132,10 +1141,13 @@ export default function SuperAdminHome({
               style={{ width: "70%" }}
             ></div>
           </div>
-        </div>
+        </Link>
 
         {/* KPI 4: Pending Payments */}
-        <div className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
+        <Link
+          href="/payments"
+          className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden"
+        >
           <div className="flex justify-between items-start">
             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-none">
               Pending Collection
@@ -1158,10 +1170,13 @@ export default function SuperAdminHome({
               style={{ width: `${collectionRate}%` }}
             ></div>
           </div>
-        </div>
+        </Link>
 
         {/* KPI 5: Installations This Month */}
-        <div className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
+        <Link
+          href="/projects"
+          className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden"
+        >
           <div className="flex justify-between items-start">
             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-none">
               Installs/Month
@@ -1184,10 +1199,13 @@ export default function SuperAdminHome({
               style={{ width: "50%" }}
             ></div>
           </div>
-        </div>
+        </Link>
 
         {/* KPI 6: Completed Installations */}
-        <div className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden">
+        <Link
+          href="/projects"
+          className="group bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between h-32 relative overflow-hidden"
+        >
           <div className="flex justify-between items-start">
             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-none">
               Completed Installs
@@ -1210,7 +1228,7 @@ export default function SuperAdminHome({
               style={{ width: "80%" }}
             ></div>
           </div>
-        </div>
+        </Link>
       </section>
 
       {/* 3. ROW 2: CHART & PIPELINE STAGES */}
@@ -1239,10 +1257,11 @@ export default function SuperAdminHome({
             </div>
 
             <div className="flex justify-between items-center mt-3">
-              <p className="text-[10px] text-slate-500 font-semibold uppercase">
+              {/* <p className="text-[10px] text-slate-500 font-semibold uppercase">
                 Active metric trend:{" "}
                 <span className="text-slate-700 font-bold">{activeSalesTab}</span>
-              </p>
+              </p> */}
+              <div></div>
               <div className="flex items-center gap-1.5 bg-gray-100/50 px-2 py-1 rounded-md text-[9px] font-bold">
                 {(["Today", "Week", "Month", "Year"] as const).map((interval) => (
                   <button
@@ -1436,7 +1455,12 @@ export default function SuperAdminHome({
               <span className="p-1 rounded-lg bg-indigo-50 text-indigo-600">
                 <Layers size={16} />
               </span>
-              <h2 className="text-sm font-bold text-slate-900">Pipeline Stages</h2>
+              <Link
+                href="/pipeline"
+                className="text-sm font-bold text-slate-900 hover:underline"
+              >
+                Pipeline Stages
+              </Link>
             </div>
             <span className="text-[10px] bg-zinc-50 text-slate-500 font-bold px-2 py-1 rounded-md">
               {allCustomersList.length} leads
@@ -1520,15 +1544,15 @@ export default function SuperAdminHome({
                     >
                       <td className="py-3 pr-2">
                         <div className="flex flex-col">
-                          <span className="font-bold text-gray-955 text-[11.5px] leading-tight">
+                          <span className="font-bold text-gray-955 text-[14px] leading-tight">
                             {lead.name}
                           </span>
-                          <span className="text-[10px] text-slate-500 font-medium mt-0.5">
+                          <span className="text-[12px] text-slate-500 font-medium mt-0.5">
                             {lead.phone}
                           </span>
                         </div>
                       </td>
-                      <td className="py-3 px-2 text-slate-600">
+                      <td className="py-3 px-2 text-slate-600 text-[12px]">
                         {lead.city?.name || "Tamil Nadu"}
                       </td>
                       <td className="py-3 px-2">
@@ -1541,7 +1565,7 @@ export default function SuperAdminHome({
                           {lead.currentStage.replace("_", " ")}
                         </span>
                       </td>
-                      <td className="py-3 px-2 text-slate-500 truncate max-w-25">
+                      <td className="py-3 px-2 text-slate-500 truncate text-[12px] max-w-25">
                         {lead.assignedUser?.name || "System"}
                       </td>
                       <td className="py-3 pl-2 text-right">
@@ -1549,7 +1573,7 @@ export default function SuperAdminHome({
                           href={`/leads?id=${lead.id}`}
                           className="inline-flex cursor-pointer items-center justify-center rounded-lg bg-white border border-slate-200 text-[#1d6fa4] hover:bg-blue-50/20 hover:border-[#1d6fa4]/20 p-1.5 shadow-2xs transition-all border-none outline-none"
                         >
-                          <ExternalLink size={12} />
+                          <ExternalLink size={18} />
                         </Link>
                       </td>
                     </tr>
