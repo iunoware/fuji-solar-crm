@@ -31,6 +31,11 @@ import {
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  checkInstallationValidationClient,
+  isInstallationOrSubsequentStage,
+  INSTALLATION_VALIDATION_ERROR_MESSAGE,
+} from "@/lib/installation-validation";
 
 interface DBUser {
   id: string;
@@ -259,6 +264,15 @@ function checkClientPermission(
   toStage: string,
 ) {
   if (!currentUser) return { allowed: false, reason: "Loading profile..." };
+
+  if (toStage && isInstallationOrSubsequentStage(toStage)) {
+    if (!checkInstallationValidationClient(customer)) {
+      return {
+        allowed: false,
+        reason: INSTALLATION_VALIDATION_ERROR_MESSAGE,
+      };
+    }
+  }
 
   if (
     currentUser.role === "SUPER_ADMIN" ||
@@ -3169,6 +3183,12 @@ export default function Leads() {
                 disabled={transitionNote.trim().length < 10 || isSubmittingTransition}
                 onClick={async () => {
                   if (!pendingTransition) return;
+                  if (isInstallationOrSubsequentStage(pendingTransition.toStage)) {
+                    if (!checkInstallationValidationClient(pendingTransition.customer)) {
+                      toast.error(INSTALLATION_VALIDATION_ERROR_MESSAGE);
+                      return;
+                    }
+                  }
                   setIsSubmittingTransition(true);
                   try {
                     const res = await fetch("/api/pipeline", {

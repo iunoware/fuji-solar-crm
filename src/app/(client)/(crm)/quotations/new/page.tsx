@@ -557,7 +557,7 @@ function CreateQuotationWizardInner() {
     subsidyAmount,
   ]);
 
-  // ── Real-Time ROI & Savings Projections Calculation Engine 
+  // ── Real-Time ROI & Savings Projections Calculation Engine
   const activeRoi = useMemo(() => {
     const kw = parseFloat(String(systemCapacity).replace(/[^0-9.]/g, "")) || 0;
     const dailyGen =
@@ -607,7 +607,7 @@ function CreateQuotationWizardInner() {
     }
   }, [systemCapacity, isSpaceUserOverridden]);
 
-  // ── STEP 3: Quotation Components & Timelines List State 
+  // ── STEP 3: Quotation Components & Timelines List State
   const [componentsList, setComponentsList] = useState<
     QuotationComponentItem[]
   >([]);
@@ -4073,6 +4073,14 @@ function CreateQuotationWizardInner() {
                         className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
                       />
                     </div>
+                    <input
+                      type="number"
+                      value={wattage}
+                      onChange={(e) =>
+                        setWattage(parseInt(e.target.value, 10) || 0)
+                      }
+                      className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                    />
                     {/* <div>
                       <label className="text-[11px] font-bold text-slate-700">
                         PV Panel Wattage (W)

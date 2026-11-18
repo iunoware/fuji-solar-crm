@@ -428,12 +428,13 @@ export default function ProjectDetailsDrawer({
   const photosOfStage = (stageId: string) =>
     photos.filter((photo) => photo.stageId === stageId);
 
-  const invoiceAmount = latestInvoice ? Number(latestInvoice.amount) : 0;
-  const totalPaid =
-    latestInvoice?.payments?.reduce((sum, payment) => sum + Number(payment.amount), 0) ||
-    0;
-  const pendingAmount = Math.max(0, invoiceAmount - totalPaid);
-  const paymentStatus = getPaymentStatus(invoiceAmount, totalPaid, latestInvoice?.status);
+  const projectPayments = project.payments ?? [];
+  const quotationAmount = project.quotation ? Number(project.quotation.finalAmount) : 0;
+  // total = invoice amount if invoice exists, else quotation amount
+  const totalAmount = latestInvoice ? Number(latestInvoice.amount) : quotationAmount;
+  const totalPaid = projectPayments.reduce((sum, p) => sum + Number(p.amount), 0);
+  const pendingAmount = Math.max(0, totalAmount - totalPaid);
+  const paymentStatus = getPaymentStatus(totalAmount, totalPaid, latestInvoice?.status);
 
   const canShowReconciliation = [
     "INSTALLATION_COMPLETED",
@@ -694,7 +695,7 @@ export default function ProjectDetailsDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end scheme:light ">
+    <div className="fixed inset-0 z-50 flex justify-end scheme:light">
       <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
 
       <div className="relative z-10 flex h-full w-full max-w-150 flex-col bg-white text-slate-900 shadow-2xl pt-12 md:pt-4">
@@ -884,14 +885,14 @@ export default function ProjectDetailsDrawer({
                   Payment Snapshot
                 </h4>
 
-                {latestInvoice ? (
+                {totalAmount > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
                       <div className="text-[9px] font-bold uppercase text-slate-500">
-                        Invoice
+                        {latestInvoice ? "Invoice" : "Quotation"}
                       </div>
-                      <div className="mt-1 text-xs font-bold text-slate-950">
-                        {formatCurrency(invoiceAmount)}
+                      <div className="mt-1 text-xs font-extrabold text-slate-950">
+                        {formatCurrency(totalAmount)}
                       </div>
                     </div>
 
@@ -918,8 +919,8 @@ export default function ProjectDetailsDrawer({
                     <div className="flex items-start gap-2">
                       <AlertTriangle size={15} className="mt-0.5 text-amber-600" />
                       <div>
-                        <div className="text-xs font-bold text-amber-800">
-                          Invoice not created yet
+                        <div className="text-xs font-extrabold text-amber-800">
+                          No quotation amount found for this project.
                         </div>
                         <p className="mt-1 text-[11px] font-semibold leading-5 text-amber-700">
                           Create an invoice first. This project page will only reflect
@@ -1601,7 +1602,7 @@ export default function ProjectDetailsDrawer({
                   Payment Details
                 </h4>
 
-                {!latestInvoice ? (
+                {totalAmount <= 0 ? (
                   <div className="rounded-xl border border-amber-100 bg-amber-50 p-3">
                     <div className="flex items-start gap-2">
                       <Receipt size={15} className="mt-0.5 text-amber-600" />
@@ -1628,10 +1629,10 @@ export default function ProjectDetailsDrawer({
                     <div className="grid grid-cols-3 gap-2">
                       <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
                         <div className="text-[9px] font-bold uppercase text-slate-500">
-                          Invoice Amount
+                          {latestInvoice ? "Invoice Amount" : "Quotation Amount"}
                         </div>
                         <div className="mt-1 text-xs font-bold text-slate-950">
-                          {formatCurrency(invoiceAmount)}
+                          {formatCurrency(totalAmount)}
                         </div>
                       </div>
 
@@ -1660,8 +1661,10 @@ export default function ProjectDetailsDrawer({
                           <div className="text-[9px] font-bold uppercase text-slate-500">
                             Latest Invoice
                           </div>
-                          <div className="mt-1 text-xs font-bold text-slate-950">
-                            {latestInvoice.invoiceNumber}
+                          <div className="mt-1 text-xs font-extrabold text-slate-950">
+                            {latestInvoice
+                              ? latestInvoice.invoiceNumber
+                              : "No invoice yet"}
                           </div>
                         </div>
 
@@ -1684,9 +1687,9 @@ export default function ProjectDetailsDrawer({
                         Payment History
                       </div>
 
-                      {latestInvoice.payments?.length ? (
+                      {projectPayments.length ? (
                         <div className="divide-y divide-slate-100">
-                          {latestInvoice.payments.map((payment) => (
+                          {projectPayments.map((payment) => (
                             <div
                               key={payment.id}
                               className="flex items-center justify-between gap-3 px-3 py-2"
@@ -1715,7 +1718,7 @@ export default function ProjectDetailsDrawer({
                         </div>
                       ) : (
                         <div className="p-4 text-center text-xs font-semibold text-slate-500">
-                          No payment records found for this invoice.
+                          No payment records found for this project.
                         </div>
                       )}
                     </div>
@@ -2267,7 +2270,7 @@ export default function ProjectDetailsDrawer({
                         <div className="text-[9px] font-bold uppercase text-slate-500">
                           Building Owner
                         </div>
-                        <div className="mt-1 text-xs font-bold text-slate-950">
+                        <div className="mt-1 text-xs font-extrabold text-slate-950">
                           {project.siteAssessment.buildingOwnerName || "Not provided"}
                         </div>
                       </div>

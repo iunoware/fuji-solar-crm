@@ -699,18 +699,15 @@ export function generateCompletionReportPdfBuffer(
 
       doc.moveDown(1);
 
-      if (
-        report.clientSignature &&
-        typeof report.clientSignature === "string" &&
-        report.clientSignature.startsWith("data:image/")
-      ) {
+      if (report.clientSignature && typeof report.clientSignature === "string") {
         try {
-          const base64Data = report.clientSignature.split(",")[1];
+          const base64Data = report.clientSignature.includes(",")
+            ? report.clientSignature.split(",")[1]
+            : report.clientSignature;
           const signatureBuffer = Buffer.from(base64Data, "base64");
 
           doc.image(signatureBuffer, margin, doc.y, {
             fit: [180, 70],
-            align: "left",
           });
 
           doc.y += 85;

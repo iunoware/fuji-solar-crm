@@ -532,6 +532,19 @@ export async function GET(request: Request, { params }: RouteParams) {
               orderBy: { createdAt: "desc" },
             },
 
+            payments: {
+              orderBy: { paidAt: "desc" },
+            },
+
+            quotation: {
+              select: {
+                id: true,
+                quotationNumber: true,
+                finalAmount: true,
+                status: true,
+              },
+            },
+
             materialReconciliations: {
               include: {
                 material: { select: { id: true, name: true, unit: true } },
