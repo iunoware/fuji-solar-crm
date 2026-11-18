@@ -1083,9 +1083,9 @@ export default function Leads() {
       )}
 
       {/* SECTION 2 — TOP BAR */}
-      <div className="p-4 border-b border-gray-100 flex flex-col gap-4 shrink-0 bg-white">
+      <div className="p-4 border-b border-gray-100 flex flex-col gap-4 shrink-0 bg-white pt-14 md:pt-4">
         {/* ROW 1: Page Title, Search Input, and Utility Buttons */}
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-center gap-3">
             <h2 className="text-[17px] font-bold text-gray-900 m-0">Leads</h2>
           </div>
@@ -1114,7 +1114,7 @@ export default function Leads() {
           </div>
 
           {/* Action buttons */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center flex-wrap gap-2">
             <button
               onClick={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
               className={`p-2 border rounded-lg transition-colors flex items-center justify-center shrink-0 cursor-pointer ${
@@ -1125,6 +1125,7 @@ export default function Leads() {
             >
               <Filter size={15} />
             </button>
+
             <button
               onClick={() => void handleExportLeads()}
               disabled={isExporting}

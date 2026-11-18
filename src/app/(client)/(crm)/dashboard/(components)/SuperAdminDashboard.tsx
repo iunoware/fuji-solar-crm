@@ -25,6 +25,7 @@ import {
   RefreshCw,
   Info,
 } from "lucide-react";
+import Link from "next/link";
 
 interface SuperAdminDashboardProps {
   data: any;
@@ -156,8 +157,7 @@ export default function SuperAdminDashboard({
   const sortedEngineerPerformance = [...engineerPerformance].sort((a, b) => {
     const field = engineerSortField;
     const factor = engineerSortAsc ? 1 : -1;
-    if (field === "engineer")
-      return a.engineer.localeCompare(b.engineer) * factor;
+    if (field === "engineer") return a.engineer.localeCompare(b.engineer) * factor;
     return (Number(a[field] || 0) - Number(b[field] || 0)) * factor;
   });
 
@@ -190,9 +190,7 @@ export default function SuperAdminDashboard({
     const renderedPoints = points.map((pt, idx) => {
       const x = startX + (idx / (points.length - 1 || 1)) * width;
       const y = startY - ((pt.value - minVal) / rangeVal) * height;
-      const formatted = isCurrency
-        ? formatCurrency(pt.value)
-        : pt.value.toLocaleString();
+      const formatted = isCurrency ? formatCurrency(pt.value) : pt.value.toLocaleString();
       return { x, y, label: pt.label, formatted };
     });
 
@@ -228,17 +226,11 @@ export default function SuperAdminDashboard({
 
   // Build current Lead trend SVG path
   const currentLeadTrendDataset = leadTrend[activeLeadTrendPeriod] || [];
-  const leadTrendChart = generateSvgChartElements(
-    currentLeadTrendDataset,
-    false,
-  );
+  const leadTrendChart = generateSvgChartElements(currentLeadTrendDataset, false);
 
   // Lead Sources percentages
   const totalLeadSourcesCount =
-    leadSourceAnalytics.reduce(
-      (sum: number, item: any) => sum + item.count,
-      0,
-    ) || 1;
+    leadSourceAnalytics.reduce((sum: number, item: any) => sum + item.count, 0) || 1;
   const leadSources = leadSourceAnalytics.map((item: any) => {
     let color = "#1d6fa4";
     if (item.source === "INSTAGRAM") color = "#E1306C";
@@ -250,8 +242,7 @@ export default function SuperAdminDashboard({
     else if (item.source === "WALK_IN") color = "#10B981";
 
     const name =
-      item.source.charAt(0) +
-      item.source.slice(1).toLowerCase().replace("_", " ");
+      item.source.charAt(0) + item.source.slice(1).toLowerCase().replace("_", " ");
 
     return {
       name,
@@ -295,8 +286,7 @@ export default function SuperAdminDashboard({
       pct:
         conversionFunnel.leadRegistration > 0
           ? Math.round(
-              (conversionFunnel.qualified / conversionFunnel.leadRegistration) *
-                100,
+              (conversionFunnel.qualified / conversionFunnel.leadRegistration) * 100,
             )
           : 0,
     },
@@ -306,8 +296,7 @@ export default function SuperAdminDashboard({
       pct:
         conversionFunnel.leadRegistration > 0
           ? Math.round(
-              (conversionFunnel.siteVisitScheduled /
-                conversionFunnel.leadRegistration) *
+              (conversionFunnel.siteVisitScheduled / conversionFunnel.leadRegistration) *
                 100,
             )
           : 0,
@@ -318,8 +307,7 @@ export default function SuperAdminDashboard({
       pct:
         conversionFunnel.leadRegistration > 0
           ? Math.round(
-              (conversionFunnel.siteVisitCompleted /
-                conversionFunnel.leadRegistration) *
+              (conversionFunnel.siteVisitCompleted / conversionFunnel.leadRegistration) *
                 100,
             )
           : 0,
@@ -330,8 +318,7 @@ export default function SuperAdminDashboard({
       pct:
         conversionFunnel.leadRegistration > 0
           ? Math.round(
-              (conversionFunnel.quotationDrafted /
-                conversionFunnel.leadRegistration) *
+              (conversionFunnel.quotationDrafted / conversionFunnel.leadRegistration) *
                 100,
             )
           : 0,
@@ -342,8 +329,7 @@ export default function SuperAdminDashboard({
       pct:
         conversionFunnel.leadRegistration > 0
           ? Math.round(
-              (conversionFunnel.quotationApproved /
-                conversionFunnel.leadRegistration) *
+              (conversionFunnel.quotationApproved / conversionFunnel.leadRegistration) *
                 100,
             )
           : 0,
@@ -354,9 +340,7 @@ export default function SuperAdminDashboard({
       pct:
         conversionFunnel.leadRegistration > 0
           ? Math.round(
-              (projectAnalytics.activeProjects /
-                conversionFunnel.leadRegistration) *
-                100,
+              (projectAnalytics.activeProjects / conversionFunnel.leadRegistration) * 100,
             )
           : 0,
     },
@@ -390,21 +374,21 @@ export default function SuperAdminDashboard({
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:w-auto lg:justify-end">
           <div className="w-full sm:w-auto">
             <div className="grid w-full grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 text-xs font-bold text-slate-700 shadow-2xs sm:flex sm:items-center">
-              {(
-                ["Today", "Week", "Month", "Quarter", "Year", "Custom"] as const
-              ).map((range) => (
-                <button
-                  key={range}
-                  onClick={() => setDateRange(range)}
-                  className={`rounded-lg px-2 py-1.5 text-[10px] transition-all border-none cursor-pointer ${
-                    dateRange === range
-                      ? "text-white bg-[#1d6fa4] shadow-xs font-bold"
-                      : "bg-transparent text-slate-500 hover:text-slate-700"
-                  }`}
-                >
-                  {range}
-                </button>
-              ))}
+              {(["Today", "Week", "Month", "Quarter", "Year", "Custom"] as const).map(
+                (range) => (
+                  <button
+                    key={range}
+                    onClick={() => setDateRange(range)}
+                    className={`rounded-lg px-2 py-1.5 text-[10px] transition-all border-none cursor-pointer ${
+                      dateRange === range
+                        ? "text-white bg-[#1d6fa4] shadow-xs font-bold"
+                        : "bg-transparent text-slate-500 hover:text-slate-700"
+                    }`}
+                  >
+                    {range}
+                  </button>
+                ),
+              )}
             </div>
           </div>
 
@@ -422,9 +406,7 @@ export default function SuperAdminDashboard({
                 />
               </div>
               <div className="flex items-center justify-between sm:justify-start gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-3xs w-full sm:w-auto">
-                <span className="text-slate-400 font-medium whitespace-nowrap">
-                  To:
-                </span>
+                <span className="text-slate-400 font-medium whitespace-nowrap">To:</span>
                 <input
                   type="date"
                   value={tempEndDate}
@@ -480,7 +462,10 @@ export default function SuperAdminDashboard({
           {/* ROW 1: EXECUTIVE KPI CARDS */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {/* CARD 1: Total Revenue */}
-            <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-32 relative overflow-hidden">
+            <Link
+              href="/payments"
+              className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-32 relative overflow-hidden"
+            >
               <div className="flex justify-between items-start">
                 <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
                   Total Revenue
@@ -490,22 +475,23 @@ export default function SuperAdminDashboard({
                 </div>
               </div>
               <div className="mt-1">
-                <div className="text-2xl font-extrabold text-slate-900 leading-none">
+                <div className="text-2xl font-bold text-slate-900 leading-none">
                   {formatCurrency(kpis.totalRevenue)}
                 </div>
                 <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold">
                   <TrendingUp size={12} className="text-emerald-500" />
                   <span className="text-emerald-500">Live</span>
-                  <span className="text-slate-500 font-normal">
-                    invoiced range
-                  </span>
+                  <span className="text-slate-500 font-normal">invoiced range</span>
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-blue-500 to-indigo-500" />
-            </div>
+            </Link>
 
             {/* CARD 2: Total Leads */}
-            <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-32 relative overflow-hidden">
+            <Link
+              href="/leads"
+              className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-32 relative overflow-hidden"
+            >
               <div className="flex justify-between items-start">
                 <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
                   Total Leads
@@ -515,22 +501,23 @@ export default function SuperAdminDashboard({
                 </div>
               </div>
               <div className="mt-1">
-                <div className="text-2xl font-extrabold text-slate-900 leading-none">
+                <div className="text-2xl font-bold text-slate-900 leading-none">
                   {kpis.totalLeads}
                 </div>
                 <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold">
                   <TrendingUp size={12} className="text-emerald-500" />
                   <span className="text-emerald-500">Live</span>
-                  <span className="text-slate-500 font-normal">
-                    registrations range
-                  </span>
+                  <span className="text-slate-500 font-normal">registrations range</span>
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-indigo-500 to-purple-500" />
-            </div>
+            </Link>
 
             {/* CARD 3: Total Projects */}
-            <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-32 relative overflow-hidden">
+            <Link
+              href="/projects"
+              className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-32 relative overflow-hidden"
+            >
               <div className="flex justify-between items-start">
                 <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
                   Total Projects
@@ -540,19 +527,17 @@ export default function SuperAdminDashboard({
                 </div>
               </div>
               <div className="mt-1">
-                <div className="text-2xl font-extrabold text-slate-900 leading-none">
+                <div className="text-2xl font-bold text-slate-900 leading-none">
                   {kpis.totalProjects}
                 </div>
                 <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold">
                   <TrendingUp size={12} className="text-amber-500" />
                   <span className="text-amber-500">Live</span>
-                  <span className="text-slate-500 font-normal">
-                    converted range
-                  </span>
+                  <span className="text-slate-500 font-normal">converted range</span>
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-amber-500 to-orange-500" />
-            </div>
+            </Link>
 
             {/* CARD 4: Conversion Rate */}
             <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-32 relative overflow-hidden">
@@ -565,22 +550,23 @@ export default function SuperAdminDashboard({
                 </div>
               </div>
               <div className="mt-1">
-                <div className="text-2xl font-extrabold text-slate-900 leading-none">
+                <div className="text-2xl font-bold text-slate-900 leading-none">
                   {kpis.conversionRate}%
                 </div>
                 <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold">
                   <TrendingUp size={12} className="text-teal-500" />
                   <span className="text-teal-500">Live</span>
-                  <span className="text-slate-500 font-normal">
-                    lead-to-project rate
-                  </span>
+                  <span className="text-slate-500 font-normal">lead-to-project rate</span>
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-teal-500 to-emerald-500" />
             </div>
 
             {/* CARD 5: Installations Completed */}
-            <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-32 relative overflow-hidden">
+            <Link
+              href="/projects"
+              className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-32 relative overflow-hidden"
+            >
               <div className="flex justify-between items-start">
                 <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
                   Installations Completed
@@ -590,22 +576,23 @@ export default function SuperAdminDashboard({
                 </div>
               </div>
               <div className="mt-1">
-                <div className="text-2xl font-extrabold text-slate-900 leading-none">
+                <div className="text-2xl font-bold text-slate-900 leading-none">
                   {kpis.completedInstallations}
                 </div>
                 <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold">
                   <TrendingUp size={12} className="text-emerald-500" />
                   <span className="text-emerald-500">Live</span>
-                  <span className="text-slate-500 font-normal">
-                    inspections signed
-                  </span>
+                  <span className="text-slate-500 font-normal">inspections signed</span>
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-emerald-500 to-green-500" />
-            </div>
+            </Link>
 
             {/* CARD 6: Pending Collections */}
-            <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-32 relative overflow-hidden">
+            <Link
+              href="/payments"
+              className="bg-white border border-slate-100 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-32 relative overflow-hidden"
+            >
               <div className="flex justify-between items-start">
                 <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
                   Pending Collections
@@ -615,19 +602,17 @@ export default function SuperAdminDashboard({
                 </div>
               </div>
               <div className="mt-1">
-                <div className="text-2xl font-extrabold text-slate-900 leading-none">
+                <div className="text-2xl font-bold text-slate-900 leading-none">
                   {formatCurrency(kpis.pendingCollections)}
                 </div>
                 <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold">
                   <TrendingUp size={12} className="text-rose-500" />
                   <span className="text-rose-500">Backlog</span>
-                  <span className="text-slate-500 font-normal">
-                    due payments
-                  </span>
+                  <span className="text-slate-500 font-normal">due payments</span>
                 </div>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-rose-500 to-red-500" />
-            </div>
+            </Link>
           </div>
 
           {/* ROW 2: REVENUE ANALYTICS & LEAD SOURCE DONUT */}
@@ -644,26 +629,21 @@ export default function SuperAdminDashboard({
                   </h3>
                 </div>
                 <div className="flex items-center bg-slate-50 border border-slate-200 p-0.5 rounded-lg text-[10px] font-bold">
-                  {(
-                    [
-                      "Revenue",
-                      "Collections",
-                      "Profit",
-                      "Installations",
-                    ] as const
-                  ).map((metric) => (
-                    <button
-                      key={metric}
-                      onClick={() => setActiveRevenueMetric(metric)}
-                      className={`px-3 py-1.5 rounded-md cursor-pointer transition-all border-none ${
-                        activeRevenueMetric === metric
-                          ? "bg-[#1d6fa4] text-white shadow-xs font-bold"
-                          : "text-slate-500 bg-transparent hover:text-slate-700"
-                      }`}
-                    >
-                      {metric === "Profit" ? "Profit" : metric}
-                    </button>
-                  ))}
+                  {(["Revenue", "Collections", "Profit", "Installations"] as const).map(
+                    (metric) => (
+                      <button
+                        key={metric}
+                        onClick={() => setActiveRevenueMetric(metric)}
+                        className={`px-3 py-1.5 rounded-md cursor-pointer transition-all border-none ${
+                          activeRevenueMetric === metric
+                            ? "bg-[#1d6fa4] text-white shadow-xs font-bold"
+                            : "text-slate-500 bg-transparent hover:text-slate-700"
+                        }`}
+                      >
+                        {metric === "Profit" ? "Profit" : metric}
+                      </button>
+                    ),
+                  )}
                 </div>
               </div>
 
@@ -674,28 +654,11 @@ export default function SuperAdminDashboard({
                     No data points available for this period.
                   </div>
                 ) : (
-                  <svg
-                    viewBox="0 0 600 240"
-                    className="w-full h-full overflow-visible"
-                  >
+                  <svg viewBox="0 0 600 240" className="w-full h-full overflow-visible">
                     <defs>
-                      <linearGradient
-                        id="revenueGradient"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor="#1d6fa4"
-                          stopOpacity="0.15"
-                        />
-                        <stop
-                          offset="100%"
-                          stopColor="#1d6fa4"
-                          stopOpacity="0.0"
-                        />
+                      <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#1d6fa4" stopOpacity="0.15" />
+                        <stop offset="100%" stopColor="#1d6fa4" stopOpacity="0.0" />
                       </linearGradient>
                     </defs>
 
@@ -717,10 +680,7 @@ export default function SuperAdminDashboard({
 
                     {/* Area fill */}
                     {revenueChart.areaD && (
-                      <path
-                        d={revenueChart.areaD}
-                        fill="url(#revenueGradient)"
-                      />
+                      <path d={revenueChart.areaD} fill="url(#revenueGradient)" />
                     )}
 
                     {/* Main line */}
@@ -765,9 +725,7 @@ export default function SuperAdminDashboard({
 
                     {/* X Axis Labels */}
                     {revenueChart.xLabels.map((lbl, idx) => {
-                      const x =
-                        50 +
-                        (idx / (revenueChart.xLabels.length - 1 || 1)) * 530;
+                      const x = 50 + (idx / (revenueChart.xLabels.length - 1 || 1)) * 530;
                       return (
                         <text
                           key={idx}
@@ -893,7 +851,7 @@ export default function SuperAdminDashboard({
                       </h4>
                     </div>
                     <div className="mt-4 flex items-baseline gap-2">
-                      <span className="text-2xl font-extrabold text-slate-800 leading-none">
+                      <span className="text-2xl font-bold text-slate-800 leading-none">
                         {stage.count}
                       </span>
                       <span className="text-[11px] font-bold text-[#1d6fa4]">
@@ -929,13 +887,7 @@ export default function SuperAdminDashboard({
                 <thead>
                   <tr className="border-b border-slate-100 text-[10px] text-slate-400 uppercase font-bold">
                     {(
-                      [
-                        "city",
-                        "leads",
-                        "projects",
-                        "revenue",
-                        "conversionRate",
-                      ] as const
+                      ["city", "leads", "projects", "revenue", "conversionRate"] as const
                     ).map((field) => (
                       <th
                         key={field}
@@ -965,20 +917,13 @@ export default function SuperAdminDashboard({
                 </thead>
                 <tbody className="divide-y divide-slate-50">
                   {sortedCityPerformance.map((row) => (
-                    <tr
-                      key={row.id}
-                      className="hover:bg-slate-50/50 transition-colors"
-                    >
+                    <tr key={row.id} className="hover:bg-slate-50/50 transition-colors">
                       <td className="py-3.5 font-bold text-slate-700 flex items-center gap-2">
                         <MapPin size={12} className="text-slate-400" />
                         {row.city}
                       </td>
-                      <td className="py-3.5 font-bold text-slate-700">
-                        {row.leads}
-                      </td>
-                      <td className="py-3.5 font-bold text-slate-700">
-                        {row.projects}
-                      </td>
+                      <td className="py-3.5 font-bold text-slate-700">{row.leads}</td>
+                      <td className="py-3.5 font-bold text-slate-700">{row.projects}</td>
                       <td className="py-3.5 font-bold text-[#1d6fa4]">
                         {formatCurrency(row.revenue)}
                       </td>
@@ -1111,21 +1056,19 @@ export default function SuperAdminDashboard({
                 </h3>
               </div>
               <div className="flex items-center bg-slate-50 border border-slate-200 p-0.5 rounded-lg text-[10px] font-bold">
-                {(["Week", "Month", "Quarter", "Year"] as const).map(
-                  (period) => (
-                    <button
-                      key={period}
-                      onClick={() => setActiveLeadTrendPeriod(period)}
-                      className={`px-3 py-1.5 rounded-md cursor-pointer transition-all border-none ${
-                        activeLeadTrendPeriod === period
-                          ? "bg-[#1d6fa4] text-white shadow-xs font-bold"
-                          : "text-slate-500 bg-transparent hover:text-slate-700"
-                      }`}
-                    >
-                      {period}
-                    </button>
-                  ),
-                )}
+                {(["Week", "Month", "Quarter", "Year"] as const).map((period) => (
+                  <button
+                    key={period}
+                    onClick={() => setActiveLeadTrendPeriod(period)}
+                    className={`px-3 py-1.5 rounded-md cursor-pointer transition-all border-none ${
+                      activeLeadTrendPeriod === period
+                        ? "bg-[#1d6fa4] text-white shadow-xs font-bold"
+                        : "text-slate-500 bg-transparent hover:text-slate-700"
+                    }`}
+                  >
+                    {period}
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -1136,28 +1079,11 @@ export default function SuperAdminDashboard({
                   No data points available for this period.
                 </div>
               ) : (
-                <svg
-                  viewBox="0 0 600 240"
-                  className="w-full h-full overflow-visible"
-                >
+                <svg viewBox="0 0 600 240" className="w-full h-full overflow-visible">
                   <defs>
-                    <linearGradient
-                      id="leadTrendGradient"
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <stop
-                        offset="0%"
-                        stopColor="#10B981"
-                        stopOpacity="0.15"
-                      />
-                      <stop
-                        offset="100%"
-                        stopColor="#10B981"
-                        stopOpacity="0.0"
-                      />
+                    <linearGradient id="leadTrendGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#10B981" stopOpacity="0.15" />
+                      <stop offset="100%" stopColor="#10B981" stopOpacity="0.0" />
                     </linearGradient>
                   </defs>
 
@@ -1179,10 +1105,7 @@ export default function SuperAdminDashboard({
 
                   {/* Area fill */}
                   {leadTrendChart.areaD && (
-                    <path
-                      d={leadTrendChart.areaD}
-                      fill="url(#leadTrendGradient)"
-                    />
+                    <path d={leadTrendChart.areaD} fill="url(#leadTrendGradient)" />
                   )}
 
                   {/* Main line */}
@@ -1227,9 +1150,7 @@ export default function SuperAdminDashboard({
 
                   {/* X Axis Labels */}
                   {leadTrendChart.xLabels.map((lbl, idx) => {
-                    const x =
-                      50 +
-                      (idx / (leadTrendChart.xLabels.length - 1 || 1)) * 530;
+                    const x = 50 + (idx / (leadTrendChart.xLabels.length - 1 || 1)) * 530;
                     return (
                       <text
                         key={idx}
@@ -1283,7 +1204,7 @@ export default function SuperAdminDashboard({
                 <span className="text-[9px] text-slate-400 font-bold uppercase">
                   Active Projects
                 </span>
-                <div className="text-2xl font-extrabold text-blue-600 mt-1">
+                <div className="text-2xl font-bold text-blue-600 mt-1">
                   {projectAnalytics.activeProjects}
                 </div>
               </div>
@@ -1291,7 +1212,7 @@ export default function SuperAdminDashboard({
                 <span className="text-[9px] text-slate-400 font-bold uppercase">
                   Completed Projects
                 </span>
-                <div className="text-2xl font-extrabold text-emerald-600 mt-1">
+                <div className="text-2xl font-bold text-emerald-600 mt-1">
                   {projectAnalytics.completedProjects}
                 </div>
               </div>
@@ -1299,7 +1220,7 @@ export default function SuperAdminDashboard({
                 <span className="text-[9px] text-slate-400 font-bold uppercase">
                   Delayed Handover
                 </span>
-                <div className="text-2xl font-extrabold text-rose-600 mt-1">
+                <div className="text-2xl font-bold text-rose-600 mt-1">
                   {projectAnalytics.delayedProjects}
                 </div>
               </div>
@@ -1307,7 +1228,7 @@ export default function SuperAdminDashboard({
                 <span className="text-[9px] text-slate-400 font-bold uppercase">
                   Cancelled / Lost
                 </span>
-                <div className="text-2xl font-extrabold text-slate-400 mt-1">
+                <div className="text-2xl font-bold text-slate-400 mt-1">
                   {projectAnalytics.cancelledProjects}
                 </div>
               </div>
@@ -1436,8 +1357,7 @@ export default function SuperAdminDashboard({
                     {calculatedBestLeadSource}
                   </span>
                   <p className="text-[10px] text-slate-500 font-medium mt-1 leading-snug">
-                    Constitutes the largest portion of inbound customer
-                    inquiries.
+                    Constitutes the largest portion of inbound customer inquiries.
                   </p>
                 </div>
               </div>
@@ -1457,8 +1377,7 @@ export default function SuperAdminDashboard({
                       : "No projects completed"}
                   </span>
                   <p className="text-[10px] text-slate-500 font-medium mt-1 leading-snug">
-                    Average time from project registration to installation
-                    completion.
+                    Average time from project registration to installation completion.
                   </p>
                 </div>
               </div>
@@ -1485,7 +1404,7 @@ export default function SuperAdminDashboard({
                   <span className="text-[9px] font-medium text-slate-500 uppercase tracking-wider">
                     Month vs Month
                   </span>
-                  <span className="text-lg font-extrabold text-slate-800 mt-1">
+                  <span className="text-lg font-bold text-slate-800 mt-1">
                     +14.2%
                   </span>
                 </div>
@@ -1500,7 +1419,7 @@ export default function SuperAdminDashboard({
                   <span className="text-[9px] font-medium text-slate-500 uppercase tracking-wider">
                     Quarter vs Quarter
                   </span>
-                  <span className="text-lg font-extrabold text-slate-800 mt-1">
+                  <span className="text-lg font-bold text-slate-800 mt-1">
                     +28.5%
                   </span>
                 </div>
@@ -1515,7 +1434,7 @@ export default function SuperAdminDashboard({
                   <span className="text-[9px] font-medium text-slate-500 uppercase tracking-wider">
                     Year vs Year
                   </span>
-                  <span className="text-lg font-extrabold text-slate-800 mt-1">
+                  <span className="text-lg font-bold text-slate-800 mt-1">
                     +36.4%
                   </span>
                 </div>
@@ -1547,16 +1466,13 @@ export default function SuperAdminDashboard({
                   </div>
                 ) : (
                   executiveAlerts.map((alert: any, idx: number) => {
-                    let alertBg =
-                      "bg-rose-50/40 border-rose-100/50 text-rose-500";
+                    let alertBg = "bg-rose-50/40 border-rose-100/50 text-rose-500";
                     let iconColor = "text-rose-500";
                     if (alert.severity === "medium") {
-                      alertBg =
-                        "bg-amber-50/40 border-amber-100/50 text-amber-500";
+                      alertBg = "bg-amber-50/40 border-amber-100/50 text-amber-500";
                       iconColor = "text-amber-500";
                     } else if (alert.severity === "low") {
-                      alertBg =
-                        "bg-blue-50/40 border-blue-100/50 text-blue-500";
+                      alertBg = "bg-blue-50/40 border-blue-100/50 text-blue-500";
                       iconColor = "text-blue-500";
                     }
 

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React from "react";
@@ -52,7 +53,7 @@ export default function SiteAssessorDashboard({
       {/* HEADER */}
       <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-8 bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
         <div>
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1d6fa4] bg-[#e0f2fe] px-2.5 py-1 rounded-full">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#1d6fa4] bg-[#e0f2fe] px-2.5 py-1 rounded-full">
             Site Assessor Portal
           </span>
           <h1 className="text-xl font-black text-slate-900 tracking-tight mt-2.5">
@@ -150,7 +151,7 @@ export default function SiteAssessorDashboard({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px] border-collapse text-left text-xs font-medium text-slate-600">
+            <table className="w-full min-w-150 border-collapse text-left text-xs font-medium text-slate-600">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50 text-slate-400 font-bold uppercase text-[10px]">
                   <th className="px-4 py-3">Customer Details</th>
@@ -165,7 +166,7 @@ export default function SiteAssessorDashboard({
                 {assignedVisits.map((visit: any) => (
                   <tr key={visit.id} className="hover:bg-slate-50/50 transition-colors">
                     <td className="px-4 py-4">
-                      <p className="font-extrabold text-slate-900 text-sm">{visit.customerName}</p>
+                      <p className="font-bold text-slate-900 text-sm">{visit.customerName}</p>
                       <p className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
                         <Phone size={12} /> {visit.phone}
                       </p>
@@ -173,7 +174,7 @@ export default function SiteAssessorDashboard({
                     <td className="px-4 py-4">
                       <p className="font-semibold text-slate-800">{visit.city}</p>
                       {visit.address && (
-                        <p className="text-[11px] text-slate-400 mt-0.5 max-w-[200px] truncate">{visit.address}</p>
+                        <p className="text-[11px] text-slate-400 mt-0.5 max-w-50 truncate">{visit.address}</p>
                       )}
                     </td>
                     <td className="px-4 py-4">

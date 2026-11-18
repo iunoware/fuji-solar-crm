@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
@@ -110,7 +112,11 @@ export default function DashboardPage() {
     );
   }
 
-  if (profile?.role === "SUPER_ADMIN" || profile?.role === "MANAGER" || profile?.role === "CITY_ADMIN") {
+  if (
+    profile?.role === "SUPER_ADMIN" ||
+    profile?.role === "MANAGER" ||
+    profile?.role === "CITY_ADMIN"
+  ) {
     return (
       <SuperAdminDashboard
         data={dashboardData}

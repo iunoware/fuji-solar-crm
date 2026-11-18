@@ -573,7 +573,10 @@ export default function SiteEngineerHome({
       {/* FIRST ROW: Operations KPI Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {/* Assigned Projects */}
-        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <Link
+          href="/my-projects"
+          className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
+        >
           <div className="flex flex-col min-w-0">
             <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Assigned Projects
@@ -588,10 +591,13 @@ export default function SiteEngineerHome({
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-[#1d6fa4] transition-transform duration-300 group-hover:scale-105 shrink-0">
             <Briefcase size={16} />
           </div>
-        </div>
+        </Link>
 
         {/* Today's Site Visits */}
-        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <Link
+          href="/my-projects"
+          className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
+        >
           <div className="flex flex-col min-w-0">
             <span className="text-[10px] font-bold text-gray-455 uppercase tracking-wider truncate">
               Today&apos;s Site Visits
@@ -606,10 +612,13 @@ export default function SiteEngineerHome({
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-purple-650 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <MapPin size={16} />
           </div>
-        </div>
+        </Link>
 
         {/* Pending Tasks */}
-        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <Link
+          href="/reminders"
+          className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
+        >
           <div className="flex flex-col min-w-0">
             <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Pending Tasks
@@ -624,10 +633,13 @@ export default function SiteEngineerHome({
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <CheckSquare size={16} />
           </div>
-        </div>
+        </Link>
 
         {/* Installations In Progress */}
-        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <Link
+          href="/my-projects"
+          className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
+        >
           <div className="flex flex-col min-w-0">
             <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Installations IP
@@ -642,10 +654,13 @@ export default function SiteEngineerHome({
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <Wrench size={16} />
           </div>
-        </div>
+        </Link>
 
         {/* Completed This Month */}
-        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <Link
+          href="/my-projects"
+          className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
+        >
           <div className="flex flex-col min-w-0">
             <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Completed Month
@@ -660,7 +675,7 @@ export default function SiteEngineerHome({
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-50 text-pink-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <UserCheck size={16} />
           </div>
-        </div>
+        </Link>
 
         {/* Material Requests Pending */}
         <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">

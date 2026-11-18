@@ -805,7 +805,10 @@ export default function CityAdminHome({
       {/* FIRST ROW: Operational KPI Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {/* New Leads Today */}
-        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <Link
+          href="/leads"
+          className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
+        >
           <div className="flex flex-col min-w-0">
             <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               New Leads Today
@@ -829,10 +832,13 @@ export default function CityAdminHome({
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-[#1d6fa4] transition-transform duration-300 group-hover:scale-105 shrink-0">
             <UserPlus size={16} />
           </div>
-        </div>
+        </Link>
 
         {/* Active Projects */}
-        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <Link
+          href="/projects"
+          className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
+        >
           <div className="flex flex-col min-w-0">
             <span className="text-[10px] font-bold text-gray-455 uppercase tracking-wider truncate">
               Active Projects
@@ -847,10 +853,13 @@ export default function CityAdminHome({
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <FolderKanban size={16} />
           </div>
-        </div>
+        </Link>
 
         {/* Pending Quotations */}
-        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <Link
+          href="/quotations"
+          className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
+        >
           <div className="flex flex-col min-w-0">
             <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Pending Quotations
@@ -865,10 +874,13 @@ export default function CityAdminHome({
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <FileText size={16} />
           </div>
-        </div>
+        </Link>
 
         {/* Pending Payments */}
-        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <Link
+          href="/payments"
+          className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
+        >
           <div className="flex flex-col min-w-0">
             <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Pending Payments
@@ -883,10 +895,13 @@ export default function CityAdminHome({
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-purple-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <Landmark size={16} />
           </div>
-        </div>
+        </Link>
 
         {/* Scheduled Today */}
-        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <Link
+          href="/projects"
+          className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
+        >
           <div className="flex flex-col min-w-0">
             <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider truncate">
               Scheduled Today
@@ -901,10 +916,13 @@ export default function CityAdminHome({
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-50 text-pink-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <ClipboardList size={16} />
           </div>
-        </div>
+        </Link>
 
         {/* Tasks Due Today */}
-        <div className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <Link
+          href="/reminders"
+          className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
+        >
           <div className="flex flex-col min-w-0">
             <span className="text-[10px] font-bold text-gray-455 uppercase tracking-wider truncate">
               Tasks Due Today
@@ -919,7 +937,7 @@ export default function CityAdminHome({
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600 transition-transform duration-300 group-hover:scale-105 shrink-0">
             <CheckCircle2 size={16} />
           </div>
-        </div>
+        </Link>
       </section>
 
       {/* SECOND ROW: Chart & Pipeline Summary */}
@@ -1202,7 +1220,7 @@ export default function CityAdminHome({
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${lead.currentStage === "LOST" ? "bg-rose-500" : "bg-emerald-500"}`}
                           />
-                          <span className="text-[10px] font-bold text-slate-600">
+                          <span className="text-[12px] font-bold text-slate-600">
                             {lead.currentStage === "LOST" ? "Inactive" : "Active"}
                           </span>
                         </span>
@@ -1210,10 +1228,10 @@ export default function CityAdminHome({
                       <td className="py-3.5 px-5 text-right">
                         <Link
                           href={`/leads?id=${lead.id}`}
-                          className="inline-flex items-center gap-0.5 rounded-lg border border-slate-200 hover:border-[#1d6fa4] [#1d6fa4] bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600 hover:text-[#1d6fa4] [#1d6fa4] transition-all"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 hover:border-[#1d6fa4] [#1d6fa4] bg-white px-2.5 py-1 text-[12px] font-bold text-slate-600 hover:text-[#1d6fa4] [#1d6fa4] transition-all"
                         >
                           Details
-                          <ExternalLink size={10} />
+                          <ExternalLink size={14} />
                         </Link>
                       </td>
                     </tr>

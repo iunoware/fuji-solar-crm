@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
@@ -754,7 +755,7 @@ export default function CityAdminDashboard({
                     </h4>
                   </div>
                   <div className="mt-4 flex items-baseline gap-2">
-                    <span className="text-2xl font-extrabold text-slate-800 leading-none">
+                    <span className="text-2xl font-bold text-slate-800 leading-none">
                       {stage.count}
                     </span>
                     <span className="text-[11px] font-bold text-[#1d6fa4]">
