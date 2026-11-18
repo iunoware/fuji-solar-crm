@@ -374,7 +374,7 @@ export default function CustomerDocumentsPage() {
   // Loading skeleton rendering
   if (isLoading) {
     return (
-      <div className="flex flex-col h-full bg-[#f8fafc] text-gray-800 min-h-screen animate-pulse">
+      <div className="flex flex-col h-full bg-[#f8fafc] text-gray-800 min-h-screen animate-pulse pt-40 md:pt-4">
         {/* Header Skeleton */}
         <header className="bg-white border-b border-gray-200/80 px-8 py-6 shrink-0 flex justify-between items-center">
           <div className="space-y-2">
