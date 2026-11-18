@@ -5,6 +5,11 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 import {
+  hasQualifyingInstallationRecord,
+  isInstallationOrSubsequentStage,
+  INSTALLATION_VALIDATION_ERROR_MESSAGE,
+} from "@/lib/installation-validation";
+import {
   buildCompletionReportData,
   validateCompletionReport,
 } from "@/lib/completion-report";
@@ -391,6 +396,17 @@ export async function POST(
           targetPipelineStage &&
           shouldAdvancePipeline(project.customer.currentStage, targetPipelineStage)
         ) {
+          if (isInstallationOrSubsequentStage(targetPipelineStage)) {
+            const qualifying = await hasQualifyingInstallationRecord(
+              tx,
+              project.customerId,
+              [project.id],
+            );
+            if (!qualifying) {
+              throw new ApiError(400, INSTALLATION_VALIDATION_ERROR_MESSAGE);
+            }
+          }
+
           await tx.customer.update({
             where: {
               id: project.customerId,

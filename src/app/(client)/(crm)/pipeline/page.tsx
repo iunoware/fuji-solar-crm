@@ -32,6 +32,11 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import SignatureCanvas from "react-signature-canvas";
+import {
+  checkInstallationValidationClient,
+  isInstallationOrSubsequentStage,
+  INSTALLATION_VALIDATION_ERROR_MESSAGE,
+} from "@/lib/installation-validation";
 
 interface Toast {
   id: number;
@@ -352,6 +357,15 @@ function checkClientPermission(
       allowed: false,
       reason: "Lead Registration stage is not accessible.",
     };
+  }
+
+  if (toStage && isInstallationOrSubsequentStage(toStage)) {
+    if (!checkInstallationValidationClient(customer)) {
+      return {
+        allowed: false,
+        reason: INSTALLATION_VALIDATION_ERROR_MESSAGE,
+      };
+    }
   }
 
   if (
@@ -1360,6 +1374,13 @@ export default function Pipeline() {
     if (transitionNote.trim().length < 10) {
       triggerToast("Note must be at least 10 characters long.", "error");
       return;
+    }
+
+    if (isInstallationOrSubsequentStage(pendingTransition.toStage)) {
+      if (!checkInstallationValidationClient(pendingTransition.customer)) {
+        triggerToast(INSTALLATION_VALIDATION_ERROR_MESSAGE, "error");
+        return;
+      }
     }
 
     const projectId = pendingTransition.customer.projects?.[0]?.id;
@@ -3011,9 +3032,10 @@ export default function Pipeline() {
                         <option
                           key={stg.id}
                           value={stg.id}
-                          disabled={!perm.allowed}
+                          // disabled={!perm.allowed}
                         >
-                          {stg.name} {!perm.allowed ? `(${perm.reason})` : ""}
+                          {stg.name}
+                          {/* {!perm.allowed ? `(${perm.reason})` : ""} */}
                         </option>
                       );
                     })}
@@ -5546,9 +5568,10 @@ export default function Pipeline() {
                       <option
                         key={stg.id}
                         value={stg.id}
-                        disabled={!perm.allowed}
+                        // disabled={!perm.allowed}
                       >
-                        {stg.name} {!perm.allowed ? `(${perm.reason})` : ""}
+                        {stg.name}
+                        {/* {!perm.allowed ? `(${perm.reason})` : ""} */}
                       </option>
                     );
                   })}
@@ -6310,7 +6333,7 @@ export default function Pipeline() {
       )}
 
       {/* TOAST SYSTEM CONTAINER */}
-      <div className="fixed bottom-5 right-5 z-9999 flex flex-col gap-2.5 pointer-events-none">
+      <div className="fixed top-5 left-1/2 -translate-x-1/2 z-9999 flex flex-col gap-2.5 pointer-events-none">
         {toasts.map((t) => {
           let bg = "bg-white border-emerald-200 text-emerald-800";
           if (t.type === "error") bg = "bg-red-50 border-red-200 text-red-800";

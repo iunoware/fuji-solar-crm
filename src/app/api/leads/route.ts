@@ -59,7 +59,24 @@ export async function GET() {
         assignedUser: true,
         channelPartner: true,
         conversations: { orderBy: { lastMessageAt: "desc" } },
-        projects: { select: { systemKw: true } },
+        invoices: {
+          include: {
+            payments: true,
+          },
+        },
+        projects: {
+          include: {
+            invoices: {
+              include: {
+                payments: true,
+              },
+            },
+            payments: true,
+            materialIssues: {
+              select: { id: true, issueNumber: true },
+            },
+          },
+        },
         reminders: true,
         pipelineHistory: {
           orderBy: { changedAt: "desc" },

@@ -3,6 +3,11 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { PipelineStage, ProjectStatus, UserRole } from "@prisma/client";
 import { requireRole } from "@/lib/auth-guard";
+import {
+  hasQualifyingInstallationRecord,
+  isInstallationOrSubsequentStage,
+  INSTALLATION_VALIDATION_ERROR_MESSAGE,
+} from "@/lib/installation-validation";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
@@ -129,12 +134,24 @@ export async function GET() {
             completedAt: "desc",
           },
         },
+        invoices: {
+          include: {
+            payments: true,
+          },
+        },
         projects: {
           include: {
             assignedEngineer: true, // Site engineer
             invoices: {
               include: {
                 payments: true,
+              },
+            },
+            payments: true,
+            materialIssues: {
+              select: {
+                id: true,
+                issueNumber: true,
               },
             },
             quotation: true,
@@ -344,6 +361,20 @@ export async function PATCH(request: Request) {
     const perm = checkTransitionPermission(user, customer, toStage);
     if (!perm.allowed) {
       return NextResponse.json({ error: perm.reason }, { status: 403 });
+    }
+
+    if (isInstallationOrSubsequentStage(toStage)) {
+      const qualifying = await hasQualifyingInstallationRecord(
+        prisma,
+        customerId,
+        customer.projects?.map((p: any) => p.id) || [],
+      );
+      if (!qualifying) {
+        return NextResponse.json(
+          { error: INSTALLATION_VALIDATION_ERROR_MESSAGE },
+          { status: 400 },
+        );
+      }
     }
 
     const updatedCustomer = await prisma.$transaction(async (tx) => {

@@ -922,14 +922,14 @@ export default function ProjectDetailsDrawer({
                       <div className="text-[9px] font-bold uppercase text-slate-500">
                         {latestInvoice ? "Invoice" : "Quotation"}
                       </div>
-
                       <div className="mt-1 text-xs font-extrabold text-slate-950">
                         {formatCurrency(totalAmount)}
+                      </div>
+                    </div>
 
-                      <div className="mt-1 text-xs font-bold text-slate-950">
-                        {formatCurrency(invoiceAmount)}
                     <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-3">
                       <div className="text-[9px] font-bold uppercase text-emerald-600">
+                        Paid
                       </div>
                       <div className="mt-1 text-xs font-bold text-emerald-700">
                         {formatCurrency(totalPaid)}
@@ -1512,10 +1512,6 @@ export default function ProjectDetailsDrawer({
                                     {item.inventory?.material?.name || "Material"}
                                   </td> */}
                                   <td className="px-2.5 py-1.5 font-bold text-slate-800">
-<<<<<<< HEAD
-                                    {item.inventory?.material?.name ||
-                                      "Material"}
-=======
                                     {item.inventory?.material?.name || "Material"}
 
                                     {(item as any).serials?.length > 0 && (
@@ -1554,7 +1550,6 @@ export default function ProjectDetailsDrawer({
                                         ))}
                                       </div>
                                     )}
->>>>>>> adcd2095239e2b2d9e468b741d573fd5a1964d3d
                                   </td>
                                   <td className="px-2.5 py-1.5 text-right font-black text-slate-900">
                                     {formatQty(Number(item.issuedQty))}{" "}
@@ -1699,13 +1694,8 @@ export default function ProjectDetailsDrawer({
                             ? "Invoice Amount"
                             : "Quotation Amount"}
                         </div>
-<<<<<<< HEAD
-                        <div className="mt-1 text-xs font-extrabold text-slate-950">
-                          {formatCurrency(totalAmount)}
-=======
                         <div className="mt-1 text-xs font-bold text-slate-950">
-                          {formatCurrency(invoiceAmount)}
->>>>>>> adcd2095239e2b2d9e468b741d573fd5a1964d3d
+                          {formatCurrency(totalAmount)}
                         </div>
                       </div>
 

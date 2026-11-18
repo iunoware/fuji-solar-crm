@@ -5,6 +5,11 @@ import {
   ConversationStatus,
   PipelineStage,
 } from "@prisma/client";
+import {
+  hasQualifyingInstallationRecord,
+  isInstallationOrSubsequentStage,
+  INSTALLATION_VALIDATION_ERROR_MESSAGE,
+} from "@/lib/installation-validation";
 
 interface RouteParams {
   params: Promise<{
@@ -174,6 +179,19 @@ export async function PUT(request: Request, { params }: RouteParams) {
       const dbStage = leadStatus
         ? mapFrontendStatusToPipelineStage(leadStatus)
         : null;
+
+      if (dbStage && isInstallationOrSubsequentStage(dbStage)) {
+        const qualifying = await hasQualifyingInstallationRecord(
+          prisma,
+          conversation.customerId,
+        );
+        if (!qualifying) {
+          return NextResponse.json(
+            { error: INSTALLATION_VALIDATION_ERROR_MESSAGE },
+            { status: 400 },
+          );
+        }
+      }
 
       await prisma.customer.update({
         where: { id: conversation.customerId },

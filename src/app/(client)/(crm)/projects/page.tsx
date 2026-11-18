@@ -398,7 +398,16 @@ export default function ProjectsPage() {
           return;
         }
 
-        if (!res.ok) throw new Error("Could not load projects data");
+        if (!res.ok) {
+          let errorMsg = "Could not load projects data";
+          try {
+            const errJson = await res.json();
+            if (errJson?.error) {
+              errorMsg = errJson.error;
+            }
+          } catch {}
+          throw new Error(errorMsg);
+        }
 
         setAccessDenied(false);
 

@@ -6,6 +6,11 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { PipelineStage, UserRole } from "@prisma/client";
 import { requireRole } from "@/lib/auth-guard";
+import {
+  hasQualifyingInstallationRecord,
+  isInstallationOrSubsequentStage,
+  INSTALLATION_VALIDATION_ERROR_MESSAGE,
+} from "@/lib/installation-validation";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
@@ -242,6 +247,16 @@ export async function PATCH(request: Request, { params }: RouteParams) {
             { error: perm.reason || "Transition not allowed." },
             { status: 403 },
           );
+        }
+
+        if (isInstallationOrSubsequentStage(targetStage)) {
+          const qualifying = await hasQualifyingInstallationRecord(prisma, id);
+          if (!qualifying) {
+            return NextResponse.json(
+              { error: INSTALLATION_VALIDATION_ERROR_MESSAGE },
+              { status: 400 },
+            );
+          }
         }
 
         updateData.currentStage = targetStage;
