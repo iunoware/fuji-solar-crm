@@ -305,7 +305,14 @@ function mapDbQuotationToFe(q: any) {
       ? `${sl.pvPanelWattage}W Panel (${sl.pvPanelType || "Solar"})`
       : "",
     transportAndInstallation: sl.transportAndInstallation || "",
+    // streetLightWarranty: sl.warranty || "",
     streetLightWarranty: sl.warranty || "",
+    lightModel: sl.lightModel || "",
+    ledDescription: sl.ledDescription || "",
+    solarPanelQty: sl.solarPanelQty ?? 1,
+    batteryQty: sl.batteryQty ?? 1,
+    ledQty: sl.ledQty ?? 1,
+    poleQty: sl.poleQty ?? 1,
 
     // Common / Consolidated Warranty
     warranty:
@@ -1410,8 +1417,19 @@ export async function POST(request: Request) {
                     batterySpecs: body.batterySpecs || null,
                     batteryLife: body.batteryLife || null,
                     ledLife: body.ledLife || null,
+                    //   transportAndInstallation:
+                    //     body.transportAndInstallation || null,
+                    // } as any,
                     transportAndInstallation:
                       body.transportAndInstallation || null,
+                    lightModel: body.lightModel || null,
+                    ledDescription: body.ledDescription || null,
+                    solarPanelQty: body.solarPanelQty
+                      ? Number(body.solarPanelQty)
+                      : 1,
+                    batteryQty: body.batteryQty ? Number(body.batteryQty) : 1,
+                    ledQty: body.ledQty ? Number(body.ledQty) : 1,
+                    poleQty: body.poleQty ? Number(body.poleQty) : 1,
                   } as any,
                 },
               }),

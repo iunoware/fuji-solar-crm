@@ -443,21 +443,46 @@ function CreateQuotationWizardInner() {
   const [unitPrice, setUnitPrice] = useState(22000);
   const [quantity, setQuantity] = useState(1);
   const [nos, setNos] = useState("01");
-  const [lumens, setLumens] = useState(4500);
-  const [wattage, setWattage] = useState(30);
-  const [pvPanelWattage, setPvPanelWattage] = useState(75);
+  // const [lumens, setLumens] = useState(4500);
+  // const [wattage, setWattage] = useState(30);
+  // const [pvPanelWattage, setPvPanelWattage] = useState(75);
+  // const [pvPanelType, setPvPanelType] = useState("Mono");
+  // const [poleHeight, setPoleHeight] = useState("6 Meters Octagonal GI Pole");
+  // const [autonomyDays, setAutonomyDays] = useState(3);
+  // const [luminaireType, setLuminaireType] = useState(
+  //   "All-in-One Integrated Solar Street Light",
+  // );
+  // const [batterySpecs, setBatterySpecs] = useState("LiFePO4 - 3.2V / 50Ah");
+  // const [batteryLife, setBatteryLife] = useState("8 - 12 Years");
+  // const [ledLife, setLedLife] = useState("50,000 Hours");
+  // const [transportAndInstallation, setTransportAndInstallation] = useState(
+  //   "Transport and pole installation included",
+  // );
+
+  const [lumens, setLumens] = useState(4500); // no longer used by the form
+  const [wattage, setWattage] = useState(25);
+  const [pvPanelWattage, setPvPanelWattage] = useState(30);
   const [pvPanelType, setPvPanelType] = useState("Mono");
-  const [poleHeight, setPoleHeight] = useState("6 Meters Octagonal GI Pole");
-  const [autonomyDays, setAutonomyDays] = useState(3);
+  const [poleHeight, setPoleHeight] = useState(
+    "6 Mts. / 2.5 '' G.I pole & Arm",
+  );
+  const [autonomyDays, setAutonomyDays] = useState(3); // no longer used by the form
   const [luminaireType, setLuminaireType] = useState(
     "All-in-One Integrated Solar Street Light",
-  );
+  ); // no longer used by the form
   const [batterySpecs, setBatterySpecs] = useState("LiFePO4 - 3.2V / 50Ah");
-  const [batteryLife, setBatteryLife] = useState("8 - 12 Years");
+  const [batteryLife, setBatteryLife] = useState("8 - 12 Yrs.");
   const [ledLife, setLedLife] = useState("50,000 Hours");
-  const [transportAndInstallation, setTransportAndInstallation] = useState(
-    "Transport and pole installation included",
+  const [transportAndInstallation, setTransportAndInstallation] =
+    useState("Included");
+  const [lightModel, setLightModel] = useState("ALL - IN - ONE – 25 W");
+  const [ledDescription, setLedDescription] = useState(
+    "25W LED light with PIR (2700LM)",
   );
+  const [solarPanelQty, setSolarPanelQty] = useState(1);
+  const [batteryQty, setBatteryQty] = useState(1);
+  const [ledQty, setLedQty] = useState(1);
+  const [poleQty, setPoleQty] = useState(1);
 
   // General Terms & Warranties
   // const [paymentTerms, setPaymentTerms] = useState(
@@ -1106,6 +1131,12 @@ function CreateQuotationWizardInner() {
       if (q.ledLife) setLedLife(q.ledLife);
       if (q.transportAndInstallation)
         setTransportAndInstallation(q.transportAndInstallation);
+      if (q.lightModel) setLightModel(q.lightModel);
+      if (q.ledDescription) setLedDescription(q.ledDescription);
+      if (q.solarPanelQty) setSolarPanelQty(Number(q.solarPanelQty));
+      if (q.batteryQty) setBatteryQty(Number(q.batteryQty));
+      if (q.ledQty) setLedQty(Number(q.ledQty));
+      if (q.poleQty) setPoleQty(Number(q.poleQty));
 
       // 4. Step 4: Commercial Values & Financials
       if (q.finalAmount || q.totalProjectCost)
@@ -1340,11 +1371,22 @@ function CreateQuotationWizardInner() {
       setProductModel("5 HP Submersible");
       setSubtotal(240000);
       setAdditionalCharges(8000);
+      //   } else if (category === "Solar Street Light") {
+      //     // setProductModel("30W All-in-One");
+      //     setProductModel(`${wattage}W All-in-One`);
+      //     if (!finalQuotedAmount || finalQuotedAmount <= 0)
+      //       setFinalQuotedAmount(22000);
+      //     setGst(18);
+      //     if (!quantity || quantity <= 0) setQuantity(1);
+      //     setUnitPrice(finalQuotedAmount / (quantity || 1));
+      //     setSubtotal(finalQuotedAmount);
+      //     setAdditionalCharges(0);
+      //   }
+      // }, [category, variant, systemCapacity, ratePerKw, unitPrice, quantity]);
     } else if (category === "Solar Street Light") {
-      setProductModel("30W All-in-One");
+      setProductModel("");
       if (!finalQuotedAmount || finalQuotedAmount <= 0)
         setFinalQuotedAmount(22000);
-      setGst(18);
       if (!quantity || quantity <= 0) setQuantity(1);
       setUnitPrice(finalQuotedAmount / (quantity || 1));
       setSubtotal(finalQuotedAmount);
@@ -1352,9 +1394,26 @@ function CreateQuotationWizardInner() {
     }
   }, [category, variant, systemCapacity, ratePerKw, unitPrice, quantity]);
 
+  // Street light defaults: set once when the category changes.
+  // Skipped in edit/revision mode so the saved GST and warranty are not overwritten.
+  useEffect(() => {
+    if (category !== "Solar Street Light" || revisionOfId) return;
+    setGst(18);
+    setWarranty((w) => (w === "5 Years System Warranty" ? "3 Years" : w));
+  }, [category, revisionOfId]);
+
   // Alias calculated Subtotal and Grand Total directly to activeCommercial
   const calculatedSubtotal = activeCommercial.subtotal;
+  // const calculatedGrandTotal = activeCommercial.grandTotal;
   const calculatedGrandTotal = activeCommercial.grandTotal;
+
+  // Street light per-unit values (same formula as the Word mapper)
+  const streetLightUnit = useMemo(() => {
+    const qty = Math.max(1, quantity || 1);
+    const unitTotal = activeCommercial.grandTotal / qty;
+    const unitRate = Math.round(unitTotal / (1 + gst / 100));
+    return { unitRate, unitGst: unitTotal - unitRate };
+  }, [activeCommercial.grandTotal, quantity, gst]);
 
   // Quick Register Customer
   const handleCreateCustomer = async (e: React.FormEvent) => {
@@ -1527,9 +1586,19 @@ function CreateQuotationWizardInner() {
         toast.error("Please enter Heater Capacity (LPD) to proceed.");
         return;
       }
-      if (category === "Solar Street Light" && (!wattage || wattage <= 0)) {
-        toast.error("Please enter LED Wattage to proceed.");
-        return;
+      if (category === "Solar Street Light") {
+        if (!lightModel.trim()) {
+          toast.error("Please enter the Model Heading to proceed.");
+          return;
+        }
+        if (!wattage || wattage <= 0) {
+          toast.error("Please enter LED Wattage to proceed.");
+          return;
+        }
+        if (!ledDescription.trim()) {
+          toast.error("Please enter the LED Description to proceed.");
+          return;
+        }
       }
     }
     if (currentStep === 4) {
@@ -1785,19 +1854,35 @@ function CreateQuotationWizardInner() {
         category === "Solar Street Light" && quantity > 0
           ? Number((activeCommercial.subtotal / quantity).toFixed(2))
           : unitPrice,
+      // quantity,
+      // lumens,
+      // wattage,
+      // pvPanelWattage,
+      // pvPanelType,
+      // poleHeight,
+      // autonomyDays,
+      // luminaireType,
+      // batterySpecs,
+      // batteryLife,
+      // ledLife,
+      // streetLightWarranty: warranty,
+      // transportAndInstallation,
       quantity,
-      lumens,
       wattage,
       pvPanelWattage,
       pvPanelType,
       poleHeight,
-      autonomyDays,
-      luminaireType,
       batterySpecs,
       batteryLife,
       ledLife,
       streetLightWarranty: warranty,
       transportAndInstallation,
+      lightModel,
+      ledDescription,
+      solarPanelQty,
+      batteryQty,
+      ledQty,
+      poleQty,
 
       // Quotation Components (Supported for Solar System and Solar Water Pump)
       components:
@@ -2120,7 +2205,8 @@ function CreateQuotationWizardInner() {
                 {!sourceRevisionInfo.isEditAndApprove &&
                   sourceRevisionInfo.rejectionReason && (
                     <p className="text-amber-900 font-medium italic mt-1 m-0 bg-white/90 p-2 rounded-lg border border-amber-200/80 text-[11px]">
-                      Rejection Reason: "{sourceRevisionInfo.rejectionReason}"
+                      Rejection Reason: &quot;
+                      {sourceRevisionInfo.rejectionReason}&quot;
                     </p>
                   )}
               </div>
@@ -4041,7 +4127,7 @@ function CreateQuotationWizardInner() {
               )}
 
               {/* ── Solar Street Light Specific Form  */}
-              {category === "Solar Street Light" && (
+              {/* {category === "Solar Street Light" && (
                 <div className="bg-slate-50/60 border border-slate-200 rounded-xl p-4 flex flex-col gap-4">
                   <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider m-0">
                     Street Light Technical Parameters
@@ -4066,34 +4152,13 @@ function CreateQuotationWizardInner() {
                       </label>
                       <input
                         type="number"
-                        value={pvPanelWattage}
+                        value={wattage}
                         onChange={(e) =>
-                          setPvPanelWattage(parseInt(e.target.value, 10) || 0)
+                          setWattage(parseInt(e.target.value, 10) || 0)
                         }
                         className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
                       />
                     </div>
-                    <input
-                      type="number"
-                      value={wattage}
-                      onChange={(e) =>
-                        setWattage(parseInt(e.target.value, 10) || 0)
-                      }
-                      className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                    />
-                    {/* <div>
-                      <label className="text-[11px] font-bold text-slate-700">
-                        PV Panel Wattage (W)
-                      </label>
-                      <input
-                        type="number"
-                        value={pvPanelWattage}
-                        onChange={(e) =>
-                          setPvPanelWattage(parseInt(e.target.value, 10) || 0)
-                        }
-                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
-                      />
-                    </div> */}
                     <div>
                       <label className="text-[11px] font-bold text-slate-700">
                         Solar Panel Type / Technology
@@ -4177,6 +4242,200 @@ function CreateQuotationWizardInner() {
                         placeholder="e.g. 3 Years / 5 Years"
                         className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
                       />
+                    </div>
+                  </div>
+                </div>
+              )} */}
+              {category === "Solar Street Light" && (
+                <div className="bg-slate-50/60 border border-slate-200 rounded-xl p-4 flex flex-col gap-4">
+                  <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider m-0">
+                    Street Light Technical Parameters
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div className="sm:col-span-2">
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Model Heading <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={lightModel}
+                        onChange={(e) => setLightModel(e.target.value)}
+                        placeholder="e.g. ALL - IN - ONE – 25 W"
+                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700">
+                        LED Wattage (W) <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={wattage}
+                        onChange={(e) =>
+                          setWattage(parseInt(e.target.value, 10) || 0)
+                        }
+                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <label className="text-[11px] font-bold text-slate-700">
+                        LED Description <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={ledDescription}
+                        onChange={(e) => setLedDescription(e.target.value)}
+                        placeholder="25W LED light with PIR (2700LM)"
+                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Solar Panel Wattage (W)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={pvPanelWattage}
+                        onChange={(e) =>
+                          setPvPanelWattage(parseInt(e.target.value, 10) || 0)
+                        }
+                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Solar Panel Type
+                      </label>
+                      <input
+                        type="text"
+                        value={pvPanelType}
+                        onChange={(e) => setPvPanelType(e.target.value)}
+                        placeholder="e.g. Mono"
+                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Battery Specs
+                      </label>
+                      <input
+                        type="text"
+                        value={batterySpecs}
+                        onChange={(e) => setBatterySpecs(e.target.value)}
+                        placeholder="e.g. LiFePO4 - 3.2V / 50Ah"
+                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Pole Details
+                      </label>
+                      <input
+                        type="text"
+                        value={poleHeight}
+                        onChange={(e) => setPoleHeight(e.target.value)}
+                        placeholder="e.g. 6 Mts. / 2.5 '' G.I pole & Arm"
+                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="border-t border-slate-200/80 pt-3 flex flex-col gap-2">
+                    <span className="text-[11px] font-black text-slate-700 uppercase tracking-wider">
+                      Quantity per unit
+                    </span>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                      {[
+                        {
+                          label: "Solar Panel Qty",
+                          value: solarPanelQty,
+                          set: setSolarPanelQty,
+                        },
+                        {
+                          label: "Battery Qty",
+                          value: batteryQty,
+                          set: setBatteryQty,
+                        },
+                        {
+                          label: "LED Light Qty",
+                          value: ledQty,
+                          set: setLedQty,
+                        },
+                        { label: "Pole Qty", value: poleQty, set: setPoleQty },
+                      ].map((f) => (
+                        <div key={f.label}>
+                          <label className="text-[11px] font-bold text-slate-700">
+                            {f.label}
+                          </label>
+                          <input
+                            type="number"
+                            min={1}
+                            value={f.value}
+                            onChange={(e) =>
+                              f.set(
+                                Math.max(1, parseInt(e.target.value, 10) || 1),
+                              )
+                            }
+                            className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 border-t border-slate-200/80 pt-3">
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Warranty
+                      </label>
+                      <input
+                        type="text"
+                        value={warranty}
+                        onChange={(e) => setWarranty(e.target.value)}
+                        placeholder="e.g. 3 Years"
+                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Battery Life
+                      </label>
+                      <input
+                        type="text"
+                        value={batteryLife}
+                        onChange={(e) => setBatteryLife(e.target.value)}
+                        placeholder="e.g. 8 - 12 Yrs."
+                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700">
+                        LED Life Span
+                      </label>
+                      <input
+                        type="text"
+                        value={ledLife}
+                        onChange={(e) => setLedLife(e.target.value)}
+                        placeholder="e.g. 50,000 Hours"
+                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700">
+                        Transport & Installation
+                      </label>
+                      <select
+                        value={transportAndInstallation}
+                        onChange={(e) =>
+                          setTransportAndInstallation(e.target.value)
+                        }
+                        className="w-full px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold outline-none cursor-pointer"
+                      >
+                        <option value="Included">Included</option>
+                        <option value="Not Included">Not Included</option>
+                      </select>
                     </div>
                   </div>
                 </div>
@@ -4337,6 +4596,72 @@ function CreateQuotationWizardInner() {
                     </div>
                   </>
                 ) : category === "Solar Street Light" ? (
+                  // <>
+                  //   <div className="flex flex-col gap-1">
+                  //     <label className="text-xs font-bold text-slate-700">
+                  //       Final Quotation Amount (₹) [GST Incl.]
+                  //     </label>
+                  //     <input
+                  //       type="number"
+                  //       min={0}
+                  //       value={finalQuotedAmount}
+                  //       onChange={(e) => {
+                  //         const val = Math.max(
+                  //           0,
+                  //           parseFloat(e.target.value) || 0,
+                  //         );
+                  //         setFinalQuotedAmount(val);
+                  //         setUnitPrice(val / (quantity || 1));
+                  //       }}
+                  //       className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-extrabold outline-none focus:ring-2 focus:ring-[#1d6fa4] bg-white text-slate-950"
+                  //     />
+                  //   </div>
+                  //   <div className="flex flex-col gap-1">
+                  //     <label className="text-xs font-bold text-slate-700">
+                  //       Quantity (No. of Units)
+                  //     </label>
+                  //     <input
+                  //       type="number"
+                  //       min={1}
+                  //       value={quantity}
+                  //       onChange={(e) => {
+                  //         const qVal = Math.max(
+                  //           1,
+                  //           parseInt(e.target.value, 10) || 1,
+                  //         );
+                  //         setQuantity(qVal);
+                  //         setUnitPrice(finalQuotedAmount / qVal);
+                  //       }}
+                  //       className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-extrabold outline-none focus:ring-2 focus:ring-[#1d6fa4] bg-white text-slate-950"
+                  //     />
+                  //   </div>
+                  //   <div className="flex flex-col gap-1">
+                  //     <label className="text-xs font-bold text-slate-700">
+                  //       Derived Unit Rate (₹) [GST Excl.] [Read-Only]
+                  //     </label>
+                  //     <input
+                  //       type="text"
+                  //       value={formatRupees(
+                  //         quantity > 0
+                  //           ? Math.round(activeCommercial.subtotal / quantity)
+                  //           : 0,
+                  //       )}
+                  //       readOnly
+                  //       className="px-3 py-2 border border-slate-200 bg-sky-50 rounded-xl text-xs font-black text-[#1d6fa4] outline-none"
+                  //     />
+                  //   </div>
+                  //   <div className="flex flex-col gap-1">
+                  //     <label className="text-xs font-bold text-slate-700">
+                  //       Calculated Base Amount Excl. GST (₹) [Read-Only]
+                  //     </label>
+                  //     <input
+                  //       type="text"
+                  //       value={activeCommercial.formatted.subtotal}
+                  //       readOnly
+                  //       className="px-3 py-2 border border-slate-200 bg-slate-100/80 rounded-xl text-xs font-black text-slate-900 outline-none"
+                  //     />
+                  //   </div>
+                  // </>
                   <>
                     <div className="flex flex-col gap-1">
                       <label className="text-xs font-bold text-slate-700">
@@ -4346,14 +4671,11 @@ function CreateQuotationWizardInner() {
                         type="number"
                         min={0}
                         value={finalQuotedAmount}
-                        onChange={(e) => {
-                          const val = Math.max(
-                            0,
-                            parseFloat(e.target.value) || 0,
-                          );
-                          setFinalQuotedAmount(val);
-                          setUnitPrice(val / (quantity || 1));
-                        }}
+                        onChange={(e) =>
+                          setFinalQuotedAmount(
+                            Math.max(0, parseFloat(e.target.value) || 0),
+                          )
+                        }
                         className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-extrabold outline-none focus:ring-2 focus:ring-[#1d6fa4] bg-white text-slate-950"
                       />
                     </div>
@@ -4365,28 +4687,32 @@ function CreateQuotationWizardInner() {
                         type="number"
                         min={1}
                         value={quantity}
-                        onChange={(e) => {
-                          const qVal = Math.max(
-                            1,
-                            parseInt(e.target.value, 10) || 1,
-                          );
-                          setQuantity(qVal);
-                          setUnitPrice(finalQuotedAmount / qVal);
-                        }}
+                        onChange={(e) =>
+                          setQuantity(
+                            Math.max(1, parseInt(e.target.value, 10) || 1),
+                          )
+                        }
                         className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-extrabold outline-none focus:ring-2 focus:ring-[#1d6fa4] bg-white text-slate-950"
                       />
                     </div>
                     <div className="flex flex-col gap-1">
                       <label className="text-xs font-bold text-slate-700">
-                        Derived Unit Rate (₹) [GST Excl.] [Read-Only]
+                        Unit Rate before GST (₹) [Read-Only]
                       </label>
                       <input
                         type="text"
-                        value={formatRupees(
-                          quantity > 0
-                            ? Math.round(activeCommercial.subtotal / quantity)
-                            : 0,
-                        )}
+                        value={formatRupees(streetLightUnit.unitRate)}
+                        readOnly
+                        className="px-3 py-2 border border-slate-200 bg-sky-50 rounded-xl text-xs font-black text-[#1d6fa4] outline-none"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-bold text-slate-700">
+                        Unit GST (₹) [Read-Only]
+                      </label>
+                      <input
+                        type="text"
+                        value={formatRupees(streetLightUnit.unitGst)}
                         readOnly
                         className="px-3 py-2 border border-slate-200 bg-sky-50 rounded-xl text-xs font-black text-[#1d6fa4] outline-none"
                       />
@@ -5240,11 +5566,15 @@ function CreateQuotationWizardInner() {
                               Light Rating
                             </span>
                             <span className="font-bold text-[#1d6fa4]">
-                              {renderVal(wattage ? `${wattage}W LED` : null)}
+                              {/* {renderVal(wattage ? `${wattage}W LED` : null)} */}
+                              {renderVal(wattage ? `${wattage} W LED` : null)}
                             </span>
                           </div>
                         )}
-                        {productModel && productModel.trim() ? (
+                        {/* {productModel && productModel.trim() ? ( */}
+                        {category !== "Solar Street Light" &&
+                        productModel &&
+                        productModel.trim() ? (
                           <div>
                             <span className="text-slate-400 font-medium block text-[10.5px]">
                               Product Model
@@ -5870,7 +6200,7 @@ function CreateQuotationWizardInner() {
                     )}
 
                     {/* 4. SOLAR STREET LIGHT CATEGORY RENDER */}
-                    {category === "Solar Street Light" && (
+                    {/* {category === "Solar Street Light" && (
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                         <div>
                           <span className="text-slate-400 font-medium block text-[10.5px]">
@@ -5949,6 +6279,44 @@ function CreateQuotationWizardInner() {
                           </span>
                         </div>
                       </div>
+                    )} */}
+                    {/* 4. SOLAR STREET LIGHT CATEGORY RENDER */}
+                    {category === "Solar Street Light" && (
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                        {[
+                          ["Model Heading", lightModel],
+                          ["LED Wattage", wattage ? `${wattage} W` : ""],
+                          ["LED Description", ledDescription],
+                          [
+                            "Solar Panel",
+                            pvPanelWattage
+                              ? `${pvPanelWattage} W Solar Panel${pvPanelType ? ` - ${pvPanelType}` : ""}`
+                              : "",
+                          ],
+                          ["Battery Specs", batterySpecs],
+                          ["Pole Details", poleHeight],
+                          ["Solar Panel Qty", `${solarPanelQty} No.`],
+                          ["Battery Qty", `${batteryQty} No.`],
+                          ["LED Light Qty", `${ledQty} No.`],
+                          ["Pole Qty", `${poleQty} No.`],
+                          ["Battery Life", batteryLife],
+                          ["LED Life Span", ledLife],
+                          ["Warranty", warranty],
+                          [
+                            "Transport & Installation",
+                            transportAndInstallation,
+                          ],
+                        ].map(([label, val]) => (
+                          <div key={label}>
+                            <span className="text-slate-400 font-medium block text-[10.5px]">
+                              {label}
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {renderVal(val)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     )}
                   </div>
 
@@ -5967,11 +6335,18 @@ function CreateQuotationWizardInner() {
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs border-b border-slate-800 pb-3">
                       <div>
                         <span className="text-slate-400 text-[10.5px] block font-medium">
+                          {/* {category === "Solar System"
+                            ? "Rate per kW (Ex-Tax)"
+                            : category === "Solar Water Pump"
+                              ? "Installed Capacity"
+                              : `Unit Price (${quantity || 1} Nos)`} */}
                           {category === "Solar System"
                             ? "Rate per kW (Ex-Tax)"
                             : category === "Solar Water Pump"
                               ? "Installed Capacity"
-                              : `Unit Price (${quantity || 1} Nos)`}
+                              : category === "Solar Street Light"
+                                ? "Unit Rate (ex-GST) + Unit GST × Qty"
+                                : `Unit Price (${quantity || 1} Nos)`}
                         </span>
                         <span className="font-bold text-slate-200">
                           {category === "Solar System"
@@ -5979,9 +6354,14 @@ function CreateQuotationWizardInner() {
                               renderVal(
                                 ratePerKw ? formatRupees(ratePerKw) : null,
                               )
-                            : category === "Solar Water Pump"
+                            : // : category === "Solar Water Pump"
+                              //   ? pvModuleCapacity || "4.8 KW"
+                              //   : formatRupees(unitPrice)}
+                              category === "Solar Water Pump"
                               ? pvModuleCapacity || "4.8 KW"
-                              : formatRupees(unitPrice)}
+                              : category === "Solar Street Light"
+                                ? `${formatRupees(streetLightUnit.unitRate)} + ${formatRupees(streetLightUnit.unitGst)} × ${quantity || 1}`
+                                : formatRupees(unitPrice)}
                         </span>
                       </div>
                       <div>
@@ -6302,7 +6682,7 @@ function CreateQuotationWizardInner() {
                               {renderVal(warranty)}
                             </span>
                           </div>
-                          {ledLife && ledLife.trim() ? (
+                          {/* {ledLife && ledLife.trim() ? (
                             <div>
                               <span className="text-slate-400 font-medium block text-[10.5px]">
                                 LED Lifespan
@@ -6311,7 +6691,31 @@ function CreateQuotationWizardInner() {
                                 {ledLife}
                               </span>
                             </div>
-                          ) : null}
+                          ) : null} */}
+                          <div>
+                            <span className="text-slate-400 font-medium block text-[10.5px]">
+                              Battery Life
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {renderVal(batteryLife)}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 font-medium block text-[10.5px]">
+                              LED Lifespan
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {renderVal(ledLife)}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 font-medium block text-[10.5px]">
+                              Transport & Installation
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {renderVal(transportAndInstallation)}
+                            </span>
+                          </div>
                         </>
                       )}
                     </div>

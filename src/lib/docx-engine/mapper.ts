@@ -287,21 +287,45 @@ export interface WaterHeaterData {
   water_heater_warranty?: string;
 }
 
+// export interface StreetLightData {
+//   light_pole: string;
+//   light_battery: string;
+//   light_panel: string;
+//   light_panel_type?: string;
+//   light_panel_wattage?: string;
+//   light_led_wattage: string;
+//   light_backup: string;
+//   lumens: string;
+//   luminaire_type: string;
+//   battery_specs?: string;
+//   battery_life: string;
+//   led_life: string;
+//   light_warranty?: string;
+//   transport_and_installation: string;
+// }
 export interface StreetLightData {
-  light_pole: string;
-  light_battery: string;
+  light_model: string;
+  l_panel_watts: string;
+  light_panel_wattage: string;
   light_panel: string;
-  light_panel_type?: string;
-  light_panel_wattage?: string;
-  light_led_wattage: string;
-  light_backup: string;
-  lumens: string;
-  luminaire_type: string;
-  battery_specs?: string;
+  light_panel_quantity: string;
+  battery_specs: string;
+  battery_specs_quantity: string;
+  light_quantity: string;
+  light_pole: string;
+  light_pole_quantity: string;
   battery_life: string;
   led_life: string;
-  light_warranty?: string;
-  transport_and_installation: string;
+  light_warranty: string;
+  is_transportation_included: string;
+  // Old keys, no longer filled (kept optional so other files don't break)
+  light_battery?: string;
+  light_panel_type?: string;
+  light_led_wattage?: string;
+  light_backup?: string;
+  lumens?: string;
+  luminaire_type?: string;
+  transport_and_installation?: string;
 }
 
 export interface ComponentItemData {
@@ -393,8 +417,7 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     "COMMERCIAL"
       ? "Commercial"
       : "Residential";
-  const resolvedCompanyName =
-    qAny.companyName || customerObj.companyName || "";
+  const resolvedCompanyName = qAny.companyName || customerObj.companyName || "";
   const customer: CustomerSnapshotData = {
     customer_type: customerTypeVal,
     customer_name: qAny.customerName || customerObj.name || "",
@@ -1189,55 +1212,81 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
     categoryStr.includes("STREET_LIGHT") ||
     categoryStr.includes("STREET LIGHT")
   ) {
-    const slPole =
-      slAny?.poleHeight || qAny.poleHeight || "6m Octagonal GI Pole";
-    const slBatterySpecs =
-      slAny?.batterySpecs ||
-      qAny.batterySpecs ||
-      (slAny?.batteryLife &&
-      !slAny?.batteryLife.includes("Year") &&
-      !slAny?.batteryLife.includes("Yrs")
-        ? slAny.batteryLife
-        : "LiFePO4 - 3.2V / 50Ah");
-    const slBatteryLife =
-      slAny?.batteryLife || qAny.batteryLife || "8 - 12 Years";
-    const slPv = slAny?.pvPanelWattage || qAny.pvPanelWattage;
-    const slPvType = slAny?.pvPanelType || qAny.pvPanelType || "Mono";
-    const slWattage = slAny?.wattage || qAny.wattage;
-    const slAutonomy = slAny?.autonomyDays || qAny.autonomyDays;
-    const slLumens = slAny?.lumens || qAny.lumens;
-    const slLuminaire =
-      slAny?.luminaireType ||
-      qAny.luminaireType ||
-      "Integrated All-in-One Solar LED";
-    const slLedLife = slAny?.ledLife || qAny.ledLife || "50,000 Hours LED Life";
-    const slTransport =
-      slAny?.transportAndInstallation ||
-      qAny.transportAndInstallation ||
-      "Transport & Pole Mounting Included";
+    // const slPole =
+    //   slAny?.poleHeight || qAny.poleHeight || "6m Octagonal GI Pole";
+    // const slBatterySpecs =
+    //   slAny?.batterySpecs ||
+    //   qAny.batterySpecs ||
+    //   (slAny?.batteryLife &&
+    //   !slAny?.batteryLife.includes("Year") &&
+    //   !slAny?.batteryLife.includes("Yrs")
+    //     ? slAny.batteryLife
+    //     : "LiFePO4 - 3.2V / 50Ah");
+    // const slBatteryLife =
+    //   slAny?.batteryLife || qAny.batteryLife || "8 - 12 Years";
+    // const slPv = slAny?.pvPanelWattage || qAny.pvPanelWattage;
+    // const slPvType = slAny?.pvPanelType || qAny.pvPanelType || "Mono";
+    // const slWattage = slAny?.wattage || qAny.wattage;
+    // const slAutonomy = slAny?.autonomyDays || qAny.autonomyDays;
+    // const slLumens = slAny?.lumens || qAny.lumens;
+    // const slLuminaire =
+    //   slAny?.luminaireType ||
+    //   qAny.luminaireType ||
+    //   "Integrated All-in-One Solar LED";
+    // const slLedLife = slAny?.ledLife || qAny.ledLife || "50,000 Hours LED Life";
+    // const slTransport =
+    //   slAny?.transportAndInstallation ||
+    //   qAny.transportAndInstallation ||
+    //   "Transport & Pole Mounting Included";
+
+    // const slData: StreetLightData = {
+    //   light_pole: slPole,
+    //   light_battery: slBatterySpecs,
+    //   battery_specs: slBatterySpecs,
+    //   battery_life: slBatteryLife,
+    //   light_panel: slPv ? `${slPvType}` : "",
+    //   light_panel_type: slPvType,
+    //   light_panel_wattage: slPv ? `${slPv}W` : "30W",
+    //   light_led_wattage: slWattage
+    //     ? `${slWattage}W LED Light`
+    //     : "30W LED Light",
+    //   light_backup: slAutonomy
+    //     ? `${slAutonomy} Days Autonomy`
+    //     : "3 Days Autonomy",
+    //   lumens: slLumens ? `${slLumens} Lumens` : "3600 Lumens",
+    //   luminaire_type: slLuminaire,
+    //   led_life: slLedLife,
+    //   light_warranty:
+    //     slAny?.warranty ||
+    //     qAny.warranty ||
+    //     "5 Years Comprehensive System Warranty",
+    //   transport_and_installation: slTransport,
+    // };
+    // Object.assign(technical, slData);
+    const fmtQty = (v: any) => `${Number(v) > 0 ? Number(v) : 1} No.`;
+
+    const slPv = slAny?.pvPanelWattage;
+    const slPvType = slAny?.pvPanelType || "";
+    const slWattage = slAny?.wattage;
+    const slBatterySpecs = slAny?.batterySpecs || "";
 
     const slData: StreetLightData = {
-      light_pole: slPole,
-      light_battery: slBatterySpecs,
+      light_model: slAny?.lightModel || "",
+      l_panel_watts: slWattage ? `${slWattage} W` : "",
+      light_panel_wattage: slAny?.ledDescription || "",
+      light_panel: slPv
+        ? `${slPv} W Solar Panel${slPvType ? ` - ${slPvType}` : ""}`
+        : "",
+      light_panel_quantity: fmtQty(slAny?.solarPanelQty),
       battery_specs: slBatterySpecs,
-      battery_life: slBatteryLife,
-      light_panel: slPv ? `${slPvType}` : "",
-      light_panel_type: slPvType,
-      light_panel_wattage: slPv ? `${slPv}W` : "30W",
-      light_led_wattage: slWattage
-        ? `${slWattage}W LED Light`
-        : "30W LED Light",
-      light_backup: slAutonomy
-        ? `${slAutonomy} Days Autonomy`
-        : "3 Days Autonomy",
-      lumens: slLumens ? `${slLumens} Lumens` : "3600 Lumens",
-      luminaire_type: slLuminaire,
-      led_life: slLedLife,
-      light_warranty:
-        slAny?.warranty ||
-        qAny.warranty ||
-        "5 Years Comprehensive System Warranty",
-      transport_and_installation: slTransport,
+      battery_specs_quantity: fmtQty(slAny?.batteryQty),
+      light_quantity: fmtQty(slAny?.ledQty),
+      light_pole: slAny?.poleHeight || "",
+      light_pole_quantity: fmtQty(slAny?.poleQty),
+      battery_life: slAny?.batteryLife || "",
+      led_life: slAny?.ledLife || "",
+      light_warranty: slAny?.warranty || "",
+      is_transportation_included: slAny?.transportAndInstallation || "",
     };
     Object.assign(technical, slData);
   }
@@ -1553,8 +1602,31 @@ export function buildDocumentData(quotationRecord: any): DocumentData {
             technical.necessary_plumbing_works ||
             technical.necessary_pluming_works ||
             "",
+          //     water_heater_warranty: technical.water_heater_warranty || "",
+          //   }
+          // : {}),
           water_heater_warranty: technical.water_heater_warranty || "",
         }
+      : {}),
+
+    // Solar Street Light Exclusive Placeholders
+    ...(categoryStr.includes("STREET_LIGHT") ||
+    categoryStr.includes("STREET LIGHT")
+      ? (() => {
+          const qty = Math.max(
+            1,
+            Number(qAny.quantity || slAny?.quantity || 1),
+          );
+          const unitTotal = rawGrandTotal / qty;
+          const unitRate = Math.round(unitTotal / (1 + rawGstRate / 100));
+          const unitGst = unitTotal - unitRate;
+          return {
+            unit_rate: formatRupees(unitRate),
+            unit_gst: formatRupees(unitGst),
+            // company.warranty has a hard-coded fallback, so override it here
+            warranty: slAny?.warranty || "",
+          };
+        })()
       : {}),
 
     // Timeline Column Duration Placeholders for DOCX Timelines (6 Columns)
@@ -1740,20 +1812,20 @@ export function logPlaceholderMappings(docData: DocumentData): void {
   if (process.env.NODE_ENV === "test") return;
 
   console.log(
-    `📋 [DOCX MAPPER LOG] Mapping context for '${docData.quotation.quotation_number}' [Category: ${docData.category}]`,
+    ` [DOCX MAPPER LOG] Mapping context for '${docData.quotation.quotation_number}' [Category: ${docData.category}]`,
   );
 
-  console.log(`👤 [Customer Snapshot]:`);
+  console.log(` [Customer Snapshot]:`);
   Object.entries(docData.customer).forEach(([k, v]) =>
     console.log(`   • ${k}: "${v}"`),
   );
 
-  console.log(`📄 [Quotation Master]:`);
+  console.log(` [Quotation Master]:`);
   Object.entries(docData.quotation).forEach(([k, v]) =>
     console.log(`   • ${k}: "${v}"`),
   );
 
-  console.log(`💰 [Commercial Output]:`);
+  console.log(`[Commercial Output]:`);
   console.log(`   • Subtotal: ${docData.commercial.subtotal}`);
   console.log(`   • Discount: ${docData.commercial.discount}`);
   console.log(
@@ -1770,19 +1842,19 @@ export function logPlaceholderMappings(docData: DocumentData): void {
     `   • Grand Total / Net Investment: ${docData.commercial.grand_total}`,
   );
 
-  console.log(`⚙️ [Category Technical Specs]:`);
+  console.log(`[Category Technical Specs]:`);
   Object.entries(docData.technical).forEach(([k, v]) =>
     console.log(`   • ${k}: "${v}"`),
   );
 
-  console.log(`🧩 [Components Table] (${docData.components.length} items):`);
+  console.log(` [Components Table] (${docData.components.length} items):`);
   docData.components.forEach((c) =>
     console.log(
       `   [${c.index}] ${c.component_name} | Make: ${c.make} | Qty: ${c.quantity}`,
     ),
   );
 
-  console.log(`📅 [Timelines Table] (${docData.timelines.length} items):`);
+  console.log(` [Timelines Table] (${docData.timelines.length} items):`);
   docData.timelines.forEach((t) =>
     console.log(`   [${t.index}] ${t.stage_name} | Duration: ${t.duration}`),
   );
