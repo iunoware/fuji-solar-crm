@@ -248,13 +248,17 @@ export default function ProjectDetailsDrawer({
     useState<InstallationProgressResponse | null>(null);
   const [isLoadingInstallationProgress, setIsLoadingInstallationProgress] =
     useState(false);
-  const [installationProgressError, setInstallationProgressError] = useState("");
-  const [installationProgressReloadKey, setInstallationProgressReloadKey] = useState(0);
+  const [installationProgressError, setInstallationProgressError] =
+    useState("");
+  const [installationProgressReloadKey, setInstallationProgressReloadKey] =
+    useState(0);
   const [photos, setPhotos] = useState<ProjectPhoto[]>([]);
 
   const [isContractorFormOpen, setIsContractorFormOpen] = useState(false);
   const [isSavingContractor, setIsSavingContractor] = useState(false);
-  const [editingContractorId, setEditingContractorId] = useState<string | null>(null);
+  const [editingContractorId, setEditingContractorId] = useState<string | null>(
+    null,
+  );
 
   const [contractorToDelete, setContractorToDelete] = useState<{
     id: string;
@@ -313,9 +317,12 @@ export default function ProjectDetailsDrawer({
         setIsLoadingInstallationProgress(true);
         setInstallationProgressError("");
 
-        const res = await fetch(`/api/projects/${project.id}/installation-progress`, {
-          cache: "no-store",
-        });
+        const res = await fetch(
+          `/api/projects/${project.id}/installation-progress`,
+          {
+            cache: "no-store",
+          },
+        );
         const data = await res.json();
 
         if (!res.ok) {
@@ -359,7 +366,8 @@ export default function ProjectDetailsDrawer({
     if (!project?.invoices?.length) return null;
 
     return [...project.invoices].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     )[0];
   }, [project]);
 
@@ -415,25 +423,42 @@ export default function ProjectDetailsDrawer({
       }
     }
 
-    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+    return Array.from(map.values()).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
   }, [materialIssues]);
 
   if (!project) return null;
 
   const normalizedStage = normalizeStage(project.customer.currentStage);
-  const progressPercent = getProgressPercentage(normalizedStage, project.status);
+  const progressPercent = getProgressPercentage(
+    normalizedStage,
+    project.status,
+  );
   const completedInstallationStages =
     installationProgress?.stages.filter((stage) => stage.isCompleted) ?? [];
 
   const photosOfStage = (stageId: string) =>
     photos.filter((photo) => photo.stageId === stageId);
 
-  const invoiceAmount = latestInvoice ? Number(latestInvoice.amount) : 0;
-  const totalPaid =
-    latestInvoice?.payments?.reduce((sum, payment) => sum + Number(payment.amount), 0) ||
-    0;
-  const pendingAmount = Math.max(0, invoiceAmount - totalPaid);
-  const paymentStatus = getPaymentStatus(invoiceAmount, totalPaid, latestInvoice?.status);
+  const projectPayments = project.payments ?? [];
+  const quotationAmount = project.quotation
+    ? Number(project.quotation.finalAmount)
+    : 0;
+  // total = invoice amount if invoice exists, else quotation amount
+  const totalAmount = latestInvoice
+    ? Number(latestInvoice.amount)
+    : quotationAmount;
+  const totalPaid = projectPayments.reduce(
+    (sum, p) => sum + Number(p.amount),
+    0,
+  );
+  const pendingAmount = Math.max(0, totalAmount - totalPaid);
+  const paymentStatus = getPaymentStatus(
+    totalAmount,
+    totalPaid,
+    latestInvoice?.status,
+  );
 
   const canShowReconciliation = [
     "INSTALLATION_COMPLETED",
@@ -571,7 +596,9 @@ export default function ProjectDetailsDrawer({
       }
 
       toast.success(
-        editingContractorId ? "Contractor work updated" : "Contractor work added",
+        editingContractorId
+          ? "Contractor work updated"
+          : "Contractor work added",
       );
 
       resetContractorForm();
@@ -695,7 +722,10 @@ export default function ProjectDetailsDrawer({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end scheme:light">
-      <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
+      <div
+        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+        onClick={onClose}
+      />
 
       <div className="relative z-10 flex h-full w-full max-w-150 flex-col bg-white text-slate-900 shadow-2xl">
         <div className="shrink-0 border-b border-slate-200 bg-white p-5">
@@ -800,7 +830,9 @@ export default function ProjectDetailsDrawer({
 
                   {project.customer.email && (
                     <div className="flex justify-between gap-4">
-                      <span className="font-semibold text-slate-500">Email</span>
+                      <span className="font-semibold text-slate-500">
+                        Email
+                      </span>
                       <span className="flex min-w-0 items-center gap-1 truncate text-right font-bold text-slate-900">
                         <Mail size={11} className="shrink-0 text-slate-400" />
                         {project.customer.email}
@@ -884,14 +916,14 @@ export default function ProjectDetailsDrawer({
                   Payment Snapshot
                 </h4>
 
-                {latestInvoice ? (
+                {totalAmount > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
                       <div className="text-[9px] font-bold uppercase text-slate-500">
-                        Invoice
+                        {latestInvoice ? "Invoice" : "Quotation"}
                       </div>
-                      <div className="mt-1 text-xs font-bold text-slate-950">
-                        {formatCurrency(invoiceAmount)}
+                      <div className="mt-1 text-xs font-extrabold text-slate-950">
+                        {formatCurrency(totalAmount)}
                       </div>
                     </div>
 
@@ -916,14 +948,17 @@ export default function ProjectDetailsDrawer({
                 ) : (
                   <div className="rounded-xl border border-amber-100 bg-amber-50 p-3">
                     <div className="flex items-start gap-2">
-                      <AlertTriangle size={15} className="mt-0.5 text-amber-600" />
+                      <AlertTriangle
+                        size={15}
+                        className="mt-0.5 text-amber-600"
+                      />
                       <div>
-                        <div className="text-xs font-bold text-amber-800">
-                          Invoice not created yet
+                        <div className="text-xs font-extrabold text-amber-800">
+                          No quotation amount found for this project.
                         </div>
                         <p className="mt-1 text-[11px] font-semibold leading-5 text-amber-700">
-                          Create an invoice first. This project page will only reflect
-                          values from the invoice and payments table.
+                          Create an invoice first. This project page will only
+                          reflect values from the invoice and payments table.
                         </p>
 
                         <a
@@ -1003,17 +1038,19 @@ export default function ProjectDetailsDrawer({
                 </h4>
 
                 <div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-[11px] font-semibold leading-5 text-blue-800">
-                  This section is read-only. Pipeline movement should be handled only from
-                  the Pipeline page.
+                  This section is read-only. Pipeline movement should be handled
+                  only from the Pipeline page.
                 </div>
 
                 <div className="mt-4 space-y-3">
                   {timelineSteps.map((step, index) => {
                     const isCompleted =
                       project.status === "COMPLETED" ||
-                      (currentTimelineIndex >= 0 && index < currentTimelineIndex);
+                      (currentTimelineIndex >= 0 &&
+                        index < currentTimelineIndex);
                     const isActive =
-                      project.status !== "COMPLETED" && index === currentTimelineIndex;
+                      project.status !== "COMPLETED" &&
+                      index === currentTimelineIndex;
 
                     return (
                       <div key={step.key} className="flex gap-3">
@@ -1027,7 +1064,11 @@ export default function ProjectDetailsDrawer({
                                   : "border-slate-200 bg-slate-50 text-slate-400"
                             }`}
                           >
-                            {isCompleted ? <CheckCircle2 size={14} /> : index + 1}
+                            {isCompleted ? (
+                              <CheckCircle2 size={14} />
+                            ) : (
+                              index + 1
+                            )}
                           </div>
 
                           {index < timelineSteps.length - 1 && (
@@ -1113,7 +1154,8 @@ export default function ProjectDetailsDrawer({
                       Site Engineer Installation Progress
                     </h4>
                     <p className="mt-1 text-[11px] font-semibold leading-5 text-slate-500">
-                      Shows only work updates submitted by the assigned site engineer.
+                      Shows only work updates submitted by the assigned site
+                      engineer.
                     </p>
                   </div>
 
@@ -1132,7 +1174,10 @@ export default function ProjectDetailsDrawer({
 
                 {isLoadingInstallationProgress ? (
                   <div className="mt-5 flex items-center justify-center gap-2 rounded-xl border border-slate-100 bg-slate-50 p-5 text-xs font-bold text-slate-600">
-                    <Loader2 size={15} className="animate-spin text-[#1d6fa4]" />
+                    <Loader2
+                      size={15}
+                      className="animate-spin text-[#1d6fa4]"
+                    />
                     Loading installation progress...
                   </div>
                 ) : installationProgressError ? (
@@ -1204,7 +1249,8 @@ export default function ProjectDetailsDrawer({
                                   {stage.stageLabel}
                                 </div>
                                 <div className="mt-1 text-[10px] font-bold text-slate-500">
-                                  Last updated: {formatDateTime(stage.latestDate)}
+                                  Last updated:{" "}
+                                  {formatDateTime(stage.latestDate)}
                                 </div>
                               </div>
 
@@ -1235,7 +1281,8 @@ export default function ProjectDetailsDrawer({
                                   </p>
 
                                   <p className="mt-2 text-[10px] font-bold text-slate-500">
-                                    Updated by {note.updatedBy?.name || "Unknown user"}
+                                    Updated by{" "}
+                                    {note.updatedBy?.name || "Unknown user"}
                                   </p>
                                 </div>
                               ))}
@@ -1304,8 +1351,8 @@ export default function ProjectDetailsDrawer({
                       No materials have been issued to this project yet.
                     </p>
                     <p className="mt-1 text-[11px] text-slate-400">
-                      Materials issued via Inventory Stock Out will automatically appear
-                      here.
+                      Materials issued via Inventory Stock Out will
+                      automatically appear here.
                     </p>
                   </div>
                 ) : (
@@ -1314,7 +1361,9 @@ export default function ProjectDetailsDrawer({
                       <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
                         <tr>
                           <th className="px-3 py-2.5 font-bold">Material</th>
-                          <th className="px-3 py-2.5 font-bold">Brand & Category</th>
+                          <th className="px-3 py-2.5 font-bold">
+                            Brand & Category
+                          </th>
                           <th className="px-3 py-2.5 text-right font-bold">
                             Quantity Used
                           </th>
@@ -1419,7 +1468,9 @@ export default function ProjectDetailsDrawer({
                             </span>
                             <span className="font-semibold text-slate-800">
                               {issue.receivedByName || "—"}{" "}
-                              {issue.receivedByPhone ? `(${issue.receivedByPhone})` : ""}
+                              {issue.receivedByPhone
+                                ? `(${issue.receivedByPhone})`
+                                : ""}
                             </span>
                           </div>
                           <div>
@@ -1434,7 +1485,9 @@ export default function ProjectDetailsDrawer({
 
                         {issue.remarks && (
                           <div className="text-[11px] text-slate-600 bg-amber-50/60 border border-amber-100 rounded-md p-1.5">
-                            <span className="font-bold text-amber-800">Remarks:</span>{" "}
+                            <span className="font-bold text-amber-800">
+                              Remarks:
+                            </span>{" "}
                             {issue.remarks}
                           </div>
                         )}
@@ -1444,7 +1497,9 @@ export default function ProjectDetailsDrawer({
                           <table className="w-full text-left text-xs">
                             <thead className="bg-slate-100 text-[9px] uppercase tracking-wider text-slate-500">
                               <tr>
-                                <th className="px-2.5 py-1.5 font-bold">Item Issued</th>
+                                <th className="px-2.5 py-1.5 font-bold">
+                                  Item Issued
+                                </th>
                                 <th className="px-2.5 py-1.5 text-right font-bold">
                                   Qty
                                 </th>
@@ -1532,8 +1587,8 @@ export default function ProjectDetailsDrawer({
                           Reconciliation is not required yet
                         </div>
                         <p className="mt-1 text-[11px] font-semibold leading-5 text-amber-700">
-                          Material reconciliation should be handled after installation is
-                          completed.
+                          Material reconciliation should be handled after
+                          installation is completed.
                         </p>
                       </div>
                     </div>
@@ -1544,10 +1599,18 @@ export default function ProjectDetailsDrawer({
                       <thead className="bg-slate-100 text-[10px] uppercase tracking-wider text-slate-500">
                         <tr>
                           <th className="px-3 py-2 font-bold">Material</th>
-                          <th className="px-3 py-2 text-right font-bold">Req.</th>
-                          <th className="px-3 py-2 text-right font-bold">Issued</th>
-                          <th className="px-3 py-2 text-right font-bold">Used</th>
-                          <th className="px-3 py-2 text-right font-bold">Remain</th>
+                          <th className="px-3 py-2 text-right font-bold">
+                            Req.
+                          </th>
+                          <th className="px-3 py-2 text-right font-bold">
+                            Issued
+                          </th>
+                          <th className="px-3 py-2 text-right font-bold">
+                            Used
+                          </th>
+                          <th className="px-3 py-2 text-right font-bold">
+                            Remain
+                          </th>
                         </tr>
                       </thead>
 
@@ -1559,7 +1622,8 @@ export default function ProjectDetailsDrawer({
                                 {item.material.name}
                               </div>
                               <div className="mt-0.5 text-[10px] font-semibold text-slate-500">
-                                {item.material.brand.name} · {item.material.category.name}
+                                {item.material.brand.name} ·{" "}
+                                {item.material.category.name}
                               </div>
                             </td>
                             <td className="px-3 py-2 text-right font-bold text-slate-700">
@@ -1599,7 +1663,7 @@ export default function ProjectDetailsDrawer({
                   Payment Details
                 </h4>
 
-                {!latestInvoice ? (
+                {totalAmount <= 0 ? (
                   <div className="rounded-xl border border-amber-100 bg-amber-50 p-3">
                     <div className="flex items-start gap-2">
                       <Receipt size={15} className="mt-0.5 text-amber-600" />
@@ -1608,8 +1672,8 @@ export default function ProjectDetailsDrawer({
                           Invoice not created yet
                         </div>
                         <p className="mt-1 text-[11px] font-semibold leading-5 text-amber-700">
-                          Payment details cannot be calculated until an invoice exists for
-                          this project.
+                          Payment details cannot be calculated until an invoice
+                          exists for this project.
                         </p>
 
                         <a
@@ -1626,10 +1690,12 @@ export default function ProjectDetailsDrawer({
                     <div className="grid grid-cols-3 gap-2">
                       <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
                         <div className="text-[9px] font-bold uppercase text-slate-500">
-                          Invoice Amount
+                          {latestInvoice
+                            ? "Invoice Amount"
+                            : "Quotation Amount"}
                         </div>
                         <div className="mt-1 text-xs font-bold text-slate-950">
-                          {formatCurrency(invoiceAmount)}
+                          {formatCurrency(totalAmount)}
                         </div>
                       </div>
 
@@ -1658,8 +1724,10 @@ export default function ProjectDetailsDrawer({
                           <div className="text-[9px] font-bold uppercase text-slate-500">
                             Latest Invoice
                           </div>
-                          <div className="mt-1 text-xs font-bold text-slate-950">
-                            {latestInvoice.invoiceNumber}
+                          <div className="mt-1 text-xs font-extrabold text-slate-950">
+                            {latestInvoice
+                              ? latestInvoice.invoiceNumber
+                              : "No invoice yet"}
                           </div>
                         </div>
 
@@ -1682,9 +1750,9 @@ export default function ProjectDetailsDrawer({
                         Payment History
                       </div>
 
-                      {latestInvoice.payments?.length ? (
+                      {projectPayments.length ? (
                         <div className="divide-y divide-slate-100">
-                          {latestInvoice.payments.map((payment) => (
+                          {projectPayments.map((payment) => (
                             <div
                               key={payment.id}
                               className="flex items-center justify-between gap-3 px-3 py-2"
@@ -1699,8 +1767,9 @@ export default function ProjectDetailsDrawer({
                                     {payment.paymentMode.replaceAll("_", " ")}
                                   </div>
                                   <div className="truncate text-[10px] font-semibold text-slate-500">
-                                    {payment.transactionId || "No transaction ID"} ·{" "}
-                                    {formatDate(payment.paidAt)}
+                                    {payment.transactionId ||
+                                      "No transaction ID"}{" "}
+                                    · {formatDate(payment.paidAt)}
                                   </div>
                                 </div>
                               </div>
@@ -1713,7 +1782,7 @@ export default function ProjectDetailsDrawer({
                         </div>
                       ) : (
                         <div className="p-4 text-center text-xs font-semibold text-slate-500">
-                          No payment records found for this invoice.
+                          No payment records found for this project.
                         </div>
                       )}
                     </div>
@@ -1740,7 +1809,9 @@ export default function ProjectDetailsDrawer({
                     <select
                       value={project.assignedEngineerId || ""}
                       disabled={isSavingEngineer}
-                      onChange={(event) => handleEngineerChange(event.target.value)}
+                      onChange={(event) =>
+                        handleEngineerChange(event.target.value)
+                      }
                       className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-xs font-bold text-slate-800 outline-none transition focus:border-[#1d6fa4] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
                       style={selectArrowStyle}
                     >
@@ -1769,7 +1840,9 @@ export default function ProjectDetailsDrawer({
                     <select
                       value={project.customer.siteAssessorId || ""}
                       disabled={isSavingSiteAssessor}
-                      onChange={(event) => handleSiteAssessorChange(event.target.value)}
+                      onChange={(event) =>
+                        handleSiteAssessorChange(event.target.value)
+                      }
                       className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-xs font-bold text-slate-800 outline-none transition focus:border-[#1d6fa4] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
                       style={selectArrowStyle}
                     >
@@ -1818,7 +1891,8 @@ export default function ProjectDetailsDrawer({
                           </div>
 
                           <div className="truncate text-[10px] font-semibold text-slate-500">
-                            {project.assignedEngineer.email || "No email provided"}
+                            {project.assignedEngineer.email ||
+                              "No email provided"}
                           </div>
                         </div>
                       </div>
@@ -1829,7 +1903,10 @@ export default function ProjectDetailsDrawer({
                     </div>
                   ) : (
                     <div className="flex items-start gap-2 rounded-xl border border-amber-100 bg-amber-50 p-3">
-                      <UserCheck size={15} className="mt-0.5 shrink-0 text-amber-600" />
+                      <UserCheck
+                        size={15}
+                        className="mt-0.5 shrink-0 text-amber-600"
+                      />
 
                       <div>
                         <div className="text-xs font-bold text-amber-800">
@@ -1865,7 +1942,8 @@ export default function ProjectDetailsDrawer({
                           </div>
 
                           <div className="truncate text-[10px] font-semibold text-slate-500">
-                            {project.customer.siteAssessor.email || "No email provided"}
+                            {project.customer.siteAssessor.email ||
+                              "No email provided"}
                           </div>
                         </div>
                       </div>
@@ -1876,7 +1954,10 @@ export default function ProjectDetailsDrawer({
                     </div>
                   ) : (
                     <div className="flex items-start gap-2 rounded-xl border border-amber-100 bg-amber-50 p-3">
-                      <UserCheck size={15} className="mt-0.5 shrink-0 text-amber-600" />
+                      <UserCheck
+                        size={15}
+                        className="mt-0.5 shrink-0 text-amber-600"
+                      />
 
                       <div>
                         <div className="text-xs font-bold text-amber-800">
@@ -1893,15 +1974,15 @@ export default function ProjectDetailsDrawer({
 
                 {engineers.length === 0 && (
                   <div className="mt-4 rounded-xl border border-red-100 bg-red-50 p-3 text-xs font-semibold text-red-700">
-                    No active site engineers found. Create or activate a SITE_ENGINEER
-                    user first.
+                    No active site engineers found. Create or activate a
+                    SITE_ENGINEER user first.
                   </div>
                 )}
 
                 {siteAssessors.length === 0 && (
                   <div className="mt-4 rounded-xl border border-red-100 bg-red-50 p-3 text-xs font-semibold text-red-700">
-                    No active site assessors found. Create or activate a SITE_ASSESSOR
-                    user first.
+                    No active site assessors found. Create or activate a
+                    SITE_ASSESSOR user first.
                   </div>
                 )}
               </div>
@@ -1950,7 +2031,9 @@ export default function ProjectDetailsDrawer({
                         }
                         className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                       >
-                        <option value="STRUCTURE_FITTING">Structure Fitting</option>
+                        <option value="STRUCTURE_FITTING">
+                          Structure Fitting
+                        </option>
                         <option value="WIRING">Wiring</option>
                         <option value="ELECTRICAL">Electrical</option>
                         <option value="OTHER">Other</option>
@@ -2190,12 +2273,16 @@ export default function ProjectDetailsDrawer({
 
                     <div className="mt-3 grid grid-cols-2 gap-2 text-[10px]">
                       <div>
-                        <span className="font-bold text-slate-500">Started:</span>{" "}
+                        <span className="font-bold text-slate-500">
+                          Started:
+                        </span>{" "}
                         {formatDate(work.startedAt)}
                       </div>
 
                       <div>
-                        <span className="font-bold text-slate-500">Completed:</span>{" "}
+                        <span className="font-bold text-slate-500">
+                          Completed:
+                        </span>{" "}
                         {formatDate(work.completedAt)}
                       </div>
 
@@ -2250,8 +2337,8 @@ export default function ProjectDetailsDrawer({
                         </h4>
 
                         <p className="mt-1 text-[11px] font-semibold leading-5 text-slate-500">
-                          Read-only site assessment information submitted by the site
-                          assessor.
+                          Read-only site assessment information submitted by the
+                          site assessor.
                         </p>
                       </div>
 
@@ -2265,8 +2352,9 @@ export default function ProjectDetailsDrawer({
                         <div className="text-[9px] font-bold uppercase text-slate-500">
                           Building Owner
                         </div>
-                        <div className="mt-1 text-xs font-bold text-slate-950">
-                          {project.siteAssessment.buildingOwnerName || "Not provided"}
+                        <div className="mt-1 text-xs font-extrabold text-slate-950">
+                          {project.siteAssessment.buildingOwnerName ||
+                            "Not provided"}
                         </div>
                       </div>
 
@@ -2332,7 +2420,8 @@ export default function ProjectDetailsDrawer({
                           Main Box Location
                         </span>
                         <span className="text-right font-bold text-slate-900">
-                          {project.siteAssessment.mainBoxLocation || "Not provided"}
+                          {project.siteAssessment.mainBoxLocation ||
+                            "Not provided"}
                         </span>
                       </div>
 
@@ -2341,7 +2430,8 @@ export default function ProjectDetailsDrawer({
                           Inverter Placement
                         </span>
                         <span className="text-right font-bold text-slate-900">
-                          {project.siteAssessment.inverterPlacement || "Not provided"}
+                          {project.siteAssessment.inverterPlacement ||
+                            "Not provided"}
                         </span>
                       </div>
 
@@ -2350,7 +2440,8 @@ export default function ProjectDetailsDrawer({
                           Earth Pit Space
                         </span>
                         <span className="text-right font-bold text-slate-900">
-                          {project.siteAssessment.earthPitSpace || "Not provided"}
+                          {project.siteAssessment.earthPitSpace ||
+                            "Not provided"}
                         </span>
                       </div>
 
@@ -2397,7 +2488,8 @@ export default function ProjectDetailsDrawer({
                         Shadow Issue
                       </div>
                       <p className="mt-1 text-xs font-semibold leading-5 text-amber-800">
-                        {project.siteAssessment.shadowIssue || "No information provided"}
+                        {project.siteAssessment.shadowIssue ||
+                          "No information provided"}
                       </p>
                     </div>
                   </div>
@@ -2424,7 +2516,8 @@ export default function ProjectDetailsDrawer({
                           Assessment Notes
                         </div>
                         <p className="mt-1 whitespace-pre-wrap text-xs font-semibold leading-5 text-slate-700">
-                          {project.siteAssessment.transitionNote || "No notes added"}
+                          {project.siteAssessment.transitionNote ||
+                            "No notes added"}
                         </p>
                       </div>
                     </div>
@@ -2438,9 +2531,12 @@ export default function ProjectDetailsDrawer({
 
                     <div className="space-y-2 text-xs">
                       <div className="flex justify-between gap-4">
-                        <span className="font-semibold text-slate-500">Assessed By</span>
+                        <span className="font-semibold text-slate-500">
+                          Assessed By
+                        </span>
                         <span className="text-right font-bold text-slate-900">
-                          {project.siteAssessment.assessedBy?.name || "Unknown assessor"}
+                          {project.siteAssessment.assessedBy?.name ||
+                            "Unknown assessor"}
                         </span>
                       </div>
 
@@ -2477,8 +2573,8 @@ export default function ProjectDetailsDrawer({
                   </div>
 
                   <p className="mt-1 text-[11px] font-semibold leading-5 text-slate-500">
-                    The assigned site assessor has not submitted the site assessment for
-                    this project yet.
+                    The assigned site assessor has not submitted the site
+                    assessment for this project yet.
                   </p>
                 </div>
               )}

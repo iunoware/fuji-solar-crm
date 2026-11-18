@@ -3,6 +3,11 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { PipelineStage, ProjectStatus, UserRole } from "@prisma/client";
 import { requireRole } from "@/lib/auth-guard";
+import {
+  hasQualifyingInstallationRecord,
+  isInstallationOrSubsequentStage,
+  INSTALLATION_VALIDATION_ERROR_MESSAGE,
+} from "@/lib/installation-validation";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
@@ -129,12 +134,24 @@ export async function GET() {
             completedAt: "desc",
           },
         },
+        invoices: {
+          include: {
+            payments: true,
+          },
+        },
         projects: {
           include: {
             assignedEngineer: true, // Site engineer
             invoices: {
               include: {
                 payments: true,
+              },
+            },
+            payments: true,
+            materialIssues: {
+              select: {
+                id: true,
+                issueNumber: true,
               },
             },
             quotation: true,
@@ -346,6 +363,20 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: perm.reason }, { status: 403 });
     }
 
+    if (isInstallationOrSubsequentStage(toStage)) {
+      const qualifying = await hasQualifyingInstallationRecord(
+        prisma,
+        customerId,
+        customer.projects?.map((p: any) => p.id) || [],
+      );
+      if (!qualifying) {
+        return NextResponse.json(
+          { error: INSTALLATION_VALIDATION_ERROR_MESSAGE },
+          { status: 400 },
+        );
+      }
+    }
+
     const updatedCustomer = await prisma.$transaction(async (tx) => {
       // Create Project if required and not present
       if (requiresProject && !hasExistingProject && projectData) {
@@ -492,7 +523,7 @@ export async function PATCH(request: Request) {
               ? { projectId: customer.projects[0].id }
               : {}),
           },
-          select: { id: true },
+          select: { id: true, clientSignature: true },
         });
 
         if (!alreadyReported) {
@@ -503,6 +534,7 @@ export async function PATCH(request: Request) {
               submittedById: user.id,
 
               customerName: completionReportData.customerName,
+              clientSignature: completionReportData.clientSignature || null,
               address: completionReportData.address || null,
               mobileNumber: completionReportData.mobileNumber,
               capacity: completionReportData.capacity,
@@ -568,7 +600,89 @@ export async function PATCH(request: Request) {
               transitionNote: note.trim(),
             },
           });
-          // existing: if (customer.projects?.[0]?.id) { await tx.project.update({ ... }); }
+          if (customer.projects?.[0]?.id) {
+            await tx.project.update({
+              where: { id: customer.projects[0].id },
+              data: {
+                status: "COMPLETED",
+                actualCompletionDate: parsedInstDate,
+              },
+            });
+          }
+        } else {
+          await tx.projectCompletionReport.update({
+            where: { id: alreadyReported.id },
+            data: {
+              customerName: completionReportData.customerName,
+              clientSignature:
+                completionReportData.clientSignature ||
+                alreadyReported.clientSignature ||
+                null,
+              address: completionReportData.address || null,
+              mobileNumber: completionReportData.mobileNumber,
+              capacity: completionReportData.capacity,
+              installationDate: parsedInstDate,
+              serviceConnectionNo: completionReportData.serviceConnectionNo || null,
+              invoiceNumber: completionReportData.invoiceNumber || null,
+              serviceTariff: completionReportData.serviceTariff || null,
+
+              systemType: completionReportData.systemType || "ONGRID",
+              systemMake: completionReportData.systemMake || null,
+              systemCapacity:
+                completionReportData.systemCapacity || completionReportData.capacity,
+              totalPanels: completionReportData.totalPanels
+                ? parseInt(String(completionReportData.totalPanels), 10)
+                : null,
+              panelSerialNumbers: Array.isArray(completionReportData.panelSerialNumbers)
+                ? completionReportData.panelSerialNumbers
+                : [],
+              seriesConfiguration: completionReportData.seriesConfiguration || null,
+              parallelConfiguration: completionReportData.parallelConfiguration || null,
+
+              inverterMakeModel: completionReportData.inverterMakeModel || null,
+              inverterCapacity: completionReportData.inverterCapacity || null,
+              dcCableSpec: completionReportData.dcCableSpec || null,
+              acCableSpec: completionReportData.acCableSpec || null,
+              numberOfMppt: completionReportData.numberOfMppt || null,
+              voc: completionReportData.voc || null,
+              vmp: completionReportData.vmp || null,
+              maxCurrentAc: completionReportData.maxCurrentAc || null,
+              maxCurrentDc: completionReportData.maxCurrentDc || null,
+              phase: completionReportData.phase || null,
+              vac: completionReportData.vac || null,
+              inverterSerialNumbers: Array.isArray(
+                completionReportData.inverterSerialNumbers,
+              )
+                ? completionReportData.inverterSerialNumbers
+                : [],
+
+              batteryMake: completionReportData.batteryMake || null,
+              batteryCapacity: completionReportData.batteryCapacity || null,
+              numberOfBatteries: completionReportData.numberOfBatteries
+                ? parseInt(String(completionReportData.numberOfBatteries), 10)
+                : null,
+              batterySerialNumbers: Array.isArray(completionReportData.batterySerialNumbers)
+                ? completionReportData.batterySerialNumbers
+                : [],
+
+              photoWithCustomer: Boolean(completionReportData.photoWithCustomer),
+              photoWithoutCustomer: Boolean(completionReportData.photoWithoutCustomer),
+              rmsDetails: completionReportData.rmsDetails || null,
+              structureDetails: completionReportData.structureDetails || null,
+              earthDetails: completionReportData.earthDetails || null,
+
+              portalUserId: completionReportData.portalUserId || null,
+              portalPassword: completionReportData.portalPassword || null,
+
+              siteInChargeName: completionReportData.siteInChargeName || null,
+              siteEngineerId: completionReportData.siteEngineerId || null,
+              teamMember1: completionReportData.teamMember1 || null,
+              teamMember2: completionReportData.teamMember2 || null,
+              teamMember3: completionReportData.teamMember3 || null,
+
+              transitionNote: note.trim(),
+            },
+          });
           if (customer.projects?.[0]?.id) {
             await tx.project.update({
               where: { id: customer.projects[0].id },

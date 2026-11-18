@@ -236,7 +236,8 @@ export async function GET(request: Request) {
 
     const sortBy = searchParams.get("sortBy") || "createdAt";
 
-    const sortOrder = (searchParams.get("sortOrder") as "asc" | "desc") || "desc";
+    const sortOrder =
+      (searchParams.get("sortOrder") as "asc" | "desc") || "desc";
 
     const hasParams =
       searchParams.has("backend") ||
@@ -415,7 +416,10 @@ export async function GET(request: Request) {
           databaseStages = [PipelineStage.INSTALLATION_IN_PROGRESS];
         } else if (stage === "INSTALLATION_COMPLETED") {
           databaseStages = [PipelineStage.INSTALLATION_COMPLETED];
-        } else if (stage === "MATERIAL_RECONCILIATION" || stage === "NET_METERING") {
+        } else if (
+          stage === "MATERIAL_RECONCILIATION" ||
+          stage === "NET_METERING"
+        ) {
           databaseStages = [PipelineStage.RECONCILIATION_PENDING];
         } else {
           databaseStages = [stage as PipelineStage];
@@ -506,7 +510,11 @@ export async function GET(request: Request) {
 
     let orderBy: any;
 
-    if (sortBy === "createdAt" || sortBy === "systemKw" || sortBy === "projectCode") {
+    if (
+      sortBy === "createdAt" ||
+      sortBy === "systemKw" ||
+      sortBy === "projectCode"
+    ) {
       orderBy = {
         [sortBy]: sortOrder,
       };
@@ -658,7 +666,10 @@ export async function GET(request: Request) {
 
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Failed to fetch projects data",
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to fetch projects data",
       },
       { status: 500 },
     );
@@ -691,11 +702,17 @@ export async function POST(request: Request) {
     } = body;
 
     if (!customerId) {
-      return NextResponse.json({ error: "Customer is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Customer is required" },
+        { status: 400 },
+      );
     }
 
     if (!siteAssessmentId) {
-      return NextResponse.json({ error: "Site assessment is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Site assessment is required" },
+        { status: 400 },
+      );
     }
 
     if (!siteAssessmentData) {
@@ -750,7 +767,10 @@ export async function POST(request: Request) {
     const completionDate = new Date(expectedCompletionDate);
 
     if (Number.isNaN(startDate.getTime())) {
-      return NextResponse.json({ error: "Invalid Expected Start Date" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid Expected Start Date" },
+        { status: 400 },
+      );
     }
 
     if (Number.isNaN(completionDate.getTime())) {
@@ -781,7 +801,10 @@ export async function POST(request: Request) {
     });
 
     if (!customer) {
-      return NextResponse.json({ error: "Customer not found" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Customer not found" },
+        { status: 400 },
+      );
     }
 
     if (customer.deletedAt) {
@@ -882,7 +905,9 @@ export async function POST(request: Request) {
 
     let projectCode = `PROJ-${String(nextNumber).padStart(4, "0")}`;
 
-    const existingCodes = new Set(projects.map((project) => project.projectCode));
+    const existingCodes = new Set(
+      projects.map((project) => project.projectCode),
+    );
 
     while (existingCodes.has(projectCode)) {
       nextNumber += 1;
@@ -893,7 +918,8 @@ export async function POST(request: Request) {
     const structureLabel =
       structureType === "TALL" ? "Tall Structure" : "Normal Structure";
 
-    const projectName = `${customer.name} ${Number(systemKw)}kW ${structureLabel}`.trim();
+    const projectName =
+      `${customer.name} ${Number(systemKw)}kW ${structureLabel}`.trim();
 
     const newProject = await prisma.$transaction(async (tx) => {
       const activeProject = await tx.project.findFirst({
@@ -905,7 +931,10 @@ export async function POST(request: Request) {
       });
 
       if (activeProject) {
-        throw new ProjectApiError(400, "This customer already has an active project.");
+        throw new ProjectApiError(
+          400,
+          "This customer already has an active project.",
+        );
       }
 
       const assessment = await tx.siteAssessment.findUnique({
@@ -955,17 +984,25 @@ export async function POST(request: Request) {
         data: {
           projectId: project.id,
 
-          buildingOwnerName: String(siteAssessmentData.buildingOwnerName || "").trim(),
+          buildingOwnerName: String(
+            siteAssessmentData.buildingOwnerName || "",
+          ).trim(),
 
           area: String(siteAssessmentData.area || "").trim(),
 
-          entranceFacing: String(siteAssessmentData.entranceFacing || "").trim(),
+          entranceFacing: String(
+            siteAssessmentData.entranceFacing || "",
+          ).trim(),
 
           numberOfFloors: Number(siteAssessmentData.numberOfFloors),
 
-          mainBoxLocation: String(siteAssessmentData.mainBoxLocation || "").trim(),
+          mainBoxLocation: String(
+            siteAssessmentData.mainBoxLocation || "",
+          ).trim(),
 
-          inverterPlacement: String(siteAssessmentData.inverterPlacement || "").trim(),
+          inverterPlacement: String(
+            siteAssessmentData.inverterPlacement || "",
+          ).trim(),
 
           roofAreaSqFt: Number(siteAssessmentData.roofAreaSqFt),
 
@@ -975,7 +1012,9 @@ export async function POST(request: Request) {
             siteAssessmentData.structureRequirement || "",
           ).trim(),
 
-          structureDirection: String(siteAssessmentData.structureDirection || "").trim(),
+          structureDirection: String(
+            siteAssessmentData.structureDirection || "",
+          ).trim(),
 
           earthPitSpace: String(siteAssessmentData.earthPitSpace || "").trim(),
 
@@ -993,7 +1032,9 @@ export async function POST(request: Request) {
               ? siteAssessmentData.customerInstructions.trim()
               : null,
 
-          transitionNote: String(siteAssessmentData.transitionNote || "").trim(),
+          transitionNote: String(
+            siteAssessmentData.transitionNote || "",
+          ).trim(),
         },
       });
 
@@ -1098,12 +1139,16 @@ export async function POST(request: Request) {
     console.error("POST /api/projects error:", error);
 
     if (error instanceof ProjectApiError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
     }
 
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Failed to create project",
+        error:
+          error instanceof Error ? error.message : "Failed to create project",
       },
       { status: 500 },
     );
@@ -1119,7 +1164,10 @@ export async function PATCH(request: Request) {
     const { projectId, assignedEngineerId, siteAssessorId } = body;
 
     if (!projectId) {
-      return NextResponse.json({ error: "Project ID is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Project ID is required" },
+        { status: 400 },
+      );
     }
 
     if (assignedEngineerId === undefined && siteAssessorId === undefined) {
@@ -1137,6 +1185,7 @@ export async function PATCH(request: Request) {
       },
       include: {
         customer: true,
+        payments: { orderBy: { paidAt: "desc" as const } },
       },
     });
 
@@ -1398,7 +1447,8 @@ export async function PATCH(request: Request) {
 
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Failed to update project",
+        error:
+          error instanceof Error ? error.message : "Failed to update project",
       },
       { status: 500 },
     );

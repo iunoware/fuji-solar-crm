@@ -94,6 +94,7 @@ export interface SiteAssessment {
 export interface CompletionReport {
   id: string;
   customerName: string;
+  clientSignature?: string | null;
   address: string | null;
   mobileNumber: string;
   capacity: string;
@@ -341,6 +342,8 @@ export interface ProjectDetail {
   siteVisits: SiteVisit[];
   installations: Installation[];
   invoices: Invoice[];
+  payments?: Payment[];
+  quotation?: Quotation | null;
   materialReconciliations: MaterialReconciliation[];
   materialIssues: MaterialIssue[];
   serviceRequests: ServiceRequest[];
@@ -420,13 +423,7 @@ function genericBadgeClasses(status: string) {
     "ACTIVE",
     "SENT",
   ];
-  const negative = [
-    "CANCELLED",
-    "REJECTED",
-    "LOST",
-    "OVERDUE",
-    "CHANGES_REQUESTED",
-  ];
+  const negative = ["CANCELLED", "REJECTED", "LOST", "OVERDUE", "CHANGES_REQUESTED"];
   const warning = [
     "PENDING",
     "IN_PROGRESS",
@@ -443,8 +440,7 @@ function genericBadgeClasses(status: string) {
   if (positive.includes(status))
     return "border-emerald-200 bg-emerald-50 text-emerald-700";
   if (negative.includes(status)) return "border-red-200 bg-red-50 text-red-700";
-  if (warning.includes(status))
-    return "border-amber-200 bg-amber-50 text-amber-700";
+  if (warning.includes(status)) return "border-amber-200 bg-amber-50 text-amber-700";
   return "border-gray-200 bg-gray-50 text-gray-700";
 }
 
@@ -533,9 +529,7 @@ function Collapsible({
         <div className="min-w-0">
           <p className="truncate text-xs font-bold text-gray-800">{title}</p>
           {subtitle && (
-            <p className="mt-0.5 truncate text-[11px] text-gray-400">
-              {subtitle}
-            </p>
+            <p className="mt-0.5 truncate text-[11px] text-gray-400">{subtitle}</p>
           )}
         </div>
         <div className="flex shrink items-center gap-2">
@@ -564,11 +558,7 @@ const TABS = [
 
 type TabKey = (typeof TABS)[number]["key"];
 
-export default function CustomerDetailTabs({
-  customer,
-}: {
-  customer: CustomerDetail;
-}) {
+export default function CustomerDetailTabs({ customer }: { customer: CustomerDetail }) {
   const [activeTab, setActiveTab] = useState<TabKey>("projects");
 
   return (
@@ -582,11 +572,10 @@ export default function CustomerDetailTabs({
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                isActive
-                  ? "bg-[#1d6fa4] text-white"
-                  : "bg-gray-50 text-gray-600 hover:bg-gray-100"
-              }`}
+              className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${isActive
+                ? "bg-[#1d6fa4] text-white"
+                : "bg-gray-50 text-gray-600 hover:bg-gray-100"
+                }`}
             >
               <Icon size={13} />
               {tab.label}
@@ -631,16 +620,12 @@ export default function CustomerDetailTabs({
 //  PROJECTS TAB
 
 function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
-  if (projects.length === 0)
-    return <EmptyState label="No projects available" />;
+  if (projects.length === 0) return <EmptyState label="No projects available" />;
 
   return (
     <div className="flex flex-col gap-4">
       {projects.map((project) => (
-        <div
-          key={project.id}
-          className="rounded-xl border border-gray-200 bg-white p-4"
-        >
+        <div key={project.id} className="rounded-xl border border-gray-200 bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
             <div>
               <p className="text-sm font-bold text-gray-900">
@@ -658,9 +643,7 @@ function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
             <Field label="Installation Type" value={project.installationType} />
             <Field
               label="Structure Type"
-              value={
-                project.structureType ? titleCase(project.structureType) : null
-              }
+              value={project.structureType ? titleCase(project.structureType) : null}
             />
             <Field
               label="Expected Completion"
@@ -791,9 +774,7 @@ function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
                           <td className="py-1.5 text-xs text-gray-600">
                             {rec.issuedQty}
                           </td>
-                          <td className="py-1.5 text-xs text-gray-600">
-                            {rec.usedQty}
-                          </td>
+                          <td className="py-1.5 text-xs text-gray-600">{rec.usedQty}</td>
                           <td className="py-1.5 text-xs text-gray-600">
                             {rec.remainingQty}
                           </td>
@@ -828,9 +809,7 @@ function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
                         {issue.deliveryPersonName
                           ? ` · Delivery: ${issue.deliveryPersonName}`
                           : ""}
-                        {issue.deliveryVehicleNo
-                          ? ` (${issue.deliveryVehicleNo})`
-                          : ""}
+                        {issue.deliveryVehicleNo ? ` (${issue.deliveryVehicleNo})` : ""}
                       </p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {issue.items.map((item) => (
@@ -864,8 +843,7 @@ function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
                           {titleCase(work.workType)}
                         </p>
                         <p className="text-[11px] text-gray-400">
-                          {work.startedAt ? formatDate(work.startedAt) : "-"}{" "}
-                          &rarr;{" "}
+                          {work.startedAt ? formatDate(work.startedAt) : "-"} &rarr;{" "}
                           {work.completedAt
                             ? formatDate(work.completedAt)
                             : "In progress"}
@@ -901,9 +879,7 @@ function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
                       className="flex items-center justify-between rounded-lg bg-gray-50 p-2.5"
                     >
                       <div>
-                        <p className="text-xs font-semibold text-gray-700">
-                          {sr.title}
-                        </p>
+                        <p className="text-xs font-semibold text-gray-700">{sr.title}</p>
                         <p className="text-[11px] text-gray-400">
                           {sr.assignedTo?.name || "Unassigned"} &middot;{" "}
                           {formatDate(sr.createdAt)}
@@ -916,10 +892,7 @@ function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
               )}
             </Collapsible>
 
-            <Collapsible
-              title="Tasks"
-              subtitle={`${project.tasks.length} tasks`}
-            >
+            <Collapsible title="Tasks" subtitle={`${project.tasks.length} tasks`}>
               {project.tasks.length === 0 ? (
                 <EmptyState label="No tasks linked to this project" />
               ) : (
@@ -934,8 +907,7 @@ function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
                           {task.title}
                         </p>
                         <p className="text-[11px] text-gray-400">
-                          {task.assignedTo.name} &middot; Due{" "}
-                          {formatDate(task.dueAt)}
+                          {task.assignedTo.name} &middot; Due {formatDate(task.dueAt)}
                         </p>
                       </div>
                       <StatusBadge status={task.status} />
@@ -992,23 +964,14 @@ function SiteAssessmentDetail({ assessment }: { assessment: SiteAssessment }) {
       <Field label="Inverter Placement" value={assessment.inverterPlacement} />
       <Field label="Roof Area (sq ft)" value={assessment.roofAreaSqFt} />
       <Field label="Shadow Issue" value={assessment.shadowIssue} />
-      <Field
-        label="Structure Requirement"
-        value={assessment.structureRequirement}
-      />
-      <Field
-        label="Structure Direction"
-        value={assessment.structureDirection}
-      />
+      <Field label="Structure Requirement" value={assessment.structureRequirement} />
+      <Field label="Structure Direction" value={assessment.structureDirection} />
       <Field label="Earth Pit Space" value={assessment.earthPitSpace} />
       <Field
         label="Panel Uploading Feasibility"
         value={assessment.panelUploadingFeasibility}
       />
-      <Field
-        label="Recommended Capacity"
-        value={assessment.recommendedSystemCapacity}
-      />
+      <Field label="Recommended Capacity" value={assessment.recommendedSystemCapacity} />
       <Field label="Assessed By" value={assessment.assessedBy?.name} />
       <Field label="Completed At" value={formatDate(assessment.completedAt)} />
       {assessment.customerInstructions && (
@@ -1016,9 +979,7 @@ function SiteAssessmentDetail({ assessment }: { assessment: SiteAssessment }) {
           <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
             Customer Instructions
           </p>
-          <p className="mt-1 text-xs text-gray-700">
-            {assessment.customerInstructions}
-          </p>
+          <p className="mt-1 text-xs text-gray-700">{assessment.customerInstructions}</p>
         </div>
       )}
     </div>
@@ -1079,6 +1040,31 @@ function CompletionReportDetail({ report }: { report: CompletionReport }) {
           </p>
         </div>
       )}
+
+      {report.clientSignature ? (
+        <div className="mt-3 rounded-lg border border-gray-200 bg-white p-3">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+            Customer Digital Signature
+          </p>
+          <div className="mt-2 flex items-center gap-3">
+            <img
+              src={report.clientSignature}
+              alt="Customer Signature"
+              className="h-14 w-auto max-w-[200px] object-contain rounded border border-gray-100 bg-white p-1"
+            />
+            <span className="text-xs text-emerald-600 font-medium bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+              Signed by Customer
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-3 rounded-lg border border-gray-200 bg-white p-3">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+            Customer Digital Signature
+          </p>
+          <p className="mt-1 text-xs text-gray-400 italic">Not Provided</p>
+        </div>
+      )}
     </div>
   );
 }
@@ -1094,21 +1080,192 @@ function FinancialsTab({
   invoices: Invoice[];
   projects: ProjectDetail[];
 }) {
-  const allProjectInvoices = projects.flatMap((project) =>
-    project.invoices.map((invoice) => ({
-      ...invoice,
-      projectLabel: project.projectCode,
-    })),
+  const project = projects[0] ?? null;
+
+  // Single source of truth for payments:
+  // Collect all payments belonging to the project(s) as well as any linked invoices, deduplicated by id
+  const paymentMap = new Map<string, Payment>();
+  projects.forEach((proj) => {
+    (proj.payments ?? []).forEach((p) => paymentMap.set(p.id, p));
+    (proj.invoices ?? []).flatMap((inv) => inv.payments ?? []).forEach((p) => paymentMap.set(p.id, p));
+  });
+  invoices.flatMap((inv) => inv.payments ?? []).forEach((p) => paymentMap.set(p.id, p));
+
+  const allPayments = Array.from(paymentMap.values()).sort(
+    (a, b) => new Date(b.paidAt).getTime() - new Date(a.paidAt).getTime(),
   );
+
+  // Invoices deduplicated by id (removes duplicate customer-level vs project-level)
+  const invoiceMap = new Map<string, Invoice & { projectLabel?: string }>();
+  projects.forEach((proj) => {
+    (proj.invoices ?? []).forEach((inv) => {
+      invoiceMap.set(inv.id, { ...inv, projectLabel: proj.projectCode });
+    });
+  });
+  invoices.forEach((inv) => {
+    if (!invoiceMap.has(inv.id)) {
+      invoiceMap.set(inv.id, {
+        ...inv,
+        projectLabel: inv.project?.projectCode,
+      });
+    }
+  });
+  const displayInvoices = Array.from(invoiceMap.values());
+  const latestInvoice = displayInvoices[0] ?? null;
+
+  const latestQuotation =
+    project?.quotation ??
+    quotations.find((q) => q.status === "APPROVED" && q.isLatestVersion) ??
+    quotations[0] ??
+    null;
+
+  const quotationAmount = latestQuotation
+    ? parseFloat(latestQuotation.finalAmount || "0")
+    : 0;
+
+  // Total Project Amount: Latest invoice amount. If no invoice exists, use the quotation's final amount.
+  const totalProjectAmount = latestInvoice
+    ? parseFloat(latestInvoice.amount || "0")
+    : quotationAmount;
+
+  // Total Paid: Sum of ALL payments belonging to the project
+  const totalPaid = allPayments.reduce(
+    (sum, p) => sum + parseFloat(p.amount || "0"),
+    0,
+  );
+
+  // Balance: Project Amount - Total Paid (minimum zero)
+  const balanceAmount = Math.max(0, totalProjectAmount - totalPaid);
+
+  const paymentStatus =
+    totalProjectAmount > 0
+      ? totalPaid >= totalProjectAmount - 1
+        ? "Fully Paid"
+        : totalPaid > 0
+          ? "Partially Paid"
+          : "Pending"
+      : "Pending";
 
   return (
     <div className="flex flex-col gap-5">
+      {/* Financial Overview / Snapshot */}
+      <div className="rounded-xl border border-gray-200 bg-white p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <SectionHeader icon={Banknote} title="Financial Overview" />
+          <span
+            className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+              paymentStatus === "Fully Paid"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : paymentStatus === "Partially Paid"
+                  ? "border-amber-200 bg-amber-50 text-amber-700"
+                  : "border-gray-200 bg-gray-50 text-gray-600"
+            }`}
+          >
+            {paymentStatus}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+              {latestInvoice ? "Total Invoice Amount" : "Quotation Amount"}
+            </p>
+            <p className="mt-1 text-sm font-extrabold text-gray-900">
+              {formatCurrency(totalProjectAmount)}
+            </p>
+          </div>
+
+          <div className="rounded-lg border border-emerald-100 bg-emerald-50/60 p-3">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-600">
+              Total Paid
+            </p>
+            <p className="mt-1 text-sm font-extrabold text-emerald-700">
+              {formatCurrency(totalPaid)}
+            </p>
+          </div>
+
+          <div className="rounded-lg border border-amber-100 bg-amber-50/60 p-3">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-amber-600">
+              Balance
+            </p>
+            <p className="mt-1 text-sm font-extrabold text-amber-700">
+              {formatCurrency(balanceAmount)}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Payment History */}
       <div>
         <SectionHeader
-          icon={FileText}
-          title="Quotations"
-          count={quotations.length}
+          icon={Banknote}
+          title="Payment History"
+          count={allPayments.length}
         />
+        {allPayments.length === 0 ? (
+          <EmptyState label="No payment records found for this project." />
+        ) : (
+          <div className="flex flex-col gap-2">
+            {allPayments.map((payment) => (
+              <div
+                key={payment.id}
+                className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-3 transition-colors hover:bg-gray-50"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                    <Banknote size={15} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-gray-800">
+                      {formatCurrency(payment.amount)}
+                    </p>
+                    <p className="mt-0.5 truncate text-[11px] text-gray-400">
+                      {titleCase(payment.paymentMode)}
+                      {payment.transactionId
+                        ? ` · Txn: ${payment.transactionId}`
+                        : payment.receiptNumber
+                          ? ` · Receipt: ${payment.receiptNumber}`
+                          : ""}
+                    </p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className="text-xs font-semibold text-gray-600">
+                    {formatDate(payment.paidAt)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Invoices (Deduplicated project & customer invoices) */}
+      <div>
+        <SectionHeader
+          icon={Receipt}
+          title="Invoices"
+          count={displayInvoices.length}
+        />
+        {displayInvoices.length === 0 ? (
+          <EmptyState label="No invoices generated" />
+        ) : (
+          <div className="flex flex-col gap-2">
+            {displayInvoices.map((invoice) => (
+              <InvoiceRow
+                key={invoice.id}
+                invoice={invoice}
+                projectLabel={invoice.projectLabel}
+                totalPaidOverride={totalPaid}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Quotations */}
+      <div>
+        <SectionHeader icon={FileText} title="Quotations" count={quotations.length} />
         {quotations.length === 0 ? (
           <EmptyState label="No quotations raised" />
         ) : (
@@ -1121,18 +1278,9 @@ function FinancialsTab({
                 badge={<StatusBadge status={quotation.status} />}
               >
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  <Field
-                    label="Amount"
-                    value={formatCurrency(quotation.amount)}
-                  />
-                  <Field
-                    label="Discount"
-                    value={formatCurrency(quotation.discount)}
-                  />
-                  <Field
-                    label="GST"
-                    value={formatCurrency(quotation.gstAmount)}
-                  />
+                  <Field label="Amount" value={formatCurrency(quotation.amount)} />
+                  <Field label="Discount" value={formatCurrency(quotation.discount)} />
+                  <Field label="GST" value={formatCurrency(quotation.gstAmount)} />
                   <Field
                     label="Additional Charges"
                     value={formatCurrency(quotation.additionalCharges)}
@@ -1150,62 +1298,18 @@ function FinancialsTab({
                     value={titleCase(quotation.documentStatus)}
                   />
                   <Field label="Created By" value={quotation.createdBy?.name} />
-                  <Field
-                    label="Approved By"
-                    value={quotation.approvedBy?.name}
-                  />
+                  <Field label="Approved By" value={quotation.approvedBy?.name} />
                   <Field
                     label="Quotation Date"
                     value={formatDate(quotation.quotationDate)}
                   />
-                  <Field
-                    label="Locked"
-                    value={quotation.isLocked ? "Yes" : "No"}
-                  />
+                  <Field label="Locked" value={quotation.isLocked ? "Yes" : "No"} />
                   <Field
                     label="Latest Version"
                     value={quotation.isLatestVersion ? "Yes" : "No"}
                   />
                 </div>
               </Collapsible>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div>
-        <SectionHeader
-          icon={Receipt}
-          title="Customer-Level Invoices"
-          count={invoices.length}
-        />
-        {invoices.length === 0 ? (
-          <EmptyState label="No customer-level invoices" />
-        ) : (
-          <div className="flex flex-col gap-2">
-            {invoices.map((invoice) => (
-              <InvoiceRow key={invoice.id} invoice={invoice} />
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div>
-        <SectionHeader
-          icon={Banknote}
-          title="Project Invoices"
-          count={allProjectInvoices.length}
-        />
-        {allProjectInvoices.length === 0 ? (
-          <EmptyState label="No project invoices" />
-        ) : (
-          <div className="flex flex-col gap-2">
-            {allProjectInvoices.map((invoice) => (
-              <InvoiceRow
-                key={invoice.id}
-                invoice={invoice}
-                projectLabel={invoice.projectLabel}
-              />
             ))}
           </div>
         )}
@@ -1217,14 +1321,21 @@ function FinancialsTab({
 function InvoiceRow({
   invoice,
   projectLabel,
+  totalPaidOverride,
 }: {
   invoice: Invoice;
   projectLabel?: string;
+  totalPaidOverride?: number;
 }) {
-  const totalPaid = invoice.payments.reduce(
-    (sum, payment) => sum + parseFloat(payment.amount || "0"),
-    0,
-  );
+  const invoicePaid =
+    typeof totalPaidOverride === "number"
+      ? totalPaidOverride
+      : invoice.payments.reduce(
+          (sum, payment) => sum + parseFloat(payment.amount || "0"),
+          0,
+        );
+  const invoiceAmount = parseFloat(invoice.amount || "0");
+  const balance = Math.max(0, invoiceAmount - invoicePaid);
 
   return (
     <Collapsible
@@ -1235,17 +1346,14 @@ function InvoiceRow({
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Field label="Invoice Date" value={formatDate(invoice.invoiceDate)} />
         <Field label="Amount" value={formatCurrency(invoice.amount)} />
-        <Field label="Total Paid" value={formatCurrency(totalPaid)} />
-        <Field
-          label="Balance"
-          value={formatCurrency(parseFloat(invoice.amount) - totalPaid)}
-        />
+        <Field label="Total Paid" value={formatCurrency(invoicePaid)} />
+        <Field label="Balance" value={formatCurrency(balance)} />
       </div>
 
       {invoice.payments.length > 0 && (
         <div className="mt-3">
           <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400">
-            Payments
+            Payments on this Invoice
           </p>
           <div className="flex flex-col gap-1.5">
             {invoice.payments.map((payment) => (
@@ -1256,12 +1364,8 @@ function InvoiceRow({
                 <span className="font-semibold text-gray-700">
                   {formatCurrency(payment.amount)}
                 </span>
-                <span className="text-gray-400">
-                  {titleCase(payment.paymentMode)}
-                </span>
-                <span className="text-gray-400">
-                  {formatDate(payment.paidAt)}
-                </span>
+                <span className="text-gray-400">{titleCase(payment.paymentMode)}</span>
+                <span className="text-gray-400">{formatDate(payment.paidAt)}</span>
               </div>
             ))}
           </div>
@@ -1333,11 +1437,7 @@ function SiteAndDocumentsTab({
       </div>
 
       <div>
-        <SectionHeader
-          icon={ClipboardList}
-          title="Documents"
-          count={documents.length}
-        />
+        <SectionHeader icon={ClipboardList} title="Documents" count={documents.length} />
         {documents.length === 0 ? (
           <EmptyState label="No documents collected" />
         ) : (
@@ -1352,24 +1452,19 @@ function SiteAndDocumentsTab({
                     {doc.customDocumentName || doc.document.name}
                   </p>
                   <span
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
-                      doc.isCompleted
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                        : "border-amber-200 bg-amber-50 text-amber-700"
-                    }`}
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${doc.isCompleted
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                      : "border-amber-200 bg-amber-50 text-amber-700"
+                      }`}
                   >
                     {doc.isCompleted ? "Completed" : "Pending"}
                   </span>
                 </div>
                 {doc.documentValue && (
-                  <p className="mt-1 text-[11px] text-gray-500">
-                    {doc.documentValue}
-                  </p>
+                  <p className="mt-1 text-[11px] text-gray-500">{doc.documentValue}</p>
                 )}
                 {doc.remarks && (
-                  <p className="mt-1 text-[11px] italic text-gray-400">
-                    {doc.remarks}
-                  </p>
+                  <p className="mt-1 text-[11px] italic text-gray-400">{doc.remarks}</p>
                 )}
               </div>
             ))}
@@ -1378,11 +1473,7 @@ function SiteAndDocumentsTab({
       </div>
 
       <div>
-        <SectionHeader
-          icon={MessageSquare}
-          title="Remarks"
-          count={remarks.length}
-        />
+        <SectionHeader icon={MessageSquare} title="Remarks" count={remarks.length} />
         {remarks.length === 0 ? (
           <EmptyState label="No remarks added" />
         ) : (
@@ -1441,20 +1532,14 @@ function ActivityTab({
                 <Clock size={14} className="shrink text-gray-400" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-gray-700">
-                    {entry.fromStage ? titleCase(entry.fromStage) : "New Lead"}{" "}
-                    &rarr;{" "}
-                    <span className="font-bold">
-                      {titleCase(entry.toStage)}
-                    </span>
+                    {entry.fromStage ? titleCase(entry.fromStage) : "New Lead"} &rarr;{" "}
+                    <span className="font-bold">{titleCase(entry.toStage)}</span>
                   </p>
                   <p className="text-[11px] text-gray-400">
-                    {entry.changedBy.name} &middot;{" "}
-                    {formatDateTime(entry.changedAt)}
+                    {entry.changedBy.name} &middot; {formatDateTime(entry.changedAt)}
                   </p>
                   {entry.note && (
-                    <p className="mt-0.5 text-[11px] text-gray-500">
-                      {entry.note}
-                    </p>
+                    <p className="mt-0.5 text-[11px] text-gray-500">{entry.note}</p>
                   )}
                 </div>
               </div>
@@ -1479,20 +1564,14 @@ function ActivityTab({
                 className="rounded-lg border border-gray-200 bg-gray-50 p-3"
               >
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-gray-700">
-                    {activity.action}
-                  </p>
+                  <p className="text-xs font-semibold text-gray-700">{activity.action}</p>
                   <p className="text-[11px] text-gray-400">
                     {formatDateTime(activity.createdAt)}
                   </p>
                 </div>
-                <p className="mt-0.5 text-[11px] text-gray-400">
-                  {activity.user.name}
-                </p>
+                <p className="mt-0.5 text-[11px] text-gray-400">{activity.user.name}</p>
                 {activity.notes && (
-                  <p className="mt-1 text-[11px] text-gray-500">
-                    {activity.notes}
-                  </p>
+                  <p className="mt-1 text-[11px] text-gray-500">{activity.notes}</p>
                 )}
               </div>
             ))}
@@ -1501,11 +1580,7 @@ function ActivityTab({
       </div>
 
       <div>
-        <SectionHeader
-          icon={Calendar}
-          title="Reminders"
-          count={reminders.length}
-        />
+        <SectionHeader icon={Calendar} title="Reminders" count={reminders.length} />
         {reminders.length === 0 ? (
           <EmptyState label="No reminders set" />
         ) : (
@@ -1516,9 +1591,7 @@ function ActivityTab({
                 className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 p-3"
               >
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-gray-700">
-                    {reminder.title}
-                  </p>
+                  <p className="text-xs font-semibold text-gray-700">{reminder.title}</p>
                   <p className="text-[11px] text-gray-400">
                     {titleCase(reminder.type)} &middot; Due{" "}
                     {formatDateTime(reminder.dueAt)} &middot; Assigned to{" "}
@@ -1542,11 +1615,7 @@ function ActivityTab({
 
 //  CONVERSATIONS TAB
 
-function ConversationsTab({
-  conversations,
-}: {
-  conversations: Conversation[];
-}) {
+function ConversationsTab({ conversations }: { conversations: Conversation[] }) {
   if (conversations.length === 0)
     return <EmptyState label="No conversations linked to this customer" />;
 
@@ -1556,9 +1625,7 @@ function ConversationsTab({
         <Collapsible
           key={conversation.id}
           title={
-            conversation.displayName ||
-            conversation.username ||
-            conversation.platform
+            conversation.displayName || conversation.username || conversation.platform
           }
           subtitle={`${titleCase(conversation.platform)} · ${conversation.messages.length} messages`}
           badge={<StatusBadge status={conversation.status} />}
@@ -1570,19 +1637,15 @@ function ConversationsTab({
               conversation.messages.map((message) => (
                 <div
                   key={message.id}
-                  className={`max-w-[85%] rounded-lg px-3 py-2 text-xs ${
-                    message.direction === "OUTBOUND"
-                      ? "ml-auto bg-[#1d6fa4] text-white"
-                      : "bg-gray-100 text-gray-700"
-                  }`}
+                  className={`max-w-[85%] rounded-lg px-3 py-2 text-xs ${message.direction === "OUTBOUND"
+                    ? "ml-auto bg-[#1d6fa4] text-white"
+                    : "bg-gray-100 text-gray-700"
+                    }`}
                 >
                   <p>{message.text}</p>
                   <p
-                    className={`mt-1 text-[10px] ${
-                      message.direction === "OUTBOUND"
-                        ? "text-blue-100"
-                        : "text-gray-400"
-                    }`}
+                    className={`mt-1 text-[10px] ${message.direction === "OUTBOUND" ? "text-blue-100" : "text-gray-400"
+                      }`}
                   >
                     {formatDateTime(message.createdAt)}
                   </p>

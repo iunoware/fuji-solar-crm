@@ -5,6 +5,11 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 import {
+  hasQualifyingInstallationRecord,
+  isInstallationOrSubsequentStage,
+  INSTALLATION_VALIDATION_ERROR_MESSAGE,
+} from "@/lib/installation-validation";
+import {
   buildCompletionReportData,
   validateCompletionReport,
 } from "@/lib/completion-report";
@@ -331,15 +336,33 @@ export async function POST(
         if (isCompleting) {
           const reportData = buildCompletionReportData(completionReportData, remarks);
 
-          await tx.projectCompletionReport.create({
-            data: {
-              customerId: project.customerId,
-              projectId: project.id,
-              submittedById: currentUser.id,
-              ...reportData,
-              siteEngineerId: project.assignedEngineerId,
-            },
+          const existingReportInTx = await tx.projectCompletionReport.findFirst({
+            where: { projectId: project.id },
           });
+
+          if (existingReportInTx) {
+            await tx.projectCompletionReport.update({
+              where: { id: existingReportInTx.id },
+              data: {
+                ...reportData,
+                clientSignature:
+                  reportData.clientSignature ||
+                  existingReportInTx.clientSignature ||
+                  null,
+                siteEngineerId: project.assignedEngineerId,
+              },
+            });
+          } else {
+            await tx.projectCompletionReport.create({
+              data: {
+                customerId: project.customerId,
+                projectId: project.id,
+                submittedById: currentUser.id,
+                ...reportData,
+                siteEngineerId: project.assignedEngineerId,
+              },
+            });
+          }
 
           await tx.project.update({
             where: { id: project.id },
@@ -367,30 +390,23 @@ export async function POST(
           });
         }
 
-        if (reportData) {
-          await tx.projectCompletionReport.create({
-            data: {
-              customerId: project.customerId,
-              projectId: project.id,
-              submittedById: currentUser.id,
-              siteEngineerId: project.assignedEngineerId,
-              ...reportData,
-              transitionNote: remarks,
-            },
-          });
-
-          await tx.project.update({
-            where: { id: project.id },
-            data: { actualCompletionDate: reportData.installationDate },
-          });
-        }
-
         const targetPipelineStage = getTargetPipelineStage(stageId, projectStatus);
 
         if (
           targetPipelineStage &&
           shouldAdvancePipeline(project.customer.currentStage, targetPipelineStage)
         ) {
+          if (isInstallationOrSubsequentStage(targetPipelineStage)) {
+            const qualifying = await hasQualifyingInstallationRecord(
+              tx,
+              project.customerId,
+              [project.id],
+            );
+            if (!qualifying) {
+              throw new ApiError(400, INSTALLATION_VALIDATION_ERROR_MESSAGE);
+            }
+          }
+
           await tx.customer.update({
             where: {
               id: project.customerId,
