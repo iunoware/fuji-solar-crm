@@ -1847,6 +1847,13 @@ model StreetLightQuotation {
   poleHeight     String? @db.VarChar(100)
   autonomyDays   Int?
   luminaireType  String? @db.VarChar(150)
+  // Template-driven fields
+  lightModel     String? @db.VarChar(150)
+  ledDescription String? @db.VarChar(255)
+  solarPanelQty  Int?    @default(1)
+  batteryQty     Int?    @default(1)
+  ledQty         Int?    @default(1)
+  poleQty        Int?    @default(1)
 
   // Payment & Warranty & Specs
   paymentTerms             String? @db.Text
