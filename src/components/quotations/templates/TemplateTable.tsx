@@ -173,12 +173,12 @@ export default function TemplateTable({
                           <FileUp size={12} /> Replace Layout
                         </button>
 
-                        <button
+                        {/* <button
                           onClick={() => { onDuplicate(temp); setActiveDropdownId(null); }}
                           className="w-full px-3 py-1.5 hover:bg-slate-50 text-[11px] font-bold text-slate-650 flex items-center gap-2 cursor-pointer border-none bg-transparent"
                         >
                           <Copy size={12} /> Duplicate
-                        </button>
+                        </button> */}
 
                         <button
                           onClick={() => { onDownload(temp); setActiveDropdownId(null); }}
