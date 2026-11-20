@@ -264,12 +264,14 @@ export default function ProjectsPage() {
   const [cities, setCities] = useState<Array<{ id: string; name: string }>>([]);
 
   const [isLoading, setIsLoading] = useState(true);
+  const [firstLoadDone, setFirstLoadDone] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
   const [accessDenied, setAccessDenied] = useState(false);
 
   // Filter and selection states lifted from ProjectsTable
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [stageFilter, setStageFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [engineerFilter, setEngineerFilter] = useState("All");
@@ -361,6 +363,11 @@ export default function ProjectsPage() {
     }
   }, []);
 
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery), 500);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
   // Fetch projects list
   const fetchData = useCallback(
     async (isSilent = false) => {
@@ -370,7 +377,8 @@ export default function ProjectsPage() {
 
         const params = new URLSearchParams();
         params.set("backend", "true");
-        params.set("search", searchQuery);
+        // params.set("search", searchQuery);
+        params.set("search", debouncedSearch);
         params.set("stage", stageFilter);
         params.set("status", statusFilter);
         params.set("engineer", engineerFilter);
@@ -426,10 +434,11 @@ export default function ProjectsPage() {
       } finally {
         setIsLoading(false);
         setIsRefreshing(false);
+        setFirstLoadDone(true);
       }
     },
     [
-      searchQuery,
+      debouncedSearch,
       stageFilter,
       statusFilter,
       engineerFilter,
@@ -615,7 +624,7 @@ export default function ProjectsPage() {
     return <AccessDeniedScreen />;
   }
 
-  if (isLoading) {
+  if (isLoading && !firstLoadDone) {
     return (
       <div className="flex flex-col h-full w-full bg-gray-50 items-center justify-center p-8  animate-in fade-in duration-300">
         <div className="flex flex-col items-center gap-3 bg-white p-6.5 rounded-2xl border border-gray-200 shadow-sm max-w-sm w-full text-center">
