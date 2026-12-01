@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 "use client";
 
 import { useEffect } from "react";
@@ -72,23 +73,26 @@ export function getDefaultComponents(
         let quantity = c.quantity;
 
         if (c.componentName === "Solar PV Modules") {
-          make = params.panelBrand || c.make;
-          description = params.panelWattage
-            ? `${params.panelWattage} wp`
-            : c.description;
+          // make = params.panelBrand || c.make;
+          make = c.make;
+          // description = params.panelWattage ? `${params.panelWattage} wp` : c.description;
+          description = c.description;
           quantity = params.panelQuantity
             ? String(params.panelQuantity).padStart(2, "0")
             : c.quantity;
         } else if (c.componentName === "Solar Inverter") {
-          make = params.inverterBrand || c.make;
-          description = params.inverterModel || c.description;
+          // make = params.inverterBrand || c.make;
+          make = c.make;
+          // description = params.inverterModel || c.description;
+          description = c.description;
         } else if (c.componentName === "Structures") {
-          make = "Reputed";
-          description = params.structureType || c.description;
+          // make = "Reputed";
+          // description = params.structureType || c.description;
+          description = c.description;
           quantity = params.systemCapacity
-            ? (params.systemCapacity.toLowerCase().includes("kw")
-                ? params.systemCapacity
-                : `${params.systemCapacity} kw`)
+            ? params.systemCapacity.toLowerCase().includes("kw")
+              ? params.systemCapacity
+              : `${params.systemCapacity} kw`
             : c.quantity;
         }
 
@@ -152,24 +156,21 @@ export function getDefaultComponents(
       {
         componentName: "GI Mounting Structure",
         make: "Hot-Dip Galvanized",
-        description:
-          params.giStructureHeight || "3–5 ft Ground Array Structure",
+        description: params.giStructureHeight || "3–5 ft Ground Array Structure",
         quantity: "1 Set",
         displayOrder: 4,
       },
       {
         componentName: "Earthing & Protection Kit",
         make: "Reputed",
-        description:
-          "Copper Bonded Chemical Earth Electrodes & Lightning Protection Kit",
+        description: "Copper Bonded Chemical Earth Electrodes & Lightning Protection Kit",
         quantity: "1 Set",
         displayOrder: 5,
       },
       {
         componentName: "Cables & Plumbing Accessories",
         make: "Polycab / Finolex",
-        description:
-          "Submersible Flat Cable, Safety Rope & HD Pipe Accessories",
+        description: "Submersible Flat Cable, Safety Rope & HD Pipe Accessories",
         quantity: "1 Set",
         displayOrder: 6,
       },
@@ -200,8 +201,7 @@ export default function QuotationComponentsEditor({
   giStructureHeight,
 }: QuotationComponentsEditorProps) {
   // Generic components table is used for Solar System and Solar Water Pump. Disabled for Water Heater and Street Light.
-  const isSupported =
-    category === "Solar System" || category === "Solar Water Pump";
+  const isSupported = category === "Solar System" || category === "Solar Water Pump";
 
   // Auto-initialize components if empty
   useEffect(() => {
@@ -351,9 +351,7 @@ export default function QuotationComponentsEditor({
                   <input
                     type="text"
                     value={row.make || ""}
-                    onChange={(e) =>
-                      handleFieldChange(idx, "make", e.target.value)
-                    }
+                    onChange={(e) => handleFieldChange(idx, "make", e.target.value)}
                     placeholder="e.g. Reputed"
                     className="w-full px-2.5 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold text-slate-800 outline-none focus:ring-1 focus:ring-[#1d6fa4] transition"
                   />
@@ -377,9 +375,7 @@ export default function QuotationComponentsEditor({
                   <input
                     type="text"
                     value={row.quantity || ""}
-                    onChange={(e) =>
-                      handleFieldChange(idx, "quantity", e.target.value)
-                    }
+                    onChange={(e) => handleFieldChange(idx, "quantity", e.target.value)}
                     placeholder="e.g. 09 / As need"
                     className="w-full px-2.5 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-semibold text-slate-800 outline-none focus:ring-1 focus:ring-[#1d6fa4] transition"
                   />
@@ -405,8 +401,8 @@ export default function QuotationComponentsEditor({
       <div className="flex items-center justify-between text-[10.5px] text-slate-500 font-semibold select-none pt-1">
         <span className="flex items-center gap-1">
           <CheckCircle2 size={13} className="text-emerald-600" />
-          S.NO. is automatically generated from row order and updates when rows
-          are added, removed, or reordered.
+          S.NO. is automatically generated from row order and updates when rows are added,
+          removed, or reordered.
         </span>
         <span>Total Components: {components.length}</span>
       </div>
