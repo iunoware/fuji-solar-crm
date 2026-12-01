@@ -344,12 +344,12 @@ export async function POST(request: Request) {
 
     const project = await getProjectOrThrow(projectId);
 
-    if (
-      currentUser.role === UserRole.CITY_ADMIN &&
-      project.customer.cityId !== currentUser.cityId
-    ) {
-      throw new ApiError(403, "You cannot issue materials to another city's project");
-    }
+    // if (
+    //   currentUser.role === UserRole.CITY_ADMIN &&
+    //   project.customer.cityId !== currentUser.cityId
+    // ) {
+    //   throw new ApiError(403, "You cannot issue materials to another city's project");
+    // }
 
     const normalizedItems = body.items.map((item, index) => {
       const row = readJsonObject(item);
