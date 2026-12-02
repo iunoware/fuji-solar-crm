@@ -10,6 +10,7 @@ import {
   isInstallationOrSubsequentStage,
   INSTALLATION_VALIDATION_ERROR_MESSAGE,
 } from "@/lib/installation-validation";
+import { ensureProjectForApprovedQuotation } from "@/lib/project-service";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
@@ -101,6 +102,10 @@ export async function GET() {
         city: true,
         assignedUser: true, // Sales person
         siteAssessor: true,
+        quotations: {
+          where: { deletedAt: null, isLatestVersion: true },
+          select: { id: true, status: true },
+        },
         siteAssessments: {
           include: {
             assessedBy: {
@@ -365,6 +370,48 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: perm.reason }, { status: 403 });
     }
 
+    // Moving to Customer Approved needs a quotation that was approved by the manager and sent
+    let quotationIdForProject: string | null = null;
+
+    if (
+      toStage === PipelineStage.QUOTATION_APPROVED &&
+      fromStage !== PipelineStage.QUOTATION_APPROVED
+    ) {
+      const sentQuotation = await prisma.quotation.findFirst({
+        where: {
+          customerId,
+          deletedAt: null,
+          isLatestVersion: true,
+          status: "SENT",
+        },
+        orderBy: { updatedAt: "desc" },
+        select: { id: true },
+      });
+
+      if (!sentQuotation) {
+        const approvedQuotation = await prisma.quotation.findFirst({
+          where: {
+            customerId,
+            deletedAt: null,
+            isLatestVersion: true,
+            status: "APPROVED",
+          },
+          select: { id: true },
+        });
+
+        return NextResponse.json(
+          {
+            error: approvedQuotation
+              ? "Mark the quotation as sent before moving to Customer Approved."
+              : "This quotation is not approved by the manager.",
+          },
+          { status: 400 },
+        );
+      }
+
+      quotationIdForProject = sentQuotation.id;
+    }
+
     if (isInstallationOrSubsequentStage(toStage)) {
       const qualifying = await hasQualifyingInstallationRecord(
         prisma,
@@ -380,6 +427,11 @@ export async function PATCH(request: Request) {
     }
 
     const updatedCustomer = await prisma.$transaction(async (tx) => {
+      // Manual move to Customer Approved: create the project from the sent quotation
+      if (quotationIdForProject) {
+        await ensureProjectForApprovedQuotation(quotationIdForProject, user.id, tx);
+      }
+
       // Create Project if required and not present
       if (requiresProject && !hasExistingProject && projectData) {
         const existingProjectCheck = await tx.project.findFirst({
@@ -407,7 +459,7 @@ export async function PATCH(request: Request) {
           const approvedQuotation = await tx.quotation.findFirst({
             where: {
               customerId: customerId,
-              status: "APPROVED",
+              status: { in: ["APPROVED", "SENT"] },
             },
             orderBy: { updatedAt: "desc" },
           });

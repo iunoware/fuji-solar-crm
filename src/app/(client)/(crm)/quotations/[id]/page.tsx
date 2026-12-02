@@ -27,6 +27,7 @@ import DocumentDownloadCenter from "@/components/quotations/details/DocumentDown
 import RejectModal from "@/components/quotations/approval/RejectModal";
 import RevisionHistoryCard from "@/components/quotations/details/RevisionHistoryCard";
 import QuotationDownloadOverlay from "@/components/quotations/QuotationDownloadOverlay";
+import { Modal } from "@/components/ui/Modal";
 
 import { downloadQuotationPdf } from "@/lib/quotation-download";
 
@@ -220,6 +221,7 @@ export default function ViewQuotationPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
   const [isApprovingProject, setIsApprovingProject] = useState(false);
+  const [isApproveProjectOpen, setIsApproveProjectOpen] = useState(false);
 
   const isSuperAdmin =
     String(currentUser?.role) === "SUPER_ADMIN" ||
@@ -403,14 +405,15 @@ export default function ViewQuotationPage() {
 
   const handleApproveProject = async () => {
     if (!quotation || isApprovingProject) return;
-    if (
-      !confirm(
-        "Did the customer approve this quotation? This will move the customer to Customer Approved and create the project.",
-      )
-    ) {
-      return;
-    }
+    // if (
+    //   !confirm(
+    //     "Did the customer approve this quotation? This will move the customer to Customer Approved and create the project.",
+    //   )
+    // ) {
+    //   return;
+    // }
     setIsApprovingProject(true);
+
     try {
       const res = await fetch(`/api/quotations/${id}/approve-project`, {
         method: "POST",
@@ -427,6 +430,7 @@ export default function ViewQuotationPage() {
       toast.error(err.message || "Failed to approve project.");
     } finally {
       setIsApprovingProject(false);
+      setIsApproveProjectOpen(false);
     }
   };
 
@@ -667,8 +671,46 @@ export default function ViewQuotationPage() {
         onPdfClick={handlePdfDownload}
         onSendToCustomer={handleSendToCustomer}
         onCreateRevision={handleCreateRevision}
-        onApproveProject={handleApproveProject}
+        // onApproveProject={handleApproveProject}
+        onApproveProject={() => setIsApproveProjectOpen(true)}
       />
+
+      {/* Approve Project Modal */}
+      {isApproveProjectOpen && (
+        <Modal
+          title="Approve Project"
+          onClose={() => {
+            if (!isApprovingProject) setIsApproveProjectOpen(false);
+          }}
+        >
+          <p className="m-0 text-sm text-slate-600">
+            Did the customer approve quotation{" "}
+            <strong className="text-slate-900">
+              {quotation.quotationNumber || quotation.id}
+            </strong>
+            ? This will move the customer to Customer Approved and create the project.
+          </p>
+
+          <div className="mt-6 flex items-center justify-end gap-2.5">
+            <button
+              type="button"
+              disabled={isApprovingProject}
+              onClick={() => setIsApproveProjectOpen(false)}
+              className="cursor-pointer rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isApprovingProject}
+              onClick={handleApproveProject}
+              className="cursor-pointer rounded-lg border-none bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+            >
+              {isApprovingProject ? "Approving..." : "Yes, Approve Project"}
+            </button>
+          </div>
+        </Modal>
+      )}
 
       {/* Reject Modal */}
       {isRejectModalOpen && (

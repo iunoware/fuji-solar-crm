@@ -1,3 +1,6 @@
+// src\app\(client)\(crm)\invoices\page.tsx
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
@@ -17,13 +20,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 type InvoiceDisplayStatus =
@@ -281,9 +278,7 @@ function Modal({
 
 function Label({ children }: { children: ReactNode }) {
   return (
-    <label className="mb-1.5 block text-xs font-semibold text-gray-700">
-      {children}
-    </label>
+    <label className="mb-1.5 block text-xs font-semibold text-gray-700">{children}</label>
   );
 }
 
@@ -378,8 +373,7 @@ export default function InvoicesPage() {
   const [statusFilter, setStatusFilter] = useState("All");
 
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
-  const [selectedInvoiceRow, setSelectedInvoiceRow] =
-    useState<InvoiceRow | null>(null);
+  const [selectedInvoiceRow, setSelectedInvoiceRow] = useState<InvoiceRow | null>(null);
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [invoiceAmount, setInvoiceAmount] = useState("");
   const [invoiceDate, setInvoiceDate] = useState("");
@@ -726,10 +720,7 @@ export default function InvoicesPage() {
                   disabled={isRefreshing}
                   className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <RotateCcw
-                    size={14}
-                    className={isRefreshing ? "animate-spin" : ""}
-                  />
+                  <RotateCcw size={14} className={isRefreshing ? "animate-spin" : ""} />
                   Refresh
                 </button>
               </div>
@@ -945,9 +936,7 @@ export default function InvoicesPage() {
                         <div className="flex items-center justify-center">
                           <button
                             type="button"
-                            title={
-                              row.invoice ? "Update Invoice" : "Enter Invoice"
-                            }
+                            title={row.invoice ? "Update Invoice" : "Enter Invoice"}
                             onClick={() => openInvoiceModal(row)}
                             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-blue-600 transition-colors hover:bg-blue-50"
                           >
@@ -1002,26 +991,15 @@ export default function InvoicesPage() {
 
       {invoiceModalOpen && selectedInvoiceRow && (
         <Modal
-          title={
-            selectedInvoiceRow.invoice ? "Update Invoice" : "Enter Invoice"
-          }
+          title={selectedInvoiceRow.invoice ? "Update Invoice" : "Enter Invoice"}
           maxWidthClass="max-w-2xl"
           onClose={closeInvoiceModal}
         >
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="grid grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 md:col-span-2 sm:grid-cols-2">
-              <ReadOnlyValue
-                label="Customer"
-                value={selectedInvoiceRow.customer.name}
-              />
-              <ReadOnlyValue
-                label="Phone"
-                value={selectedInvoiceRow.customer.phone}
-              />
-              <ReadOnlyValue
-                label="City"
-                value={selectedInvoiceRow.customer.city.name}
-              />
+              <ReadOnlyValue label="Customer" value={selectedInvoiceRow.customer.name} />
+              <ReadOnlyValue label="Phone" value={selectedInvoiceRow.customer.phone} />
+              <ReadOnlyValue label="City" value={selectedInvoiceRow.customer.city.name} />
               <ReadOnlyValue
                 label="Project Code"
                 value={selectedInvoiceRow.projectCode}
@@ -1092,10 +1070,7 @@ export default function InvoicesPage() {
           </div>
 
           <div className="mt-6 flex justify-end gap-2">
-            <SecondaryButton
-              onClick={closeInvoiceModal}
-              disabled={isSubmitting}
-            >
+            <SecondaryButton onClick={closeInvoiceModal} disabled={isSubmitting}>
               Cancel
             </SecondaryButton>
 

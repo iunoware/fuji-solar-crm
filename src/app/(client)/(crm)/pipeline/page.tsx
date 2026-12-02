@@ -247,6 +247,10 @@ const getInitials = (name: string) => {
   return parts[0].substring(0, 2).toUpperCase();
 };
 
+const isManagerApproved = (customer: any) =>
+  customer.currentStage === "QUOTATION_DRAFTED" &&
+  customer.quotations?.some((q: any) => q.status === "APPROVED" || q.status === "SENT");
+
 function getProjectValue(customer: any) {
   const project = customer.projects?.[0];
   if (!project) return 0;
@@ -343,6 +347,21 @@ function checkClientPermission(currentUser: any, customer: any, toStage?: string
       allowed: false,
       reason: "Lead Registration stage is not accessible.",
     };
+  }
+
+  if (
+    toStage === "QUOTATION_APPROVED" &&
+    customer?.currentStage !== "QUOTATION_APPROVED"
+  ) {
+    const quotes = customer?.quotations || [];
+    if (!quotes.some((q: any) => q.status === "SENT")) {
+      return {
+        allowed: false,
+        reason: quotes.some((q: any) => q.status === "APPROVED")
+          ? "Mark the quotation as sent before moving to Customer Approved."
+          : "This quotation is not approved by the manager.",
+      };
+    }
   }
 
   if (toStage && isInstallationOrSubsequentStage(toStage)) {
@@ -2138,9 +2157,21 @@ export default function Pipeline() {
                                 </div>
 
                                 {/* Source badge */}
-                                {c.source && (
+                                {/* {c.source && (
                                   <div className="flex items-center gap-1.5">
                                     {getSourceBadge(c.source)}
+                                  </div>
+                                )} */}
+
+                                {/* Source + Manager Approved badges */}
+                                {(c.source || isManagerApproved(c)) && (
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    {getSourceBadge(c.source)}
+                                    {isManagerApproved(c) && (
+                                      <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold px-2 py-0.5 rounded tracking-wide">
+                                        Manager Approved
+                                      </span>
+                                    )}
                                   </div>
                                 )}
 
@@ -2619,6 +2650,12 @@ export default function Pipeline() {
                       ₹{getProjectValue(c).toLocaleString("en-IN")}
                     </span>
                   </div>
+
+                  {isManagerApproved(c) && (
+                    <span className="self-start bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold px-2 py-0.5 rounded tracking-wide">
+                      Manager Approved
+                    </span>
+                  )}
 
                   <div className="grid grid-cols-2 gap-y-2 text-[11px] text-gray-500 font-medium">
                     <div className="flex items-center gap-1">

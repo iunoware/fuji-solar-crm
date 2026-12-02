@@ -12,6 +12,7 @@ import {
   FileEdit,
   RotateCcw,
 } from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
 
 interface StatusBannerProps {
   quotation: {
@@ -24,6 +25,7 @@ interface StatusBannerProps {
     rejectedBy?: string;
     rejectedDate?: string;
     rejectionReason?: string;
+    approvedBy?: string;
     parentQuotationId?: string;
     parentQuotationNumber?: string;
   };
@@ -126,13 +128,25 @@ export default function StatusBanner({ quotation }: StatusBannerProps) {
           </div>
         </div>
 
-        <div className="hidden sm:flex shrink-0 items-center gap-1.5 bg-white/70 px-2 py-1 rounded-md border border-inherit">
+        {/* <div className="hidden sm:flex shrink-0 items-center gap-1.5 bg-white/70 px-2 py-1 rounded-md border border-inherit">
           <span className="text-[10px] text-slate-400 font-extrabold uppercase select-none leading-none tracking-wider">
             Version
           </span>
           <span className="text-xs font-black text-slate-700 leading-none">
             {quotation.version}
           </span>
+        </div> */}
+
+        <div className="flex shrink-0 items-center gap-2">
+          {quotation.approvedBy && <Badge variant="success">Manager Approved</Badge>}
+          <div className="hidden sm:flex items-center gap-1.5 bg-white/70 px-2 py-1 rounded-md border border-inherit">
+            <span className="text-[10px] text-slate-400 font-extrabold uppercase select-none leading-none tracking-wider">
+              Version
+            </span>
+            <span className="text-xs font-black text-slate-700 leading-none">
+              {quotation.version}
+            </span>
+          </div>
         </div>
       </div>
 
