@@ -183,10 +183,13 @@ export default function SiteAssessorHome({
   const myTasks = useMemo(() => {
     return allTasks
       .filter(
-        (task) => task.assignedToId === assessorId || task.assignedTo?.id === assessorId,
+        (task) =>
+          task.assignedToId === assessorId ||
+          task.assignedTo?.id === assessorId,
       )
       .sort(
-        (a, b) => new Date(a.dueAt || 0).getTime() - new Date(b.dueAt || 0).getTime(),
+        (a, b) =>
+          new Date(a.dueAt || 0).getTime() - new Date(b.dueAt || 0).getTime(),
       );
   }, [allTasks, assessorId]);
 
@@ -198,7 +201,8 @@ export default function SiteAssessorHome({
     return myTasks.filter((task) => task.status === "COMPLETED");
   }, [myTasks]);
 
-  const visibleTasks = activeTaskTab === "Pending" ? pendingTasks : completedTasks;
+  const visibleTasks =
+    activeTaskTab === "Pending" ? pendingTasks : completedTasks;
 
   const assessmentProjects = useMemo(() => {
     return myProjects.map((project) => {
@@ -319,8 +323,9 @@ export default function SiteAssessorHome({
   }, [completedAssessments]);
 
   const pendingSiteVisits = useMemo(() => {
-    return myProjects.filter((p) => p.customer?.currentStage === "SITE_VISIT_SCHEDULED")
-      .length;
+    return myProjects.filter(
+      (p) => p.customer?.currentStage === "SITE_VISIT_SCHEDULED",
+    ).length;
   }, [myProjects]);
 
   const projectsAssignedToday = useMemo(() => {
@@ -461,13 +466,12 @@ export default function SiteAssessorHome({
 
                       {project.todayScheduledDate && (
                         <p className="mt-1 text-[10px] font-bold text-[#1d6fa4]">
-                          {new Date(project.todayScheduledDate).toLocaleTimeString(
-                            "en-IN",
-                            {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            },
-                          )}
+                          {new Date(
+                            project.todayScheduledDate,
+                          ).toLocaleTimeString("en-IN", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
                         </p>
                       )}
                     </div>
@@ -500,7 +504,9 @@ export default function SiteAssessorHome({
 
         <div className="flex flex-col rounded-[20px] border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900">Tasks & Reminders</h2>
+            <h2 className="text-sm font-bold text-slate-900">
+              Tasks & Reminders
+            </h2>
 
             {/* <button
               type="button"
@@ -534,7 +540,9 @@ export default function SiteAssessorHome({
 
           <div className="mt-4 max-h-56 flex-1 space-y-3 overflow-y-auto pr-1">
             {visibleTasks.length === 0 ? (
-              <EmptyState message={`No ${activeTaskTab.toLowerCase()} tasks.`} />
+              <EmptyState
+                message={`No ${activeTaskTab.toLowerCase()} tasks.`}
+              />
             ) : (
               visibleTasks.map((task) => (
                 <div
@@ -613,7 +621,8 @@ export default function SiteAssessorHome({
             </h2>
 
             <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
-              Open a customer project to enter rooftop and technical assessment details
+              Open a customer project to enter rooftop and technical assessment
+              details
             </p>
           </div>
 
@@ -703,7 +712,9 @@ export default function SiteAssessorHome({
                       href={`/my-projects?id=${project.id}`}
                       className="block w-full rounded-lg border border-[#1d6fa4]/30 px-3 py-2 text-center text-[10px] font-bold text-[#1d6fa4] transition hover:border-[#1d6fa4] hover:bg-blue-50"
                     >
-                      {assessment ? "View / Continue Assessment" : "Start Assessment"}
+                      {assessment
+                        ? "View / Continue Assessment"
+                        : "Start Assessment"}
                     </Link>
                   </div>
                 </div>
@@ -793,7 +804,9 @@ export default function SiteAssessorHome({
         </div> */}
 
         <div className="rounded-[20px] border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-bold text-slate-900">Assessment Alerts</h2>
+          <h2 className="text-sm font-bold text-slate-900">
+            Assessment Alerts
+          </h2>
 
           <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
             Items requiring your attention
@@ -820,7 +833,9 @@ export default function SiteAssessorHome({
                   <AlertCard
                     title="Pending site assessments"
                     description={`${pendingAssessmentProjects.length} assigned ${
-                      pendingAssessmentProjects.length === 1 ? "site has" : "sites have"
+                      pendingAssessmentProjects.length === 1
+                        ? "site has"
+                        : "sites have"
                     } not been assessed yet.`}
                     type="warning"
                   />
@@ -857,7 +872,10 @@ export default function SiteAssessorHome({
               <EmptyState message="No assessment activity has been recorded yet." />
             ) : (
               recentActivity.map((assessment) => (
-                <div key={assessment.id} className="flex items-start gap-3.5 text-xs">
+                <div
+                  key={assessment.id}
+                  className="flex items-start gap-3.5 text-xs"
+                >
                   <span className="mt-0.5 rounded-lg border border-slate-200 bg-[#f5f7fb] p-1.5">
                     {assessment.status === "COMPLETED" ||
                     assessment.status === "APPROVED" ? (
@@ -925,7 +943,9 @@ function DashboardCard({
           {value}
         </span>
 
-        <span className="mt-2.5 text-[9px] font-bold text-slate-500">{description}</span>
+        <span className="mt-2.5 text-[9px] font-bold text-slate-500">
+          {description}
+        </span>
       </div>
 
       <div
@@ -968,8 +988,13 @@ function AlertCard({ title, description, type }: AlertCardProps) {
   };
 
   return (
-    <div className={`flex gap-3 rounded-xl border p-3.5 ${classes[type].container}`}>
-      <TriangleAlert size={15} className={`mt-0.5 shrink-0 ${classes[type].icon}`} />
+    <div
+      className={`flex gap-3 rounded-xl border p-3.5 ${classes[type].container}`}
+    >
+      <TriangleAlert
+        size={15}
+        className={`mt-0.5 shrink-0 ${classes[type].icon}`}
+      />
 
       <div>
         <p className="text-[11px] font-bold text-slate-900">{title}</p>

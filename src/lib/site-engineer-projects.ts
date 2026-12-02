@@ -4,21 +4,6 @@ import { PipelineStage, Prisma, ProjectStatus } from "@prisma/client";
 
 export const PROJECT_PROGRESS_ENTITY = "PROJECT_PROGRESS";
 
-// export const WORKFLOW_STAGES: Array<{
-//   id: WorkflowStageId;
-//   label: string;
-// }> = [
-//   { id: "SITE_VISIT", label: "Site Visit Completed" },
-//   { id: "SURVEY", label: "Survey Completed" },
-//   { id: "MATERIAL", label: "Material Received" },
-//   { id: "FRAME", label: "Frame Installation" },
-//   { id: "PANEL", label: "Panel Installation" },
-//   { id: "INVERTER", label: "Inverter Installation" },
-//   { id: "WIRING", label: "Wiring Completed" },
-//   { id: "TESTING", label: "Testing Completed" },
-//   { id: "NET_METER", label: "Net Meter Applied" },
-//   { id: "COMPLETED", label: "Project Completed" },
-// ];
 export const WORKFLOW_STAGES: Array<{
   id: WorkflowStageId;
   label: string;
@@ -40,17 +25,6 @@ export const WORKFLOW_STAGES: Array<{
   { id: "COMPLETED", label: "Project Completed" },
 ];
 
-// export type WorkflowStageId =
-//   | "SITE_VISIT"
-//   | "SURVEY"
-//   | "MATERIAL"
-//   | "FRAME"
-//   | "PANEL"
-//   | "INVERTER"
-//   | "WIRING"
-//   | "TESTING"
-//   | "NET_METER"
-//   | "COMPLETED";
 export type WorkflowStageId =
   | "SITE_VISIT"
   | "SURVEY"
@@ -245,16 +219,6 @@ export function getTargetPipelineStage(
     return PipelineStage.INSTALLATION_COMPLETED;
   }
 
-  // if (
-  //   stageId === "FRAME" ||
-  //   stageId === "PANEL" ||
-  //   stageId === "INVERTER" ||
-  //   stageId === "WIRING" ||
-  //   stageId === "TESTING" ||
-  //   stageId === "NET_METER"
-  // ) {
-  //   return PipelineStage.INSTALLATION_IN_PROGRESS;
-  // }
   if (isInstallationStage(stageId)) {
     return PipelineStage.INSTALLATION_IN_PROGRESS;
   }
@@ -333,19 +297,6 @@ export function buildProjectProgress(
         : null,
     });
   });
-
-  // const totalStages = WORKFLOW_STAGES.length;
-  // const completedStageIds = Array.from(completedStageIdSet);
-  // const completedStages = completedStageIds.length;
-  // const completionPercent = Math.round((completedStages / totalStages) * 100);
-
-  // return {
-  //   completedStageIds,
-  //   completionPercent,
-  //   completedStages,
-  //   totalStages,
-  //   timeline,
-  // };
 
   // Finished projects don't get the new tasks, unless they were already done
   const isFinished = project.status === ProjectStatus.COMPLETED;
