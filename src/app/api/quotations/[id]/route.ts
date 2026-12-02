@@ -1,8 +1,12 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+// src\app\api\quotations\[id]\route.ts
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
-import { PipelineStage, QuotationStatus } from "@prisma/client";
+// import { PipelineStage, QuotationStatus } from "@prisma/client";
+import { QuotationStatus } from "@prisma/client";
 import {
   dbStatusToFeStatus,
   feStatusToDbStatus,
@@ -11,7 +15,7 @@ import {
   parseQuotationDateInput,
 } from "@/lib/quotation-utils";
 import { CommercialCalculationService } from "@/lib/commercial-engine";
-import { ensureProjectForApprovedQuotation } from "@/lib/project-service";
+// import { ensureProjectForApprovedQuotation } from "@/lib/project-service";
 
 function mapDbQuotationToFe(q: any) {
   // Historical Customer Snapshot (Primary Single Source of Truth)
@@ -22,10 +26,8 @@ function mapDbQuotationToFe(q: any) {
     q.customerAddress ||
     q.customerCity,
   );
-  const customerName =
-    q.customerName || (hasSnapshot ? "" : q.customer?.name) || "N/A";
-  const mobileNumber =
-    q.customerPhone || (hasSnapshot ? "" : q.customer?.phone) || "N/A";
+  const customerName = q.customerName || (hasSnapshot ? "" : q.customer?.name) || "N/A";
+  const mobileNumber = q.customerPhone || (hasSnapshot ? "" : q.customer?.phone) || "N/A";
   const email =
     (q.customerEmail !== undefined && q.customerEmail !== null
       ? q.customerEmail
@@ -37,8 +39,7 @@ function mapDbQuotationToFe(q: any) {
     q.installationAddress ||
     (hasSnapshot ? "" : q.customer?.address) ||
     "";
-  const city =
-    q.customerCity || (hasSnapshot ? "" : q.customer?.city?.name) || "";
+  const city = q.customerCity || (hasSnapshot ? "" : q.customer?.city?.name) || "";
 
   const sol = q.solarSystemQuotation || {};
   const wp = q.waterPumpQuotation || {};
@@ -108,14 +109,11 @@ function mapDbQuotationToFe(q: any) {
         : "Residential",
     companyName: q.companyName || q.customer?.companyName || "",
     gstNumber: q.gstNumber || q.customer?.gstNumber || "",
-    contactPersonName:
-      q.contactPersonName || q.customer?.contactPersonName || "",
+    contactPersonName: q.contactPersonName || q.customer?.contactPersonName || "",
     ebNumber: sol.ebNumber || "",
     quotationDate: formatQuotationDate(q.issuedAt || q.createdAt),
     projectType: sol.projectType || "Residential",
-    subsidyScheme: q.applySubsidy
-      ? q.subsidyScheme || sol.subsidyScheme || ""
-      : "",
+    subsidyScheme: q.applySubsidy ? q.subsidyScheme || sol.subsidyScheme || "" : "",
     category: feCategory,
     variant: feVariant,
     version: feVersion,
@@ -146,8 +144,7 @@ function mapDbQuotationToFe(q: any) {
     // Additional Technical Specs
     tariff: sol.tariff || "",
     plantCapacity: sol.plantCapacity || "",
-    requiredSpace:
-      sol.requiredSpace || wp.spaceRequired || wh.spaceRequired || "",
+    requiredSpace: sol.requiredSpace || wp.spaceRequired || wh.spaceRequired || "",
     schemeType: sol.schemeType || "",
     reference: sol.reference || "",
     serialNumber: sol.serialNumber || "",
@@ -158,12 +155,8 @@ function mapDbQuotationToFe(q: any) {
     dailyGenerationPerKw: sol.dailyGenerationPerKw
       ? Number(sol.dailyGenerationPerKw)
       : null,
-    energyRatePerAnnum: sol.energyRatePerAnnum
-      ? Number(sol.energyRatePerAnnum)
-      : null,
-    ebBillBeforeSolar: sol.ebBillBeforeSolar
-      ? Number(sol.ebBillBeforeSolar)
-      : null,
+    energyRatePerAnnum: sol.energyRatePerAnnum ? Number(sol.energyRatePerAnnum) : null,
+    ebBillBeforeSolar: sol.ebBillBeforeSolar ? Number(sol.ebBillBeforeSolar) : null,
     ebBillAfterSolar:
       sol.ebBillAfterSolar !== undefined && sol.ebBillAfterSolar !== null
         ? String(sol.ebBillAfterSolar)
@@ -225,8 +218,7 @@ function mapDbQuotationToFe(q: any) {
     pumpMotor: wp.motorRatingHp ? `${wp.motorRatingHp} HP` : "",
     pipeDetails: wp.giStructureHeight || "",
     timeRequired: wp.timeRequired || "",
-    spaceRequired:
-      wp.spaceRequired || wh.spaceRequired || sol.requiredSpace || "",
+    spaceRequired: wp.spaceRequired || wh.spaceRequired || sol.requiredSpace || "",
 
     // Water Heater Specifications
     capacityLpd: wh.capacityLpd ? Number(wh.capacityLpd) : null,
@@ -270,9 +262,7 @@ function mapDbQuotationToFe(q: any) {
           ? String(wh.installationCharges)
           : "",
     packingAndForwardingCharge:
-      wh.packingAndForwardingCharge != null
-        ? String(wh.packingAndForwardingCharge)
-        : "",
+      wh.packingAndForwardingCharge != null ? String(wh.packingAndForwardingCharge) : "",
     liftingAndSiteHandlingLaborCharges:
       wh.liftingAndSiteHandlingLaborCharges != null
         ? String(wh.liftingAndSiteHandlingLaborCharges)
@@ -326,9 +316,7 @@ function mapDbQuotationToFe(q: any) {
       feCategory === "Solar Water Pump"
         ? wp.warranty || "Standard Pump Warranty"
         : feCategory === "Solar Water Heater"
-          ? wh.waterHeaterWarranty ||
-            wh.warranty ||
-            "Standard Water Heater Warranty"
+          ? wh.waterHeaterWarranty || wh.warranty || "Standard Water Heater Warranty"
           : feCategory === "Solar Street Light"
             ? sl.warranty || "Standard Street Light Warranty"
             : sol.inverterWarranty && sol.modulePerformanceWarranty
@@ -345,9 +333,7 @@ function mapDbQuotationToFe(q: any) {
     gstAmount: Number(q.gstAmount || 0),
     additionalCharges: Number(q.additionalCharges || 0),
     applySubsidy: Boolean(q.applySubsidy),
-    subsidyAmount: q.applySubsidy
-      ? Number(q.subsidyAmount || sol.subsidyAmount || 0)
-      : 0,
+    subsidyAmount: q.applySubsidy ? Number(q.subsidyAmount || sol.subsidyAmount || 0) : 0,
     taxableAmount: Number(
       q.taxableAmount ||
         Number(q.amount || 0) -
@@ -363,11 +349,7 @@ function mapDbQuotationToFe(q: any) {
     unitPrice: Number(q.unitPrice || 0),
     quantity: q.quantity || 1,
     paymentTerms:
-      q.paymentTerms ||
-      wp.paymentTerms ||
-      wh.paymentTerms ||
-      sl.paymentTerms ||
-      "",
+      q.paymentTerms || wp.paymentTerms || wh.paymentTerms || sl.paymentTerms || "",
     annualGeneration: sol.forecastedSolarGeneration
       ? Number(sol.forecastedSolarGeneration)
       : 0,
@@ -379,9 +361,7 @@ function mapDbQuotationToFe(q: any) {
           !isNaN(Number(sol.ebBillAfterSolar))
         ? Number(sol.ebBillBeforeSolar) - Number(sol.ebBillAfterSolar)
         : 0,
-    paybackPeriod: sol.forecastedPaybackMonths
-      ? Number(sol.forecastedPaybackMonths)
-      : 0,
+    paybackPeriod: sol.forecastedPaybackMonths ? Number(sol.forecastedPaybackMonths) : 0,
     forecastedPaybackMonths: sol.forecastedPaybackMonths
       ? Number(sol.forecastedPaybackMonths)
       : 0,
@@ -393,11 +373,7 @@ function mapDbQuotationToFe(q: any) {
       sl.offerValidity ||
       "30 Days",
     offerValidity:
-      q.offerValidity ||
-      sol.offerValidity ||
-      wh.offerValidity ||
-      sl.offerValidity ||
-      "",
+      q.offerValidity || sol.offerValidity || wh.offerValidity || sl.offerValidity || "",
     notes: q.notes || "",
     internalRemarks: q.internalRemarks || "",
     template: q.templateId ? "Uploaded Template" : "Standard Template",
@@ -479,9 +455,7 @@ function mapDbQuotationToFe(q: any) {
           action: h.action,
           user: h.performedBy?.name || "System",
           role: dbRoleToFeRole(h.performedBy?.role || "USER"),
-          date: h.createdAt
-            ? new Date(h.createdAt).toISOString().split("T")[0]
-            : "",
+          date: h.createdAt ? new Date(h.createdAt).toISOString().split("T")[0] : "",
           time: h.createdAt
             ? new Date(h.createdAt).toLocaleTimeString("en-US", {
                 hour: "numeric",
@@ -495,10 +469,7 @@ function mapDbQuotationToFe(q: any) {
   };
 }
 
-export async function GET(
-  request: Request,
-  props: { params: Promise<{ id: string }> },
-) {
+export async function GET(request: Request, props: { params: Promise<{ id: string }> }) {
   try {
     await requireRole(
       "SUPER_ADMIN",
@@ -546,10 +517,7 @@ export async function GET(
     });
 
     if (!q) {
-      return NextResponse.json(
-        { error: "Quotation not found" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: "Quotation not found" }, { status: 404 });
     }
 
     // Build full revision chain for history timeline
@@ -593,12 +561,8 @@ export async function GET(
       quotationNumber: r.quotationNumber,
       version: `V${r.version}`,
       status: dbStatusToFeStatus(r.status),
-      createdAt: r.createdAt
-        ? new Date(r.createdAt).toISOString().split("T")[0]
-        : "",
-      rejectedAt: r.rejectedAt
-        ? new Date(r.rejectedAt).toISOString().split("T")[0]
-        : "",
+      createdAt: r.createdAt ? new Date(r.createdAt).toISOString().split("T")[0] : "",
+      rejectedAt: r.rejectedAt ? new Date(r.rejectedAt).toISOString().split("T")[0] : "",
       rejectionReason: r.rejectionReason || "",
       isCurrent: r.id === q.id,
     }));
@@ -644,10 +608,7 @@ export async function PATCH(
     });
 
     if (!existing) {
-      return NextResponse.json(
-        { error: "Quotation not found" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: "Quotation not found" }, { status: 404 });
     }
 
     const {
@@ -672,10 +633,7 @@ export async function PATCH(
     // Lockout logic: Prevent editing approved or rejected quotations
     if (hasFieldEdits) {
       if (existing.status === "APPROVED") {
-        if (
-          String(user.role) !== "SUPER_ADMIN" &&
-          String(user.role) !== "MANAGER"
-        ) {
+        if (String(user.role) !== "SUPER_ADMIN" && String(user.role) !== "MANAGER") {
           return NextResponse.json(
             { error: "Approved quotations are locked and cannot be edited." },
             { status: 403 },
@@ -714,22 +672,17 @@ export async function PATCH(
 
     // Validation
     if (customerId !== undefined && (!customerId || !customerId.trim())) {
-      return NextResponse.json(
-        { error: "Customer is required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Customer is required" }, { status: 400 });
     }
 
-    const finalCustomerId =
-      customerId !== undefined ? customerId : existing.customerId;
+    const finalCustomerId = customerId !== undefined ? customerId : existing.customerId;
     const customerObj = await prisma.customer.findFirst({
       where: { id: finalCustomerId },
     });
     if (!customerObj) {
       return NextResponse.json(
         {
-          error:
-            "Customer not found. Please register the customer as a lead first.",
+          error: "Customer not found. Please register the customer as a lead first.",
         },
         { status: 400 },
       );
@@ -754,9 +707,7 @@ export async function PATCH(
       isManagerOrAdmin &&
       existing.status === "PENDING_APPROVAL" &&
       (body.isEditAndApprove ||
-        (body.status &&
-          feStatusToDbStatus(body.status) === "APPROVED" &&
-          hasFieldEdits)),
+        (body.status && feStatusToDbStatus(body.status) === "APPROVED" && hasFieldEdits)),
     );
 
     if (body.status !== undefined || body.isEditAndApprove) {
@@ -770,8 +721,7 @@ export async function PATCH(
         if (existing.status === "APPROVED" && requestedDbStatus !== "SENT") {
           return NextResponse.json(
             {
-              error:
-                "Approved quotations can only be marked as Sent to Customer.",
+              error: "Approved quotations can only be marked as Sent to Customer.",
             },
             { status: 400 },
           );
@@ -797,10 +747,7 @@ export async function PATCH(
               { status: 403 },
             );
           }
-          if (
-            existing.status !== "PENDING_APPROVAL" &&
-            existing.status !== "DRAFT"
-          ) {
+          if (existing.status !== "PENDING_APPROVAL" && existing.status !== "DRAFT") {
             return NextResponse.json(
               { error: "Invalid status transition to Approved." },
               { status: 400 },
@@ -816,10 +763,7 @@ export async function PATCH(
           requestedDbStatus === "REJECTED" ||
           requestedDbStatus === "CHANGES_REQUESTED"
         ) {
-          if (
-            String(user.role) !== "SUPER_ADMIN" &&
-            String(user.role) !== "MANAGER"
-          ) {
+          if (String(user.role) !== "SUPER_ADMIN" && String(user.role) !== "MANAGER") {
             return NextResponse.json(
               {
                 error: "Only Super Admins and Managers can reject quotations.",
@@ -827,22 +771,17 @@ export async function PATCH(
               { status: 403 },
             );
           }
-          if (
-            existing.status !== "PENDING_APPROVAL" &&
-            existing.status !== "DRAFT"
-          ) {
+          if (existing.status !== "PENDING_APPROVAL" && existing.status !== "DRAFT") {
             return NextResponse.json(
               { error: "Only quotations pending approval can be rejected." },
               { status: 400 },
             );
           }
-          const reason =
-            body.rejectionReason || body.approvalNotes || body.reason;
+          const reason = body.rejectionReason || body.approvalNotes || body.reason;
           if (!reason || !reason.trim()) {
             return NextResponse.json(
               {
-                error:
-                  "A rejection reason is required when rejecting a quotation.",
+                error: "A rejection reason is required when rejecting a quotation.",
               },
               { status: 400 },
             );
@@ -864,8 +803,7 @@ export async function PATCH(
           ) {
             return NextResponse.json(
               {
-                error:
-                  "Only draft or rejected quotations can be submitted for approval.",
+                error: "Only draft or rejected quotations can be submitted for approval.",
               },
               { status: 400 },
             );
@@ -911,10 +849,7 @@ export async function PATCH(
           orderBy: { version: "desc" },
           select: { version: true },
         });
-        const maxVersion = Math.max(
-          existing.version || 1,
-          maxVerQuo?.version || 1,
-        );
+        const maxVersion = Math.max(existing.version || 1, maxVerQuo?.version || 1);
         assignedVersion = maxVersion + 1;
       }
 
@@ -1001,29 +936,18 @@ export async function PATCH(
           systemSizeKw !== undefined
             ? parseKw(systemSizeKw)
             : parseKw(
-                solBody.systemCapacity ||
-                  solEx?.systemCapacity ||
-                  solEx?.systemSize ||
-                  0,
+                solBody.systemCapacity || solEx?.systemCapacity || solEx?.systemSize || 0,
               );
 
         const rate =
           ratePerKw !== undefined
             ? Number(ratePerKw)
-            : Number(
-                solBody.ratePerKw ||
-                  solEx?.ratePerKw ||
-                  existing.ratePerKw ||
-                  0,
-              );
+            : Number(solBody.ratePerKw || solEx?.ratePerKw || existing.ratePerKw || 0);
 
         const disc =
-          discount !== undefined
-            ? Number(discount)
-            : Number(existing.discount || 0);
+          discount !== undefined ? Number(discount) : Number(existing.discount || 0);
 
-        const gstRate =
-          gst !== undefined ? Number(gst) : Number(existing.gst || 0);
+        const gstRate = gst !== undefined ? Number(gst) : Number(existing.gst || 0);
 
         const addCharges =
           body.additionalCharges !== undefined
@@ -1080,9 +1004,7 @@ export async function PATCH(
             (slEx as any)?.rate ||
             0,
         );
-        const subtotalVal = Number(
-          body.subtotal || body.amount || existing.amount || 0,
-        );
+        const subtotalVal = Number(body.subtotal || body.amount || existing.amount || 0);
 
         const finalQuotedVal = Number(
           body.finalQuotedAmount ||
@@ -1125,9 +1047,7 @@ export async function PATCH(
           subsidyScheme: commCalculation.applySubsidy
             ? commCalculation.subsidyScheme
             : null,
-          subsidyAmount: commCalculation.applySubsidy
-            ? commCalculation.subsidyAmount
-            : 0,
+          subsidyAmount: commCalculation.applySubsidy ? commCalculation.subsidyAmount : 0,
           taxableAmount: commCalculation.taxableAmount,
           totalProjectCost: commCalculation.totalProjectCost,
           finalAmount: commCalculation.grandTotal,
@@ -1148,11 +1068,8 @@ export async function PATCH(
                 : "RESIDENTIAL"
               : existing.customerType,
           companyName:
-            body.companyName !== undefined
-              ? body.companyName
-              : existing.companyName,
-          gstNumber:
-            body.gstNumber !== undefined ? body.gstNumber : existing.gstNumber,
+            body.companyName !== undefined ? body.companyName : existing.companyName,
+          gstNumber: body.gstNumber !== undefined ? body.gstNumber : existing.gstNumber,
           contactPersonName:
             body.contactPersonName !== undefined
               ? body.contactPersonName
@@ -1168,9 +1085,7 @@ export async function PATCH(
           ...(body.documentsNeeded !== undefined && {
             documentsNeeded: Array.isArray(body.documentsNeeded)
               ? JSON.stringify(
-                  body.documentsNeeded
-                    .map((d: any) => String(d).trim())
-                    .filter(Boolean),
+                  body.documentsNeeded.map((d: any) => String(d).trim()).filter(Boolean),
                 )
               : body.documentsNeeded
                 ? String(body.documentsNeeded)
@@ -1196,10 +1111,8 @@ export async function PATCH(
               contactNumber: body.contactNumber || customerObj.phone,
               ebNumber: body.ebNumber || null,
               tariff: body.tariff || null,
-              plantCapacity:
-                body.plantCapacity || (systemKw ? String(systemKw) : null),
-              moduleTechnology:
-                body.moduleTechnology || body.panelBrand || null,
+              plantCapacity: body.plantCapacity || (systemKw ? String(systemKw) : null),
+              moduleTechnology: body.moduleTechnology || body.panelBrand || null,
               mountingStructureTechnology:
                 body.mountingStructureTechnology || body.structureType || null,
               projectType: body.projectType || "Residential",
@@ -1227,9 +1140,7 @@ export async function PATCH(
                 ? Number(body.forecastedPaybackMonths)
                 : null,
               plantLife: body.plantLife ? Number(body.plantLife) : 25,
-              monthlySavings: body.monthlySavings
-                ? Number(body.monthlySavings)
-                : null,
+              monthlySavings: body.monthlySavings ? Number(body.monthlySavings) : null,
               ebBillBeforeSolar: body.ebBillBeforeSolar
                 ? Number(body.ebBillBeforeSolar)
                 : null,
@@ -1260,9 +1171,7 @@ export async function PATCH(
                     ? String(body.ebSanctionLeft)
                     : "EB sanction load 5kw",
               ebSanctionRight:
-                body.ebSanctionRight !== undefined
-                  ? String(body.ebSanctionRight)
-                  : "NO",
+                body.ebSanctionRight !== undefined ? String(body.ebSanctionRight) : "NO",
               bankLoan: Boolean(body.bankLoan),
               governmentApproval: body.governmentApproval || null,
               civilWork: body.civilWork || null,
@@ -1270,8 +1179,7 @@ export async function PATCH(
               nos:
                 body.nos ||
                 (body.quantity ? String(body.quantity).padStart(2, "0") : "01"),
-              systemSize:
-                body.systemSize || (systemKw ? String(systemKw) : null),
+              systemSize: body.systemSize || (systemKw ? String(systemKw) : null),
               quantity: body.quantity ? Number(body.quantity) : 1,
               ratePerKw: rate ? rate : null,
               gst: gstRate ? gstRate : null,
@@ -1279,9 +1187,7 @@ export async function PATCH(
                 ? Number(body.additionalCharges)
                 : null,
               totalAmount: finalAmount,
-              subsidyAmount: body.subsidyAmount
-                ? Number(body.subsidyAmount)
-                : null,
+              subsidyAmount: body.subsidyAmount ? Number(body.subsidyAmount) : null,
               offerValidity: body.offerValidity || null,
               moduleProductWarranty: body.moduleProductWarranty || null,
               modulePerformanceWarranty: body.modulePerformanceWarranty || null,
@@ -1343,9 +1249,7 @@ export async function PATCH(
                 reference: body.reference,
               }),
               ...(body.forecastedSolarGeneration !== undefined && {
-                forecastedSolarGeneration: Number(
-                  body.forecastedSolarGeneration,
-                ),
+                forecastedSolarGeneration: Number(body.forecastedSolarGeneration),
               }),
               ...(body.dailyGenerationPerKw !== undefined && {
                 dailyGenerationPerKw:
@@ -1479,9 +1383,7 @@ export async function PATCH(
                 batteryQuantity: Number(body.batteryQuantity),
               }),
               ...(body.sanctionedLoad !== undefined && {
-                sanctionedLoad: body.sanctionedLoad
-                  ? Number(body.sanctionedLoad)
-                  : null,
+                sanctionedLoad: body.sanctionedLoad ? Number(body.sanctionedLoad) : null,
               }),
               ...(body.sanctionedLoadUnit !== undefined && {
                 sanctionedLoadUnit: body.sanctionedLoadUnit,
@@ -1496,9 +1398,7 @@ export async function PATCH(
                     : body.zeroExportDevice,
               }),
               ...(body.ebSanctionUpgradeRequired !== undefined && {
-                ebSanctionUpgradeRequired: Boolean(
-                  body.ebSanctionUpgradeRequired,
-                ),
+                ebSanctionUpgradeRequired: Boolean(body.ebSanctionUpgradeRequired),
               }),
               ...(body.currentEbSanctionedLoad !== undefined && {
                 currentEbSanctionedLoad: body.currentEbSanctionedLoad
@@ -1535,21 +1435,11 @@ export async function PATCH(
               pumpHead: body.pumpHead || null,
               pumpType: body.pumpType || null,
               phaseConnection: body.phaseConnection || null,
-              headInMeters: body.headInMeters
-                ? Number(body.headInMeters)
-                : null,
-              dischargeLpd: body.dischargeLpd
-                ? Number(body.dischargeLpd)
-                : null,
-              motorRatingHp: body.motorRatingHp
-                ? Number(body.motorRatingHp)
-                : null,
-              panelWattage: body.panelWattage
-                ? Number(body.panelWattage)
-                : null,
-              panelQuantity: body.panelQuantity
-                ? Number(body.panelQuantity)
-                : null,
+              headInMeters: body.headInMeters ? Number(body.headInMeters) : null,
+              dischargeLpd: body.dischargeLpd ? Number(body.dischargeLpd) : null,
+              motorRatingHp: body.motorRatingHp ? Number(body.motorRatingHp) : null,
+              panelWattage: body.panelWattage ? Number(body.panelWattage) : null,
+              panelQuantity: body.panelQuantity ? Number(body.panelQuantity) : null,
               pumpQuantity: body.pumpQuantity ? Number(body.pumpQuantity) : 1,
               pvModuleCapacity: body.pvModuleCapacity || null,
               controllerType: body.controllerType || null,
@@ -1558,9 +1448,7 @@ export async function PATCH(
               annexureText: body.annexureText || null,
               unitConsists: body.unitConsists || null,
               giStructureHeight: body.giStructureHeight || null,
-              giStructureSets: body.giStructureSets
-                ? Number(body.giStructureSets)
-                : 4,
+              giStructureSets: body.giStructureSets ? Number(body.giStructureSets) : 4,
               civilScope: body.civilScope || null,
               plumbingScope: body.plumbingScope || null,
               paymentTerms: body.paymentTerms || null,
@@ -1664,9 +1552,7 @@ export async function PATCH(
               standFrame: body.standFrame || null,
               backupHeater: body.backupHeater || null,
               heatingCoil: body.heatingCoil || null,
-              heatingCoilKw: body.heatingCoilKw
-                ? Number(body.heatingCoilKw)
-                : null,
+              heatingCoilKw: body.heatingCoilKw ? Number(body.heatingCoilKw) : null,
               waterHeaterType: body.waterHeaterType || null,
               outerFinishColor: body.outerFinishColor || null,
               tankTesting: body.tankTesting || null,
@@ -1760,9 +1646,7 @@ export async function PATCH(
                 heatingCoil: body.heatingCoil,
               }),
               ...(body.heatingCoilKw !== undefined && {
-                heatingCoilKw: body.heatingCoilKw
-                  ? Number(body.heatingCoilKw)
-                  : null,
+                heatingCoilKw: body.heatingCoilKw ? Number(body.heatingCoilKw) : null,
               }),
               ...(body.waterHeaterType !== undefined && {
                 waterHeaterType: body.waterHeaterType,
@@ -1828,15 +1712,13 @@ export async function PATCH(
               }),
               ...(body.transportationCharge !== undefined && {
                 transportationCharge:
-                  body.transportationCharge !== null &&
-                  body.transportationCharge !== ""
+                  body.transportationCharge !== null && body.transportationCharge !== ""
                     ? String(body.transportationCharge).trim()
                     : null,
               }),
               ...(body.installationCharge !== undefined && {
                 installationCharge:
-                  body.installationCharge !== null &&
-                  body.installationCharge !== ""
+                  body.installationCharge !== null && body.installationCharge !== ""
                     ? String(body.installationCharge).trim()
                     : null,
                 installationCharges:
@@ -1884,14 +1766,10 @@ export async function PATCH(
               offerValidity: body.offerValidity || body.validity || null,
               lumens: body.lumens ? Number(body.lumens) : null,
               wattage: body.wattage ? Number(body.wattage) : null,
-              pvPanelWattage: body.pvPanelWattage
-                ? Number(body.pvPanelWattage)
-                : null,
+              pvPanelWattage: body.pvPanelWattage ? Number(body.pvPanelWattage) : null,
               pvPanelType: body.pvPanelType || slBody.pvPanelType || "Mono",
               poleHeight: body.poleHeight || null,
-              autonomyDays: body.autonomyDays
-                ? Number(body.autonomyDays)
-                : null,
+              autonomyDays: body.autonomyDays ? Number(body.autonomyDays) : null,
               luminaireType: body.luminaireType || null,
               paymentTerms: body.paymentTerms || null,
               warranty: body.warranty || null,
@@ -1901,9 +1779,7 @@ export async function PATCH(
               transportAndInstallation: body.transportAndInstallation || null,
               lightModel: body.lightModel || null,
               ledDescription: body.ledDescription || null,
-              solarPanelQty: body.solarPanelQty
-                ? Number(body.solarPanelQty)
-                : 1,
+              solarPanelQty: body.solarPanelQty ? Number(body.solarPanelQty) : 1,
               batteryQty: body.batteryQty ? Number(body.batteryQty) : 1,
               ledQty: body.ledQty ? Number(body.ledQty) : 1,
               poleQty: body.poleQty ? Number(body.poleQty) : 1,
@@ -1937,9 +1813,7 @@ export async function PATCH(
                 wattage: body.wattage ? Number(body.wattage) : null,
               }),
               ...(body.pvPanelWattage !== undefined && {
-                pvPanelWattage: body.pvPanelWattage
-                  ? Number(body.pvPanelWattage)
-                  : null,
+                pvPanelWattage: body.pvPanelWattage ? Number(body.pvPanelWattage) : null,
               }),
               ...(body.pvPanelType !== undefined && {
                 pvPanelType: body.pvPanelType,
@@ -1948,9 +1822,7 @@ export async function PATCH(
                 poleHeight: body.poleHeight,
               }),
               ...(body.autonomyDays !== undefined && {
-                autonomyDays: body.autonomyDays
-                  ? Number(body.autonomyDays)
-                  : null,
+                autonomyDays: body.autonomyDays ? Number(body.autonomyDays) : null,
               }),
               ...(body.luminaireType !== undefined && {
                 luminaireType: body.luminaireType,
@@ -2003,8 +1875,7 @@ export async function PATCH(
             await tx.quotationComponent.createMany({
               data: body.components.map((c: any, index: number) => ({
                 quotationId: id,
-                componentName:
-                  c.componentName || c.name || `Component ${index + 1}`,
+                componentName: c.componentName || c.name || `Component ${index + 1}`,
                 make: c.make || c.brand || null,
                 description: c.description || c.spec || null,
                 quantity: c.quantity ? String(c.quantity) : null,
@@ -2086,51 +1957,51 @@ export async function PATCH(
         });
       }
 
-      if (
-        nextStatus === "APPROVED" ||
-        body.customerDecision === "ACCEPTED" ||
-        body.status === "ACCEPTED" ||
-        body.status === "Customer Accepted"
-      ) {
-        if (customerObj.currentStage !== PipelineStage.QUOTATION_APPROVED) {
-          await tx.customer.update({
-            where: { id: customerObj.id },
-            data: { currentStage: PipelineStage.QUOTATION_APPROVED },
-          });
+      // if (
+      //   nextStatus === "APPROVED" ||
+      //   body.customerDecision === "ACCEPTED" ||
+      //   body.status === "ACCEPTED" ||
+      //   body.status === "Customer Accepted"
+      // ) {
+      //   if (customerObj.currentStage !== PipelineStage.QUOTATION_APPROVED) {
+      //     await tx.customer.update({
+      //       where: { id: customerObj.id },
+      //       data: { currentStage: PipelineStage.QUOTATION_APPROVED },
+      //     });
 
-          await tx.pipelineHistory.create({
-            data: {
-              customerId: customerObj.id,
-              fromStage: customerObj.currentStage,
-              toStage: PipelineStage.QUOTATION_APPROVED,
-              changedById: user.id,
-              note: `Quotation ${u.quotationNumber} approved. Customer stage updated to QUOTATION_APPROVED.`,
-            },
-          });
-        }
+      //     await tx.pipelineHistory.create({
+      //       data: {
+      //         customerId: customerObj.id,
+      //         fromStage: customerObj.currentStage,
+      //         toStage: PipelineStage.QUOTATION_APPROVED,
+      //         changedById: user.id,
+      //         note: `Quotation ${u.quotationNumber} approved. Customer stage updated to QUOTATION_APPROVED.`,
+      //       },
+      //     });
+      //   }
 
-        // Automatically ensure Project exists for the approved quotation (Idempotent)
-        await ensureProjectForApprovedQuotation(id, user.id, tx);
-      } else if (
-        body.customerDecision === "REJECTED" ||
-        body.status === "REJECTED" ||
-        body.status === "Customer Rejected"
-      ) {
-        await tx.customer.update({
-          where: { id: customerObj.id },
-          data: { currentStage: PipelineStage.LOST },
-        });
+      //   // Automatically ensure Project exists for the approved quotation (Idempotent)
+      //   await ensureProjectForApprovedQuotation(id, user.id, tx);
+      // } else if (
+      //   body.customerDecision === "REJECTED" ||
+      //   body.status === "REJECTED" ||
+      //   body.status === "Customer Rejected"
+      // ) {
+      //   await tx.customer.update({
+      //     where: { id: customerObj.id },
+      //     data: { currentStage: PipelineStage.LOST },
+      //   });
 
-        await tx.pipelineHistory.create({
-          data: {
-            customerId: customerObj.id,
-            fromStage: customerObj.currentStage,
-            toStage: PipelineStage.LOST,
-            changedById: user.id,
-            note: `Quotation ${u.quotationNumber} rejected by customer.`,
-          },
-        });
-      }
+      //   await tx.pipelineHistory.create({
+      //     data: {
+      //       customerId: customerObj.id,
+      //       fromStage: customerObj.currentStage,
+      //       toStage: PipelineStage.LOST,
+      //       changedById: user.id,
+      //       note: `Quotation ${u.quotationNumber} rejected by customer.`,
+      //     },
+      //   });
+      // }
 
       return tx.quotation.findFirst({
         where: { id },
@@ -2192,10 +2063,7 @@ export async function DELETE(
     });
 
     if (!existing) {
-      return NextResponse.json(
-        { error: "Quotation not found" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: "Quotation not found" }, { status: 404 });
     }
 
     // if (existing.status === "APPROVED") {

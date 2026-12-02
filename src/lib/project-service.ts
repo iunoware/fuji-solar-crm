@@ -1,9 +1,14 @@
+// src\lib\project-service.ts
+
 import { PipelineStage, ProjectStatus, StructureType } from "@prisma/client";
 import { prisma } from "@/db/prisma";
 
 type PrismaTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
-function generateProjectCode(existingCodes: Set<string>, totalProjectsCount: number): string {
+function generateProjectCode(
+  existingCodes: Set<string>,
+  totalProjectsCount: number,
+): string {
   let nextNumber = totalProjectsCount + 1;
   let projectCode = `PROJ-${String(nextNumber).padStart(4, "0")}`;
   while (existingCodes.has(projectCode)) {
@@ -75,18 +80,18 @@ export async function ensureProjectForApprovedQuotation(
   // }
 
   if (existingActiveCustomerProject) {
-  // Point the project at the newest approved quotation
-  if (
-    existingActiveCustomerProject.quotationId !== quotation.id &&
-    quotation.isLatestVersion
-  ) {
-    await db.project.update({
-      where: { id: existingActiveCustomerProject.id },
-      data: { quotationId: quotation.id },
-    });
+    // Point the project at the newest approved quotation
+    if (
+      existingActiveCustomerProject.quotationId !== quotation.id &&
+      quotation.isLatestVersion
+    ) {
+      await db.project.update({
+        where: { id: existingActiveCustomerProject.id },
+        data: { quotationId: quotation.id },
+      });
+    }
+    return existingActiveCustomerProject;
   }
-  return existingActiveCustomerProject;
-}
 
   // 4. Generate collision-safe Project Code
   const allProjects = await db.project.findMany({
@@ -120,7 +125,8 @@ export async function ensureProjectForApprovedQuotation(
     ? StructureType.TALL
     : StructureType.NORMAL;
 
-  const structureLabel = structureType === StructureType.TALL ? "Tall Structure" : "Normal Structure";
+  const structureLabel =
+    structureType === StructureType.TALL ? "Tall Structure" : "Normal Structure";
   const customerName = quotation.customer.name || "Customer";
   const projectName = `${customerName} ${systemKw}kW ${structureLabel}`.trim();
 

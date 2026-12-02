@@ -1,3 +1,5 @@
+// src\app\api\pipeline\route.ts
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
@@ -91,8 +93,8 @@ export async function GET() {
         ...(user.role !== UserRole.SUPER_ADMIN &&
           user.role !== UserRole.MANAGER &&
           user.role !== UserRole.CITY_ADMIN && {
-          currentStage: { not: PipelineStage.LEAD_REGISTRATION },
-        }),
+            currentStage: { not: PipelineStage.LEAD_REGISTRATION },
+          }),
       },
 
       include: {
@@ -519,9 +521,7 @@ export async function PATCH(request: Request) {
         const alreadyReported = await tx.projectCompletionReport.findFirst({
           where: {
             customerId,
-            ...(customer.projects?.[0]?.id
-              ? { projectId: customer.projects[0].id }
-              : {}),
+            ...(customer.projects?.[0]?.id ? { projectId: customer.projects[0].id } : {}),
           },
           select: { id: true, clientSignature: true },
         });
@@ -578,7 +578,9 @@ export async function PATCH(request: Request) {
               numberOfBatteries: completionReportData.numberOfBatteries
                 ? parseInt(String(completionReportData.numberOfBatteries), 10)
                 : null,
-              batterySerialNumbers: Array.isArray(completionReportData.batterySerialNumbers)
+              batterySerialNumbers: Array.isArray(
+                completionReportData.batterySerialNumbers,
+              )
                 ? completionReportData.batterySerialNumbers
                 : [],
 
@@ -661,7 +663,9 @@ export async function PATCH(request: Request) {
               numberOfBatteries: completionReportData.numberOfBatteries
                 ? parseInt(String(completionReportData.numberOfBatteries), 10)
                 : null,
-              batterySerialNumbers: Array.isArray(completionReportData.batterySerialNumbers)
+              batterySerialNumbers: Array.isArray(
+                completionReportData.batterySerialNumbers,
+              )
                 ? completionReportData.batterySerialNumbers
                 : [],
 
@@ -702,11 +706,11 @@ export async function PATCH(request: Request) {
           currentStage: toStage,
           ...(isVisitScheduled
             ? {
-              siteAssessor: siteAssessorId
-                ? { connect: { id: siteAssessorId } }
-                : { disconnect: true },
-              siteAssessorAssignedAt: siteAssessorId ? new Date() : null,
-            }
+                siteAssessor: siteAssessorId
+                  ? { connect: { id: siteAssessorId } }
+                  : { disconnect: true },
+                siteAssessorAssignedAt: siteAssessorId ? new Date() : null,
+              }
             : {}),
           ...(toStage === PipelineStage.LOST ? { lostAt: new Date() } : { lostAt: null }),
         },

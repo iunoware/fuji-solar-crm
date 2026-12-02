@@ -277,15 +277,25 @@ export default function QuotationsPage() {
     // 1. Search Query
     const query = searchQuery.toLowerCase();
 
-const matchSearch =
-  String(q.quotationNumber || "").toLowerCase().includes(query) ||
-  String(q.customerName || "").toLowerCase().includes(query) ||
-  String(q.companyName || "").toLowerCase().includes(query) ||
-  String(q.city || "").toLowerCase().includes(query) ||
-  String(q.mobileNumber || "").includes(query) ||
-  String(q.createdBy || "").toLowerCase().includes(query);
+    const matchSearch =
+      String(q.quotationNumber || "")
+        .toLowerCase()
+        .includes(query) ||
+      String(q.customerName || "")
+        .toLowerCase()
+        .includes(query) ||
+      String(q.companyName || "")
+        .toLowerCase()
+        .includes(query) ||
+      String(q.city || "")
+        .toLowerCase()
+        .includes(query) ||
+      String(q.mobileNumber || "").includes(query) ||
+      String(q.createdBy || "")
+        .toLowerCase()
+        .includes(query);
 
-if (!matchSearch) return false;
+    if (!matchSearch) return false;
 
     // 2. Status
     if (statusFilter !== "all" && q.status !== statusFilter) {
@@ -314,18 +324,14 @@ if (!matchSearch) return false;
     // 6. Quotation Number Input
     if (
       quotationNumberFilter.trim() &&
-      !q.quotationNumber
-        .toLowerCase()
-        .includes(quotationNumberFilter.toLowerCase())
+      !q.quotationNumber.toLowerCase().includes(quotationNumberFilter.toLowerCase())
     ) {
       return false;
     }
 
     // 7. Date Range
     const rawDate = q.lastUpdated || q.updatedAt || q.createdAt;
-    const itemDate = rawDate
-      ? new Date(rawDate).toISOString().split("T")[0]
-      : "";
+    const itemDate = rawDate ? new Date(rawDate).toISOString().split("T")[0] : "";
     if (startDateFilter && itemDate && itemDate < startDateFilter) {
       return false;
     }
@@ -354,24 +360,16 @@ if (!matchSearch) return false;
     switch (sortByFilter) {
       case "newest": {
         const timeB =
-          new Date(
-            b.lastUpdated || b.updatedAt || b.createdAt || 0,
-          ).getTime() || 0;
+          new Date(b.lastUpdated || b.updatedAt || b.createdAt || 0).getTime() || 0;
         const timeA =
-          new Date(
-            a.lastUpdated || a.updatedAt || a.createdAt || 0,
-          ).getTime() || 0;
+          new Date(a.lastUpdated || a.updatedAt || a.createdAt || 0).getTime() || 0;
         return timeB - timeA;
       }
       case "oldest": {
         const timeA =
-          new Date(
-            a.lastUpdated || a.updatedAt || a.createdAt || 0,
-          ).getTime() || 0;
+          new Date(a.lastUpdated || a.updatedAt || a.createdAt || 0).getTime() || 0;
         const timeB =
-          new Date(
-            b.lastUpdated || b.updatedAt || b.createdAt || 0,
-          ).getTime() || 0;
+          new Date(b.lastUpdated || b.updatedAt || b.createdAt || 0).getTime() || 0;
         return timeA - timeB;
       }
       case "amount-desc":
@@ -522,8 +520,8 @@ if (!matchSearch) return false;
                 Quotations
               </h1>
               <p className="mt-0.5 text-xs text-slate-500 m-0 leading-relaxed font-medium">
-                Create, manage, and track professional solar energy project
-                quotations and proposals for customers.
+                Create, manage, and track professional solar energy project quotations and
+                proposals for customers.
               </p>
             </div>
           </div>
@@ -577,10 +575,7 @@ if (!matchSearch) return false;
               disabled={isRefreshing}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-650 shadow-sm hover:bg-slate-50 hover:text-slate-900 active:scale-95 transition-all duration-150 cursor-pointer disabled:opacity-50"
             >
-              <RefreshCw
-                size={13}
-                className={isRefreshing ? "animate-spin" : ""}
-              />
+              <RefreshCw size={13} className={isRefreshing ? "animate-spin" : ""} />
             </button>
           </div>
         </div>
@@ -929,9 +924,7 @@ if (!matchSearch) return false;
                     onChange={(e) => setMinAmountFilter(e.target.value)}
                     className="w-1/2 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs outline-none bg-slate-50/30 focus:bg-white focus:border-[#1d6fa4] text-slate-700"
                   />
-                  <span className="text-slate-400 text-[10px] font-bold">
-                    to
-                  </span>
+                  <span className="text-slate-400 text-[10px] font-bold">to</span>
                   <input
                     type="number"
                     placeholder="Max"
@@ -954,9 +947,7 @@ if (!matchSearch) return false;
                     onChange={(e) => setStartDateFilter(e.target.value)}
                     className="w-1/2 px-2 py-1.5 border border-slate-200 rounded-lg text-xs outline-none bg-slate-50/30 focus:bg-white focus:border-[#1d6fa4] text-slate-700 text-[11px]"
                   />
-                  <span className="text-slate-400 text-[10px] font-bold">
-                    to
-                  </span>
+                  <span className="text-slate-400 text-[10px] font-bold">to</span>
                   <input
                     type="date"
                     value={endDateFilter}
@@ -1192,7 +1183,9 @@ if (!matchSearch) return false;
                     return (
                       <tr
                         key={q.id}
-                        className={`hover:bg-slate-50/40 transition-colors duration-150 align-middle ${
+                        onClick={() => router.push(`/quotations/${q.id}`)}
+                        // onViewDetails={() => router.push(`/quotations/${q.id}`)}
+                        className={`hover:bg-slate-50/40 cursor-pointer hover:shadow-sm hover:scale-101 transition-all duration-150 align-middle ${
                           isDropdownOpen ? "relative z-30 bg-slate-50/80" : ""
                         }`}
                       >
@@ -1203,9 +1196,7 @@ if (!matchSearch) return false;
                             className="text-[#1d6fa4] hover:text-[#15537c] hover:underline decoration-transparent"
                             onClick={(e) => {
                               e.stopPropagation();
-                              toast.info(
-                                "Viewing details for: " + q.quotationNumber,
-                              );
+                              toast.info("Viewing details for: " + q.quotationNumber);
                             }}
                           >
                             {q.quotationNumber}
@@ -1219,8 +1210,7 @@ if (!matchSearch) return false;
                               {q.customerName}
                             </span>
                             <span className="text-[10px] text-slate-400 font-semibold tracking-wide">
-                              {q.customerCompany || "Individual Client"} •{" "}
-                              {q.city}
+                              {q.customerCompany || "Individual Client"} • {q.city}
                             </span>
                           </div>
                         </td>
@@ -1266,8 +1256,7 @@ if (!matchSearch) return false;
                         <td className="py-3.5 px-5 text-center whitespace-nowrap">
                           <span className={getVersionBadge(q.version || "V1")}>
                             {q.version
-                              ? q.version.startsWith("V") ||
-                                q.version.startsWith("v")
+                              ? q.version.startsWith("V") || q.version.startsWith("v")
                                 ? q.version.toUpperCase()
                                 : `V${q.version}`
                               : "V1"}
@@ -1328,9 +1317,7 @@ if (!matchSearch) return false;
 
                         {/* Status */}
                         <td className="py-3.5 px-5 whitespace-nowrap">
-                          <span className={getStatusBadge(q.status)}>
-                            {q.status}
-                          </span>
+                          <span className={getStatusBadge(q.status)}>{q.status}</span>
                         </td>
 
                         {/* Actions Custom Dropdown */}
@@ -1342,13 +1329,9 @@ if (!matchSearch) return false;
                               setActiveDropdownId(isDropdownOpen ? null : q.id)
                             }
                             onClose={() => setActiveDropdownId(null)}
-                            onViewDetails={() =>
-                              router.push(`/quotations/${q.id}`)
-                            }
+                            onViewDetails={() => router.push(`/quotations/${q.id}`)}
                             onEditAndApprove={() =>
-                              router.push(
-                                `/quotations/new?editAndApprove=${q.id}`,
-                              )
+                              router.push(`/quotations/new?editAndApprove=${q.id}`)
                             }
                             onDownloadPdf={() => handleGeneratePdf(q)}
                             onDelete={() => setDeleteTarget(q)}
@@ -1370,11 +1353,7 @@ if (!matchSearch) return false;
                 <span className="font-extrabold text-slate-800">
                   {totalFilteredCount === 0 ? 0 : startIndex + 1}
                 </span>{" "}
-                to{" "}
-                <span className="font-extrabold text-slate-800">
-                  {endIndex}
-                </span>{" "}
-                of{" "}
+                to <span className="font-extrabold text-slate-800">{endIndex}</span> of{" "}
                 <span className="font-extrabold text-slate-800">
                   {totalFilteredCount}
                 </span>{" "}
@@ -1391,29 +1370,25 @@ if (!matchSearch) return false;
                   Previous
                 </button>
 
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                  (p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => setCurrentPage(p)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition border cursor-pointer active:scale-95 ${
-                        currentPage === p
-                          ? "bg-[#1d6fa4] border-[#1d6fa4] text-white shadow-sm"
-                          : "border-slate-200 bg-white hover:bg-slate-50 text-slate-650"
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  ),
-                )}
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setCurrentPage(p)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition border cursor-pointer active:scale-95 ${
+                      currentPage === p
+                        ? "bg-[#1d6fa4] border-[#1d6fa4] text-white shadow-sm"
+                        : "border-slate-200 bg-white hover:bg-slate-50 text-slate-650"
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
 
                 <button
                   type="button"
                   disabled={currentPage === totalPages}
-                  onClick={() =>
-                    setCurrentPage((p) => Math.min(totalPages, p + 1))
-                  }
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   className="px-3.5 py-1.5 border border-slate-200 hover:bg-white text-slate-650 font-bold hover:text-slate-900 rounded-xl text-xs bg-[#f8fafc] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent shadow-sm transition active:scale-95"
                 >
                   Next
@@ -1459,12 +1434,8 @@ if (!matchSearch) return false;
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400 font-semibold text-[11px]">
-                  Status:
-                </span>
-                <span className="font-bold text-slate-800">
-                  {deleteTarget.status}
-                </span>
+                <span className="text-slate-400 font-semibold text-[11px]">Status:</span>
+                <span className="font-bold text-slate-800">{deleteTarget.status}</span>
               </div>
             </div>
 
@@ -1472,8 +1443,8 @@ if (!matchSearch) return false;
               <div className="bg-amber-50 border border-amber-200 text-amber-800 p-2.5 rounded-xl text-[11px] font-semibold flex items-center gap-1.5">
                 <AlertCircle size={14} className="text-amber-600 shrink-0" />
                 <span>
-                  Approved quotations are only able to delete by super admins &
-                  managers for compliance.
+                  Approved quotations are only able to delete by super admins & managers
+                  for compliance.
                 </span>
               </div>
             )}
@@ -1541,13 +1512,11 @@ function QuotationActionMenu({
 }: QuotationActionMenuProps) {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const [coords, setCoords] = useState<{ top: number; left: number } | null>(
-    null,
-  );
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
 
-  const canDownload = isSuperAdmin || quotation.status === "Approved";
-  const canEditAndApprove =
-    isSuperAdmin && quotation.status === "Pending Approval";
+  const canDownload =
+    isSuperAdmin || quotation.status === "Approved" || quotation.status === "Sent";
+  const canEditAndApprove = isSuperAdmin && quotation.status === "Pending Approval";
 
   const updatePosition = useCallback(() => {
     if (!buttonRef.current) return;
@@ -1677,10 +1646,7 @@ function QuotationActionMenu({
                 className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors border-none bg-transparent cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {isGeneratingPdf ? (
-                  <RefreshCw
-                    size={13.5}
-                    className="animate-spin text-[#1d6fa4]"
-                  />
+                  <RefreshCw size={13.5} className="animate-spin text-[#1d6fa4]" />
                 ) : (
                   <Download size={13.5} className="text-slate-500" />
                 )}
