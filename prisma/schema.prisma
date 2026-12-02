@@ -519,7 +519,8 @@ model Project {
   projectCode String @unique @db.VarChar(50)
   projectName String @db.VarChar(255)
 
-  systemKw Decimal @db.Decimal(10, 2)
+  systemKw             Decimal @db.Decimal(10, 2)
+  currentWorkflowStage String? @db.VarChar(50)
 
   siteAssessment SiteAssessment?
 
