@@ -20,9 +20,10 @@ export interface StockOutProjectOption {
     name: string;
     phone: string;
     address?: string | null;
-    city?: {
-      name: string;
-    } | null;
+    // city?: {
+    //   name: string;
+    // } | null;
+    cityName?: string | null;
     currentStage?: string;
   };
 }
@@ -107,16 +108,19 @@ export default function StockOutModal({
   const eligibleProjects = useMemo(() => {
     return projects.filter((p) => {
       const stage = p.customer?.currentStage || "";
+      console.log(p);
       const isStageEligible = ELIGIBLE_STAGES.includes(stage) || stage === "";
       if (!isStageEligible) return false;
 
       if (!projectSearch.trim()) return true;
 
       const query = projectSearch.toLowerCase().trim();
+
       return (
         p.projectCode.toLowerCase().includes(query) ||
         p.projectName.toLowerCase().includes(query) ||
         p.customer.name.toLowerCase().includes(query) ||
+        (p.customer.cityName && p.customer.cityName.includes(query)) ||
         (p.customer.phone && p.customer.phone.includes(query)) ||
         (p.customer.address && p.customer.address.toLowerCase().includes(query))
       );
@@ -414,7 +418,8 @@ export default function StockOutModal({
               {eligibleProjects.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.projectCode} — {p.projectName} ({p.customer.name} -{" "}
-                  {p.customer.city?.name || "Madurai"})
+                  {/* {p.customer.city?.name || "Madurai"}) */}
+                  {p.customer.cityName})
                 </option>
               ))}
             </select>
@@ -442,7 +447,8 @@ export default function StockOutModal({
                     City:
                   </span>
                   <span className="font-bold text-slate-900">
-                    {selectedProject.customer.city?.name || "HQ Madurai"}
+                    {/* {selectedProject.customer.cityName || "HQ Madurai"} */}
+                    {selectedProject.customer.cityName || "-"}
                   </span>
                 </div>
               </div>
