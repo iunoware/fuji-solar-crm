@@ -109,7 +109,8 @@ const STAGE_CONFIGS = [
   },
   {
     id: "QUOTATION_APPROVED",
-    name: "Quotation Approved",
+    // name: "Quotation Approved",
+    name: "Customer Approved",
     color: "#BE185D",
     subStatuses: ["Approved"],
   },

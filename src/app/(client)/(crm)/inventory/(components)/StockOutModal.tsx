@@ -399,14 +399,15 @@ export default function StockOutModal({
               <label className="text-xs font-bold text-slate-800 uppercase tracking-wider">
                 Select Project <span className="text-red-500">*</span>
               </label>
-              <input
-                type="text"
-                placeholder="Search project or customer..."
-                value={projectSearch}
-                onChange={(e) => setProjectSearch(e.target.value)}
-                className="px-2.5 py-1 text-xs text-black border border-slate-300 rounded-md outline-none focus:border-blue-600 bg-white"
-              />
             </div>
+
+            <input
+              type="text"
+              placeholder="Search project or customer..."
+              value={projectSearch}
+              onChange={(e) => setProjectSearch(e.target.value)}
+              className="px-2.5 py-2 text-xs text-black border border-slate-300 rounded-md outline-none focus:border-blue-600 bg-white"
+            />
 
             <select
               value={projectId}
