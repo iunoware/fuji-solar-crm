@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // src\lib\pdf\customer-documents-pdf.ts
 import PDFDocument from "pdfkit";
 
@@ -484,6 +485,257 @@ export function generateSiteAssessmentPdfBuffer(
   });
 }
 
+// export function generateCompletionReportPdfBuffer(
+//   report: any,
+// ): Promise<Buffer> {
+//   return new Promise((resolve, reject) => {
+//     try {
+//       const doc = new PDFDocument({
+//         size: "A4",
+//         margin: 36,
+//         bufferPages: true,
+//       });
+//       const chunks: Buffer[] = [];
+//       doc.on("data", (chunk) => chunks.push(chunk));
+//       doc.on("end", () => resolve(Buffer.concat(chunks)));
+//       doc.on("error", reject);
+
+//       const customer = report.customer || {};
+//       const project = report.project || {};
+//       const dateFormatted = report.installationDate
+//         ? new Date(report.installationDate).toLocaleDateString("en-IN")
+//         : report.completedAt
+//           ? new Date(report.completedAt).toLocaleDateString("en-IN")
+//           : new Date(report.createdAt).toLocaleDateString("en-IN");
+
+//       drawHeader(
+//         doc,
+//         "Project Completion Report",
+//         "Official Solar Installation & System Commissioning Certificate",
+//         project.projectCode || `PCR-${report.id.slice(0, 8).toUpperCase()}`,
+//         dateFormatted,
+//       );
+
+//       // 1. Customer & Commissioning Details
+//       drawSectionHeader(doc, "1. Customer & Service Details");
+//       drawKeyValueGrid(
+//         doc,
+//         [
+//           {
+//             label: "Customer Name",
+//             value: report.customerName || customer.name,
+//           },
+//           {
+//             label: "Mobile Number",
+//             value: report.mobileNumber || customer.phone,
+//           },
+//           {
+//             label: "Installation Address",
+//             value: report.address || customer.address,
+//           },
+//           { label: "Service Connection No", value: report.serviceConnectionNo },
+//           { label: "Invoice Number", value: report.invoiceNumber },
+//           { label: "Service Tariff", value: report.serviceTariff },
+//         ],
+//         2,
+//       );
+
+//       // 2. Project & System Overview
+//       drawSectionHeader(doc, "2. System Overview");
+//       drawKeyValueGrid(
+//         doc,
+//         [
+//           { label: "Project Code", value: project.projectCode || "—" },
+//           { label: "Project Name", value: project.projectName || "—" },
+//           { label: "System Type", value: report.systemType },
+//           { label: "Panel Make", value: report.systemMake },
+//           {
+//             label: "System Capacity",
+//             value: report.systemCapacity || report.capacity,
+//           },
+//           {
+//             label: "Total Solar Panels",
+//             value: report.totalPanels ? `${report.totalPanels} panels` : "—",
+//           },
+//         ],
+//         2,
+//       );
+
+//       // 3. Inverter & Technical Specifications
+//       drawSectionHeader(doc, "3. Inverter & Electrical Parameters");
+//       drawKeyValueGrid(
+//         doc,
+//         [
+//           { label: "Inverter Make / Model", value: report.inverterMakeModel },
+//           { label: "Inverter Capacity", value: report.inverterCapacity },
+//           { label: "Electrical Phase", value: report.phase },
+//           { label: "Number of MPPT", value: report.numberOfMppt },
+//           { label: "Open Circuit Voltage (Voc)", value: report.voc },
+//           { label: "Max Power Voltage (Vmp)", value: report.vmp },
+//           { label: "Grid Voltage (Vac)", value: report.vac },
+//           {
+//             label: "Max Current AC / DC",
+//             value: `${report.maxCurrentAc || "—"} / ${report.maxCurrentDc || "—"}`,
+//           },
+//           { label: "DC Cable Spec", value: report.dcCableSpec },
+//           { label: "AC Cable Spec", value: report.acCableSpec },
+//           {
+//             label: "Series / Parallel Config",
+//             value: `${report.seriesConfiguration || "—"} / ${report.parallelConfiguration || "—"}`,
+//           },
+//         ],
+//         2,
+//       );
+
+//       // 4. Battery Details (if applicable)
+//       if (
+//         report.batteryMake ||
+//         report.batteryCapacity ||
+//         report.numberOfBatteries
+//       ) {
+//         drawSectionHeader(doc, "4. Battery Storage System");
+//         drawKeyValueGrid(
+//           doc,
+//           [
+//             { label: "Battery Make", value: report.batteryMake },
+//             { label: "Battery Capacity", value: report.batteryCapacity },
+//             { label: "Number of Batteries", value: report.numberOfBatteries },
+//             {
+//               label: "Battery Serial Numbers",
+//               value: report.batterySerialNumbers?.join(", ") || "—",
+//             },
+//           ],
+//           2,
+//         );
+//       }
+
+//       // 5. Verification Checklist & Site Team
+//       drawSectionHeader(doc, "5. Verification Checklist & Site Personnel");
+//       drawKeyValueGrid(
+//         doc,
+//         [
+//           { label: "Site In-Charge", value: report.siteInChargeName },
+//           {
+//             label: "Site Engineer",
+//             value: report.siteEngineer?.name || report.submittedBy?.name,
+//           },
+//           {
+//             label: "Installation Team",
+//             value:
+//               [report.teamMember1, report.teamMember2, report.teamMember3]
+//                 .filter(Boolean)
+//                 .join(", ") || "—",
+//           },
+//           { label: "Transport / Vehicle", value: report.vehicleDetails },
+//           { label: "RMS Details", value: report.rmsDetails },
+//           { label: "Structure Details", value: report.structureDetails },
+//           { label: "Earth Resistance & Pit", value: report.earthDetails },
+//           { label: "Portal User ID", value: report.portalUserId },
+//         ],
+//         2,
+//       );
+
+//       // Serials lists
+//       if (report.panelSerialNumbers && report.panelSerialNumbers.length > 0) {
+//         doc.moveDown(0.5);
+//         doc
+//           .font("Helvetica-Bold")
+//           .fontSize(8)
+//           .fillColor("#64748B")
+//           .text("PANEL SERIAL NUMBERS:");
+//         doc
+//           .font("Helvetica")
+//           .fontSize(8)
+//           .fillColor("#0F172A")
+//           .text(report.panelSerialNumbers.join(", "), {
+//             width: doc.page.width - doc.page.margins.left * 2,
+//           });
+//       }
+
+//       if (
+//         report.inverterSerialNumbers &&
+//         report.inverterSerialNumbers.length > 0
+//       ) {
+//         doc.moveDown(0.5);
+//         doc
+//           .font("Helvetica-Bold")
+//           .fontSize(8)
+//           .fillColor("#64748B")
+//           .text("INVERTER SERIAL NUMBERS:");
+//         doc
+//           .font("Helvetica")
+//           .fontSize(8)
+//           .fillColor("#0F172A")
+//           .text(report.inverterSerialNumbers.join(", "), {
+//             width: doc.page.width - doc.page.margins.left * 2,
+//           });
+//       }
+
+//       // 6. Client Digital Signature
+//       const margin = doc.page.margins.left;
+
+//       // Ensure enough space for the signature section
+//       if (doc.y + 140 > doc.page.height - doc.page.margins.bottom) {
+//         doc.addPage();
+//         doc.y = 40;
+//       }
+
+//       drawSectionHeader(doc, "6. Customer Acknowledgement & Signature");
+
+//       doc
+//         .font("Helvetica")
+//         .fontSize(9)
+//         .fillColor("#475569")
+//         .text(
+//           "I acknowledge that the solar installation has been completed and the system has been handed over.",
+//           margin,
+//           doc.y,
+//           {
+//             width: doc.page.width - margin * 2,
+//           },
+//         );
+
+//       doc.moveDown(1);
+
+//       if (
+//         report.clientSignature &&
+//         typeof report.clientSignature === "string"
+//       ) {
+//         try {
+//           const base64Data = report.clientSignature.includes(",")
+//             ? report.clientSignature.split(",")[1]
+//             : report.clientSignature;
+//           const signatureBuffer = Buffer.from(base64Data, "base64");
+
+//           doc.image(signatureBuffer, margin, doc.y, {
+//             fit: [180, 70],
+//           });
+
+//           doc.y += 85;
+//         } catch (error) {
+//           console.error("Failed to add customer signature to PDF:", error);
+
+//           doc
+//             .font("Helvetica")
+//             .fontSize(9)
+//             .fillColor("#64748B")
+//             .text("Customer Signature: Not Available");
+//         }
+//       } else {
+//         doc
+//           .font("Helvetica")
+//           .fontSize(9)
+//           .fillColor("#64748B")
+//           .text("Customer Signature: Not Provided");
+//       }
+
+//       drawFooter(doc);
+//       doc.end();
+//     } catch (err) {
+//       reject(err);
+//     }
+//   });
+// }
 /**
  * 2. PROJECT COMPLETION REPORT PDF GENERATOR
  */
@@ -502,13 +754,44 @@ export function generateCompletionReportPdfBuffer(
       doc.on("end", () => resolve(Buffer.concat(chunks)));
       doc.on("error", reject);
 
+      const margin = doc.page.margins.left;
       const customer = report.customer || {};
       const project = report.project || {};
-      const dateFormatted = report.installationDate
-        ? new Date(report.installationDate).toLocaleDateString("en-IN")
-        : report.completedAt
-          ? new Date(report.completedAt).toLocaleDateString("en-IN")
-          : new Date(report.createdAt).toLocaleDateString("en-IN");
+
+      const fmt = (value: any) =>
+        value ? new Date(value).toLocaleDateString("en-IN") : "—";
+
+      // Date at the top = date the project was completed
+      const dateFormatted = fmt(report.completedAt || report.createdAt);
+
+      // Section numbers count only the sections that are shown
+      let sectionNo = 1;
+      const nextTitle = (title: string) => `${sectionNo++}. ${title}`;
+
+      // Prints a list of serial numbers starting at the left margin
+      const drawSerialList = (label: string, serials: string[]) => {
+        if (!serials || serials.length === 0) return;
+
+        if (doc.y + 40 > doc.page.height - 45) {
+          doc.addPage();
+          doc.y = 40;
+        }
+
+        doc.x = margin;
+        doc.moveDown(0.5);
+        doc
+          .font("Helvetica-Bold")
+          .fontSize(8)
+          .fillColor("#64748B")
+          .text(label, margin, doc.y);
+        doc
+          .font("Helvetica")
+          .fontSize(8)
+          .fillColor("#0F172A")
+          .text(serials.join(", "), margin, doc.y, {
+            width: doc.page.width - margin * 2,
+          });
+      };
 
       drawHeader(
         doc,
@@ -518,8 +801,8 @@ export function generateCompletionReportPdfBuffer(
         dateFormatted,
       );
 
-      // 1. Customer & Commissioning Details
-      drawSectionHeader(doc, "1. Customer & Service Details");
+      // Customer & Service Details
+      drawSectionHeader(doc, nextTitle("Customer & Service Details"));
       drawKeyValueGrid(
         doc,
         [
@@ -535,22 +818,27 @@ export function generateCompletionReportPdfBuffer(
             label: "Installation Address",
             value: report.address || customer.address,
           },
-          { label: "Service Connection No", value: report.serviceConnectionNo },
+          {
+            label: "Service Connection No & Type",
+            value: report.serviceConnectionNo,
+          },
           { label: "Invoice Number", value: report.invoiceNumber },
           { label: "Service Tariff", value: report.serviceTariff },
         ],
         2,
       );
 
-      // 2. Project & System Overview
-      drawSectionHeader(doc, "2. System Overview");
+      // System Overview
+      drawSectionHeader(doc, nextTitle("System Overview"));
       drawKeyValueGrid(
         doc,
         [
           { label: "Project Code", value: project.projectCode || "—" },
           { label: "Project Name", value: project.projectName || "—" },
+          { label: "Project Start Date", value: fmt(report.projectStartDate) },
+          { label: "Project End Date", value: fmt(report.projectEndDate) },
           { label: "System Type", value: report.systemType },
-          { label: "System Make", value: report.systemMake },
+          { label: "Panel Make", value: report.systemMake },
           {
             label: "System Capacity",
             value: report.systemCapacity || report.capacity,
@@ -563,8 +851,10 @@ export function generateCompletionReportPdfBuffer(
         2,
       );
 
-      // 3. Inverter & Technical Specifications
-      drawSectionHeader(doc, "3. Inverter & Electrical Parameters");
+      drawSerialList("PANEL SERIAL NUMBERS:", report.panelSerialNumbers);
+
+      // Inverter & Electrical Parameters
+      drawSectionHeader(doc, nextTitle("Inverter & Electrical Parameters"));
       drawKeyValueGrid(
         doc,
         [
@@ -589,30 +879,34 @@ export function generateCompletionReportPdfBuffer(
         2,
       );
 
-      // 4. Battery Details (if applicable)
+      drawSerialList("INVERTER SERIAL NUMBERS:", report.inverterSerialNumbers);
+
+      // Battery (only when there is battery data)
       if (
         report.batteryMake ||
         report.batteryCapacity ||
-        report.numberOfBatteries
+        report.numberOfBatteries ||
+        report.batterySerialNumbers?.length > 0
       ) {
-        drawSectionHeader(doc, "4. Battery Storage System");
+        drawSectionHeader(doc, nextTitle("Battery Storage System"));
         drawKeyValueGrid(
           doc,
           [
             { label: "Battery Make", value: report.batteryMake },
             { label: "Battery Capacity", value: report.batteryCapacity },
             { label: "Number of Batteries", value: report.numberOfBatteries },
-            {
-              label: "Battery Serial Numbers",
-              value: report.batterySerialNumbers?.join(", ") || "—",
-            },
           ],
           2,
         );
+
+        drawSerialList("BATTERY SERIAL NUMBERS:", report.batterySerialNumbers);
       }
 
-      // 5. Verification Checklist & Site Team
-      drawSectionHeader(doc, "5. Verification Checklist & Site Personnel");
+      // Verification Checklist & Site Personnel
+      drawSectionHeader(
+        doc,
+        nextTitle("Verification Checklist & Site Personnel"),
+      );
       drawKeyValueGrid(
         doc,
         [
@@ -633,56 +927,18 @@ export function generateCompletionReportPdfBuffer(
           { label: "Structure Details", value: report.structureDetails },
           { label: "Earth Resistance & Pit", value: report.earthDetails },
           { label: "Portal User ID", value: report.portalUserId },
+          { label: "Portal Password", value: report.portalPassword },
         ],
         2,
       );
 
-      // Serials lists
-      if (report.panelSerialNumbers && report.panelSerialNumbers.length > 0) {
-        doc.moveDown(0.5);
-        doc
-          .font("Helvetica-Bold")
-          .fontSize(8)
-          .fillColor("#64748B")
-          .text("PANEL SERIAL NUMBERS:");
-        doc
-          .font("Helvetica")
-          .fontSize(8)
-          .fillColor("#0F172A")
-          .text(report.panelSerialNumbers.join(", "), {
-            width: doc.page.width - doc.page.margins.left * 2,
-          });
-      }
-
-      if (
-        report.inverterSerialNumbers &&
-        report.inverterSerialNumbers.length > 0
-      ) {
-        doc.moveDown(0.5);
-        doc
-          .font("Helvetica-Bold")
-          .fontSize(8)
-          .fillColor("#64748B")
-          .text("INVERTER SERIAL NUMBERS:");
-        doc
-          .font("Helvetica")
-          .fontSize(8)
-          .fillColor("#0F172A")
-          .text(report.inverterSerialNumbers.join(", "), {
-            width: doc.page.width - doc.page.margins.left * 2,
-          });
-      }
-
-      // 6. Client Digital Signature
-      const margin = doc.page.margins.left;
-
-      // Ensure enough space for the signature section
+      // Client Digital Signature
       if (doc.y + 140 > doc.page.height - doc.page.margins.bottom) {
         doc.addPage();
         doc.y = 40;
       }
 
-      drawSectionHeader(doc, "6. Customer Acknowledgement & Signature");
+      drawSectionHeader(doc, nextTitle("Customer Acknowledgement & Signature"));
 
       doc
         .font("Helvetica")
@@ -692,40 +948,37 @@ export function generateCompletionReportPdfBuffer(
           "I acknowledge that the solar installation has been completed and the system has been handed over.",
           margin,
           doc.y,
-          {
-            width: doc.page.width - margin * 2,
-          },
+          { width: doc.page.width - margin * 2 },
         );
 
       doc.moveDown(1);
 
-      if (report.clientSignature && typeof report.clientSignature === "string") {
+      if (
+        report.clientSignature &&
+        typeof report.clientSignature === "string"
+      ) {
         try {
           const base64Data = report.clientSignature.includes(",")
             ? report.clientSignature.split(",")[1]
             : report.clientSignature;
           const signatureBuffer = Buffer.from(base64Data, "base64");
 
-          doc.image(signatureBuffer, margin, doc.y, {
-            fit: [180, 70],
-          });
-
+          doc.image(signatureBuffer, margin, doc.y, { fit: [180, 70] });
           doc.y += 85;
         } catch (error) {
           console.error("Failed to add customer signature to PDF:", error);
-
           doc
             .font("Helvetica")
             .fontSize(9)
             .fillColor("#64748B")
-            .text("Customer Signature: Not Available");
+            .text("Customer Signature: Not Available", margin, doc.y);
         }
       } else {
         doc
           .font("Helvetica")
           .fontSize(9)
           .fillColor("#64748B")
-          .text("Customer Signature: Not Provided");
+          .text("Customer Signature: Not Provided", margin, doc.y);
       }
 
       drawFooter(doc);

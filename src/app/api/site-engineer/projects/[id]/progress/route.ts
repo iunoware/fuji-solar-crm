@@ -428,7 +428,8 @@ export async function POST(
         if (isCompleting && savedReport) {
           await tx.projectCompletionReport.update({
             where: { id: savedReport.id },
-            data: { transitionNote: remarks },
+            // data: { transitionNote: remarks },
+            data: { transitionNote: remarks, completedAt: new Date() },
           });
 
           await tx.project.update({
