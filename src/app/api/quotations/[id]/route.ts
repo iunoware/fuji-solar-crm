@@ -649,7 +649,7 @@ export async function PATCH(
           );
         }
       }
-      if (existing.status === "REJECTED") {
+      if (existing.status === "REJECTED" || existing.status === "CUSTOMER_REJECTED") {
         return NextResponse.json(
           {
             error:
@@ -759,6 +759,28 @@ export async function PATCH(
           isLocked = true;
           lockedAt = new Date();
           actionLabel = isEditAndApprove ? "Edited & Approved" : "Approved";
+        } else if (requestedDbStatus === "CUSTOMER_REJECTED") {
+          if (existing.status !== "SENT") {
+            return NextResponse.json(
+              { error: "Only a sent quotation can be rejected by the customer." },
+              { status: 400 },
+            );
+          }
+          const customerReason = body.rejectionReason || body.reason;
+          if (!customerReason || !customerReason.trim()) {
+            return NextResponse.json(
+              { error: "A rejection reason is required." },
+              { status: 400 },
+            );
+          }
+          nextStatus = "CUSTOMER_REJECTED";
+          rejectedById = user.id;
+          rejectedAt = new Date();
+          rejectionReason = customerReason.trim();
+          isLocked = true;
+          lockedAt = new Date();
+          actionLabel = "Rejected by Customer";
+          remarks = customerReason.trim();
         } else if (
           requestedDbStatus === "REJECTED" ||
           requestedDbStatus === "CHANGES_REQUESTED"

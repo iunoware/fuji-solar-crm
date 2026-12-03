@@ -95,6 +95,7 @@ interface Quotation {
     | "Approved"
     | "Changes Requested"
     | "Rejected"
+    | "Customer Rejected"
     | "Sent"
     | "Cancelled";
   rejectedBy?: string;
@@ -222,6 +223,7 @@ export default function ViewQuotationPage() {
   const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
   const [isApprovingProject, setIsApprovingProject] = useState(false);
   const [isApproveProjectOpen, setIsApproveProjectOpen] = useState(false);
+  const [isCustomerRejectOpen, setIsCustomerRejectOpen] = useState(false);
 
   const isSuperAdmin =
     String(currentUser?.role) === "SUPER_ADMIN" ||
@@ -400,6 +402,32 @@ export default function ViewQuotationPage() {
       setQuotation(data.quotation || data);
     } catch (err: any) {
       toast.error(err.message || "Failed to mark quotation as sent.");
+    }
+  };
+
+  const handleCustomerRejectConfirm = async (reason: string) => {
+    if (!quotation) return;
+    try {
+      const res = await fetch(`/api/quotations/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: "Customer Rejected",
+          rejectionReason: reason,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to reject quotation.");
+      }
+      toast.success("Marked as rejected by customer.", {
+        description: 'Click "Create Revision" to make the next version.',
+      });
+      loadQuotation();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to reject quotation.");
+    } finally {
+      setIsCustomerRejectOpen(false);
     }
   };
 
@@ -673,7 +701,17 @@ export default function ViewQuotationPage() {
         onCreateRevision={handleCreateRevision}
         // onApproveProject={handleApproveProject}
         onApproveProject={() => setIsApproveProjectOpen(true)}
+        onCustomerReject={() => setIsCustomerRejectOpen(true)}
       />
+
+      {/* Customer Reject Modal */}
+      {isCustomerRejectOpen && (
+        <RejectModal
+          quotationNumber={quotation.quotationNumber || quotation.id}
+          onClose={() => setIsCustomerRejectOpen(false)}
+          onConfirm={handleCustomerRejectConfirm}
+        />
+      )}
 
       {/* Approve Project Modal */}
       {isApproveProjectOpen && (

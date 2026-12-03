@@ -19,6 +19,7 @@ interface ActionBarProps {
   onSendToCustomer?: () => void;
   onCreateRevision?: () => void;
   onApproveProject?: () => void;
+  onCustomerReject?: () => void;
 }
 
 export default function ActionBar({
@@ -31,6 +32,7 @@ export default function ActionBar({
   onSendToCustomer,
   onCreateRevision,
   onApproveProject,
+  onCustomerReject,
 }: ActionBarProps) {
   const isSuperAdmin = currentUserRole === "SUPER_ADMIN" || currentUserRole === "MANAGER";
   const status = quotation.status;
@@ -123,7 +125,10 @@ export default function ActionBar({
           )}
 
           {/* Case 3: Rejected / Changes Requested state */}
-          {(status === "Rejected" || status === "Changes Requested") && (
+          {/* {(status === "Rejected" || status === "Changes Requested") && ( */}
+          {(status === "Rejected" ||
+            status === "Changes Requested" ||
+            status === "Customer Rejected") && (
             <button
               type="button"
               onClick={onCreateRevision || onSubmit}
@@ -163,6 +168,18 @@ export default function ActionBar({
                 Approve Project
               </button>
             ))}
+
+          {/* Case 6: Sent state -> customer rejected the quotation */}
+          {canManage && status === "Sent" && !quotation.projectId && (
+            <button
+              type="button"
+              onClick={onCustomerReject}
+              className="inline-flex items-center gap-1.5 px-4 py-2 border border-red-250 bg-white text-red-700 hover:bg-red-50 rounded-xl font-bold text-xs cursor-pointer transition active:scale-95 shadow-sm"
+            >
+              <XCircle size={13.5} />
+              Reject Quotation
+            </button>
+          )}
         </div>
       </div>
     </footer>

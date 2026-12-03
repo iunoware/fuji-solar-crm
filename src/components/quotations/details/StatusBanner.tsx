@@ -64,6 +64,12 @@ export default function StatusBanner({ quotation }: StatusBannerProps) {
           icon: <AlertCircle size={18} className="text-red-600 shrink-0 mt-0.5" />,
           message: `This quotation was REJECTED by ${quotation.rejectedBy || "Super Admin"}${quotation.rejectedDate ? ` on ${quotation.rejectedDate}` : ""}. Direct edits are disabled. Click "Create Revision" below to generate a new draft.`,
         };
+      case "Customer Rejected":
+        return {
+          classes: `${baseClass} bg-orange-50/80 border-orange-200 text-orange-900`,
+          icon: <AlertCircle size={18} className="text-orange-600 shrink-0 mt-0.5" />,
+          message: `The customer rejected this quotation${quotation.rejectedDate ? ` on ${quotation.rejectedDate}` : ""}. Direct edits are disabled. Click "Create Revision" below to make a new version.`,
+        };
       case "Sent":
         return {
           classes: `${baseClass} bg-blue-50/70 border-blue-200 text-blue-800`,
@@ -88,8 +94,13 @@ export default function StatusBanner({ quotation }: StatusBannerProps) {
   };
 
   const config = getBannerConfig(quotation.status);
+  // const isRejected =
+  //   quotation.status === "Rejected" || quotation.status === "Changes Requested";
+
   const isRejected =
-    quotation.status === "Rejected" || quotation.status === "Changes Requested";
+    quotation.status === "Rejected" ||
+    quotation.status === "Changes Requested" ||
+    quotation.status === "Customer Rejected";
 
   return (
     <div className="flex flex-col gap-2">
