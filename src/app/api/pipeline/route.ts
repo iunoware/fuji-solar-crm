@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { PipelineStage, ProjectStatus, UserRole } from "@prisma/client";
 import { requireRole } from "@/lib/auth-guard";
+import { quotationLabelSelect } from "@/lib/quotation-label";
 import {
   hasQualifyingInstallationRecord,
   isInstallationOrSubsequentStage,
@@ -104,7 +105,8 @@ export async function GET() {
         siteAssessor: true,
         quotations: {
           where: { deletedAt: null, isLatestVersion: true },
-          select: { id: true, status: true },
+          orderBy: { updatedAt: "desc" },
+          select: { id: true, status: true, ...quotationLabelSelect },
         },
         siteAssessments: {
           include: {

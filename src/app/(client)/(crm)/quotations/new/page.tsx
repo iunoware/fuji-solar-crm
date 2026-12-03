@@ -1,3 +1,5 @@
+// src\app\(client)\(crm)\quotations\new\page.tsx
+
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable react-hooks/set-state-in-effect */
@@ -62,6 +64,7 @@ interface Customer {
   customerType?: string;
   companyName?: string;
   gstNumber?: string;
+  hasActiveQuotation?: boolean;
   contactPersonName?: string;
   // contactPersonDesignation?: string;
 }
@@ -626,6 +629,12 @@ function CreateQuotationWizardInner() {
             companyName: c.companyName || "",
             gstNumber: c.gstNumber || "",
             contactPersonName: c.contactPersonName || "",
+            hasActiveQuotation:
+              c.quotations?.some((q: any) =>
+                ["PENDING_APPROVAL", "APPROVED", "SENT", "CUSTOMER_REJECTED"].includes(
+                  q.status,
+                ),
+              ) || false,
             // contactPersonDesignation: c.contactPersonDesignation || "",
           }));
           setCustomers(list);
@@ -1127,16 +1136,34 @@ function CreateQuotationWizardInner() {
   }, [selectedCustomerId, submittedTo, contactNumber, email, city, address]);
 
   // Filtered customer list
+  // const filteredCustomers = useMemo(() => {
+  //   const query = customerSearch.trim().toLowerCase();
+  //   if (!query) return customers;
+  //   return customers.filter(
+  //     (c) =>
+  //       c.name.toLowerCase().includes(query) ||
+  //       c.phone.includes(query) ||
+  //       c.city.toLowerCase().includes(query),
+  //   );
+  // }, [customerSearch, customers]);
+
+  // Filtered customer list
   const filteredCustomers = useMemo(() => {
+    // Hide customers with an active quotation (but keep the selected one, for revision/edit)
+    const available = customers.filter(
+      (c) => !c.hasActiveQuotation || c.id === selectedCustomerId,
+    );
+
     const query = customerSearch.trim().toLowerCase();
-    if (!query) return customers;
-    return customers.filter(
+    if (!query) return available;
+
+    return available.filter(
       (c) =>
         c.name.toLowerCase().includes(query) ||
         c.phone.includes(query) ||
         c.city.toLowerCase().includes(query),
     );
-  }, [customerSearch, customers]);
+  }, [customerSearch, customers, selectedCustomerId]);
 
   // Automatic Read-Only Template Matching in Step 2
   useEffect(() => {

@@ -13,6 +13,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
+import DateFormatter from "@/components/ui/DateFormatter";
 
 interface StatusBannerProps {
   quotation: {
@@ -125,7 +126,8 @@ export default function StatusBanner({ quotation }: StatusBannerProps) {
               <span className="text-slate-300 select-none font-light">|</span>
               <span className="inline-flex items-center gap-1">
                 <RotateCcw size={11} />
-                Updated: {quotation.lastUpdated}
+                {/* Updated: {quotation.lastUpdated} */}
+                Updated: <DateFormatter date={quotation.lastUpdated} />
               </span>
               {quotation.parentQuotationNumber && (
                 <>

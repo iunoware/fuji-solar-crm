@@ -64,6 +64,10 @@ export async function GET() {
             payments: true,
           },
         },
+        quotations: {
+          where: { isLatestVersion: true, deletedAt: null },
+          select: { status: true },
+        },
         projects: {
           include: {
             invoices: {
@@ -99,9 +103,7 @@ export async function GET() {
         (h: any) => h.toStage === PipelineStage.LOST,
       );
       if (!lostHistory) return true;
-      return (
-        !lostHistory.fromStage || leadStages.includes(lostHistory.fromStage)
-      );
+      return !lostHistory.fromStage || leadStages.includes(lostHistory.fromStage);
     });
 
     // Map reminders to include legacy fields expected by frontend
@@ -136,8 +138,7 @@ export async function GET() {
 
     const wonCount = wonCustomers.length;
     const totalWonKw = wonCustomers.reduce((sum, c) => {
-      const pKw =
-        c.projects?.reduce((acc, p) => acc + Number(p.systemKw), 0) || 0;
+      const pKw = c.projects?.reduce((acc, p) => acc + Number(p.systemKw), 0) || 0;
       return sum + pKw;
     }, 0);
     const wonValueLakhs = (totalWonKw * 0.6).toFixed(1);
@@ -150,11 +151,7 @@ export async function GET() {
     });
   } catch (error: any) {
     const status =
-      error.message === "UNAUTHORIZED"
-        ? 401
-        : error.message === "FORBIDDEN"
-          ? 403
-          : 500;
+      error.message === "UNAUTHORIZED" ? 401 : error.message === "FORBIDDEN" ? 403 : 500;
     return NextResponse.json(
       { error: error.message || "Failed to fetch leads" },
       { status },
@@ -193,17 +190,10 @@ export async function POST(request: Request) {
     if (!name?.trim())
       return NextResponse.json({ error: "Name is required" }, { status: 400 });
     if (!phone?.trim())
-      return NextResponse.json(
-        { error: "Phone number is required" },
-        { status: 400 },
-      );
-    if (!cityId)
-      return NextResponse.json({ error: "City is required" }, { status: 400 });
+      return NextResponse.json({ error: "Phone number is required" }, { status: 400 });
+    if (!cityId) return NextResponse.json({ error: "City is required" }, { status: 400 });
     if (!source)
-      return NextResponse.json(
-        { error: "Source is required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Source is required" }, { status: 400 });
     // if (!ebNumber?.trim())
     //   return NextResponse.json({ error: "EB Number is required" }, { status: 400 });
     if (source === "IN_OFFICE" && !broughtByAgentName?.trim()) {
@@ -228,10 +218,7 @@ export async function POST(request: Request) {
         });
 
         if (!referrer) {
-          return NextResponse.json(
-            { error: "Invalid referral user" },
-            { status: 400 },
-          );
+          return NextResponse.json({ error: "Invalid referral user" }, { status: 400 });
         }
       }
     }
@@ -253,10 +240,8 @@ export async function POST(request: Request) {
         billingAddress: billingAddress ? billingAddress.trim() : null,
         channelPartnerId: channelPartnerId || null,
         ebNumber: ebNumber.trim(),
-        broughtByAgentName:
-          source === "IN_OFFICE" ? broughtByAgentName.trim() : null,
-        referredByUserId:
-          source === "REFERRAL" ? referredByUserId || null : null,
+        broughtByAgentName: source === "IN_OFFICE" ? broughtByAgentName.trim() : null,
+        referredByUserId: source === "REFERRAL" ? referredByUserId || null : null,
         referredByName:
           source === "REFERRAL" && !referredByUserId
             ? referredByName?.trim() || null
@@ -310,11 +295,7 @@ export async function POST(request: Request) {
     return NextResponse.json(serialize(mappedLead));
   } catch (error: any) {
     const status =
-      error.message === "UNAUTHORIZED"
-        ? 401
-        : error.message === "FORBIDDEN"
-          ? 403
-          : 500;
+      error.message === "UNAUTHORIZED" ? 401 : error.message === "FORBIDDEN" ? 403 : 500;
     return NextResponse.json(
       { error: error.message || "Failed to create lead" },
       { status },

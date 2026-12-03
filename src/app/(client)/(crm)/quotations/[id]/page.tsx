@@ -623,14 +623,14 @@ export default function ViewQuotationPage() {
         <StatusBanner quotation={quotation} />
 
         {/* Quotation Document Lifecycle Download Center */}
-        <DocumentDownloadCenter
+        {/* <DocumentDownloadCenter
           quotationId={quotation.id}
           quotationNumber={quotation.quotationNumber}
           customerName={quotation.customerName}
           currentUserRole={currentUser.role}
           status={quotation.status}
           onDownload={handlePdfDownload}
-        />
+        /> */}
 
         {/* Workspace Columns Area */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">

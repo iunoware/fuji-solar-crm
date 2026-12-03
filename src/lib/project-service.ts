@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 // src\lib\project-service.ts
 
 import { PipelineStage, ProjectStatus, StructureType } from "@prisma/client";
@@ -67,17 +68,6 @@ export async function ensureProjectForApprovedQuotation(
       customer: true,
     },
   });
-
-  // if (existingActiveCustomerProject) {
-  //   // Link existing project to this quotation if not already linked
-  //   if (!existingActiveCustomerProject.quotationId) {
-  //     await db.project.update({
-  //       where: { id: existingActiveCustomerProject.id },
-  //       data: { quotationId: quotation.id },
-  //     });
-  //   }
-  //   return existingActiveCustomerProject;
-  // }
 
   if (existingActiveCustomerProject) {
     // Point the project at the newest approved quotation

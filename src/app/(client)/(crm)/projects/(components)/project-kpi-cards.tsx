@@ -67,19 +67,6 @@ export default function ProjectKpiCards({ projects, periodLabel }: KpiCardsProps
 
   const totalProjects = projects.length;
 
-  // const inProgressProjects = projects.filter(
-  //   (p) =>
-  //     p.status === "ACTIVE" &&
-  //     [
-  //       "QUOTATION_APPROVED",
-  //       "INVOICE_ISSUED",
-  //       "PAYMENT_RECEIVED",
-  //       "INSTALLATION_STARTED",
-  //       "INSTALLATION_COMPLETED",
-  //       "MATERIAL_RECONCILIATION",
-  //     ].includes(p.customer.currentStage)
-  // ).length;
-
   const inProgressProjects = projects.filter(
     (p) =>
       p.status === "ACTIVE" &&

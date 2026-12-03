@@ -9,6 +9,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
+import { getQuotationLabel } from "@/lib/quotation-label";
 import { useRouter } from "next/navigation";
 import {
   Search,
@@ -271,6 +272,17 @@ function getProjectValue(customer: any) {
   }
 
   return 0;
+}
+
+function getSystemLabel(customer: any) {
+  const project = customer.projects?.[0];
+
+  // Use the project's quotation if there is one, otherwise the latest quotation
+  const quotation =
+    customer.quotations?.find((q: any) => q.id === project?.quotationId) ||
+    customer.quotations?.[0];
+
+  return getQuotationLabel(quotation) || (project ? `${project.systemKw} kW` : "—");
 }
 
 function getProjectPaymentStatus(customer: any) {
@@ -2030,7 +2042,8 @@ export default function Pipeline() {
                         ) : (
                           stageDeals.map((c) => {
                             const project = c.projects?.[0];
-                            const sysSize = project ? `${project.systemKw} kW` : "—";
+                            // const sysSize = project ? `${project.systemKw} kW` : "—";
+                            const sysSize = getSystemLabel(c);
                             const paymentStatus = getProjectPaymentStatus(c);
                             const salespersonName = c.assignedUser?.name || "Unassigned";
                             const engineerName =
@@ -2178,7 +2191,8 @@ export default function Pipeline() {
                                 {/* Information layout */}
                                 <div className="flex flex-col gap-1.5">
                                   <div className="text-xs text-slate-700 font-bold">
-                                    {sysSize} Solar System
+                                    {/* {sysSize} Solar System */}
+                                    {sysSize}
                                   </div>
                                   <div className="text-[11px] text-gray-500 flex flex-col gap-1 font-medium">
                                     <div className="flex items-center gap-1 text-slate-600">
@@ -2322,7 +2336,7 @@ export default function Pipeline() {
                       <th className="w-25 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                         City
                       </th>
-                      <th className="w-22.5 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
+                      <th className="w-45 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
                         System Size
                       </th>
                       <th className="w-37.5 py-3 px-3 text-[11px] uppercase tracking-wider font-semibold text-gray-400">
@@ -2359,7 +2373,8 @@ export default function Pipeline() {
                       filteredCustomers.map((c) => {
                         const isSelected = selectedDealIds.has(c.id);
                         const project = c.projects?.[0];
-                        const sysSize = project ? `${project.systemKw} kW` : "—";
+                        // const sysSize = project ? `${project.systemKw} kW` : "—";
+                        const sysSize = getSystemLabel(c);
                         const stageConf = STAGE_CONFIGS.find(
                           (s) => s.id === c.currentStage,
                         ) || { name: c.currentStage, color: "#6B7280" };
@@ -2627,7 +2642,8 @@ export default function Pipeline() {
           ) : (
             mobileDeals.map((c) => {
               const project = c.projects?.[0];
-              const sysSize = project ? `${project.systemKw} kW` : "—";
+              // const sysSize = project ? `${project.systemKw} kW` : "—";
+              const sysSize = getSystemLabel(c);
               const paymentStatus = getProjectPaymentStatus(c);
               const salespersonName = c.assignedUser?.name || "Unassigned";
               const daysAge = getDaysSinceUpdate(c.updatedAt);
@@ -5443,9 +5459,10 @@ export default function Pipeline() {
                       System Size
                     </span>
                     <div className="px-3 py-2 border border-gray-100 rounded-lg bg-gray-50 text-xs text-gray-600 font-medium ">
-                      {activeDetailLead.projects?.[0]
+                      {/* {activeDetailLead.projects?.[0]
                         ? `${activeDetailLead.projects[0].systemKw} kW`
-                        : "N/A"}
+                        : "N/A"} */}
+                      {getSystemLabel(activeDetailLead)}
                     </div>
                   </div>
                 </div>
