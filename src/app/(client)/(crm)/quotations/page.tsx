@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
@@ -1185,7 +1186,7 @@ export default function QuotationsPage() {
                         key={q.id}
                         onClick={() => router.push(`/quotations/${q.id}`)}
                         // onViewDetails={() => router.push(`/quotations/${q.id}`)}
-                        className={`hover:bg-slate-50/40 cursor-pointer hover:shadow-sm hover:scale-101 transition-all duration-150 align-middle ${
+                        className={`hover:bg-slate-50/40 cursor-pointer transition-all duration-150 align-middle ${
                           isDropdownOpen ? "relative z-30 bg-slate-50/80" : ""
                         }`}
                       >

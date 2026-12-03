@@ -4711,7 +4711,7 @@ function CreateQuotationWizardInner() {
                           setSubsidyAmount(Math.max(0, parseFloat(e.target.value) || 0))
                         }
                         placeholder="78000"
-                        className="px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:ring-1 focus:ring-[#1d6fa4] bg-white text-emerald-700 font-bold"
+                        className="px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:ring-1 focus:ring-[#1d6fa4] bg-white text-emerald-700"
                       />
                     </div>
                   </div>
