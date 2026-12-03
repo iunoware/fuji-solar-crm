@@ -20,7 +20,7 @@ import {
 import { toast } from "sonner";
 import CustomerDetailTabs, {
   type CustomerDetail,
-} from "./(components)/customer-detail-tabs";
+} from "./(components)/CustomerDetailTabs";
 
 interface CustomerUser {
   id: string;

@@ -31,14 +31,20 @@ import {
 import Link from "next/link";
 import SuperAdminHome from "./(components)/SuperAdminHome";
 import CityAdminHome from "./(components)/CityAdminHome";
-import SiteEngineerHome from "./(components)/SiteEngineerHome";
-import SiteAssessorHome from "./(components)/SiteAssessorHome";
+// import SiteEngineerHome from "./(components)/SiteEngineerHome";
+// import SiteAssessorHome from "./(components)/SiteAssessorHome";
+import SiteStaffHome from "@/app/(client)/(crm)/(components)/SiteStaffHome";
 
 interface ProfileUser {
   id: string;
   name: string;
   email: string;
-  role: "SUPER_ADMIN" | "MANAGER" | "CITY_ADMIN" | "SITE_ENGINEER" | "SITE_ASSESSOR";
+  role:
+    | "SUPER_ADMIN"
+    | "MANAGER"
+    | "CITY_ADMIN"
+    | "SITE_ENGINEER"
+    | "SITE_ASSESSOR";
   cityId?: string | null;
 }
 
@@ -123,16 +129,27 @@ export default function HomePage() {
   const [profile, setProfile] = useState<ProfileUser | null>(null);
   const [leads, setLeads] = useState<LeadItem[]>([]);
   const [projects, setProjects] = useState<ProjectItem[]>([]);
-  const [engineers, setEngineers] = useState<Array<{ id: string; name: string }>>([]);
+  const [engineers, setEngineers] = useState<
+    Array<{ id: string; name: string }>
+  >([]);
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [cities, setCities] = useState<CityItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Extra data for the common Site Engineer / Site Assessor home
+  const [pendingAssessments, setPendingAssessments] = useState<any[]>([]);
+  const [assessmentsDoneThisMonth, setAssessmentsDoneThisMonth] = useState(0);
+  const [completedProjectsThisMonth, setCompletedProjectsThisMonth] =
+    useState(0);
+  const [siteVisits, setSiteVisits] = useState<any[]>([]);
+  const [installations, setInstallations] = useState<any[]>([]);
 
   // Modals state
   const [isAddLeadOpen, setIsAddLeadOpen] = useState(false);
   const [isAddTaskOpen, setIsAddTaskOpen] = useState(false);
   const [isLogCallOpen, setIsLogCallOpen] = useState(false);
-  const [selectedLeadForCall, setSelectedLeadForCall] = useState<LeadItem | null>(null);
+  const [selectedLeadForCall, setSelectedLeadForCall] =
+    useState<LeadItem | null>(null);
 
   // Form states
   const [leadName, setLeadName] = useState("");
@@ -177,9 +194,19 @@ export default function HomePage() {
         paymentsData: homePaymentsData,
         allTasks: homeTasks,
         siteAssessments: homeSiteAssessments,
+        pendingAssessments: homePendingAssessments,
+        assessmentsDoneThisMonth: homeAssessmentsDone,
+        completedProjectsThisMonth: homeProjectsDone,
+        siteVisits: homeSiteVisits,
+        installations: homeInstallations,
       } = response.data;
 
       setSiteAssessments(homeSiteAssessments || []);
+      setPendingAssessments(homePendingAssessments || []);
+      setAssessmentsDoneThisMonth(homeAssessmentsDone || 0);
+      setCompletedProjectsThisMonth(homeProjectsDone || 0);
+      setSiteVisits(homeSiteVisits || []);
+      setInstallations(homeInstallations || []);
       setProfile(userProfile);
       setLeads(homeLeads || []);
       setProjects(homeProjects || []);
@@ -302,7 +329,9 @@ export default function HomePage() {
       if (a.isCompleted !== b.isCompleted) {
         return a.isCompleted ? 1 : -1;
       }
-      return new Date(a.reminderDate).getTime() - new Date(b.reminderDate).getTime();
+      return (
+        new Date(a.reminderDate).getTime() - new Date(b.reminderDate).getTime()
+      );
     });
   }, [leads, allTasksState]);
 
@@ -319,7 +348,10 @@ export default function HomePage() {
   // Recent leads compiler
   const recentLeads = useMemo(() => {
     return [...leads]
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      )
       .slice(0, 5);
   }, [leads]);
 
@@ -343,7 +375,10 @@ export default function HomePage() {
     });
 
     return list
-      .sort((a, b) => new Date(a.visitDate).getTime() - new Date(b.visitDate).getTime())
+      .sort(
+        (a, b) =>
+          new Date(a.visitDate).getTime() - new Date(b.visitDate).getTime(),
+      )
       .slice(0, 4);
   }, [projects]);
 
@@ -413,7 +448,9 @@ export default function HomePage() {
         isCompleted: updatedStatus,
       });
 
-      toast.success(updatedStatus ? "Task marked completed" : "Task marked active");
+      toast.success(
+        updatedStatus ? "Task marked completed" : "Task marked active",
+      );
     } catch (error) {
       console.error("Error toggling task:", error);
       toast.error("Failed to update task status");
@@ -530,7 +567,8 @@ export default function HomePage() {
         <div
           className="bg-white rounded-[20px] p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 animate-pulse"
           style={{
-            boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+            boxShadow:
+              "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
           }}
         >
           <div className="space-y-2">
@@ -556,13 +594,15 @@ export default function HomePage() {
             <div
               className="bg-white rounded-[20px] p-6 h-80 animate-pulse"
               style={{
-                boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                boxShadow:
+                  "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
               }}
             />
             <div
               className="bg-white rounded-[20px] p-6 h-80 animate-pulse"
               style={{
-                boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                boxShadow:
+                  "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
               }}
             />
           </div>
@@ -570,13 +610,15 @@ export default function HomePage() {
             <div
               className="bg-white rounded-[20px] p-6 h-60 animate-pulse"
               style={{
-                boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                boxShadow:
+                  "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
               }}
             />
             <div
               className="bg-white rounded-[20px] p-6 h-80 animate-pulse"
               style={{
-                boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                boxShadow:
+                  "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
               }}
             />
           </div>
@@ -638,43 +680,63 @@ export default function HomePage() {
       );
     }
 
-    if (profile?.role === "SITE_ENGINEER") {
-      return (
-        <SiteEngineerHome
-          profile={profile}
-          leads={leads}
-          projects={projects}
-          engineers={engineers}
-          conversations={conversations}
-          cities={cities}
-          paymentsData={paymentsData}
-          allTasks={allTasks}
-          pendingFollowupLeads={pendingFollowupLeads}
-          recentLeads={recentLeads}
-          upcomingSiteVisits={upcomingSiteVisits}
-          unreadConversations={unreadConversations}
-          recentActivity={recentActivity}
-          setIsAddLeadOpen={setIsAddLeadOpen}
-          setIsAddTaskOpen={setIsAddTaskOpen}
-          setTaskCustomer={setTaskCustomer}
-          setSelectedLeadForCall={setSelectedLeadForCall}
-          setIsLogCallOpen={setIsLogCallOpen}
-          handleToggleTask={handleToggleTask}
-        />
-      );
-    }
+    // if (profile?.role === "SITE_ENGINEER") {
+    //   return (
+    //     <SiteEngineerHome
+    //       profile={profile}
+    //       leads={leads}
+    //       projects={projects}
+    //       engineers={engineers}
+    //       conversations={conversations}
+    //       cities={cities}
+    //       paymentsData={paymentsData}
+    //       allTasks={allTasks}
+    //       pendingFollowupLeads={pendingFollowupLeads}
+    //       recentLeads={recentLeads}
+    //       upcomingSiteVisits={upcomingSiteVisits}
+    //       unreadConversations={unreadConversations}
+    //       recentActivity={recentActivity}
+    //       setIsAddLeadOpen={setIsAddLeadOpen}
+    //       setIsAddTaskOpen={setIsAddTaskOpen}
+    //       setTaskCustomer={setTaskCustomer}
+    //       setSelectedLeadForCall={setSelectedLeadForCall}
+    //       setIsLogCallOpen={setIsLogCallOpen}
+    //       handleToggleTask={handleToggleTask}
+    //     />
+    //   );
+    // }
 
-    if (profile?.role === "SITE_ASSESSOR") {
+    // if (profile?.role === "SITE_ASSESSOR") {
+    //   return (
+    //     <SiteAssessorHome
+    //       profile={profile}
+    //       projects={projects}
+    //       siteAssessments={siteAssessments}
+    //       allTasks={allTasks}
+    //       setIsAddTaskOpen={setIsAddTaskOpen}
+    //       setTaskCustomer={setTaskCustomer}
+    //       handleToggleTask={handleToggleTask}
+    //     />
+    //   );
+    // }
+
+    if (
+      profile?.role === "SITE_ENGINEER" ||
+      profile?.role === "SITE_ASSESSOR"
+    ) {
       return (
-        <SiteAssessorHome
-          profile={profile}
-          projects={projects}
-          siteAssessments={siteAssessments}
-          allTasks={allTasks}
-          setIsAddTaskOpen={setIsAddTaskOpen}
-          setTaskCustomer={setTaskCustomer}
-          handleToggleTask={handleToggleTask}
-        />
+        <div className="p-4 pb-10 pt-15 md:pt-4">
+          <SiteStaffHome
+            profile={profile}
+            projects={projects}
+            pendingAssessments={pendingAssessments}
+            assessmentsDoneThisMonth={assessmentsDoneThisMonth}
+            completedProjectsThisMonth={completedProjectsThisMonth}
+            siteVisits={siteVisits}
+            installations={installations}
+            allTasks={allTasksState}
+          />
+        </div>
       );
     }
 
@@ -684,13 +746,15 @@ export default function HomePage() {
         <header
           className="bg-white rounded-[20px] p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition-all duration-300"
           style={{
-            boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+            boxShadow:
+              "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
           }}
         >
           <div>
             <h1 className="text-xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
               {/* <span>👋</span> */}
-              {greeting}, <span className="text-[#1d6fa4]">{profile?.name}</span>!
+              {greeting},{" "}
+              <span className="text-[#1d6fa4]">{profile?.name}</span>!
             </h1>
             <p className="text-xs text-gray-400 font-semibold mt-1">
               Role:{" "}
@@ -792,7 +856,8 @@ export default function HomePage() {
             <div
               className="bg-white rounded-[20px] overflow-hidden"
               style={{
-                boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                boxShadow:
+                  "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
               }}
             >
               <div className="p-4 border-b border-gray-100 flex items-center justify-between">
@@ -809,7 +874,9 @@ export default function HomePage() {
                     <button
                       onClick={() => {
                         if (leads.length === 0) {
-                          toast.error("Please add a lead first before creating a task");
+                          toast.error(
+                            "Please add a lead first before creating a task",
+                          );
                           return;
                         }
                         setTaskCustomer(leads[0]?.id || "");
@@ -854,7 +921,9 @@ export default function HomePage() {
                             onClick={() => handleToggleTask(task)}
                             className={`mt-0.5 cursor-pointer flex h-4 w-4 items-center justify-center rounded border transition-colors ${task.isCompleted ? "bg-emerald-500 border-emerald-500 text-white" : "border-gray-300 bg-white hover:border-[#1d6fa4]"}`}
                           >
-                            {task.isCompleted && <Check size={11} className="stroke-3" />}
+                            {task.isCompleted && (
+                              <Check size={11} className="stroke-3" />
+                            )}
                           </button>
                           <div className="flex flex-col">
                             <span
@@ -893,7 +962,8 @@ export default function HomePage() {
                 <div
                   className="bg-white rounded-[20px] overflow-hidden flex flex-col"
                   style={{
-                    boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                    boxShadow:
+                      "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
                   }}
                 >
                   <div className="p-4 border-b border-gray-100 flex items-center justify-between">
@@ -944,7 +1014,8 @@ export default function HomePage() {
                 <div
                   className="bg-white rounded-[20px] overflow-hidden flex flex-col"
                   style={{
-                    boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                    boxShadow:
+                      "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
                   }}
                 >
                   <div className="p-4 border-b border-gray-100 flex items-center justify-between">
@@ -952,7 +1023,9 @@ export default function HomePage() {
                       <span className="p-1 rounded-lg bg-blue-50 text-[#1d6fa4]">
                         <User size={14} />
                       </span>
-                      <h2 className="text-sm font-bold text-gray-900">Recent Leads</h2>
+                      <h2 className="text-sm font-bold text-gray-900">
+                        Recent Leads
+                      </h2>
                     </div>
                   </div>
                   <div className="p-4 flex-1 space-y-3.5">
@@ -991,7 +1064,8 @@ export default function HomePage() {
               <div
                 className="bg-white rounded-[20px] overflow-hidden flex flex-col"
                 style={{
-                  boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                  boxShadow:
+                    "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
                 }}
               >
                 <div className="p-4 border-b border-gray-100 flex items-center justify-between">
@@ -1028,15 +1102,21 @@ export default function HomePage() {
                             {visit.customerName} ({visit.projectCode})
                           </span>
                           <span className="text-[10px] text-gray-400 font-bold mt-0.5">
-                            {new Date(visit.visitDate).toLocaleDateString("en-IN", {
-                              day: "2-digit",
-                              month: "short",
-                            })}{" "}
+                            {new Date(visit.visitDate).toLocaleDateString(
+                              "en-IN",
+                              {
+                                day: "2-digit",
+                                month: "short",
+                              },
+                            )}{" "}
                             at{" "}
-                            {new Date(visit.visitDate).toLocaleTimeString("en-IN", {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
+                            {new Date(visit.visitDate).toLocaleTimeString(
+                              "en-IN",
+                              {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              },
+                            )}
                           </span>
                           {visit.remarks && (
                             <p className="text-[10px] text-gray-450 italic mt-1 bg-gray-50/50 p-1.5 rounded-lg border-0">
@@ -1057,7 +1137,8 @@ export default function HomePage() {
               <div
                 className="bg-white rounded-[20px] overflow-hidden flex flex-col"
                 style={{
-                  boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                  boxShadow:
+                    "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
                 }}
               >
                 <div className="p-4 border-b border-gray-100 flex items-center justify-between">
@@ -1065,7 +1146,9 @@ export default function HomePage() {
                     <span className="p-1 rounded-lg bg-[#1d6fa4]/10 text-[#1d6fa4]">
                       <MessageSquare size={14} />
                     </span>
-                    <h2 className="text-sm font-bold text-gray-900">Unread Chats</h2>
+                    <h2 className="text-sm font-bold text-gray-900">
+                      Unread Chats
+                    </h2>
                   </div>
                   <Link
                     href="/conversations"
@@ -1088,7 +1171,9 @@ export default function HomePage() {
                       >
                         <div className="flex flex-col min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className={`h-1.5 w-1.5 rounded-full bg-[#1d6fa4]`} />
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full bg-[#1d6fa4]`}
+                            />
                             <span className="font-bold text-gray-800 truncate">
                               {conv.customerName}
                             </span>
@@ -1117,7 +1202,8 @@ export default function HomePage() {
             <div
               className="bg-white rounded-[20px] p-5"
               style={{
-                boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                boxShadow:
+                  "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
               }}
             >
               <div className="mb-4 flex items-center gap-2">
@@ -1188,7 +1274,8 @@ export default function HomePage() {
             <div
               className="bg-white rounded-[20px] p-5 flex flex-col"
               style={{
-                boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
+                boxShadow:
+                  "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06)",
               }}
             >
               <div className="mb-4 flex items-center gap-2">
@@ -1207,7 +1294,10 @@ export default function HomePage() {
                   </div>
                 ) : (
                   recentActivity.map((act) => (
-                    <div key={act.id} className="flex items-start gap-3 text-xs">
+                    <div
+                      key={act.id}
+                      className="flex items-start gap-3 text-xs"
+                    >
                       <span className="mt-0.5 p-1 rounded bg-gray-50/80 border-0 shrink-0">
                         {act.type === "lead" ? (
                           <UserPlus size={11} className="text-[#1d6fa4]" />
@@ -1216,7 +1306,9 @@ export default function HomePage() {
                         )}
                       </span>
                       <div className="flex flex-col min-w-0">
-                        <span className="font-bold text-gray-855">{act.title}</span>
+                        <span className="font-bold text-gray-855">
+                          {act.title}
+                        </span>
                         <p className="text-[10px] text-gray-400 font-medium mt-0.5 leading-normal">
                           {act.desc}
                         </p>
@@ -1295,7 +1387,9 @@ export default function HomePage() {
                   required
                   maxLength={10}
                   value={leadPhone}
-                  onChange={(e) => setLeadPhone(e.target.value.replace(/\D/g, ""))}
+                  onChange={(e) =>
+                    setLeadPhone(e.target.value.replace(/\D/g, ""))
+                  }
                   placeholder="e.g. 9876543210"
                   className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 outline-none focus:border-[#1d6fa4] focus:bg-white transition-all"
                 />
@@ -1328,7 +1422,11 @@ export default function HomePage() {
                     Select city
                   </option>
                   {cities.map((city) => (
-                    <option key={city.id} value={city.id} className="text-gray-700">
+                    <option
+                      key={city.id}
+                      value={city.id}
+                      className="text-gray-700"
+                    >
                       {city.name}
                     </option>
                   ))}
@@ -1382,7 +1480,11 @@ export default function HomePage() {
                     {profile?.name} (You)
                   </option>
                   {engineers.map((eng) => (
-                    <option key={eng.id} value={eng.id} className="text-gray-700">
+                    <option
+                      key={eng.id}
+                      value={eng.id}
+                      className="text-gray-700"
+                    >
                       {eng.name}
                     </option>
                   ))}

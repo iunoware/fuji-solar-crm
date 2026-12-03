@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
-
+import { getEditAccess } from "@/lib/completion-window";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
 import { isWorkflowStageId } from "@/lib/site-engineer-projects";
@@ -59,6 +59,8 @@ export async function GET(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
+    const access = await getEditAccess(user, project);
+
     const photos = await prisma.projectStagePhoto.findMany({
       where: { projectId: id },
       include: { uploadedBy: { select: { name: true } } },
@@ -73,7 +75,8 @@ export async function GET(
         url: `/api/project-photos/${photo.id}`,
         createdAt: photo.createdAt,
         uploadedByName: photo.uploadedBy.name,
-        canDelete: canDeletePhoto(user.role, project.status, photo.createdAt),
+        // canDelete: canDeletePhoto(user.role, project.status, photo.createdAt),
+        canDelete: canDeletePhoto(user.role, access.canEdit),
       })),
     });
   } catch (error) {
@@ -87,7 +90,13 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await requireRole("SITE_ENGINEER", "SITE_ASSESSOR");
+    // const user = await requireRole("SITE_ENGINEER", "SITE_ASSESSOR");
+    const user = await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "SITE_ENGINEER",
+      "SITE_ASSESSOR",
+    );
     const { id } = await params;
 
     const formData = await request.formData();
@@ -97,27 +106,40 @@ export async function POST(
       .filter((item): item is File => item instanceof File);
 
     if (!isWorkflowStageId(stageId)) {
-      return NextResponse.json({ error: "Invalid work stage" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid work stage" },
+        { status: 400 },
+      );
     }
 
     if (files.length === 0) {
-      return NextResponse.json({ error: "No photos selected" }, { status: 400 });
+      return NextResponse.json(
+        { error: "No photos selected" },
+        { status: 400 },
+      );
     }
 
-    // only the assigned engineer can upload
+    const isAdmin = user.role === "SUPER_ADMIN" || user.role === "MANAGER";
+
     const project = await prisma.project.findFirst({
-      where: { id, deletedAt: null, assignedEngineerId: user.id },
-      select: { id: true, status: true },
+      where: {
+        id,
+        deletedAt: null,
+        ...(isAdmin ? {} : { assignedEngineerId: user.id }),
+      },
+      select: { id: true, status: true, assignedEngineerId: true },
     });
 
     if (!project) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
 
-    if (project.status === "COMPLETED") {
+    const access = await getEditAccess(user, project);
+
+    if (!access.canEdit) {
       return NextResponse.json(
-        { error: "This project is completed. Photos are locked." },
-        { status: 400 },
+        { error: "The 5-day edit period for this project is over." },
+        { status: 403 },
       );
     }
 
@@ -146,7 +168,13 @@ export async function POST(
     }
 
     // save files in public/uploads/projects/<projectId>/
-    const folder = path.join(process.cwd(), "public", "uploads", "projects", id);
+    const folder = path.join(
+      process.cwd(),
+      "public",
+      "uploads",
+      "projects",
+      id,
+    );
     await mkdir(folder, { recursive: true });
 
     for (const file of files) {
