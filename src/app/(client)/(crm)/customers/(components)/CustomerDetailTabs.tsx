@@ -25,6 +25,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import CustomerDocumentRepository from "./CustomerDocumentRepository";
+// import ProjectWorkPanel from "../../projects/(components)/ProjectWorkPanel";
 
 //  TYPES (mirrors GET /api/customers/[id] response shape)
 
@@ -99,6 +100,10 @@ export interface CompletionReport {
   mobileNumber: string;
   capacity: string;
   installationDate: string;
+  projectStartDate: string | null;
+  projectEndDate: string | null;
+  portalUserId: string | null;
+  portalPassword: string | null;
   createdAt?: string;
   serviceConnectionNo: string | null;
   invoiceNumber: string | null;
@@ -423,7 +428,13 @@ function genericBadgeClasses(status: string) {
     "ACTIVE",
     "SENT",
   ];
-  const negative = ["CANCELLED", "REJECTED", "LOST", "OVERDUE", "CHANGES_REQUESTED"];
+  const negative = [
+    "CANCELLED",
+    "REJECTED",
+    "LOST",
+    "OVERDUE",
+    "CHANGES_REQUESTED",
+  ];
   const warning = [
     "PENDING",
     "IN_PROGRESS",
@@ -440,7 +451,8 @@ function genericBadgeClasses(status: string) {
   if (positive.includes(status))
     return "border-emerald-200 bg-emerald-50 text-emerald-700";
   if (negative.includes(status)) return "border-red-200 bg-red-50 text-red-700";
-  if (warning.includes(status)) return "border-amber-200 bg-amber-50 text-amber-700";
+  if (warning.includes(status))
+    return "border-amber-200 bg-amber-50 text-amber-700";
   return "border-gray-200 bg-gray-50 text-gray-700";
 }
 
@@ -529,7 +541,9 @@ function Collapsible({
         <div className="min-w-0">
           <p className="truncate text-xs font-bold text-gray-800">{title}</p>
           {subtitle && (
-            <p className="mt-0.5 truncate text-[11px] text-gray-400">{subtitle}</p>
+            <p className="mt-0.5 truncate text-[11px] text-gray-400">
+              {subtitle}
+            </p>
           )}
         </div>
         <div className="flex shrink items-center gap-2">
@@ -558,7 +572,11 @@ const TABS = [
 
 type TabKey = (typeof TABS)[number]["key"];
 
-export default function CustomerDetailTabs({ customer }: { customer: CustomerDetail }) {
+export default function CustomerDetailTabs({
+  customer,
+}: {
+  customer: CustomerDetail;
+}) {
   const [activeTab, setActiveTab] = useState<TabKey>("projects");
 
   return (
@@ -572,10 +590,11 @@ export default function CustomerDetailTabs({ customer }: { customer: CustomerDet
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${isActive
-                ? "bg-[#1d6fa4] text-white"
-                : "bg-gray-50 text-gray-600 hover:bg-gray-100"
-                }`}
+              className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                isActive
+                  ? "bg-[#1d6fa4] text-white"
+                  : "bg-gray-50 text-gray-600 hover:bg-gray-100"
+              }`}
             >
               <Icon size={13} />
               {tab.label}
@@ -584,7 +603,11 @@ export default function CustomerDetailTabs({ customer }: { customer: CustomerDet
         })}
       </div>
 
-      {activeTab === "projects" && <ProjectsTab projects={customer.projects} />}
+      {/* {activeTab === "projects" && <ProjectsTab projects={customer.projects} />} */}
+
+      {activeTab === "projects" && (
+        <ProjectsTab projects={customer.projects} customer={customer} />
+      )}
       {activeTab === "repository" && (
         <CustomerDocumentRepository customer={customer} />
       )}
@@ -619,13 +642,24 @@ export default function CustomerDetailTabs({ customer }: { customer: CustomerDet
 
 //  PROJECTS TAB
 
-function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
-  if (projects.length === 0) return <EmptyState label="No projects available" />;
+// function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
+function ProjectsTab({
+  projects,
+  customer,
+}: {
+  projects: ProjectDetail[];
+  customer: CustomerDetail;
+}) {
+  if (projects.length === 0)
+    return <EmptyState label="No projects available" />;
 
   return (
     <div className="flex flex-col gap-4">
       {projects.map((project) => (
-        <div key={project.id} className="rounded-xl border border-gray-200 bg-white p-4">
+        <div
+          key={project.id}
+          className="rounded-xl border border-gray-200 bg-white p-4"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
             <div>
               <p className="text-sm font-bold text-gray-900">
@@ -643,7 +677,9 @@ function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
             <Field label="Installation Type" value={project.installationType} />
             <Field
               label="Structure Type"
-              value={project.structureType ? titleCase(project.structureType) : null}
+              value={
+                project.structureType ? titleCase(project.structureType) : null
+              }
             />
             <Field
               label="Expected Completion"
@@ -774,7 +810,9 @@ function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
                           <td className="py-1.5 text-xs text-gray-600">
                             {rec.issuedQty}
                           </td>
-                          <td className="py-1.5 text-xs text-gray-600">{rec.usedQty}</td>
+                          <td className="py-1.5 text-xs text-gray-600">
+                            {rec.usedQty}
+                          </td>
                           <td className="py-1.5 text-xs text-gray-600">
                             {rec.remainingQty}
                           </td>
@@ -809,7 +847,9 @@ function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
                         {issue.deliveryPersonName
                           ? ` · Delivery: ${issue.deliveryPersonName}`
                           : ""}
-                        {issue.deliveryVehicleNo ? ` (${issue.deliveryVehicleNo})` : ""}
+                        {issue.deliveryVehicleNo
+                          ? ` (${issue.deliveryVehicleNo})`
+                          : ""}
                       </p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {issue.items.map((item) => (
@@ -843,7 +883,8 @@ function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
                           {titleCase(work.workType)}
                         </p>
                         <p className="text-[11px] text-gray-400">
-                          {work.startedAt ? formatDate(work.startedAt) : "-"} &rarr;{" "}
+                          {work.startedAt ? formatDate(work.startedAt) : "-"}{" "}
+                          &rarr;{" "}
                           {work.completedAt
                             ? formatDate(work.completedAt)
                             : "In progress"}
@@ -879,7 +920,9 @@ function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
                       className="flex items-center justify-between rounded-lg bg-gray-50 p-2.5"
                     >
                       <div>
-                        <p className="text-xs font-semibold text-gray-700">{sr.title}</p>
+                        <p className="text-xs font-semibold text-gray-700">
+                          {sr.title}
+                        </p>
                         <p className="text-[11px] text-gray-400">
                           {sr.assignedTo?.name || "Unassigned"} &middot;{" "}
                           {formatDate(sr.createdAt)}
@@ -892,7 +935,10 @@ function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
               )}
             </Collapsible>
 
-            <Collapsible title="Tasks" subtitle={`${project.tasks.length} tasks`}>
+            <Collapsible
+              title="Tasks"
+              subtitle={`${project.tasks.length} tasks`}
+            >
               {project.tasks.length === 0 ? (
                 <EmptyState label="No tasks linked to this project" />
               ) : (
@@ -907,7 +953,8 @@ function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
                           {task.title}
                         </p>
                         <p className="text-[11px] text-gray-400">
-                          {task.assignedTo.name} &middot; Due {formatDate(task.dueAt)}
+                          {task.assignedTo.name} &middot; Due{" "}
+                          {formatDate(task.dueAt)}
                         </p>
                       </div>
                       <StatusBadge status={task.status} />
@@ -917,6 +964,17 @@ function ProjectsTab({ projects }: { projects: ProjectDetail[] }) {
               )}
             </Collapsible>
 
+            {/* <Collapsible
+              title="Work Progress, Notes & Photos"
+              subtitle="Edit report, notes and photos"
+            >
+              <ProjectWorkPanel
+                projectId={project.id}
+                systemKw={project.systemKw}
+                invoiceNumber={project.invoices[0]?.invoiceNumber ?? null}
+                customer={customer}
+              />
+            </Collapsible> */}
             <Collapsible
               title="Completion Report"
               subtitle={`${project.completionReports.length} report(s)`}
@@ -964,14 +1022,23 @@ function SiteAssessmentDetail({ assessment }: { assessment: SiteAssessment }) {
       <Field label="Inverter Placement" value={assessment.inverterPlacement} />
       <Field label="Roof Area (sq ft)" value={assessment.roofAreaSqFt} />
       <Field label="Shadow Issue" value={assessment.shadowIssue} />
-      <Field label="Structure Requirement" value={assessment.structureRequirement} />
-      <Field label="Structure Direction" value={assessment.structureDirection} />
+      <Field
+        label="Structure Requirement"
+        value={assessment.structureRequirement}
+      />
+      <Field
+        label="Structure Direction"
+        value={assessment.structureDirection}
+      />
       <Field label="Earth Pit Space" value={assessment.earthPitSpace} />
       <Field
         label="Panel Uploading Feasibility"
         value={assessment.panelUploadingFeasibility}
       />
-      <Field label="Recommended Capacity" value={assessment.recommendedSystemCapacity} />
+      <Field
+        label="Recommended Capacity"
+        value={assessment.recommendedSystemCapacity}
+      />
       <Field label="Assessed By" value={assessment.assessedBy?.name} />
       <Field label="Completed At" value={formatDate(assessment.completedAt)} />
       {assessment.customerInstructions && (
@@ -979,7 +1046,9 @@ function SiteAssessmentDetail({ assessment }: { assessment: SiteAssessment }) {
           <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
             Customer Instructions
           </p>
-          <p className="mt-1 text-xs text-gray-700">{assessment.customerInstructions}</p>
+          <p className="mt-1 text-xs text-gray-700">
+            {assessment.customerInstructions}
+          </p>
         </div>
       )}
     </div>
@@ -1087,9 +1156,13 @@ function FinancialsTab({
   const paymentMap = new Map<string, Payment>();
   projects.forEach((proj) => {
     (proj.payments ?? []).forEach((p) => paymentMap.set(p.id, p));
-    (proj.invoices ?? []).flatMap((inv) => inv.payments ?? []).forEach((p) => paymentMap.set(p.id, p));
+    (proj.invoices ?? [])
+      .flatMap((inv) => inv.payments ?? [])
+      .forEach((p) => paymentMap.set(p.id, p));
   });
-  invoices.flatMap((inv) => inv.payments ?? []).forEach((p) => paymentMap.set(p.id, p));
+  invoices
+    .flatMap((inv) => inv.payments ?? [])
+    .forEach((p) => paymentMap.set(p.id, p));
 
   const allPayments = Array.from(paymentMap.values()).sort(
     (a, b) => new Date(b.paidAt).getTime() - new Date(a.paidAt).getTime(),
@@ -1265,7 +1338,11 @@ function FinancialsTab({
 
       {/* Quotations */}
       <div>
-        <SectionHeader icon={FileText} title="Quotations" count={quotations.length} />
+        <SectionHeader
+          icon={FileText}
+          title="Quotations"
+          count={quotations.length}
+        />
         {quotations.length === 0 ? (
           <EmptyState label="No quotations raised" />
         ) : (
@@ -1278,9 +1355,18 @@ function FinancialsTab({
                 badge={<StatusBadge status={quotation.status} />}
               >
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  <Field label="Amount" value={formatCurrency(quotation.amount)} />
-                  <Field label="Discount" value={formatCurrency(quotation.discount)} />
-                  <Field label="GST" value={formatCurrency(quotation.gstAmount)} />
+                  <Field
+                    label="Amount"
+                    value={formatCurrency(quotation.amount)}
+                  />
+                  <Field
+                    label="Discount"
+                    value={formatCurrency(quotation.discount)}
+                  />
+                  <Field
+                    label="GST"
+                    value={formatCurrency(quotation.gstAmount)}
+                  />
                   <Field
                     label="Additional Charges"
                     value={formatCurrency(quotation.additionalCharges)}
@@ -1298,12 +1384,18 @@ function FinancialsTab({
                     value={titleCase(quotation.documentStatus)}
                   />
                   <Field label="Created By" value={quotation.createdBy?.name} />
-                  <Field label="Approved By" value={quotation.approvedBy?.name} />
+                  <Field
+                    label="Approved By"
+                    value={quotation.approvedBy?.name}
+                  />
                   <Field
                     label="Quotation Date"
                     value={formatDate(quotation.quotationDate)}
                   />
-                  <Field label="Locked" value={quotation.isLocked ? "Yes" : "No"} />
+                  <Field
+                    label="Locked"
+                    value={quotation.isLocked ? "Yes" : "No"}
+                  />
                   <Field
                     label="Latest Version"
                     value={quotation.isLatestVersion ? "Yes" : "No"}
@@ -1364,8 +1456,12 @@ function InvoiceRow({
                 <span className="font-semibold text-gray-700">
                   {formatCurrency(payment.amount)}
                 </span>
-                <span className="text-gray-400">{titleCase(payment.paymentMode)}</span>
-                <span className="text-gray-400">{formatDate(payment.paidAt)}</span>
+                <span className="text-gray-400">
+                  {titleCase(payment.paymentMode)}
+                </span>
+                <span className="text-gray-400">
+                  {formatDate(payment.paidAt)}
+                </span>
               </div>
             ))}
           </div>
@@ -1437,7 +1533,11 @@ function SiteAndDocumentsTab({
       </div>
 
       <div>
-        <SectionHeader icon={ClipboardList} title="Documents" count={documents.length} />
+        <SectionHeader
+          icon={ClipboardList}
+          title="Documents"
+          count={documents.length}
+        />
         {documents.length === 0 ? (
           <EmptyState label="No documents collected" />
         ) : (
@@ -1452,19 +1552,24 @@ function SiteAndDocumentsTab({
                     {doc.customDocumentName || doc.document.name}
                   </p>
                   <span
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${doc.isCompleted
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                      : "border-amber-200 bg-amber-50 text-amber-700"
-                      }`}
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                      doc.isCompleted
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        : "border-amber-200 bg-amber-50 text-amber-700"
+                    }`}
                   >
                     {doc.isCompleted ? "Completed" : "Pending"}
                   </span>
                 </div>
                 {doc.documentValue && (
-                  <p className="mt-1 text-[11px] text-gray-500">{doc.documentValue}</p>
+                  <p className="mt-1 text-[11px] text-gray-500">
+                    {doc.documentValue}
+                  </p>
                 )}
                 {doc.remarks && (
-                  <p className="mt-1 text-[11px] italic text-gray-400">{doc.remarks}</p>
+                  <p className="mt-1 text-[11px] italic text-gray-400">
+                    {doc.remarks}
+                  </p>
                 )}
               </div>
             ))}
@@ -1473,7 +1578,11 @@ function SiteAndDocumentsTab({
       </div>
 
       <div>
-        <SectionHeader icon={MessageSquare} title="Remarks" count={remarks.length} />
+        <SectionHeader
+          icon={MessageSquare}
+          title="Remarks"
+          count={remarks.length}
+        />
         {remarks.length === 0 ? (
           <EmptyState label="No remarks added" />
         ) : (
@@ -1532,14 +1641,20 @@ function ActivityTab({
                 <Clock size={14} className="shrink text-gray-400" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-gray-700">
-                    {entry.fromStage ? titleCase(entry.fromStage) : "New Lead"} &rarr;{" "}
-                    <span className="font-bold">{titleCase(entry.toStage)}</span>
+                    {entry.fromStage ? titleCase(entry.fromStage) : "New Lead"}{" "}
+                    &rarr;{" "}
+                    <span className="font-bold">
+                      {titleCase(entry.toStage)}
+                    </span>
                   </p>
                   <p className="text-[11px] text-gray-400">
-                    {entry.changedBy.name} &middot; {formatDateTime(entry.changedAt)}
+                    {entry.changedBy.name} &middot;{" "}
+                    {formatDateTime(entry.changedAt)}
                   </p>
                   {entry.note && (
-                    <p className="mt-0.5 text-[11px] text-gray-500">{entry.note}</p>
+                    <p className="mt-0.5 text-[11px] text-gray-500">
+                      {entry.note}
+                    </p>
                   )}
                 </div>
               </div>
@@ -1564,14 +1679,20 @@ function ActivityTab({
                 className="rounded-lg border border-gray-200 bg-gray-50 p-3"
               >
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-gray-700">{activity.action}</p>
+                  <p className="text-xs font-semibold text-gray-700">
+                    {activity.action}
+                  </p>
                   <p className="text-[11px] text-gray-400">
                     {formatDateTime(activity.createdAt)}
                   </p>
                 </div>
-                <p className="mt-0.5 text-[11px] text-gray-400">{activity.user.name}</p>
+                <p className="mt-0.5 text-[11px] text-gray-400">
+                  {activity.user.name}
+                </p>
                 {activity.notes && (
-                  <p className="mt-1 text-[11px] text-gray-500">{activity.notes}</p>
+                  <p className="mt-1 text-[11px] text-gray-500">
+                    {activity.notes}
+                  </p>
                 )}
               </div>
             ))}
@@ -1580,7 +1701,11 @@ function ActivityTab({
       </div>
 
       <div>
-        <SectionHeader icon={Calendar} title="Reminders" count={reminders.length} />
+        <SectionHeader
+          icon={Calendar}
+          title="Reminders"
+          count={reminders.length}
+        />
         {reminders.length === 0 ? (
           <EmptyState label="No reminders set" />
         ) : (
@@ -1591,7 +1716,9 @@ function ActivityTab({
                 className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 p-3"
               >
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-gray-700">{reminder.title}</p>
+                  <p className="text-xs font-semibold text-gray-700">
+                    {reminder.title}
+                  </p>
                   <p className="text-[11px] text-gray-400">
                     {titleCase(reminder.type)} &middot; Due{" "}
                     {formatDateTime(reminder.dueAt)} &middot; Assigned to{" "}
@@ -1615,7 +1742,11 @@ function ActivityTab({
 
 //  CONVERSATIONS TAB
 
-function ConversationsTab({ conversations }: { conversations: Conversation[] }) {
+function ConversationsTab({
+  conversations,
+}: {
+  conversations: Conversation[];
+}) {
   if (conversations.length === 0)
     return <EmptyState label="No conversations linked to this customer" />;
 
@@ -1625,7 +1756,9 @@ function ConversationsTab({ conversations }: { conversations: Conversation[] }) 
         <Collapsible
           key={conversation.id}
           title={
-            conversation.displayName || conversation.username || conversation.platform
+            conversation.displayName ||
+            conversation.username ||
+            conversation.platform
           }
           subtitle={`${titleCase(conversation.platform)} · ${conversation.messages.length} messages`}
           badge={<StatusBadge status={conversation.status} />}
@@ -1637,15 +1770,19 @@ function ConversationsTab({ conversations }: { conversations: Conversation[] }) 
               conversation.messages.map((message) => (
                 <div
                   key={message.id}
-                  className={`max-w-[85%] rounded-lg px-3 py-2 text-xs ${message.direction === "OUTBOUND"
-                    ? "ml-auto bg-[#1d6fa4] text-white"
-                    : "bg-gray-100 text-gray-700"
-                    }`}
+                  className={`max-w-[85%] rounded-lg px-3 py-2 text-xs ${
+                    message.direction === "OUTBOUND"
+                      ? "ml-auto bg-[#1d6fa4] text-white"
+                      : "bg-gray-100 text-gray-700"
+                  }`}
                 >
                   <p>{message.text}</p>
                   <p
-                    className={`mt-1 text-[10px] ${message.direction === "OUTBOUND" ? "text-blue-100" : "text-gray-400"
-                      }`}
+                    className={`mt-1 text-[10px] ${
+                      message.direction === "OUTBOUND"
+                        ? "text-blue-100"
+                        : "text-gray-400"
+                    }`}
                   >
                     {formatDateTime(message.createdAt)}
                   </p>

@@ -1193,6 +1193,15 @@ function SiteAssessmentPreviewSection({
   );
 }
 
+function fmtDate(value: string | null | undefined) {
+  if (!value) return null;
+  return new Date(value).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 function CompletionReportPreviewSection({
   report,
 }: {
@@ -1207,7 +1216,15 @@ function CompletionReportPreviewSection({
         </h4>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <PreviewField label="System Type" value={report.systemType} />
-          <PreviewField label="System Make" value={report.systemMake} />
+          <PreviewField
+            label="Project Start Date"
+            value={fmtDate(report.projectStartDate)}
+          />
+          <PreviewField
+            label="Project End Date"
+            value={fmtDate(report.projectEndDate)}
+          />
+          <PreviewField label="Panel Make" value={report.systemMake} />
           <PreviewField
             label="System Capacity"
             value={report.systemCapacity || report.capacity}
@@ -1290,6 +1307,8 @@ function CompletionReportPreviewSection({
             label="Customer Photo Captured"
             value={report.photoWithCustomer ? "Yes" : "No"}
           />
+          <PreviewField label="Portal User ID" value={report.portalUserId} />
+          <PreviewField label="Portal Password" value={report.portalPassword} />
         </div>
       </div>
 

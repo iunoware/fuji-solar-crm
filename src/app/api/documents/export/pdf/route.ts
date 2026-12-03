@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// src\app\api\documents\export\pdf\route.ts
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
@@ -17,7 +19,7 @@ export async function GET(request: Request) {
       "MANAGER",
       "CITY_ADMIN",
       "SITE_ENGINEER",
-      "SITE_ASSESSOR"
+      "SITE_ASSESSOR",
     );
 
     const { searchParams } = new URL(request.url);
@@ -27,7 +29,7 @@ export async function GET(request: Request) {
     if (!type || !id) {
       return NextResponse.json(
         { error: "Both 'type' and 'id' query parameters are required." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -44,7 +46,7 @@ export async function GET(request: Request) {
       if (!assessment) {
         return NextResponse.json(
           { error: "Site Assessment Report not found." },
-          { status: 404 }
+          { status: 404 },
         );
       }
 
@@ -75,7 +77,7 @@ export async function GET(request: Request) {
       if (!report) {
         return NextResponse.json(
           { error: "Project Completion Report not found." },
-          { status: 404 }
+          { status: 404 },
         );
       }
 
@@ -122,7 +124,7 @@ export async function GET(request: Request) {
       if (!issue) {
         return NextResponse.json(
           { error: "Stock Out Slip / Delivery Challan not found." },
-          { status: 404 }
+          { status: 404 },
         );
       }
 
@@ -143,16 +145,15 @@ export async function GET(request: Request) {
       {
         error: `Unsupported document type '${type}'. Supported types: site-assessment, completion-report, stock-out.`,
       },
-      { status: 400 }
+      { status: 400 },
     );
   } catch (error: any) {
-    console.error("❌ Error generating document PDF:", error);
+    console.error("Error generating document PDF:", error);
     const isAuth = error?.message === "UNAUTHORIZED";
     const isForbidden = error?.message === "FORBIDDEN";
     return NextResponse.json(
       { error: error?.message || "Failed to generate document PDF." },
-      { status: isAuth ? 401 : isForbidden ? 403 : 500 }
+      { status: isAuth ? 401 : isForbidden ? 403 : 500 },
     );
   }
 }
-

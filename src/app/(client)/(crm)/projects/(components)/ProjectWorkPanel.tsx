@@ -248,15 +248,26 @@ export default function ProjectWorkPanel({
   }
 
   async function deletePhoto(photo: Photo) {
-    if (!window.confirm("Delete this photo? This cannot be undone.")) return;
-
-    try {
-      await axios.delete(`/api/project-photos/${photo.id}`);
-      setPhotos((previous) => previous.filter((p) => p.id !== photo.id));
-      toast.success("Photo deleted");
-    } catch (error) {
-      toast.error(errorMessage(error));
-    }
+    toast.error("Delete this photo?", {
+      description: "This cannot be undone.",
+      duration: 10000,
+      action: {
+        label: "Delete",
+        onClick: async () => {
+          try {
+            await axios.delete(`/api/project-photos/${photo.id}`);
+            setPhotos((previous) => previous.filter((p) => p.id !== photo.id));
+            toast.success("Photo deleted");
+          } catch (error) {
+            toast.error(errorMessage(error));
+          }
+        },
+      },
+      cancel: {
+        label: "Cancel",
+        onClick: () => {},
+      },
+    });
   }
 
   // Group the notes by stage
