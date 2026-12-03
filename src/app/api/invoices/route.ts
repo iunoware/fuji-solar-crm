@@ -104,6 +104,26 @@ function getRequiredPositiveAmount(body: Record<string, unknown>, key: string): 
   return value;
 }
 
+function getOptionalDiscount(body: Record<string, unknown>, grossAmount: number): number {
+  const rawValue = body.discountAmount;
+
+  if (rawValue === undefined || rawValue === null || rawValue === "") {
+    return 0;
+  }
+
+  const value = typeof rawValue === "number" ? rawValue : Number(rawValue);
+
+  if (!Number.isFinite(value) || value < 0) {
+    throw new Error("discountAmount must be a valid amount");
+  }
+
+  if (value >= grossAmount) {
+    throw new Error("Discount must be less than the invoice amount");
+  }
+
+  return value;
+}
+
 function getRequiredDate(body: Record<string, unknown>, key: string): Date {
   const rawValue = body[key];
 
@@ -356,6 +376,7 @@ export async function GET(request: Request) {
               id: latestInvoice.id,
               invoiceNumber: latestInvoice.invoiceNumber,
               amount: invoiceAmount,
+              discountAmount: toNumber(latestInvoice.discountAmount),
               invoiceDate: latestInvoice.invoiceDate,
               status: latestInvoice.status,
               displayStatus: invoiceStatus,
@@ -509,6 +530,8 @@ export async function POST(request: Request) {
     const projectId = getRequiredString(body, "projectId");
     const invoiceNumber = getRequiredString(body, "invoiceNumber");
     const amount = getRequiredPositiveAmount(body, "amount");
+    const discountAmount = getOptionalDiscount(body, amount);
+    const finalAmount = Math.round((amount - discountAmount) * 100) / 100;
     const invoiceDate = getRequiredDate(body, "invoiceDate");
 
     const project = await prisma.project.findFirst({
@@ -587,7 +610,8 @@ export async function POST(request: Request) {
     }
 
     const result = await prisma.$transaction(async (tx) => {
-      const invoiceAmount = new Prisma.Decimal(amount);
+      // const invoiceAmount = new Prisma.Decimal(amount);
+      const invoiceAmount = new Prisma.Decimal(finalAmount);
       const paidAgg = await tx.payment.aggregate({
         where: { projectId: project.id },
         _sum: { amount: true },
@@ -611,6 +635,7 @@ export async function POST(request: Request) {
           quotationId: approvedQuotation.id,
           invoiceNumber,
           amount: invoiceAmount,
+          discountAmount: new Prisma.Decimal(discountAmount),
           invoiceDate,
           status: startStatus,
           version: 1,

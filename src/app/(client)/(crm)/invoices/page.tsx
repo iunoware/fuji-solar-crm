@@ -57,6 +57,7 @@ interface InvoiceRow {
     id: string;
     invoiceNumber: string;
     amount: number;
+    discountAmount: number;
     invoiceDate: string | null;
     status: string;
     displayStatus: InvoiceDisplayStatus;
@@ -377,6 +378,8 @@ export default function InvoicesPage() {
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [invoiceAmount, setInvoiceAmount] = useState("");
   const [invoiceDate, setInvoiceDate] = useState("");
+  const [discountType, setDiscountType] = useState<"AMOUNT" | "PERCENT">("AMOUNT");
+  const [discountValue, setDiscountValue] = useState("");
 
   const fetchInvoices = useCallback(async () => {
     const response = await axios.get<InvoiceApiResponse>(API.invoices, {
@@ -455,6 +458,17 @@ export default function InvoicesPage() {
     return `${pagination.totalCount} invoice records`;
   }, [pagination.totalCount]);
 
+  // Discount calculation (shown live in the modal)
+  const grossAmount = Number(invoiceAmount) || 0;
+  const discountNumber = Number(discountValue) || 0;
+  const discountInRupees =
+    Math.round(
+      (discountType === "PERCENT"
+        ? (grossAmount * discountNumber) / 100
+        : discountNumber) * 100,
+    ) / 100;
+  const finalAmount = Math.max(grossAmount - discountInRupees, 0);
+
   function clearFilters() {
     setSearchQuery("");
     setCityFilter("All");
@@ -504,7 +518,21 @@ export default function InvoicesPage() {
   function openInvoiceModal(row: InvoiceRow) {
     setSelectedInvoiceRow(row);
     setInvoiceNumber(row.invoice?.invoiceNumber || "");
-    setInvoiceAmount(row.invoice ? String(row.invoice.amount) : "");
+    // setInvoiceAmount(row.invoice ? String(row.invoice.amount) : "");
+    // Show the amount before discount, so the user can change the discount again
+    setInvoiceAmount(
+      row.invoice
+        ? String(
+            Math.round((row.invoice.amount + row.invoice.discountAmount) * 100) / 100,
+          )
+        : "",
+    );
+    setDiscountType("AMOUNT");
+    setDiscountValue(
+      row.invoice && row.invoice.discountAmount > 0
+        ? String(row.invoice.discountAmount)
+        : "",
+    );
     setInvoiceDate(
       row.invoice?.invoiceDate
         ? formatDateInput(row.invoice.invoiceDate)
@@ -567,6 +595,8 @@ export default function InvoicesPage() {
     setInvoiceNumber("");
     setInvoiceAmount("");
     setInvoiceDate("");
+    setDiscountType("AMOUNT");
+    setDiscountValue("");
   }
 
   async function handleSaveInvoice() {
@@ -582,6 +612,16 @@ export default function InvoicesPage() {
 
     if (!Number.isFinite(amount) || amount <= 0) {
       toast.error("Enter a valid invoice amount");
+      return;
+    }
+
+    if (discountType === "PERCENT" && discountNumber > 100) {
+      toast.error("Percentage cannot be more than 100");
+      return;
+    }
+
+    if (discountInRupees < 0 || discountInRupees >= amount) {
+      toast.error("Discount must be less than the invoice amount");
       return;
     }
 
@@ -607,6 +647,7 @@ export default function InvoicesPage() {
         await axios.patch(API.invoiceById(selectedInvoiceRow.invoice.id), {
           invoiceNumber: trimmedInvoiceNumber,
           amount,
+          discountAmount: discountInRupees,
           invoiceDate,
         });
 
@@ -616,6 +657,7 @@ export default function InvoicesPage() {
           projectId: selectedInvoiceRow.projectId,
           invoiceNumber: trimmedInvoiceNumber,
           amount,
+          discountAmount: discountInRupees,
           invoiceDate,
         });
 
@@ -843,6 +885,7 @@ export default function InvoicesPage() {
                       "Stage",
                       "Invoice No",
                       "Invoice Amount",
+                      "Discount",
                       "Paid",
                       "Balance",
                       "Status",
@@ -912,6 +955,12 @@ export default function InvoicesPage() {
 
                       <td className="px-4 py-3 text-xs font-bold text-gray-900">
                         {row.invoice ? formatCurrency(row.invoice.amount) : "—"}
+                      </td>
+
+                      <td className="px-4 py-3 text-xs font-bold text-gray-900">
+                        {row.invoice && row.invoice.discountAmount > 0
+                          ? formatCurrency(row.invoice.discountAmount)
+                          : "—"}
                       </td>
 
                       <td className="px-4 py-3 text-xs font-bold text-emerald-600">
@@ -1029,7 +1078,8 @@ export default function InvoicesPage() {
             </div>
 
             <div>
-              <Label>Invoice Amount (after tax)</Label>
+              {/* <Label>Invoice Amount (after tax)</Label> */}
+              <Label>Invoice Amount (before discount)</Label>
               <input
                 type="number"
                 min="1"
@@ -1037,6 +1087,42 @@ export default function InvoicesPage() {
                 value={invoiceAmount}
                 onChange={(event) => setInvoiceAmount(event.target.value)}
                 placeholder="Enter invoice amount"
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <Label>Discount (optional)</Label>
+              <div className="flex gap-2">
+                <select
+                  value={discountType}
+                  onChange={(event) =>
+                    setDiscountType(event.target.value as "AMOUNT" | "PERCENT")
+                  }
+                  className="w-32 shrink-0 rounded-lg border border-gray-200 bg-gray-50 px-2 py-2 text-xs text-gray-800 outline-none focus:border-[#1d6fa4]"
+                >
+                  <option value="AMOUNT">Amount (₹)</option>
+                  <option value="PERCENT">Percent (%)</option>
+                </select>
+
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={discountValue}
+                  onChange={(event) => setDiscountValue(event.target.value)}
+                  placeholder={discountType === "PERCENT" ? "e.g. 2" : "e.g. 2000"}
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label>Final Amount (after discount)</Label>
+              <input
+                type="text"
+                value={formatCurrency(finalAmount)}
+                disabled
                 className={INPUT_CLASS}
               />
             </div>

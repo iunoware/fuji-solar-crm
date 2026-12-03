@@ -59,6 +59,26 @@ function getRequiredPositiveAmount(body: Record<string, unknown>, key: string) {
   return value;
 }
 
+function getOptionalDiscount(body: Record<string, unknown>, grossAmount: number): number {
+  const rawValue = body.discountAmount;
+
+  if (rawValue === undefined || rawValue === null || rawValue === "") {
+    return 0;
+  }
+
+  const value = typeof rawValue === "number" ? rawValue : Number(rawValue);
+
+  if (!Number.isFinite(value) || value < 0) {
+    throw new Error("discountAmount must be a valid amount");
+  }
+
+  if (value >= grossAmount) {
+    throw new Error("Discount must be less than the invoice amount");
+  }
+
+  return value;
+}
+
 function getRequiredDate(body: Record<string, unknown>, key: string) {
   const rawValue = body[key];
 
@@ -121,6 +141,9 @@ export async function PATCH(
 
     const amount = getRequiredPositiveAmount(body, "amount");
 
+    const discountAmount = getOptionalDiscount(body, amount);
+    const finalAmount = Math.round((amount - discountAmount) * 100) / 100;
+
     const invoiceDate = getRequiredDate(body, "invoiceDate");
 
     const invoice = await prisma.invoice.findUnique({
@@ -159,7 +182,8 @@ export async function PATCH(
       0,
     );
 
-    const status = getInvoiceStatus(amount, paidAmount);
+    // const status = getInvoiceStatus(amount, paidAmount);
+    const status = getInvoiceStatus(finalAmount, paidAmount);
 
     const updatedInvoice = await prisma.invoice.update({
       where: {
@@ -167,7 +191,8 @@ export async function PATCH(
       },
       data: {
         invoiceNumber,
-        amount: new Prisma.Decimal(amount),
+        amount: new Prisma.Decimal(finalAmount),
+        discountAmount: new Prisma.Decimal(discountAmount),
         invoiceDate,
         status,
       },

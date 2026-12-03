@@ -275,9 +275,9 @@ export default function ProjectsTable({
     return uniqueCities.size;
   }, [allProjects]);
 
-  const handleReportsMock = () => {
-    toast.info("Opening operational reports. Data exported to pipeline logger.");
-  };
+  // const handleReportsMock = () => {
+  //   toast.info("Opening operational reports. Data exported to pipeline logger.");
+  // };
 
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-xs">
@@ -317,14 +317,14 @@ export default function ProjectsTable({
               Export Projects
             </button>
 
-            <button
+            {/* <button
               type="button"
               onClick={handleReportsMock}
               className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition-all hover:bg-gray-50 hover:border-gray-300 active:scale-[0.98]"
             >
               <FileText size={14} className="text-gray-500" />
               Project Reports
-            </button>
+            </button> */}
           </div>
         </div>
 
