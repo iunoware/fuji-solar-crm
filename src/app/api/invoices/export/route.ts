@@ -1,3 +1,5 @@
+// src\app\api\invoices\export\route.ts
+
 import { NextRequest, NextResponse } from "next/server";
 import { InvoiceStatus, PipelineStage, Prisma, UserRole } from "@prisma/client";
 import { prisma } from "@/db/prisma";
@@ -37,7 +39,7 @@ function toNumber(value: Prisma.Decimal | number | string | null | undefined): n
 function getDerivedInvoiceStatus(
   invoiceStatus: InvoiceStatus,
   amount: number,
-  paidAmount: number
+  paidAmount: number,
 ): InvoiceDisplayStatus {
   if (invoiceStatus === InvoiceStatus.CANCELLED) return "CANCELLED";
   if (paidAmount <= 0) return "PENDING";
@@ -121,7 +123,8 @@ export async function GET(request: NextRequest) {
         quotations: {
           where: {
             deletedAt: null,
-            status: "APPROVED",
+            // status: "APPROVED",
+            status: { in: ["APPROVED", "SENT"] },
             isLatestVersion: true,
           },
           orderBy: { createdAt: "desc" },
@@ -160,7 +163,7 @@ export async function GET(request: NextRequest) {
       const paidAmount =
         latestInvoice?.payments.reduce(
           (total, payment) => total + toNumber(payment.amount),
-          0
+          0,
         ) ?? 0;
 
       const invoiceAmount = latestInvoice ? toNumber(latestInvoice.amount) : 0;
@@ -184,6 +187,7 @@ export async function GET(request: NextRequest) {
         quotationAmount: latestQuotation ? toNumber(latestQuotation.finalAmount) : 0,
         invoiceDate: formatDateForExport(latestInvoice?.invoiceDate),
         invoiceAmount,
+        discountAmount: latestInvoice ? toNumber(latestInvoice.discountAmount) : 0,
         paidAmount,
         balanceAmount,
         status: STATUS_LABELS[invoiceStatus] || invoiceStatus,
@@ -212,6 +216,7 @@ export async function GET(request: NextRequest) {
       { header: "Quotation Amount", key: "quotationAmount", width: 18 },
       { header: "Invoice Date", key: "invoiceDate", width: 16 },
       { header: "Invoice Amount (₹)", key: "invoiceAmount", width: 20 },
+      { header: "Discount (₹)", key: "discountAmount", width: 16 },
       { header: "Paid Amount (₹)", key: "paidAmount", width: 18 },
       { header: "Balance Amount (₹)", key: "balanceAmount", width: 18 },
       { header: "Invoice Status", key: "status", width: 16 },
@@ -225,17 +230,13 @@ export async function GET(request: NextRequest) {
     return generateExcelResponse("Invoices", columns, filteredRows, filename);
   } catch (error: unknown) {
     console.error("Error exporting invoices:", error);
-    const message = error instanceof Error ? error.message : "Failed to export invoice data";
-    const status =
-      message === "UNAUTHORIZED"
-        ? 401
-        : message === "FORBIDDEN"
-        ? 403
-        : 500;
+    const message =
+      error instanceof Error ? error.message : "Failed to export invoice data";
+    const status = message === "UNAUTHORIZED" ? 401 : message === "FORBIDDEN" ? 403 : 500;
 
     return NextResponse.json(
       { error: message || "Failed to export invoice data" },
-      { status }
+      { status },
     );
   }
 }

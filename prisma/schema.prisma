@@ -98,6 +98,7 @@ enum QuotationStatus {
   APPROVED
   REJECTED
   SENT
+  CUSTOMER_REJECTED
   CANCELLED
 }
 
@@ -881,6 +882,9 @@ model Invoice {
 
   // Amount is after tax (label set in UI).
   amount Decimal @db.Decimal(12, 2)
+
+  // Discount in rupees. "amount" above is already after this discount.
+  discountAmount Decimal @default(0) @db.Decimal(12, 2)
 
   invoiceDate DateTime?
 

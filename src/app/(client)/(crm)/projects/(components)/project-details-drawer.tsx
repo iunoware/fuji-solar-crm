@@ -605,31 +605,6 @@ export default function ProjectDetailsDrawer({
     setIsContractorFormOpen(true);
   };
 
-  // const handleDeleteContractor = async (workId: string) => {
-  //   const confirmed = window.confirm(
-  //     "Are you sure you want to delete this contractor work?",
-  //   );
-
-  //   if (!confirmed) return;
-
-  //   try {
-  //     const res = await fetch(`/api/projects/${project.id}/contractor-works/${workId}`, {
-  //       method: "DELETE",
-  //     });
-
-  //     const data = await res.json();
-
-  //     if (!res.ok) {
-  //       throw new Error(data.error || "Failed to delete contractor work");
-  //     }
-
-  //     toast.success("Contractor work deleted");
-  //     await refreshProject();
-  //   } catch (error: any) {
-  //     toast.error(error.message || "Failed to delete contractor work");
-  //   }
-  // };
-
   const handleDeleteContractor = async () => {
     if (!contractorToDelete) return;
 
@@ -1061,48 +1036,6 @@ export default function ProjectDetailsDrawer({
                 </div>
               </div>
 
-              {/* <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <h4 className="mb-3 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  <Calendar size={12} className="text-[#1d6fa4]" />
-                  Installation Records
-                </h4>
-
-                {project.installations?.length ? (
-                  <div className="space-y-2">
-                    {project.installations.map((installation) => (
-                      <div
-                        key={installation.id}
-                        className="rounded-xl border border-slate-100 bg-slate-50 p-3"
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-xs font-bold text-slate-900">
-                            {installation.status}
-                          </span>
-                          <span className="text-[10px] font-bold text-slate-500">
-                            {formatDate(installation.installationDate)}
-                          </span>
-                        </div>
-
-                        {installation.remarks && (
-                          <p className="mt-1 text-[11px] font-semibold leading-5 text-slate-600">
-                            {installation.remarks}
-                          </p>
-                        )}
-
-                        {installation.completedAt && (
-                          <p className="mt-1 text-[10px] font-bold text-emerald-600">
-                            Completed: {formatDateTime(installation.completedAt)}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-xs font-semibold text-slate-500">
-                    No installation record found yet.
-                  </div>
-                )}
-              </div> */}
             </div>
           )}
 
@@ -2042,33 +1975,6 @@ export default function ProjectDetailsDrawer({
                           className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none transition focus:border-[#1d6fa4]"
                         />
                       </div>
-
-                      {/* <input
-                        type="date"
-                        id="startDate"
-                        value={contractorForm.startedAt}
-                        onChange={(event) =>
-                          setContractorForm((previous) => ({
-                            ...previous,
-                            startedAt: event.target.value,
-                          }))
-                        }
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
-                      />
-
-                      <input
-                        type="date"
-                        id="endDate"
-                        value={contractorForm.completedAt}
-                        min={contractorForm.startedAt || undefined}
-                        onChange={(event) =>
-                          setContractorForm((previous) => ({
-                            ...previous,
-                            completedAt: event.target.value,
-                          }))
-                        }
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
-                      /> */}
                     </div>
 
                     <textarea

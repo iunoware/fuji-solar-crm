@@ -1,3 +1,5 @@
+// src\app\api\payments\route.ts
+
 import {
   ActivityAction,
   InvoiceStatus,
@@ -7,7 +9,7 @@ import {
   UserRole,
 } from "@prisma/client";
 import { NextResponse } from "next/server";
-import {ProjectStatus} from "@prisma/client"
+import { ProjectStatus } from "@prisma/client";
 import { prisma } from "@/db/prisma";
 import { getRequiredCurrentUser } from "@/lib/current-user";
 
@@ -827,7 +829,11 @@ function getNextInvoiceStatus(invoiceAmount: Prisma.Decimal, paidAmount: Prisma.
 }
 
 // After any payment change: update the latest invoice status (if there is one)
-async function syncInvoice(tx: Prisma.TransactionClient, projectId: string, userId: string) {
+async function syncInvoice(
+  tx: Prisma.TransactionClient,
+  projectId: string,
+  userId: string,
+) {
   const project = await tx.project.findUnique({
     where: { id: projectId },
     include: {

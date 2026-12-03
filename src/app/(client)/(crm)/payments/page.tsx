@@ -1,3 +1,5 @@
+// src\app\(client)\(crm)\payments\page.tsx
+
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable react-hooks/set-state-in-effect */
 "use client";
@@ -103,13 +105,7 @@ const PAYMENT_MODES: Array<{ value: PaymentMode; label: string }> = [
   { value: "CHEQUE", label: "Cheque" },
 ];
 
-const STATUS_FILTERS = [
-  "ALL",
-  "PENDING",
-  "PARTIAL",
-  "PAID",
-  "OVERDUE",
-] as const;
+const STATUS_FILTERS = ["ALL", "PENDING", "PARTIAL", "PAID", "OVERDUE"] as const;
 type StatusFilter = (typeof STATUS_FILTERS)[number];
 
 const SORT_OPTIONS = [
@@ -197,6 +193,7 @@ interface InvoiceInfo {
   id: string;
   invoiceNumber: string;
   amount: MoneyValue;
+  discountAmount: MoneyValue;
   createdAt: string;
 }
 
@@ -240,8 +237,7 @@ function getProjectSummary(project: ProjectItem) {
   const dueDate = invoice
     ? new Date(new Date(invoice.createdAt).getTime() + 14 * 24 * 60 * 60 * 1000)
     : null;
-  const isOverdue =
-    dueDate !== null && balanceAmount > 0.01 && new Date() > dueDate;
+  const isOverdue = dueDate !== null && balanceAmount > 0.01 && new Date() > dueDate;
 
   let displayStatus: "Pending" | "Partial" | "Paid" | "Overdue" = "Pending";
 
@@ -291,9 +287,7 @@ export default function PaymentsPage() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [payableProjects, setPayableProjects] = useState<ProjectItem[]>([]);
-  const [channelPartners, setChannelPartners] = useState<ChannelPartnerItem[]>(
-    [],
-  );
+  const [channelPartners, setChannelPartners] = useState<ChannelPartnerItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
 
@@ -306,11 +300,10 @@ export default function PaymentsPage() {
 
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
-  const [paymentModalProject, setPaymentModalProject] =
-    useState<ProjectItem | null>(null);
-  const [editingPayment, setEditingPayment] = useState<PaymentItem | null>(
+  const [paymentModalProject, setPaymentModalProject] = useState<ProjectItem | null>(
     null,
   );
+  const [editingPayment, setEditingPayment] = useState<PaymentItem | null>(null);
 
   const loadPayments = useCallback(async () => {
     setIsLoading(true);
@@ -328,9 +321,7 @@ export default function PaymentsPage() {
         return;
       }
 
-      const data = (await response.json()) as
-        | PaymentsResponse
-        | { error?: string };
+      const data = (await response.json()) as PaymentsResponse | { error?: string };
 
       if (!response.ok) {
         toast.error("Failed to load payments.");
@@ -339,9 +330,7 @@ export default function PaymentsPage() {
 
       const payload = data as PaymentsResponse;
 
-      if (
-        !["SUPER_ADMIN", "MANAGER", "CITY_ADMIN"].includes(payload.user.role)
-      ) {
+      if (!["SUPER_ADMIN", "MANAGER", "CITY_ADMIN"].includes(payload.user.role)) {
         setAccessDenied(true);
         return;
       }
@@ -405,12 +394,8 @@ export default function PaymentsPage() {
           project.projectCode.toLowerCase().includes(query) ||
           project.customer.name.toLowerCase().includes(query) ||
           project.customer.phone.toLowerCase().includes(query) ||
-          (summary.invoice?.invoiceNumber || "")
-            .toLowerCase()
-            .includes(query) ||
-          (project.quotation?.quotationNumber || "")
-            .toLowerCase()
-            .includes(query);
+          (summary.invoice?.invoiceNumber || "").toLowerCase().includes(query) ||
+          (project.quotation?.quotationNumber || "").toLowerCase().includes(query);
 
         const matchesPartner =
           selectedPartnerId === "ALL" ||
@@ -590,10 +575,7 @@ export default function PaymentsPage() {
               onClick={loadPayments}
               className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
             >
-              <RefreshCw
-                size={16}
-                className={isLoading ? "animate-spin" : ""}
-              />
+              <RefreshCw size={16} className={isLoading ? "animate-spin" : ""} />
               Refresh
             </button>
 
@@ -664,9 +646,7 @@ export default function PaymentsPage() {
 
             <select
               value={selectedStatus}
-              onChange={(event) =>
-                setSelectedStatus(event.target.value as StatusFilter)
-              }
+              onChange={(event) => setSelectedStatus(event.target.value as StatusFilter)}
               className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
             >
               {STATUS_FILTERS.map((status) => (
@@ -730,9 +710,7 @@ export default function PaymentsPage() {
 
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-200 px-5 py-4">
-            <h2 className="text-base font-bold text-slate-950">
-              Project Payments
-            </h2>
+            <h2 className="text-base font-bold text-slate-950">Project Payments</h2>
             <p className="mt-1 text-sm text-slate-500">
               {filteredProjects.length} invoice
               {filteredProjects.length === 1 ? "" : "s"} found
@@ -787,8 +765,8 @@ export default function PaymentsPage() {
                         No payment records found
                       </p>
                       <p className="mt-1 text-sm text-slate-500">
-                        Projects appear here after a payment is added or an
-                        invoice is issued.
+                        Projects appear here after a payment is added or an invoice is
+                        issued.
                       </p>
                     </td>
                   </tr>
@@ -817,8 +795,7 @@ export default function PaymentsPage() {
                               </p>
                               <p className="mt-0.5 text-xs text-slate-500">
                                 {project.customer.city.name} ·{" "}
-                                {project.customer.channelPartner?.name ||
-                                  "Direct"}
+                                {project.customer.channelPartner?.name || "Direct"}
                               </p>
                             </div>
                           </div>
@@ -829,8 +806,7 @@ export default function PaymentsPage() {
                             {project.projectName}
                           </p>
                           <p className="mt-0.5 text-xs text-slate-500">
-                            {project.projectCode} ·{" "}
-                            {moneyToNumber(project.systemKw)} kW
+                            {project.projectCode} · {moneyToNumber(project.systemKw)} kW
                           </p>
                         </td>
 
@@ -929,9 +905,7 @@ export default function PaymentsPage() {
           onSuccess={async () => {
             closePaymentModal();
             await loadPayments();
-            toast.success(
-              editingPayment ? "Payment updated." : "Payment added.",
-            );
+            toast.success(editingPayment ? "Payment updated." : "Payment added.");
           }}
         />
       )}
@@ -955,9 +929,7 @@ function KpiCard({
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-slate-500">{title}</p>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-slate-950">
-            {value}
-          </p>
+          <p className="mt-2 text-2xl font-bold tracking-tight text-slate-950">{value}</p>
           <p className="mt-1 text-xs text-slate-500">{helper}</p>
         </div>
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
@@ -987,9 +959,7 @@ function PaymentDetailsDrawer({
       <div className="absolute right-0 top-0 h-full w-full max-w-xl overflow-y-auto bg-white shadow-2xl">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-950">
-              Payment Details
-            </h2>
+            <h2 className="text-lg font-bold text-slate-950">Payment Details</h2>
             <p className="text-sm text-slate-500">
               {project.projectCode}
               {summary.invoice
@@ -1009,16 +979,10 @@ function PaymentDetailsDrawer({
 
         <div className="space-y-5 p-5">
           <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-            <h3 className="text-sm font-bold text-slate-950">
-              {project.customer.name}
-            </h3>
-            <p className="mt-1 text-sm text-slate-600">
-              {project.customer.phone}
-            </p>
+            <h3 className="text-sm font-bold text-slate-950">{project.customer.name}</h3>
+            <p className="mt-1 text-sm text-slate-600">{project.customer.phone}</p>
             {project.customer.email && (
-              <p className="mt-1 text-sm text-slate-600">
-                {project.customer.email}
-              </p>
+              <p className="mt-1 text-sm text-slate-600">{project.customer.email}</p>
             )}
             {project.customer.address && (
               <p className="mt-2 text-sm leading-6 text-slate-600">
@@ -1036,12 +1000,17 @@ function PaymentDetailsDrawer({
             <MiniAmount label="Balance" value={summary.balanceAmount} />
           </section>
 
+          {summary.invoice && moneyToNumber(summary.invoice.discountAmount) > 0 && (
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-800">
+              Discount given: {formatCurrency(summary.invoice.discountAmount)} (the
+              invoice amount above is already after this discount)
+            </p>
+          )}
+
           <section className="rounded-2xl border border-slate-200 bg-white">
             <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-950">
-                  Payment History
-                </h3>
+                <h3 className="text-sm font-bold text-slate-950">Payment History</h3>
                 <p className="text-xs text-slate-500">
                   {project.payments.length} transaction
                   {project.payments.length === 1 ? "" : "s"}
@@ -1116,9 +1085,7 @@ function MiniAmount({ label, value }: { label: string; value: MoneyValue }) {
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
         {label}
       </p>
-      <p className="mt-2 text-base font-bold text-slate-950">
-        {formatCurrency(value)}
-      </p>
+      <p className="mt-2 text-base font-bold text-slate-950">{formatCurrency(value)}</p>
     </div>
   );
 }
@@ -1143,24 +1110,16 @@ function PaymentModal({
   const [paymentMode, setPaymentMode] = useState<PaymentMode>(
     editingPayment?.paymentMode || "UPI",
   );
-  const [transactionId, setTransactionId] = useState(
-    editingPayment?.transactionId || "",
-  );
-  const [receiptNumber, setReceiptNumber] = useState(
-    editingPayment?.receiptNumber || "",
-  );
+  const [transactionId, setTransactionId] = useState(editingPayment?.transactionId || "");
+  const [receiptNumber, setReceiptNumber] = useState(editingPayment?.receiptNumber || "");
   const [paidAt, setPaidAt] = useState(toInputDate(editingPayment?.paidAt));
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const project =
     payableProjects.find((item) => item.id === projectId) || selectedProject;
   const summary = project ? getProjectSummary(project) : null;
-  const editableOldAmount = editingPayment
-    ? moneyToNumber(editingPayment.amount)
-    : 0;
-  const maxAllowedAmount = summary
-    ? summary.balanceAmount + editableOldAmount
-    : 0;
+  const editableOldAmount = editingPayment ? moneyToNumber(editingPayment.amount) : 0;
+  const maxAllowedAmount = summary ? summary.balanceAmount + editableOldAmount : 0;
 
   const requiresTransactionId = paymentMode !== "CASH";
 
@@ -1278,8 +1237,7 @@ function PaymentModal({
               {selectedProject &&
                 !payableProjects.some((p) => p.id === selectedProject.id) && (
                   <option value={selectedProject.id}>
-                    {selectedProject.projectCode} -{" "}
-                    {selectedProject.customer.name}
+                    {selectedProject.projectCode} - {selectedProject.customer.name}
                   </option>
                 )}
 
@@ -1298,10 +1256,7 @@ function PaymentModal({
                 label={summary.invoice ? "Invoice" : "Quotation"}
                 value={formatCurrency(summary.totalAmount)}
               />
-              <MiniInfo
-                label="Paid"
-                value={formatCurrency(summary.paidAmount)}
-              />
+              <MiniInfo label="Paid" value={formatCurrency(summary.paidAmount)} />
               <MiniInfo
                 label={editingPayment ? "Max Edit" : "Balance"}
                 value={formatCurrency(maxAllowedAmount)}
@@ -1330,9 +1285,7 @@ function PaymentModal({
             </label>
             <select
               value={paymentMode}
-              onChange={(event) =>
-                setPaymentMode(event.target.value as PaymentMode)
-              }
+              onChange={(event) => setPaymentMode(event.target.value as PaymentMode)}
               className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
             >
               {PAYMENT_MODES.map((mode) => (
@@ -1352,9 +1305,7 @@ function PaymentModal({
               type="text"
               value={transactionId}
               onChange={(event) => setTransactionId(event.target.value)}
-              placeholder={
-                paymentMode === "CASH" ? "Optional for cash" : "Required"
-              }
+              placeholder={paymentMode === "CASH" ? "Optional for cash" : "Required"}
               className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
             />
           </div>

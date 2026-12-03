@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "QuotationStatus" ADD VALUE 'CUSTOMER_REJECTED';

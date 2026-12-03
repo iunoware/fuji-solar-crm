@@ -19,6 +19,7 @@ import {
   FolderKanban,
 } from "lucide-react";
 import { toast } from "sonner";
+import { getProjectLabel } from "@/lib/quotation-label";
 import { ProjectItem } from "../page";
 
 // Define the Stage mapping list from original pipeline stepper for compatibility
@@ -177,33 +178,6 @@ export default function ProjectsTable({
     return item ? item.label : "Initiated";
   };
 
-  // const getStageBadgeColor = (project: ProjectItem) => {
-  //   const key = getProjectStageKey(project);
-  //   switch (key) {
-  //     case "QUOTATION_APPROVED":
-  //       return "border-purple-200 bg-purple-50 text-purple-700";
-  //     case "INVOICE_GENERATED": // Support DB stage key directly
-  //     case "INVOICE_ISSUED":
-  //       return "border-indigo-200 bg-indigo-50 text-indigo-700";
-  //     case "PAYMENT_RECEIVED":
-  //       return "border-sky-200 bg-sky-50 text-sky-700";
-  //     case "INSTALLATION_SCHEDULED":
-  //       return "border-cyan-200 bg-cyan-50 text-cyan-700";
-  //     case "INSTALLATION_IN_PROGRESS": // Support DB stage key directly
-  //     case "INSTALLATION_STARTED":
-  //       return "border-amber-200 bg-amber-50 text-amber-700";
-  //     case "INSTALLATION_COMPLETED":
-  //       return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  //     case "RECONCILIATION_PENDING": // Support DB stage key directly
-  //     case "MATERIAL_RECONCILIATION":
-  //       return "border-teal-200 bg-teal-50 text-teal-700";
-  //     case "NET_METERING":
-  //       return "border-blue-200 bg-blue-50 text-blue-700";
-  //     default:
-  //       return "border-gray-200 bg-gray-50 text-gray-500";
-  //   }
-  // };
-
   const getStageBadgeColor = (project: ProjectItem) => {
     const key = getProjectStageKey(project);
 
@@ -301,9 +275,9 @@ export default function ProjectsTable({
     return uniqueCities.size;
   }, [allProjects]);
 
-  const handleReportsMock = () => {
-    toast.info("Opening operational reports. Data exported to pipeline logger.");
-  };
+  // const handleReportsMock = () => {
+  //   toast.info("Opening operational reports. Data exported to pipeline logger.");
+  // };
 
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-xs">
@@ -343,14 +317,14 @@ export default function ProjectsTable({
               Export Projects
             </button>
 
-            <button
+            {/* <button
               type="button"
               onClick={handleReportsMock}
               className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition-all hover:bg-gray-50 hover:border-gray-300 active:scale-[0.98]"
             >
               <FileText size={14} className="text-gray-500" />
               Project Reports
-            </button>
+            </button> */}
           </div>
         </div>
 
@@ -575,7 +549,8 @@ export default function ProjectsTable({
                   className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-400 cursor-pointer hover:text-gray-700 transition-colors "
                 >
                   <div className="flex items-center gap-1">
-                    Capacity
+                    {/* Capacity */}
+                    Type / Capacity
                     <ArrowUpDown size={11} className="shrink-0 text-gray-350" />
                   </div>
                 </th>
@@ -624,7 +599,8 @@ export default function ProjectsTable({
                       {project.customer.name}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5 text-xs font-extrabold text-[#1d6fa4]">
-                      {Number(project.systemKw)} kW
+                      {/* {Number(project.systemKw)} kW */}
+                      {getProjectLabel(project)}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5 text-xs text-gray-500 font-semibold">
                       <div className="flex items-center gap-1">

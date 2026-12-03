@@ -54,10 +54,7 @@ export async function GET(
     const projectId = resolvedParams.id;
 
     if (!projectId) {
-      return NextResponse.json(
-        { error: "Project ID is required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Project ID is required" }, { status: 400 });
     }
 
     const project = await prisma.project.findUnique({
@@ -105,9 +102,18 @@ export async function GET(
           },
         },
 
+        // quotation: {
+        //   include: {
+        //     items: true,
+        //   },
+        // },
         quotation: {
           include: {
             items: true,
+            solarSystemQuotation: true,
+            waterHeaterQuotation: true,
+            waterPumpQuotation: true,
+            streetLightQuotation: true,
           },
         },
 
@@ -158,36 +164,6 @@ export async function GET(
           },
         },
 
-        // materialIssues: {
-        //   include: {
-        //     issuedBy: {
-        //       select: {
-        //         id: true,
-        //         name: true,
-        //         email: true,
-        //         role: true,
-        //       },
-        //     },
-        //     items: {
-        //       include: {
-        //         inventory: {
-        //           include: {
-        //             material: {
-        //               include: {
-        //                 category: true,
-        //                 brand: true,
-        //               },
-        //             },
-        //           },
-        //         },
-        //       },
-        //     },
-        //   },
-        //   orderBy: {
-        //     issuedAt: "desc" as const,
-        //   },
-        // },
-
         materialIssues: materialIssuesInclude,
 
         reminders: {
@@ -209,10 +185,7 @@ export async function GET(
 
     return NextResponse.json(serialize(project));
   } catch (error: any) {
-    console.error(
-      `❌ Error fetching project details (ID: ${context.params}):`,
-      error,
-    );
+    console.error(`❌ Error fetching project details (ID: ${context.params}):`, error);
     return NextResponse.json(
       { error: error.message || "Failed to fetch project details" },
       { status: 500 },
@@ -238,12 +211,6 @@ export async function DELETE(
 
     const project = await prisma.project.findFirst({
       where: { id: projectId, deletedAt: null },
-      // include: {
-      //   customer: { select: { currentStage: true } },
-      //   materialIssues: {
-      //     include: { items: { select: { issuedQty: true, returnedQty: true } } },
-      //   },
-      // },
       include: {
         customer: { select: { currentStage: true } },
         materialIssues: {
@@ -266,20 +233,6 @@ export async function DELETE(
     if (!project) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
-
-    // const hasStockOut = project.materialIssues.some((issue) =>
-    //   issue.items.some((item) => Number(item.issuedQty) > Number(item.returnedQty)),
-    // );
-
-    // if (hasStockOut) {
-    //   return NextResponse.json(
-    //     {
-    //       error:
-    //         "Return the stock first. This project still has issued materials. Return them in Material Reconciliation, then delete the project.",
-    //     },
-    //     { status: 400 },
-    //   );
-    // }
 
     const allItems = project.materialIssues.flatMap((issue) => issue.items);
 

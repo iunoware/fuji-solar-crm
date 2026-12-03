@@ -1,6 +1,13 @@
 "use client";
 
-import { FileText, Download, CheckCircle2, ShieldCheck, Clock, AlertCircle } from "lucide-react";
+import {
+  FileText,
+  Download,
+  CheckCircle2,
+  ShieldCheck,
+  Clock,
+  AlertCircle,
+} from "lucide-react";
 import { downloadQuotationPdf } from "@/lib/quotation-download";
 
 interface DocumentDownloadCenterProps {
@@ -38,7 +45,8 @@ export default function DocumentDownloadCenter({
   };
 
   const getStatusBadge = () => {
-    const base = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border select-none";
+    const base =
+      "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border select-none";
     switch (status) {
       case "Approved":
       case "Sent":
@@ -87,9 +95,7 @@ export default function DocumentDownloadCenter({
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          {getStatusBadge()}
-        </div>
+        <div className="flex items-center gap-3">{getStatusBadge()}</div>
       </div>
 
       {/* Info Card */}
