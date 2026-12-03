@@ -1,6 +1,10 @@
 // src\app\api\site-engineer\projects\[id]\progress\route.ts
 
-import { ActivityAction, InstallationStatus, ProjectStatus } from "@prisma/client";
+import {
+  ActivityAction,
+  InstallationStatus,
+  ProjectStatus,
+} from "@prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole } from "@/lib/auth-guard";
@@ -9,10 +13,12 @@ import {
   isInstallationOrSubsequentStage,
   INSTALLATION_VALIDATION_ERROR_MESSAGE,
 } from "@/lib/installation-validation";
-import {
-  buildCompletionReportData,
-  validateCompletionReport,
-} from "@/lib/completion-report";
+// import {
+//   buildCompletionReportData,
+//   validateCompletionReport,
+// } from "@/lib/completion-report";
+import { getReportReadyError } from "@/lib/completion-report";
+import { getEditAccess } from "@/lib/completion-window";
 import {
   buildProjectProgress,
   getStageIdFromMetadata,
@@ -86,99 +92,99 @@ function str(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function optStr(value: unknown) {
-  return str(value) || null;
-}
+// function optStr(value: unknown) {
+//   return str(value) || null;
+// }
 
-function optInt(value: unknown) {
-  if (value === null || value === undefined || String(value).trim() === "") {
-    return null;
-  }
+// function optInt(value: unknown) {
+//   if (value === null || value === undefined || String(value).trim() === "") {
+//     return null;
+//   }
 
-  const parsed = parseInt(String(value), 10);
+//   const parsed = parseInt(String(value), 10);
 
-  return Number.isNaN(parsed) ? null : parsed;
-}
+//   return Number.isNaN(parsed) ? null : parsed;
+// }
 
-function serialList(value: unknown) {
-  return Array.isArray(value) ? value.map(str).filter(Boolean) : [];
-}
+// function serialList(value: unknown) {
+//   return Array.isArray(value) ? value.map(str).filter(Boolean) : [];
+// }
 
-function readCompletionReport(value: unknown) {
-  if (!isRecord(value)) {
-    throw new ApiError(400, "A completion report is required to complete the project");
-  }
+// function readCompletionReport(value: unknown) {
+//   if (!isRecord(value)) {
+//     throw new ApiError(400, "A completion report is required to complete the project");
+//   }
 
-  const r = value;
+//   const r = value;
 
-  const customerName = str(r.customerName);
-  const mobileNumber = str(r.mobileNumber);
-  const capacity = str(r.capacity);
-  const systemType = str(r.systemType);
-  const installationDate = new Date(str(r.installationDate));
+//   const customerName = str(r.customerName);
+//   const mobileNumber = str(r.mobileNumber);
+//   const capacity = str(r.capacity);
+//   const systemType = str(r.systemType);
+//   const installationDate = new Date(str(r.installationDate));
 
-  if (!customerName) throw new ApiError(400, "Report: Customer Name is required");
-  if (!mobileNumber) throw new ApiError(400, "Report: Mobile Number is required");
-  if (!capacity) throw new ApiError(400, "Report: Capacity is required");
-  if (!systemType) throw new ApiError(400, "Report: System Type is required");
+//   if (!customerName) throw new ApiError(400, "Report: Customer Name is required");
+//   if (!mobileNumber) throw new ApiError(400, "Report: Mobile Number is required");
+//   if (!capacity) throw new ApiError(400, "Report: Capacity is required");
+//   if (!systemType) throw new ApiError(400, "Report: System Type is required");
 
-  if (Number.isNaN(installationDate.getTime())) {
-    throw new ApiError(400, "Report: Installation Date is invalid");
-  }
+//   if (Number.isNaN(installationDate.getTime())) {
+//     throw new ApiError(400, "Report: Installation Date is invalid");
+//   }
 
-  return {
-    customerName,
-    address: optStr(r.address),
-    mobileNumber,
-    clientSignature: optStr(r.clientSignature),
-    capacity,
-    installationDate,
-    serviceConnectionNo: optStr(r.serviceConnectionNo),
-    invoiceNumber: optStr(r.invoiceNumber),
-    serviceTariff: optStr(r.serviceTariff),
+//   return {
+//     customerName,
+//     address: optStr(r.address),
+//     mobileNumber,
+//     clientSignature: optStr(r.clientSignature),
+//     capacity,
+//     installationDate,
+//     serviceConnectionNo: optStr(r.serviceConnectionNo),
+//     invoiceNumber: optStr(r.invoiceNumber),
+//     serviceTariff: optStr(r.serviceTariff),
 
-    systemType,
-    systemMake: optStr(r.systemMake),
-    systemCapacity: str(r.systemCapacity) || capacity,
-    totalPanels: optInt(r.totalPanels),
-    panelSerialNumbers: serialList(r.panelSerialNumbers),
-    seriesConfiguration: optStr(r.seriesConfiguration),
-    parallelConfiguration: optStr(r.parallelConfiguration),
+//     systemType,
+//     systemMake: optStr(r.systemMake),
+//     systemCapacity: str(r.systemCapacity) || capacity,
+//     totalPanels: optInt(r.totalPanels),
+//     panelSerialNumbers: serialList(r.panelSerialNumbers),
+//     seriesConfiguration: optStr(r.seriesConfiguration),
+//     parallelConfiguration: optStr(r.parallelConfiguration),
 
-    inverterMakeModel: optStr(r.inverterMakeModel),
-    inverterCapacity: optStr(r.inverterCapacity),
-    dcCableSpec: optStr(r.dcCableSpec),
-    acCableSpec: optStr(r.acCableSpec),
-    numberOfMppt: optStr(r.numberOfMppt),
-    voc: optStr(r.voc),
-    vmp: optStr(r.vmp),
-    maxCurrentAc: optStr(r.maxCurrentAc),
-    maxCurrentDc: optStr(r.maxCurrentDc),
-    phase: optStr(r.phase),
-    vac: optStr(r.vac),
-    inverterSerialNumbers: serialList(r.inverterSerialNumbers),
+//     inverterMakeModel: optStr(r.inverterMakeModel),
+//     inverterCapacity: optStr(r.inverterCapacity),
+//     dcCableSpec: optStr(r.dcCableSpec),
+//     acCableSpec: optStr(r.acCableSpec),
+//     numberOfMppt: optStr(r.numberOfMppt),
+//     voc: optStr(r.voc),
+//     vmp: optStr(r.vmp),
+//     maxCurrentAc: optStr(r.maxCurrentAc),
+//     maxCurrentDc: optStr(r.maxCurrentDc),
+//     phase: optStr(r.phase),
+//     vac: optStr(r.vac),
+//     inverterSerialNumbers: serialList(r.inverterSerialNumbers),
 
-    batteryMake: optStr(r.batteryMake),
-    batteryCapacity: optStr(r.batteryCapacity),
-    numberOfBatteries: optInt(r.numberOfBatteries),
-    batterySerialNumbers: serialList(r.batterySerialNumbers),
+//     batteryMake: optStr(r.batteryMake),
+//     batteryCapacity: optStr(r.batteryCapacity),
+//     numberOfBatteries: optInt(r.numberOfBatteries),
+//     batterySerialNumbers: serialList(r.batterySerialNumbers),
 
-    photoWithCustomer: Boolean(r.photoWithCustomer),
-    photoWithoutCustomer: Boolean(r.photoWithoutCustomer),
-    rmsDetails: optStr(r.rmsDetails),
-    structureDetails: optStr(r.structureDetails),
-    earthDetails: optStr(r.earthDetails),
+//     photoWithCustomer: Boolean(r.photoWithCustomer),
+//     photoWithoutCustomer: Boolean(r.photoWithoutCustomer),
+//     rmsDetails: optStr(r.rmsDetails),
+//     structureDetails: optStr(r.structureDetails),
+//     earthDetails: optStr(r.earthDetails),
 
-    portalUserId: optStr(r.portalUserId),
-    portalPassword: optStr(r.portalPassword),
+//     portalUserId: optStr(r.portalUserId),
+//     portalPassword: optStr(r.portalPassword),
 
-    siteInChargeName: optStr(r.siteInChargeName),
-    teamMember1: optStr(r.teamMember1),
-    teamMember2: optStr(r.teamMember2),
-    teamMember3: optStr(r.teamMember3),
-    vehicleDetails: optStr(r.vehicleDetails),
-  };
-}
+//     siteInChargeName: optStr(r.siteInChargeName),
+//     teamMember1: optStr(r.teamMember1),
+//     teamMember2: optStr(r.teamMember2),
+//     teamMember3: optStr(r.teamMember3),
+//     vehicleDetails: optStr(r.vehicleDetails),
+//   };
+// }
 
 async function readJsonBody(request: Request) {
   try {
@@ -236,7 +242,10 @@ export async function POST(
       ? body.serialCorrections
       : {};
 
-    if (mode === "COMPLETE_STAGE" && projectStatus === ProjectStatus.COMPLETED) {
+    if (
+      mode === "COMPLETE_STAGE" &&
+      projectStatus === ProjectStatus.COMPLETED
+    ) {
       stageId = "COMPLETED";
     }
 
@@ -251,25 +260,51 @@ export async function POST(
     }
 
     const isCompleting = mode === "COMPLETE_STAGE" && stageId === "COMPLETED";
-    const completionReportData = body.completionReportData;
+    // const completionReportData = body.completionReportData;
 
-    if (isCompleting) {
-      const reportError = validateCompletionReport(completionReportData);
-      if (reportError) throw new ApiError(400, reportError);
-    }
+    // if (isCompleting) {
+    //   const reportError = validateCompletionReport(completionReportData);
+    //   if (reportError) throw new ApiError(400, reportError);
+    // }
+
+    // const project = await prisma.project.findFirst({
+    //   where: {
+    //     id,
+    //     deletedAt: null,
+    //     assignedEngineerId: currentUser.id,
+    //     customer: {
+    //       deletedAt: null,
+    //       // ...(currentUser.cityId ? { cityId: currentUser.cityId } : {}),
+    //     },
+    //   },
+
+    //   include: projectInclude,
+    // });
+    const isAdmin =
+      currentUser.role === "SUPER_ADMIN" || currentUser.role === "MANAGER";
 
     const project = await prisma.project.findFirst({
       where: {
         id,
         deletedAt: null,
-        assignedEngineerId: currentUser.id,
-        customer: {
-          deletedAt: null,
-          // ...(currentUser.cityId ? { cityId: currentUser.cityId } : {}),
-        },
+        ...(isAdmin ? {} : { assignedEngineerId: currentUser.id }),
+        customer: { deletedAt: null },
       },
       include: projectInclude,
     });
+
+    if (!project) {
+      throw new ApiError(404, "Project not found");
+    }
+
+    // 5-day edit period after completion
+    const access = await getEditAccess(currentUser, project);
+    if (!access.canEdit) {
+      throw new ApiError(
+        403,
+        "The 5-day edit period for this project is over.",
+      );
+    }
 
     if (!project) {
       throw new ApiError(404, "Project not found");
@@ -297,23 +332,39 @@ export async function POST(
     }
 
     if (mode === "ADD_NOTE" && !stageAlreadyCompleted) {
-      throw new ApiError(400, "Complete this stage before adding extra notes to it.");
+      throw new ApiError(
+        400,
+        "Complete this stage before adding extra notes to it.",
+      );
     }
 
-    const isFinalCompletion = mode === "COMPLETE_STAGE" && stageId === "COMPLETED";
+    // const isFinalCompletion =
+    //   mode === "COMPLETE_STAGE" && stageId === "COMPLETED";
 
-    const existingReport = isFinalCompletion
+    // const existingReport = isFinalCompletion
+    //   ? await prisma.projectCompletionReport.findFirst({
+    //       where: { projectId: project.id },
+    //       select: { id: true },
+    //     })
+    //   : null;
+
+    // // A report is mandatory for final completion, unless one already exists
+    // const reportData =
+    //   isFinalCompletion && !existingReport
+    //     ? readCompletionReport(body.completionReportData)
+    //     : null;
+
+    // Completing needs a saved report with both dates
+    const savedReport = isCompleting
       ? await prisma.projectCompletionReport.findFirst({
           where: { projectId: project.id },
-          select: { id: true },
         })
       : null;
 
-    // A report is mandatory for final completion, unless one already exists
-    const reportData =
-      isFinalCompletion && !existingReport
-        ? readCompletionReport(body.completionReportData)
-        : null;
+    if (isCompleting) {
+      const reportError = getReportReadyError(savedReport);
+      if (reportError) throw new ApiError(400, reportError);
+    }
 
     const statusForLog = mode === "ADD_NOTE" ? project.status : projectStatus;
 
@@ -333,40 +384,56 @@ export async function POST(
         //     },
         //   });
         // }
-        if (isCompleting) {
-          const reportData = buildCompletionReportData(completionReportData, remarks);
+        // if (isCompleting) {
+        //   const reportData = buildCompletionReportData(
+        //     completionReportData,
+        //     remarks,
+        //   );
 
-          const existingReportInTx = await tx.projectCompletionReport.findFirst({
-            where: { projectId: project.id },
+        //   const existingReportInTx = await tx.projectCompletionReport.findFirst(
+        //     {
+        //       where: { projectId: project.id },
+        //     },
+        //   );
+
+        //   if (existingReportInTx) {
+        //     await tx.projectCompletionReport.update({
+        //       where: { id: existingReportInTx.id },
+        //       data: {
+        //         ...reportData,
+        //         clientSignature:
+        //           reportData.clientSignature ||
+        //           existingReportInTx.clientSignature ||
+        //           null,
+        //         siteEngineerId: project.assignedEngineerId,
+        //       },
+        //     });
+        //   } else {
+        //     await tx.projectCompletionReport.create({
+        //       data: {
+        //         customerId: project.customerId,
+        //         projectId: project.id,
+        //         submittedById: currentUser.id,
+        //         ...reportData,
+        //         siteEngineerId: project.assignedEngineerId,
+        //       },
+        //     });
+        //   }
+
+        //   await tx.project.update({
+        //     where: { id: project.id },
+        //     data: { actualCompletionDate: reportData.installationDate },
+        //   });
+        // }
+        if (isCompleting && savedReport) {
+          await tx.projectCompletionReport.update({
+            where: { id: savedReport.id },
+            data: { transitionNote: remarks },
           });
-
-          if (existingReportInTx) {
-            await tx.projectCompletionReport.update({
-              where: { id: existingReportInTx.id },
-              data: {
-                ...reportData,
-                clientSignature:
-                  reportData.clientSignature ||
-                  existingReportInTx.clientSignature ||
-                  null,
-                siteEngineerId: project.assignedEngineerId,
-              },
-            });
-          } else {
-            await tx.projectCompletionReport.create({
-              data: {
-                customerId: project.customerId,
-                projectId: project.id,
-                submittedById: currentUser.id,
-                ...reportData,
-                siteEngineerId: project.assignedEngineerId,
-              },
-            });
-          }
 
           await tx.project.update({
             where: { id: project.id },
-            data: { actualCompletionDate: reportData.installationDate },
+            data: { actualCompletionDate: savedReport.installationDate },
           });
         }
 
@@ -390,11 +457,17 @@ export async function POST(
           });
         }
 
-        const targetPipelineStage = getTargetPipelineStage(stageId, projectStatus);
+        const targetPipelineStage = getTargetPipelineStage(
+          stageId,
+          projectStatus,
+        );
 
         if (
           targetPipelineStage &&
-          shouldAdvancePipeline(project.customer.currentStage, targetPipelineStage)
+          shouldAdvancePipeline(
+            project.customer.currentStage,
+            targetPipelineStage,
+          )
         ) {
           if (isInstallationOrSubsequentStage(targetPipelineStage)) {
             const qualifying = await hasQualifyingInstallationRecord(
@@ -438,7 +511,10 @@ export async function POST(
           });
         }
 
-        if (isInstallationStage(stageId) || projectStatus === ProjectStatus.COMPLETED) {
+        if (
+          isInstallationStage(stageId) ||
+          projectStatus === ProjectStatus.COMPLETED
+        ) {
           const now = new Date();
           const latestInstallation = await tx.installation.findFirst({
             where: {
@@ -491,7 +567,9 @@ export async function POST(
 
         // 1. ticked serials
         const ownIds = new Set(projectSerials.map((serial) => serial.id));
-        const idsToVerify = verifiedSerialIds.filter((serialId) => ownIds.has(serialId));
+        const idsToVerify = verifiedSerialIds.filter((serialId) =>
+          ownIds.has(serialId),
+        );
 
         if (idsToVerify.length > 0) {
           await tx.materialIssueSerial.updateMany({
@@ -506,7 +584,10 @@ export async function POST(
 
         // 2. corrected serials
         const currentCorrected = new Map<string, string | null>(
-          projectSerials.map((serial) => [serial.id, serial.correctedSerialNumber]),
+          projectSerials.map((serial) => [
+            serial.id,
+            serial.correctedSerialNumber,
+          ]),
         );
 
         for (const serial of projectSerials) {
@@ -620,13 +701,65 @@ export async function POST(
     if (authResponse) return authResponse;
 
     if (error instanceof ApiError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
     }
 
     console.error("Site engineer project progress POST error:", error);
 
     return NextResponse.json(
       { error: "Failed to update project progress" },
+      { status: 500 },
+    );
+  }
+}
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const user = await requireRole(
+      "SUPER_ADMIN",
+      "MANAGER",
+      "CITY_ADMIN",
+      "SITE_ENGINEER",
+      "SITE_ASSESSOR",
+    );
+    const { id } = await params;
+
+    const project = await prisma.project.findFirst({
+      where: { id, deletedAt: null },
+      include: projectInclude,
+    });
+
+    if (!project) throw new ApiError(404, "Project not found");
+
+    const access = await getEditAccess(user, project);
+    if (!access.canView) throw new ApiError(403, "Forbidden");
+
+    const logs = await prisma.activityLog.findMany({
+      where: { entityType: PROJECT_PROGRESS_ENTITY, entityId: id },
+      select: progressLogSelect,
+      orderBy: { createdAt: "desc" },
+    });
+
+    return NextResponse.json({ progress: buildProjectProgress(project, logs) });
+  } catch (error) {
+    const authResponse = authErrorResponse(error);
+    if (authResponse) return authResponse;
+
+    if (error instanceof ApiError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
+    }
+
+    console.error("Project progress GET error:", error);
+    return NextResponse.json(
+      { error: "Failed to load progress" },
       { status: 500 },
     );
   }

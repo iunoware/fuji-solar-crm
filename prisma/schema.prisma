@@ -659,8 +659,10 @@ model ProjectCompletionReport {
   customerId String   @db.Uuid
   customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
-  projectId String?  @db.Uuid
-  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  projectId        String?   @db.Uuid
+  project          Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  projectStartDate DateTime?
+  projectEndDate   DateTime?
 
   submittedById String @db.Uuid
   submittedBy   User   @relation("CompletionReportSubmittedBy", fields: [submittedById], references: [id])
@@ -725,7 +727,7 @@ model ProjectCompletionReport {
   teamMember3      String? @db.VarChar(150)
   vehicleDetails   String? @db.VarChar(255)
 
-  transitionNote String   @db.Text
+  transitionNote String?  @db.Text
   completedAt    DateTime @default(now())
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

@@ -23,7 +23,7 @@ import {
   type SiteAssessment,
   type CompletionReport,
   type MaterialIssue,
-} from "./customer-detail-tabs";
+} from "./CustomerDetailTabs";
 import DispatchSlipModal, {
   type DispatchSlipData,
 } from "../../inventory/(components)/DispatchSlipModal";

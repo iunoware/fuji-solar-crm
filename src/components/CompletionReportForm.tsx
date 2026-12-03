@@ -24,13 +24,25 @@ type Section = {
 
 const SECTIONS: Section[] = [
   {
-    title: "1. Customer Details",
+    title: "Customer Details",
     fields: [
       { key: "customerName", label: "Customer Name", required: true },
       { key: "mobileNumber", label: "Mobile Number", required: true },
       {
         key: "installationDate",
         label: "Installation Date",
+        type: "date",
+        required: true,
+      },
+      {
+        key: "projectStartDate",
+        label: "Project Start Date",
+        type: "date",
+        required: true,
+      },
+      {
+        key: "projectEndDate",
+        label: "Project End Date",
         type: "date",
         required: true,
       },
@@ -42,7 +54,7 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    title: "2. Solar System Details",
+    title: "Solar System Details",
     extra: "panels",
     fields: [
       {
@@ -64,7 +76,7 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    title: "3. Inverter Details",
+    title: "Inverter Details",
     extra: "inverters",
     fields: [
       { key: "inverterMakeModel", label: "Inverter Make & Model" },
@@ -88,7 +100,7 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    title: "4. Battery Details (Off Grid / Hybrid)",
+    title: "Battery Details (Off Grid / Hybrid)",
     batteryOnly: true,
     extra: "batteries",
     fields: [
@@ -102,7 +114,7 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    title: "5. Installation Checklist",
+    title: "Installation Checklist",
     extra: "checklist",
     fields: [
       { key: "rmsDetails", label: "RMS Details" },
@@ -111,14 +123,14 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    title: "6. Monitoring Portal Credentials",
+    title: "Monitoring Portal Credentials",
     fields: [
       { key: "portalUserId", label: "Portal User ID" },
       { key: "portalPassword", label: "Portal Password" },
     ],
   },
   {
-    title: "7. Site Team Details",
+    title: "Site Team Details",
     fields: [
       { key: "siteInChargeName", label: "Site In-Charge Name" },
       { key: "teamMember1", label: "Team Member 1" },
@@ -130,7 +142,7 @@ const SECTIONS: Section[] = [
 ];
 
 const inputClass =
-  "w-full min-w-0 px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] bg-white text-slate-900 font-medium";
+  "w-full min-w-0 px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-[#1d6fa4] bg-white text-slate-900 font-medium disabled:bg-slate-100 disabled:text-slate-500";
 const labelClass =
   "text-[10px] font-bold text-slate-400 uppercase tracking-wider break-words";
 
@@ -149,6 +161,8 @@ export function makeInitialReport(p: {
     address: p.address ?? "",
     capacity: kw,
     installationDate: new Date().toISOString().split("T")[0],
+    projectStartDate: "",
+    projectEndDate: "",
     serviceConnectionNo: "",
     invoiceNumber: "",
     serviceTariff: "Residential",
@@ -243,9 +257,13 @@ function SerialList({
 export default function CompletionReportForm({
   values,
   onChange,
+  readOnly = false,
+  hasSignature = false,
 }: {
   values: CompletionReportValues;
   onChange: (next: CompletionReportValues) => void;
+  readOnly?: boolean;
+  hasSignature?: boolean;
 }) {
   const set = (key: string, value: any) =>
     onChange({ ...values, [key]: value });
@@ -253,22 +271,28 @@ export default function CompletionReportForm({
     values.systemType === "OFFGRID" || values.systemType === "HYBRID";
   const signatureRef = useRef<SignatureCanvas>(null);
 
+  // Only the sections that are shown get a number
+  const visibleSections = SECTIONS.filter(
+    (s) => !s.batteryOnly || isBatterySystem,
+  );
+
   return (
     <div className="space-y-5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:p-4">
       <h4 className="m-0 text-sm font-bold text-slate-900 wrap-break-word">
         Project Completion Report
       </h4>
 
-      {SECTIONS.map((section) => {
-        if (section.batteryOnly && !isBatterySystem) return null;
-
-        return (
+      <fieldset
+        disabled={readOnly}
+        className="m-0 min-w-0 space-y-5 border-none p-0"
+      >
+        {visibleSections.map((section, index) => (
           <div
             key={section.title}
             className="space-y-3 border-b border-slate-200 pb-4"
           >
             <h5 className="m-0 text-[11px] font-bold uppercase tracking-wider text-[#1d6fa4] wrap-break-word">
-              {section.title}
+              {index + 1}. {section.title}
             </h5>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -281,7 +305,7 @@ export default function CompletionReportForm({
 
                   {f.options ? (
                     <select
-                      value={values[f.key]}
+                      value={values[f.key] ?? ""}
                       onChange={(e) => set(f.key, e.target.value)}
                       className={inputClass}
                     >
@@ -294,7 +318,7 @@ export default function CompletionReportForm({
                   ) : (
                     <input
                       type={f.type || "text"}
-                      value={values[f.key]}
+                      value={values[f.key] ?? ""}
                       onChange={(e) => set(f.key, e.target.value)}
                       className={inputClass}
                     />
@@ -332,7 +356,7 @@ export default function CompletionReportForm({
                 <label className="flex cursor-pointer items-start gap-2 text-xs font-semibold text-slate-700">
                   <input
                     type="checkbox"
-                    checked={values.photoWithCustomer}
+                    checked={Boolean(values.photoWithCustomer)}
                     onChange={(e) => set("photoWithCustomer", e.target.checked)}
                     className="mt-0.5 shrink-0"
                   />
@@ -343,7 +367,7 @@ export default function CompletionReportForm({
                 <label className="flex cursor-pointer items-start gap-2 text-xs font-semibold text-slate-700">
                   <input
                     type="checkbox"
-                    checked={values.photoWithoutCustomer}
+                    checked={Boolean(values.photoWithoutCustomer)}
                     onChange={(e) =>
                       set("photoWithoutCustomer", e.target.checked)
                     }
@@ -356,55 +380,65 @@ export default function CompletionReportForm({
               </div>
             )}
           </div>
-        );
-      })}
+        ))}
+      </fieldset>
 
-      {/* 8. CLIENT DIGITAL SIGNATURE */}
-      <div className="space-y-3 border-b border-slate-200 pb-4">
-        <h5 className="text-[11px] font-bold uppercase tracking-wider text-[#1d6fa4]">
-          8. Client Acknowledgement & Digital Signature (Optional)
-        </h5>
+      {/* CLIENT DIGITAL SIGNATURE (hidden when the report is locked) */}
+      {!readOnly && (
+        <div className="space-y-3 border-b border-slate-200 pb-4">
+          <h5 className="text-[11px] font-bold uppercase tracking-wider text-[#1d6fa4]">
+            {visibleSections.length + 1}. Client Acknowledgement & Digital
+            Signature (Optional)
+          </h5>
 
-        <p className="text-xs text-slate-500">
-          I acknowledge that the solar installation has been completed and the
-          system has been handed over.
-        </p>
+          <p className="text-xs text-slate-500">
+            I acknowledge that the solar installation has been completed and the
+            system has been handed over.
+          </p>
 
-        <div className="w-full overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <SignatureCanvas
-            ref={signatureRef}
-            penColor="black"
-            canvasProps={{
-              className: "block w-full",
-              style: {
-                width: "100%",
-                height: "160px",
-                display: "block",
-                touchAction: "none",
-              },
+          {hasSignature && (
+            <p className="text-xs font-semibold text-emerald-700">
+              A signature is already saved. Draw a new one only if you want to
+              replace it.
+            </p>
+          )}
+
+          <div className="w-full overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <SignatureCanvas
+              ref={signatureRef}
+              penColor="black"
+              canvasProps={{
+                className: "block w-full",
+                style: {
+                  width: "100%",
+                  height: "160px",
+                  display: "block",
+                  touchAction: "none",
+                },
+              }}
+              onEnd={() => {
+                if (signatureRef.current && !signatureRef.current.isEmpty()) {
+                  set(
+                    "clientSignature",
+                    signatureRef.current.toDataURL("image/png"),
+                  );
+                }
+              }}
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              signatureRef.current?.clear();
+              set("clientSignature", "");
             }}
-            onEnd={() => {
-              if (signatureRef.current && !signatureRef.current.isEmpty()) {
-                set(
-                  "clientSignature",
-                  signatureRef.current.toDataURL("image/png"),
-                );
-              }
-            }}
-          />
+            className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+          >
+            Clear Signature
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            signatureRef.current?.clear();
-            set("clientSignature", "");
-          }}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
-        >
-          Clear Signature
-        </button>
-      </div>
+      )}
     </div>
   );
 }
