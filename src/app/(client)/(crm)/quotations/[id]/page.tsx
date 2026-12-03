@@ -1,3 +1,9 @@
+/* eslint-disable react-hooks/exhaustive-deps */
+/* eslint-disable react-hooks/set-state-in-effect */
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// src\app\(client)\(crm)\quotations\[id]\page.tsx
+
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -21,6 +27,7 @@ import DocumentDownloadCenter from "@/components/quotations/details/DocumentDown
 import RejectModal from "@/components/quotations/approval/RejectModal";
 import RevisionHistoryCard from "@/components/quotations/details/RevisionHistoryCard";
 import QuotationDownloadOverlay from "@/components/quotations/QuotationDownloadOverlay";
+import { Modal } from "@/components/ui/Modal";
 
 import { downloadQuotationPdf } from "@/lib/quotation-download";
 
@@ -88,11 +95,13 @@ interface Quotation {
     | "Approved"
     | "Changes Requested"
     | "Rejected"
+    | "Customer Rejected"
     | "Sent"
     | "Cancelled";
   rejectedBy?: string;
   rejectedDate?: string;
   rejectionReason?: string;
+  projectId?: string;
   parentQuotationId?: string;
   parentQuotationNumber?: string;
   comments: QuotationComment[];
@@ -212,9 +221,13 @@ export default function ViewQuotationPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
+  const [isApprovingProject, setIsApprovingProject] = useState(false);
+  const [isApproveProjectOpen, setIsApproveProjectOpen] = useState(false);
+  const [isCustomerRejectOpen, setIsCustomerRejectOpen] = useState(false);
 
   const isSuperAdmin =
-    String(currentUser?.role) === "SUPER_ADMIN" || String(currentUser?.role) === "MANAGER";
+    String(currentUser?.role) === "SUPER_ADMIN" ||
+    String(currentUser?.role) === "MANAGER";
 
   // Fetch real authenticated user session (Critical Task 4)
   useEffect(() => {
@@ -383,12 +396,69 @@ export default function ViewQuotationPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Failed to send quotation to customer.");
+        throw new Error(data.error || "Failed to mark quotation as sent.");
       }
-      toast.success("Quotation sent to customer successfully!");
+      toast.success("Quotation marked as sent.");
       setQuotation(data.quotation || data);
     } catch (err: any) {
-      toast.error(err.message || "Failed to send quotation to customer.");
+      toast.error(err.message || "Failed to mark quotation as sent.");
+    }
+  };
+
+  const handleCustomerRejectConfirm = async (reason: string) => {
+    if (!quotation) return;
+    try {
+      const res = await fetch(`/api/quotations/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: "Customer Rejected",
+          rejectionReason: reason,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to reject quotation.");
+      }
+      toast.success("Marked as rejected by customer.", {
+        description: 'Click "Create Revision" to make the next version.',
+      });
+      loadQuotation();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to reject quotation.");
+    } finally {
+      setIsCustomerRejectOpen(false);
+    }
+  };
+
+  const handleApproveProject = async () => {
+    if (!quotation || isApprovingProject) return;
+    // if (
+    //   !confirm(
+    //     "Did the customer approve this quotation? This will move the customer to Customer Approved and create the project.",
+    //   )
+    // ) {
+    //   return;
+    // }
+    setIsApprovingProject(true);
+
+    try {
+      const res = await fetch(`/api/quotations/${id}/approve-project`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to approve project.");
+      }
+      toast.success("Project approved!", {
+        description: `Project ${data.projectCode} created.`,
+      });
+      loadQuotation();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to approve project.");
+    } finally {
+      setIsApprovingProject(false);
+      setIsApproveProjectOpen(false);
     }
   };
 
@@ -443,10 +513,7 @@ export default function ViewQuotationPage() {
     return (
       <div className="min-h-screen grid place-items-center bg-slate-50 text-slate-900 forced-light">
         <div className="text-center p-8 bg-white border border-slate-150 rounded-xl shadow-xs">
-          <RefreshCw
-            size={24}
-            className="animate-spin mx-auto text-[#1d6fa4] mb-2"
-          />
+          <RefreshCw size={24} className="animate-spin mx-auto text-[#1d6fa4] mb-2" />
           <h2 className="text-xs font-bold text-slate-800 m-0">
             Loading quotation details...
           </h2>
@@ -462,11 +529,10 @@ export default function ViewQuotationPage() {
           <div className="h-12 w-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mb-3">
             <Info size={24} />
           </div>
-          <h2 className="text-base font-bold text-slate-900 mb-1">
-            Quotation Not Found
-          </h2>
+          <h2 className="text-base font-bold text-slate-900 mb-1">Quotation Not Found</h2>
           <p className="text-xs text-slate-500 mb-6 max-w-xs">
-            The requested quotation record does not exist or has been removed from the system.
+            The requested quotation record does not exist or has been removed from the
+            system.
           </p>
           <Link
             href="/quotations"
@@ -512,10 +578,8 @@ export default function ViewQuotationPage() {
                 </div>
                 <span className="text-amber-800 font-semibold">
                   Submitted by{" "}
-                  <strong className="text-slate-900">
-                    {quotation.createdBy}
-                  </strong>{" "}
-                  ({quotation.createdRole}) on {quotation.createdDate}
+                  <strong className="text-slate-900">{quotation.createdBy}</strong> (
+                  {quotation.createdRole}) on {quotation.createdDate}
                   {quotation.parentQuotationNumber && (
                     <>
                       {" "}
@@ -559,14 +623,14 @@ export default function ViewQuotationPage() {
         <StatusBanner quotation={quotation} />
 
         {/* Quotation Document Lifecycle Download Center */}
-        <DocumentDownloadCenter
+        {/* <DocumentDownloadCenter
           quotationId={quotation.id}
           quotationNumber={quotation.quotationNumber}
           customerName={quotation.customerName}
           currentUserRole={currentUser.role}
           status={quotation.status}
           onDownload={handlePdfDownload}
-        />
+        /> */}
 
         {/* Workspace Columns Area */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -598,20 +662,11 @@ export default function ViewQuotationPage() {
 
             {/* Active Content view block */}
             <div className="min-h-75">
-              {activeTab === "overview" && (
-                <OverviewTab quotation={quotation} />
-              )}
-              {activeTab === "technical" && (
-                <TechnicalTab quotation={quotation} />
-              )}
-              {activeTab === "commercial" && (
-                <CommercialTab quotation={quotation} />
-              )}
+              {activeTab === "overview" && <OverviewTab quotation={quotation} />}
+              {activeTab === "technical" && <TechnicalTab quotation={quotation} />}
+              {activeTab === "commercial" && <CommercialTab quotation={quotation} />}
               {activeTab === "preview" && (
-                <PreviewTab
-                  quotation={quotation}
-                  onDownload={handlePdfDownload}
-                />
+                <PreviewTab quotation={quotation} onDownload={handlePdfDownload} />
               )}
               {activeTab === "timeline" && (
                 <TimelineTab
@@ -644,7 +699,56 @@ export default function ViewQuotationPage() {
         onPdfClick={handlePdfDownload}
         onSendToCustomer={handleSendToCustomer}
         onCreateRevision={handleCreateRevision}
+        // onApproveProject={handleApproveProject}
+        onApproveProject={() => setIsApproveProjectOpen(true)}
+        onCustomerReject={() => setIsCustomerRejectOpen(true)}
       />
+
+      {/* Customer Reject Modal */}
+      {isCustomerRejectOpen && (
+        <RejectModal
+          quotationNumber={quotation.quotationNumber || quotation.id}
+          onClose={() => setIsCustomerRejectOpen(false)}
+          onConfirm={handleCustomerRejectConfirm}
+        />
+      )}
+
+      {/* Approve Project Modal */}
+      {isApproveProjectOpen && (
+        <Modal
+          title="Approve Project"
+          onClose={() => {
+            if (!isApprovingProject) setIsApproveProjectOpen(false);
+          }}
+        >
+          <p className="m-0 text-sm text-slate-600">
+            Did the customer approve quotation{" "}
+            <strong className="text-slate-900">
+              {quotation.quotationNumber || quotation.id}
+            </strong>
+            ? This will move the customer to Customer Approved and create the project.
+          </p>
+
+          <div className="mt-6 flex items-center justify-end gap-2.5">
+            <button
+              type="button"
+              disabled={isApprovingProject}
+              onClick={() => setIsApproveProjectOpen(false)}
+              className="cursor-pointer rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isApprovingProject}
+              onClick={handleApproveProject}
+              className="cursor-pointer rounded-lg border-none bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+            >
+              {isApprovingProject ? "Approving..." : "Yes, Approve Project"}
+            </button>
+          </div>
+        </Modal>
+      )}
 
       {/* Reject Modal */}
       {isRejectModalOpen && (

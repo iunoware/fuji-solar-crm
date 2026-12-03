@@ -1,13 +1,17 @@
+// src\app\api\pipeline\route.ts
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { PipelineStage, ProjectStatus, UserRole } from "@prisma/client";
 import { requireRole } from "@/lib/auth-guard";
+import { quotationLabelSelect } from "@/lib/quotation-label";
 import {
   hasQualifyingInstallationRecord,
   isInstallationOrSubsequentStage,
   INSTALLATION_VALIDATION_ERROR_MESSAGE,
 } from "@/lib/installation-validation";
+import { ensureProjectForApprovedQuotation } from "@/lib/project-service";
 
 const serialize = (data: any) => JSON.parse(JSON.stringify(data));
 
@@ -91,14 +95,19 @@ export async function GET() {
         ...(user.role !== UserRole.SUPER_ADMIN &&
           user.role !== UserRole.MANAGER &&
           user.role !== UserRole.CITY_ADMIN && {
-          currentStage: { not: PipelineStage.LEAD_REGISTRATION },
-        }),
+            currentStage: { not: PipelineStage.LEAD_REGISTRATION },
+          }),
       },
 
       include: {
         city: true,
         assignedUser: true, // Sales person
         siteAssessor: true,
+        quotations: {
+          where: { deletedAt: null, isLatestVersion: true },
+          orderBy: { updatedAt: "desc" },
+          select: { id: true, status: true, ...quotationLabelSelect },
+        },
         siteAssessments: {
           include: {
             assessedBy: {
@@ -363,6 +372,48 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: perm.reason }, { status: 403 });
     }
 
+    // Moving to Customer Approved needs a quotation that was approved by the manager and sent
+    let quotationIdForProject: string | null = null;
+
+    if (
+      toStage === PipelineStage.QUOTATION_APPROVED &&
+      fromStage !== PipelineStage.QUOTATION_APPROVED
+    ) {
+      const sentQuotation = await prisma.quotation.findFirst({
+        where: {
+          customerId,
+          deletedAt: null,
+          isLatestVersion: true,
+          status: "SENT",
+        },
+        orderBy: { updatedAt: "desc" },
+        select: { id: true },
+      });
+
+      if (!sentQuotation) {
+        const approvedQuotation = await prisma.quotation.findFirst({
+          where: {
+            customerId,
+            deletedAt: null,
+            isLatestVersion: true,
+            status: "APPROVED",
+          },
+          select: { id: true },
+        });
+
+        return NextResponse.json(
+          {
+            error: approvedQuotation
+              ? "Mark the quotation as sent before moving to Customer Approved."
+              : "This quotation is not approved by the manager.",
+          },
+          { status: 400 },
+        );
+      }
+
+      quotationIdForProject = sentQuotation.id;
+    }
+
     if (isInstallationOrSubsequentStage(toStage)) {
       const qualifying = await hasQualifyingInstallationRecord(
         prisma,
@@ -378,6 +429,11 @@ export async function PATCH(request: Request) {
     }
 
     const updatedCustomer = await prisma.$transaction(async (tx) => {
+      // Manual move to Customer Approved: create the project from the sent quotation
+      if (quotationIdForProject) {
+        await ensureProjectForApprovedQuotation(quotationIdForProject, user.id, tx);
+      }
+
       // Create Project if required and not present
       if (requiresProject && !hasExistingProject && projectData) {
         const existingProjectCheck = await tx.project.findFirst({
@@ -405,7 +461,7 @@ export async function PATCH(request: Request) {
           const approvedQuotation = await tx.quotation.findFirst({
             where: {
               customerId: customerId,
-              status: "APPROVED",
+              status: { in: ["APPROVED", "SENT"] },
             },
             orderBy: { updatedAt: "desc" },
           });
@@ -519,9 +575,7 @@ export async function PATCH(request: Request) {
         const alreadyReported = await tx.projectCompletionReport.findFirst({
           where: {
             customerId,
-            ...(customer.projects?.[0]?.id
-              ? { projectId: customer.projects[0].id }
-              : {}),
+            ...(customer.projects?.[0]?.id ? { projectId: customer.projects[0].id } : {}),
           },
           select: { id: true, clientSignature: true },
         });
@@ -578,7 +632,9 @@ export async function PATCH(request: Request) {
               numberOfBatteries: completionReportData.numberOfBatteries
                 ? parseInt(String(completionReportData.numberOfBatteries), 10)
                 : null,
-              batterySerialNumbers: Array.isArray(completionReportData.batterySerialNumbers)
+              batterySerialNumbers: Array.isArray(
+                completionReportData.batterySerialNumbers,
+              )
                 ? completionReportData.batterySerialNumbers
                 : [],
 
@@ -661,7 +717,9 @@ export async function PATCH(request: Request) {
               numberOfBatteries: completionReportData.numberOfBatteries
                 ? parseInt(String(completionReportData.numberOfBatteries), 10)
                 : null,
-              batterySerialNumbers: Array.isArray(completionReportData.batterySerialNumbers)
+              batterySerialNumbers: Array.isArray(
+                completionReportData.batterySerialNumbers,
+              )
                 ? completionReportData.batterySerialNumbers
                 : [],
 
@@ -702,11 +760,11 @@ export async function PATCH(request: Request) {
           currentStage: toStage,
           ...(isVisitScheduled
             ? {
-              siteAssessor: siteAssessorId
-                ? { connect: { id: siteAssessorId } }
-                : { disconnect: true },
-              siteAssessorAssignedAt: siteAssessorId ? new Date() : null,
-            }
+                siteAssessor: siteAssessorId
+                  ? { connect: { id: siteAssessorId } }
+                  : { disconnect: true },
+                siteAssessorAssignedAt: siteAssessorId ? new Date() : null,
+              }
             : {}),
           ...(toStage === PipelineStage.LOST ? { lostAt: new Date() } : { lostAt: null }),
         },

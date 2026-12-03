@@ -1,3 +1,5 @@
+// src\app\api\invoices\route.ts
+
 import { InvoiceStatus, PipelineStage, Prisma, UserRole } from "@prisma/client";
 import { NextResponse } from "next/server";
 
@@ -85,10 +87,7 @@ function getRequiredString(body: Record<string, unknown>, key: string): string {
   return value.trim();
 }
 
-function getRequiredPositiveAmount(
-  body: Record<string, unknown>,
-  key: string,
-): number {
+function getRequiredPositiveAmount(body: Record<string, unknown>, key: string): number {
   const rawValue = body[key];
 
   const value =
@@ -100,6 +99,26 @@ function getRequiredPositiveAmount(
 
   if (!Number.isFinite(value) || value <= 0) {
     throw new Error(`${key} must be a valid amount`);
+  }
+
+  return value;
+}
+
+function getOptionalDiscount(body: Record<string, unknown>, grossAmount: number): number {
+  const rawValue = body.discountAmount;
+
+  if (rawValue === undefined || rawValue === null || rawValue === "") {
+    return 0;
+  }
+
+  const value = typeof rawValue === "number" ? rawValue : Number(rawValue);
+
+  if (!Number.isFinite(value) || value < 0) {
+    throw new Error("discountAmount must be a valid amount");
+  }
+
+  if (value >= grossAmount) {
+    throw new Error("Discount must be less than the invoice amount");
   }
 
   return value;
@@ -140,9 +159,7 @@ export async function GET(request: Request) {
     const requestedLimit = Number(searchParams.get("limit") || "10");
 
     const page =
-      Number.isFinite(requestedPage) && requestedPage > 0
-        ? Math.floor(requestedPage)
-        : 1;
+      Number.isFinite(requestedPage) && requestedPage > 0 ? Math.floor(requestedPage) : 1;
 
     const limit =
       Number.isFinite(requestedLimit) && requestedLimit > 0
@@ -235,7 +252,7 @@ export async function GET(request: Request) {
         quotations: {
           where: {
             deletedAt: null,
-            status: "APPROVED",
+            status: { in: ["APPROVED", "SENT"] },
             isLatestVersion: true,
           },
           orderBy: {
@@ -307,17 +324,16 @@ export async function GET(request: Request) {
       const latestInvoice = project?.invoices[0] ?? null;
       const latestQuotation = customer.quotations[0] ?? null;
 
-      const paidAmount = project?.payments.reduce((total, p) => total + toNumber(p.amount), 0) ?? 0;
+      const paidAmount =
+        project?.payments.reduce((total, p) => total + toNumber(p.amount), 0) ?? 0;
       const invoiceAmount = latestInvoice ? toNumber(latestInvoice.amount) : 0;
-      const totalAmount = latestInvoice ? invoiceAmount : toNumber(project?.quotation?.finalAmount ?? latestQuotation?.finalAmount);
+      const totalAmount = latestInvoice
+        ? invoiceAmount
+        : toNumber(project?.quotation?.finalAmount ?? latestQuotation?.finalAmount);
       const balanceAmount = Math.max(totalAmount - paidAmount, 0);
 
       const invoiceStatus: InvoiceDisplayStatus = latestInvoice
-        ? getDerivedInvoiceStatus(
-            latestInvoice.status,
-            invoiceAmount,
-            paidAmount,
-          )
+        ? getDerivedInvoiceStatus(latestInvoice.status, invoiceAmount, paidAmount)
         : "NOT_ENTERED";
 
       return {
@@ -360,6 +376,7 @@ export async function GET(request: Request) {
               id: latestInvoice.id,
               invoiceNumber: latestInvoice.invoiceNumber,
               amount: invoiceAmount,
+              discountAmount: toNumber(latestInvoice.discountAmount),
               invoiceDate: latestInvoice.invoiceDate,
               status: latestInvoice.status,
               displayStatus: invoiceStatus,
@@ -383,10 +400,7 @@ export async function GET(request: Request) {
       "CANCELLED",
     ];
 
-    if (
-      status !== "All" &&
-      !validStatuses.includes(status as InvoiceDisplayStatus)
-    ) {
+    if (status !== "All" && !validStatuses.includes(status as InvoiceDisplayStatus)) {
       return NextResponse.json(
         { error: "Invalid invoice status filter" },
         { status: 400 },
@@ -495,10 +509,7 @@ export async function GET(request: Request) {
 
     console.error("GET /api/invoices error:", error);
 
-    return NextResponse.json(
-      { error: "Failed to load invoices" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to load invoices" }, { status: 500 });
   }
 }
 
@@ -513,15 +524,14 @@ export async function POST(request: Request) {
     const body: unknown = await request.json();
 
     if (!isRecord(body)) {
-      return NextResponse.json(
-        { error: "Invalid request body" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
     }
 
     const projectId = getRequiredString(body, "projectId");
     const invoiceNumber = getRequiredString(body, "invoiceNumber");
     const amount = getRequiredPositiveAmount(body, "amount");
+    const discountAmount = getOptionalDiscount(body, amount);
+    const finalAmount = Math.round((amount - discountAmount) * 100) / 100;
     const invoiceDate = getRequiredDate(body, "invoiceDate");
 
     const project = await prisma.project.findFirst({
@@ -550,8 +560,7 @@ export async function POST(request: Request) {
     if (!project) {
       return NextResponse.json(
         {
-          error:
-            "Invoice can be entered only for a valid invoice-stage project",
+          error: "Invoice can be entered only for a valid invoice-stage project",
         },
         { status: 404 },
       );
@@ -561,7 +570,7 @@ export async function POST(request: Request) {
       where: {
         customerId: project.customerId,
         deletedAt: null,
-        status: "APPROVED",
+        status: { in: ["APPROVED", "SENT"] },
         isLatestVersion: true,
       },
       orderBy: {
@@ -601,14 +610,23 @@ export async function POST(request: Request) {
     }
 
     const result = await prisma.$transaction(async (tx) => {
-      const invoiceAmount = new Prisma.Decimal(amount);
-      const paidAgg = await tx.payment.aggregate({ where: { projectId: project.id }, _sum: { amount: true } });
+      // const invoiceAmount = new Prisma.Decimal(amount);
+      const invoiceAmount = new Prisma.Decimal(finalAmount);
+      const paidAgg = await tx.payment.aggregate({
+        where: { projectId: project.id },
+        _sum: { amount: true },
+      });
       const alreadyPaid = paidAgg._sum.amount ?? new Prisma.Decimal(0);
       if (alreadyPaid.greaterThan(invoiceAmount)) {
-        throw new Error(`Invoice amount cannot be less than the ₹${alreadyPaid.toString()} already paid`);
+        throw new Error(
+          `Invoice amount cannot be less than the ₹${alreadyPaid.toString()} already paid`,
+        );
       }
-      const startStatus = alreadyPaid.greaterThanOrEqualTo(invoiceAmount) ? InvoiceStatus.PAID
-        : alreadyPaid.greaterThan(0) ? InvoiceStatus.PARTIALLY_PAID : InvoiceStatus.PENDING;
+      const startStatus = alreadyPaid.greaterThanOrEqualTo(invoiceAmount)
+        ? InvoiceStatus.PAID
+        : alreadyPaid.greaterThan(0)
+          ? InvoiceStatus.PARTIALLY_PAID
+          : InvoiceStatus.PENDING;
 
       const invoice = await tx.invoice.create({
         data: {
@@ -617,6 +635,7 @@ export async function POST(request: Request) {
           quotationId: approvedQuotation.id,
           invoiceNumber,
           amount: invoiceAmount,
+          discountAmount: new Prisma.Decimal(discountAmount),
           invoiceDate,
           status: startStatus,
           version: 1,
@@ -669,10 +688,7 @@ export async function POST(request: Request) {
       return authError;
     }
 
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return NextResponse.json(
         { error: "Invoice number already exists" },
         { status: 409 },
@@ -687,9 +703,6 @@ export async function POST(request: Request) {
 
     console.error("POST /api/invoices error:", error);
 
-    return NextResponse.json(
-      { error: "Failed to save invoice" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to save invoice" }, { status: 500 });
   }
 }

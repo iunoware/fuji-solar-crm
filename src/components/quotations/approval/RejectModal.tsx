@@ -12,7 +12,7 @@ interface RejectModalProps {
 export default function RejectModal({
   onClose,
   onConfirm,
-  quotationNumber
+  quotationNumber,
 }: RejectModalProps) {
   const [reason, setReason] = useState("");
 
@@ -23,10 +23,8 @@ export default function RejectModal({
 
   return (
     <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-9999 animate-in fade-in duration-200">
-      
       {/* Card sheet */}
       <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full flex flex-col shadow-2xl overflow-hidden text-xs relative animate-in zoom-in-95 duration-200">
-        
         {/* Header */}
         <div className="border-b border-slate-150 px-5 py-4 flex items-center justify-between select-none">
           <div className="flex items-center gap-2">
@@ -44,13 +42,16 @@ export default function RejectModal({
         {/* Input area */}
         <div className="p-5 flex flex-col gap-4">
           <div className="text-slate-600 font-semibold leading-relaxed m-0 text-xs">
-            You are rejecting quotation <span className="font-extrabold text-slate-900">{quotationNumber}</span>. Rejected quotations become read-only and require a new revision.
+            You are rejecting quotation{" "}
+            <span className="font-extrabold text-slate-900">{quotationNumber}</span>.
+            Rejected quotations become read-only and require a new revision.
           </div>
 
           <div className="flex flex-col gap-1.5">
             <label className="font-bold text-slate-755 text-xs">Reason (Required)</label>
             <textarea
-              placeholder={`Please update the panel pricing.\n\nCustomer requested a different inverter.\n\nCorrect the GST calculation.`}
+              // placeholder={`Please update the panel pricing.\n\nCustomer requested a different inverter.\n\nCorrect the GST calculation.`}
+              placeholder="Please enter a valid reason to reject this quotation"
               rows={4}
               required
               value={reason}
@@ -69,7 +70,7 @@ export default function RejectModal({
           >
             Cancel
           </button>
-          
+
           <button
             type="button"
             onClick={handleSubmit}
@@ -79,7 +80,6 @@ export default function RejectModal({
             Reject
           </button>
         </div>
-
       </div>
     </div>
   );

@@ -165,6 +165,18 @@ interface DBCustomer {
   leadActivities?: DBLeadActivity[];
 }
 
+interface ExistingCustomer {
+  id: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  ebNumber: string | null;
+  address: string | null;
+  billingAddress: string | null;
+  cityId: string;
+  city: { name: string };
+}
+
 const SOURCE_MAP: Record<string, string> = {
   FACEBOOK: "Facebook",
   INSTAGRAM: "Instagram",
@@ -415,6 +427,9 @@ export default function Leads() {
   const [newReminderDate, setNewReminderDate] = useState("");
 
   // Add Lead form states
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [customerResults, setCustomerResults] = useState<ExistingCustomer[]>([]);
+  const [isCustomerDropdownOpen, setIsCustomerDropdownOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [newPhone, setNewPhone] = useState("");
   const [newEmail, setNewEmail] = useState("");
@@ -580,6 +595,45 @@ export default function Leads() {
 
     loadReferralUsers();
   }, [newSource]);
+
+  // Search existing customers (waits 300ms after typing stops)
+  useEffect(() => {
+    setCustomerResults([]);
+    if (customerSearch.trim().length < 2) return;
+
+    let ignore = false;
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await axios.get("/api/leads/search", {
+          params: { q: customerSearch.trim() },
+        });
+        if (!ignore) setCustomerResults(res.data);
+      } catch (err) {
+        console.error("Error searching customers:", err);
+      }
+    }, 300);
+
+    return () => {
+      ignore = true;
+      clearTimeout(timer);
+    };
+  }, [customerSearch]);
+
+  // Fill the form with the selected customer's details
+  const handleSelectCustomer = (customer: ExistingCustomer) => {
+    setNewName(customer.name);
+    setNewPhone(customer.phone);
+    setNewEmail(customer.email || "");
+    setNewEbNumber(customer.ebNumber || "");
+    setNewCityId(customer.cityId);
+    setCitySearch(customer.city.name);
+    setNewAddress(customer.address || "");
+    setNewBillingAddress(customer.billingAddress || "");
+    setBillingSameAsInstallation(false);
+    setCustomerSearch("");
+    setIsCustomerDropdownOpen(false);
+  };
 
   // Update lead detailed object locally and list
   const handleStatusChange = async (leadId: string, newStatus: string) => {
@@ -1602,6 +1656,52 @@ export default function Leads() {
               className="flex-1 flex flex-col min-h-0 overflow-hidden"
             >
               <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4 scrollbar-thin">
+                {/* Search existing customer */}
+                <div className="flex flex-col gap-1 relative">
+                  <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
+                    Search Existing Customer (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={customerSearch}
+                    onChange={(e) => {
+                      setCustomerSearch(e.target.value);
+                      setIsCustomerDropdownOpen(true);
+                    }}
+                    onFocus={() => setIsCustomerDropdownOpen(true)}
+                    onBlur={() => setIsCustomerDropdownOpen(false)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.preventDefault(); // don't submit the form
+                    }}
+                    placeholder="Search by name, phone, address…"
+                    className="px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white outline-none text-xs text-gray-800 placeholder-gray-400 focus:border-[#1d6fa4] transition-all"
+                  />
+
+                  {isCustomerDropdownOpen && customerResults.length > 0 && (
+                    <div
+                      onMouseDown={(e) => e.preventDefault()}
+                      className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 flex flex-col max-h-52 overflow-y-auto divide-y divide-gray-50"
+                    >
+                      {customerResults.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => handleSelectCustomer(c)}
+                          className="text-left px-2.5 py-2 text-xs text-gray-600 hover:bg-gray-50 cursor-pointer border-none bg-transparent flex flex-col"
+                        >
+                          <span className="font-semibold text-gray-900">
+                            {c.name} • {c.phone}
+                          </span>
+                          <span className="text-gray-400">
+                            {c.city.name}
+                            {c.address ? ` • ${c.address}` : ""}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 <div className="flex flex-col gap-1">
                   <label className="text-[10px] font-bold tracking-wider text-gray-600 uppercase">
                     Lead Name *
@@ -1990,6 +2090,12 @@ export default function Leads() {
                     setBillingSameAsInstallation(false);
                     setReferralSearch("");
                     setReferredByUserId(null);
+                    setCustomerSearch("");
+                    setNewName("");
+                    setNewPhone("");
+                    setNewEmail("");
+                    setNewEbNumber("");
+                    setNewAddress("");
                   }}
                   className="px-4 py-2 border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-500 font-semibold text-xs cursor-pointer bg-white"
                 >
