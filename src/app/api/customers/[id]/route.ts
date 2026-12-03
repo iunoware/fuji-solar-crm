@@ -385,7 +385,7 @@
 //     );
 //   }
 // }
-
+// src\app\api\customers\[id]\route.ts
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { CustomerType, LeadSource, UserRole } from "@prisma/client";

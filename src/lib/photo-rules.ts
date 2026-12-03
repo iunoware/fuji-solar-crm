@@ -10,19 +10,29 @@ export function canViewPhotos(
   return adminRoles.includes(user.role) || assignedEngineerId === user.id;
 }
 
+// export function canDeletePhoto(role: string, projectStatus: string, createdAt: Date) {
+//   // admin can always delete
+//   if (role === "SUPER_ADMIN" || role === "MANAGER") return true;
+
+//   // only engineer / assessor can delete after this
+//   if (role !== "SITE_ENGINEER" && role !== "SITE_ASSESSOR") return false;
+
+//   // locked when the project is completed
+//   if (projectStatus === "COMPLETED") return false;
+
+//   // locked after 24 hours
+//   const hours = (Date.now() - createdAt.getTime()) / (1000 * 60 * 60);
+
+//   return hours < 24;
+// }
 // Who can DELETE a photo
-export function canDeletePhoto(role: string, projectStatus: string, createdAt: Date) {
+// Who can DELETE a photo
+export function canDeletePhoto(role: string, canEdit: boolean) {
   // admin can always delete
   if (role === "SUPER_ADMIN" || role === "MANAGER") return true;
 
-  // only engineer / assessor can delete after this
   if (role !== "SITE_ENGINEER" && role !== "SITE_ASSESSOR") return false;
 
-  // locked when the project is completed
-  if (projectStatus === "COMPLETED") return false;
-
-  // locked after 24 hours
-  const hours = (Date.now() - createdAt.getTime()) / (1000 * 60 * 60);
-
-  return hours < 24;
+  // running project: always allowed. Completed project: only in the 5-day period
+  return canEdit;
 }
