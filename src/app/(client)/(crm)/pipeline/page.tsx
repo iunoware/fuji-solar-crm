@@ -332,12 +332,12 @@ function getProjectPaymentStatus(customer: any) {
   if (totalPaid > 0 && totalPaid < totalInvoiced) {
     return "Partially Paid";
   }
-  if (totalInvoiced > 0 && totalPaid === 0) {
-    return "Advance Pending";
-  }
+  // if (totalInvoiced > 0 && totalPaid === 0) {s
+  //   return "Advance Pending";
+  // }
 
   if (hasPartial) return "Partially Paid";
-  if (hasPending) return "Advance Pending";
+  // if (hasPending) return "Advance Pending";
 
   return "Fully Paid";
 }
