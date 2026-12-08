@@ -1322,7 +1322,10 @@ export default function QuotationsPage() {
                         </td>
 
                         {/* Actions Custom Dropdown */}
-                        <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                        <td
+                          className="py-3.5 px-5 text-right whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <QuotationActionMenu
                             quotation={q}
                             isOpen={isDropdownOpen}
