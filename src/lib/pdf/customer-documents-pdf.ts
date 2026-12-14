@@ -823,7 +823,7 @@ export function generateCompletionReportPdfBuffer(
             value: report.serviceConnectionNo,
           },
           { label: "Invoice Number", value: report.invoiceNumber },
-          { label: "Service Tariff", value: report.serviceTariff },
+          { label: " ", value: report.serviceTariff },
         ],
         2,
       );
