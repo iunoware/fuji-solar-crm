@@ -1449,7 +1449,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json(mapDbQuotationToFe(result));
   } catch (error: any) {
-    console.error("❌ Error creating quotation:", error);
+    console.error("Error creating quotation:", error);
     if (error?.message === "UNAUTHORIZED") {
       return NextResponse.json(
         { error: "Session expired or unauthorized. Please log in again." },

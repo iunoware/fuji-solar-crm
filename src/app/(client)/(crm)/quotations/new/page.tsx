@@ -4987,13 +4987,13 @@ function CreateQuotationWizardInner() {
                     {/* Forecasted EB Bill After Solar (per bill) */}
                     <div className="flex flex-col gap-1">
                       <label className="text-[11px] font-bold text-slate-700">
-                        Forecasted EB Bill Savings After Solar (per bill)
+                        Forecasted EB Bill After Solar (per bill)
                       </label>
                       <input
                         type="text"
                         value={ebBillAfterSolar}
                         onChange={(e) => setEbBillAfterSolar(e.target.value)}
-                        placeholder="e.g. 900 or 10000 - 20000"
+                        placeholder="e.g. from 900 to 10000"
                         className="px-3 py-2 border border-slate-300 rounded-xl text-xs font-extrabold outline-none focus:ring-2 focus:ring-[#1d6fa4] bg-white text-slate-950"
                       />
                     </div>

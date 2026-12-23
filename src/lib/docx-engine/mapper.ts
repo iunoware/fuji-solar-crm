@@ -13,36 +13,39 @@ import {
 } from "@/lib/commercial-engine";
 import { dbStatusToFeStatus, formatQuotationDate } from "@/lib/quotation-utils";
 
+// export function formatEbBillAfterSolar(val: any): string {
+//   if (val === null || val === undefined || val === "") return "";
+//   const str = String(val).trim();
+//   if (!str) return "";
+
+//   if (!isNaN(Number(str))) {
+//     return formatRupees(Number(str));
+//   }
+
+//   if (str.includes("-")) {
+//     const parts = str.split("-").map((p) => p.trim());
+//     const formattedParts = parts.map((part) => {
+//       const cleanNum = part.replace(/[^0-9.]/g, "");
+//       if (cleanNum && !isNaN(Number(cleanNum))) {
+//         return formatRupees(Number(cleanNum));
+//       }
+//       return part;
+//     });
+//     return formattedParts.join(" - ");
+//   }
+
+//   const cleanNum = str.replace(/[^0-9.]/g, "");
+//   if (cleanNum && !isNaN(Number(cleanNum))) {
+//     return formatRupees(Number(cleanNum));
+//   }
+
+//   if (str.startsWith("₹")) {
+//     return str.replace(/^₹\s*/, "₹ ");
+//   }
+//   return `₹ ${str}`;
+// }
 export function formatEbBillAfterSolar(val: any): string {
-  if (val === null || val === undefined || val === "") return "";
-  const str = String(val).trim();
-  if (!str) return "";
-
-  if (!isNaN(Number(str))) {
-    return formatRupees(Number(str));
-  }
-
-  if (str.includes("-")) {
-    const parts = str.split("-").map((p) => p.trim());
-    const formattedParts = parts.map((part) => {
-      const cleanNum = part.replace(/[^0-9.]/g, "");
-      if (cleanNum && !isNaN(Number(cleanNum))) {
-        return formatRupees(Number(cleanNum));
-      }
-      return part;
-    });
-    return formattedParts.join(" - ");
-  }
-
-  const cleanNum = str.replace(/[^0-9.]/g, "");
-  if (cleanNum && !isNaN(Number(cleanNum))) {
-    return formatRupees(Number(cleanNum));
-  }
-
-  if (str.startsWith("₹")) {
-    return str.replace(/^₹\s*/, "₹ ");
-  }
-  return `₹ ${str}`;
+  return String(val ?? "").trim();
 }
 
 export function formatChargeOrText(val: any): string {

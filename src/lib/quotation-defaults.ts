@@ -59,7 +59,7 @@ export const STANDARD_QUOTATION_DEFAULTS: QuotationStandardDefaults = {
   dailyGenerationPerKw: 5,
   forecastedPaybackMonths: 36,
   ebBillBeforeSolar: 11000, // 10 – 12 K range midpoint
-  ebBillAfterSolar: 900, // Below 1 K
+  ebBillAfterSolar: "₹900/-", // Below 1 K
   energyRatePerAnnum: 8.5, // Reference Rs 90k semantics differs; CRM field remains ₹/Unit
 
   // Commercial Defaults
