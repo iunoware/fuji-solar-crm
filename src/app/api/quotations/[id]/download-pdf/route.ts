@@ -25,7 +25,8 @@ export async function GET(
 
     const quotation = await prisma.quotation.findFirst({
       where: { id, deletedAt: null },
-      include: { customer: true },
+      // include: { customer: true },
+      include: { customer: true, solarSystemQuotation: true },
     });
 
     if (!quotation) {
@@ -34,6 +35,7 @@ export async function GET(
         { status: 404 },
       );
     }
+
 
     // Role-based permissions enforcement:
     // Any authorized user (City Admin, Site Engineer, etc.) can download APPROVED quotations.
@@ -108,11 +110,20 @@ export async function GET(
       });
     });
 
+    // const readableFileName = generateReadablePdfFilename(
+    //   quotation.category,
+    //   quotation.variant,
+    //   quotation.customerName || quotation.customer?.name,
+    // );
+    const sol: any = quotation.solarSystemQuotation;
+
     const readableFileName = generateReadablePdfFilename(
       quotation.category,
       quotation.variant,
       quotation.customerName || quotation.customer?.name,
+      sol?.systemCapacity || sol?.systemSize,
     );
+
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
