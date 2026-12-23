@@ -1979,52 +1979,6 @@ export async function PATCH(
         });
       }
 
-      // if (
-      //   nextStatus === "APPROVED" ||
-      //   body.customerDecision === "ACCEPTED" ||
-      //   body.status === "ACCEPTED" ||
-      //   body.status === "Customer Accepted"
-      // ) {
-      //   if (customerObj.currentStage !== PipelineStage.QUOTATION_APPROVED) {
-      //     await tx.customer.update({
-      //       where: { id: customerObj.id },
-      //       data: { currentStage: PipelineStage.QUOTATION_APPROVED },
-      //     });
-
-      //     await tx.pipelineHistory.create({
-      //       data: {
-      //         customerId: customerObj.id,
-      //         fromStage: customerObj.currentStage,
-      //         toStage: PipelineStage.QUOTATION_APPROVED,
-      //         changedById: user.id,
-      //         note: `Quotation ${u.quotationNumber} approved. Customer stage updated to QUOTATION_APPROVED.`,
-      //       },
-      //     });
-      //   }
-
-      //   // Automatically ensure Project exists for the approved quotation (Idempotent)
-      //   await ensureProjectForApprovedQuotation(id, user.id, tx);
-      // } else if (
-      //   body.customerDecision === "REJECTED" ||
-      //   body.status === "REJECTED" ||
-      //   body.status === "Customer Rejected"
-      // ) {
-      //   await tx.customer.update({
-      //     where: { id: customerObj.id },
-      //     data: { currentStage: PipelineStage.LOST },
-      //   });
-
-      //   await tx.pipelineHistory.create({
-      //     data: {
-      //       customerId: customerObj.id,
-      //       fromStage: customerObj.currentStage,
-      //       toStage: PipelineStage.LOST,
-      //       changedById: user.id,
-      //       note: `Quotation ${u.quotationNumber} rejected by customer.`,
-      //     },
-      //   });
-      // }
-
       return tx.quotation.findFirst({
         where: { id },
         include: {
