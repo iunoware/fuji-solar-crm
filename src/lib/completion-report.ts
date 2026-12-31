@@ -169,6 +169,7 @@ export function buildCompletionReportData(d: any, note?: string) {
     structureDetails: text(d.structureDetails),
     earthDetails: text(d.earthDetails),
 
+    portalName: text(d.portalName),
     portalUserId: text(d.portalUserId),
     portalPassword: text(d.portalPassword),
 

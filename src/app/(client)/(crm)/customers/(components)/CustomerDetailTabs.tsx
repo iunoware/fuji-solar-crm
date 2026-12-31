@@ -102,6 +102,7 @@ export interface CompletionReport {
   installationDate: string;
   projectStartDate: string | null;
   projectEndDate: string | null;
+  portalName: string | null;
   portalUserId: string | null;
   portalPassword: string | null;
   createdAt?: string;

@@ -716,6 +716,7 @@ model ProjectCompletionReport {
   earthDetails         String? @db.VarChar(255)
 
   // Portal Details (Credentials)
+  portalName     String? @db.VarChar(150)
   portalUserId   String? @db.VarChar(150)
   portalPassword String? @db.VarChar(150)
 

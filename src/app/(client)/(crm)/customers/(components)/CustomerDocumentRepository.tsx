@@ -1307,6 +1307,7 @@ function CompletionReportPreviewSection({
             label="Customer Photo Captured"
             value={report.photoWithCustomer ? "Yes" : "No"}
           />
+          <PreviewField label="Portal Name" value={report.portalName} />
           <PreviewField label="Portal User ID" value={report.portalUserId} />
           <PreviewField label="Portal Password" value={report.portalPassword} />
         </div>

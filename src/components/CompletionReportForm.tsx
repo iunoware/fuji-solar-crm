@@ -125,6 +125,7 @@ const SECTIONS: Section[] = [
   {
     title: "Monitoring Portal Credentials",
     fields: [
+      { key: "portalName", label: "Portal Name" },
       { key: "portalUserId", label: "Portal User ID" },
       { key: "portalPassword", label: "Portal Password" },
     ],
@@ -191,6 +192,7 @@ export function makeInitialReport(p: {
     rmsDetails: "Installed & RMS Active",
     structureDetails: "GI Structure Mounted & Anchored",
     earthDetails: "Dual Earth Pit & Lightning Arrester Done",
+    portalName: "",
     portalUserId: "",
     portalPassword: "",
     siteInChargeName: "",
