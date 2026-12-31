@@ -926,6 +926,7 @@ export function generateCompletionReportPdfBuffer(
           { label: "RMS Details", value: report.rmsDetails },
           { label: "Structure Details", value: report.structureDetails },
           { label: "Earth Resistance & Pit", value: report.earthDetails },
+          { label: "Portal Name", value: report.portalName },
           { label: "Portal User ID", value: report.portalUserId },
           { label: "Portal Password", value: report.portalPassword },
         ],

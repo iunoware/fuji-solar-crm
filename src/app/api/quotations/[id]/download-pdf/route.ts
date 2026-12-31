@@ -26,7 +26,13 @@ export async function GET(
     const quotation = await prisma.quotation.findFirst({
       where: { id, deletedAt: null },
       // include: { customer: true },
-      include: { customer: true, solarSystemQuotation: true },
+      include: {
+        customer: true,
+        solarSystemQuotation: true,
+        waterPumpQuotation: true,
+        waterHeaterQuotation: true,
+        streetLightQuotation: true,
+      },
     });
 
     if (!quotation) {
@@ -35,7 +41,6 @@ export async function GET(
         { status: 404 },
       );
     }
-
 
     // Role-based permissions enforcement:
     // Any authorized user (City Admin, Site Engineer, etc.) can download APPROVED quotations.
@@ -115,15 +120,36 @@ export async function GET(
     //   quotation.variant,
     //   quotation.customerName || quotation.customer?.name,
     // );
-    const sol: any = quotation.solarSystemQuotation;
+    // const sol: any = quotation.solarSystemQuotation;
+
+    // const readableFileName = generateReadablePdfFilename(
+    //   quotation.category,
+    //   quotation.variant,
+    //   quotation.customerName || quotation.customer?.name,
+    //   sol?.systemCapacity || sol?.systemSize,
+    // );
+    const q: any = quotation;
+
+    const kw = parseFloat(
+      q.solarSystemQuotation?.systemCapacity ||
+        q.solarSystemQuotation?.systemSize,
+    );
+    const hp = parseFloat(q.waterPumpQuotation?.pumpCapacity);
+    const lpd = parseFloat(q.waterHeaterQuotation?.capacityLpd);
+    const watt = parseFloat(q.streetLightQuotation?.wattage);
+
+    let size = "";
+    if (kw) size = `${kw}kw`;
+    else if (hp) size = `${hp}hp`;
+    else if (lpd) size = `${lpd}lpd`;
+    else if (watt) size = `${watt}w`;
 
     const readableFileName = generateReadablePdfFilename(
       quotation.category,
       quotation.variant,
       quotation.customerName || quotation.customer?.name,
-      sol?.systemCapacity || sol?.systemSize,
+      size,
     );
-
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
